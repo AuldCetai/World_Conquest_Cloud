@@ -1118,6 +1118,7 @@ func _open_finance() -> void:
 		var row: Dictionary = forecast[id]
 		routes.append({"id": id, "name": "%s → %s" % [
 			_market_name(market, row.source), _market_name(market, row.target)],
+			"source": row.source, "target": row.target,
 			"export": row.get("accepted", 0.0), "profit": row.get("profit", 0.0)})
 	var markets: Array[Dictionary] = []
 	for hub: String in market.get("policies", {}):
@@ -1134,9 +1135,8 @@ func _open_finance() -> void:
 	_show_economy_page(_finance_menu, "Finance", 854)
 	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market)
 	_finance_menu.budget_requested.connect(_set_finance_budget)
-	_finance_menu.routes_requested.connect(func(hub: String):
-		_finance_menu.flush_pending_budget_changes()
-		_after_day(_finance_menu, _open_trade_routes.bind(hub)))
+	_finance_menu.routes_requested.connect(func(hub: String, destination: String):
+		_after_day(_finance_menu, _open_trade_routes.bind(hub, destination)))
 
 
 func _market_name(market: Dictionary, id: String) -> String:
@@ -1156,7 +1156,7 @@ func _trade_destinations(market: Dictionary, hub: String) -> Array[Dictionary]:
 	return destinations
 
 
-func _open_trade_routes(hub: String) -> void:
+func _open_trade_routes(hub: String, destination: String = "") -> void:
 	var result := Native.invoke("finance", {"compact": true})
 	if not result.get("ok", false) or not result.market.get("policies", {}).has(hub):
 		_message(result.get("message", "Only the market centre owner controls its routes."))
@@ -1168,6 +1168,7 @@ func _open_trade_routes(hub: String) -> void:
 	_finance_menu = null
 	_show_economy_page(_trade_routes_menu, "Trade Routes — " + market_name, 824)
 	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), market.policies[hub].manual)
+	_trade_routes_menu.focus_destination(destination)
 	_trade_routes_menu.manual_requested.connect(func(shares: Dictionary):
 		_after_day(_trade_routes_menu, _set_trade_routes.bind(hub, true, shares)))
 	_trade_routes_menu.automatic_requested.connect(func():

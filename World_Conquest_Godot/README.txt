@@ -19,6 +19,11 @@ Jobb felül négy idősebesség választható. A Space és a lejátszásgomb a
 kiválasztott fokozaton vált a szünet és a futás között.
 F1 nyitja a kampányparancsokat, F2 a térképnézeteket.
 
+A Finance ablakban válassz saját piacközpontot, majd az Edit Trade Routes
+gombot, vagy kattints duplán a piacközpont egyik útvonalára. Az Export %
+mezők összege legfeljebb 100% lehet. Az Apply Manual Shares menti az
+elosztást, a Use Automatic Routes visszakapcsolja az automatikus útvonalakat.
+
 A kampányparancsok között elérhető a mentés, betöltés és a Map Editor. A szerkesztőben
 új ország, tartományi adatok, demográfia, Area-tagság és Market-hozzárendelés
 szerkeszthető. A később újranyitható konfiguráció a saját map.json fájlra és

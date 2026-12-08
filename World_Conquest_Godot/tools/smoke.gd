@@ -130,7 +130,7 @@ func _verify() -> void:
 	if not preview.get("accepted", false) or not treaty.get("ok", false):
 		fail("Peace offer failed: " + str(treaty))
 		return
-	if not verify_finance_controls(app):
+	if not await verify_finance_controls(app):
 		fail("Finance or Trade Routes did not apply campaign changes")
 		return
 	app._open_society()
@@ -201,41 +201,176 @@ func verify_clock_controls(app) -> bool:
 	return app.timer.is_stopped()
 
 func verify_finance_controls(app) -> bool:
+	if not verify_finance_sort_signal():
+		return false
+	# The headless dummy display defaults to 64 x 64. Use a real viewport so
+	# embedded-window pointer coordinates remain inside the root window.
+	root.size = Vector2i(1400, 900)
+	await process_frame
 	app._open_finance()
+	await process_frame
 	if not is_instance_valid(app._finance_menu) or not app._economy_window.visible:
-		return false
-	app._finance_menu.budget_requested.emit("taxation", 61)
+		return finance_failure("Finance window did not open")
+	(app._finance_menu._sliders["taxation"] as HSlider).value = 61
+	app._finance_menu.flush_pending_budget_changes()
 	if int(app.state.countries.JASH.budget.taxation) != 61:
-		return false
+		return finance_failure("Budget slider value did not reach the simulation")
 	var data := Native.invoke("finance", {"compact": true})
 	var choices: Array = data.get("market", {}).get("policies", {}).keys()
 	if choices.is_empty():
-		return false
+		return finance_failure("No owned market available")
 	var hub: String = choices[0]
 	var destinations: Array = data.market.centres.keys().filter(func(target): return target != hub)
 	if destinations.is_empty():
-		return false
+		return finance_failure("No export destination available")
 	var target: String = destinations[0]
-	app._finance_menu.routes_requested.emit(hub)
+	for index in app._finance_menu._picker.item_count:
+		if app._finance_menu._picker.get_item_metadata(index) == hub:
+			app._finance_menu._picker.select(index)
+			break
+	if not await click_ui_button(app._finance_menu._edit_button):
+		return finance_failure("Edit Trade Routes button did not receive a GUI click")
 	if not is_instance_valid(app._trade_routes_menu):
-		return false
-	app._trade_routes_menu.manual_requested.emit({target: 42.0})
+		return finance_failure("Edit Trade Routes did not open the route editor")
+	var trade = app._trade_routes_menu
+	for editor: SpinBox in trade._editors.values():
+		editor.value = 0
+	if not await type_ui_text((trade._editors[target] as SpinBox).get_line_edit(), "42,75"):
+		return finance_failure("Export percentage field did not accept keyboard input")
+	# Do not call manual_requested or the panel's submit method: exercise the
+	# actual scaled button, focus loss and pending-comma-text commit path.
+	if not await click_ui_button(trade._apply):
+		return finance_failure("Apply Manual Shares button did not receive a GUI click")
 	var updated := Native.invoke("finance", {"compact": true})
-	if not updated.market.policies[hub].manual or updated.market.policies[hub].shares.get(target) != 42.0:
-		return false
-	app._dismiss_economy_page()
-	if not is_instance_valid(app._finance_menu):
-		return false
-	app._finance_menu.routes_requested.emit(hub)
-	if not is_instance_valid(app._trade_routes_menu):
-		return false
-	app._trade_routes_menu.automatic_requested.emit()
+	if not updated.market.policies[hub].manual or not is_equal_approx(float(updated.market.policies[hub].shares.get(target, -1.0)), 42.75):
+		return finance_failure("Typed 42,75 was not saved as 42.75: " + str(updated.market.policies[hub]))
+	if not await type_ui_text((trade._editors[target] as SpinBox).get_line_edit(), "31,25"):
+		return finance_failure("Export percentage field did not accept a replacement draft")
+	for key in ["share", "profit"]:
+		if not await click_ui_button(trade._headers[key]):
+			return finance_failure("Trade Routes %s header did not receive a GUI click" % key)
+		if not is_equal_approx(float(trade._shares[target]), 31.25):
+			return finance_failure("Sorting by %s discarded the in-progress percentage" % key)
+	if destinations.size() > 1:
+		(trade._editors[destinations[1]] as SpinBox).value = 99
+		if not await click_ui_button(trade._apply):
+			return finance_failure("Apply did not receive a GUI click for excess allocation")
+		var invalid := Native.invoke("finance", {"compact": true})
+		if not trade._status.visible or not trade._status.text.contains("100") or invalid.market.policies[hub].shares != updated.market.policies[hub].shares:
+			return finance_failure("Excess allocation changed the saved policy or lacked an inline error")
+	if not await click_ui_button(trade._automatic):
+		return finance_failure("Use Automatic Routes button did not receive a GUI click")
 	var automatic := Native.invoke("finance", {"compact": true})
 	if automatic.market.policies[hub].manual or not automatic.market.policies[hub].shares.is_empty():
+		return finance_failure("Automatic routes did not clear the manual policy")
+	app._dismiss_economy_page()
+	app._dismiss_economy_page()
+	return not is_instance_valid(app._economy_window) or finance_failure("Closing Trade Routes and Finance left the window open")
+
+func finance_failure(message: String) -> bool:
+	printerr("Finance/Trade: " + message)
+	return false
+
+func tree_route_ids(tree: Tree) -> Array[String]:
+	var ids: Array[String] = []
+	var item := tree.get_root().get_first_child()
+	while item != null:
+		ids.append(str(item.get_metadata(0)))
+		item = item.get_next()
+	return ids
+
+func verify_finance_sort_signal() -> bool:
+	var finance = load("res://ui/finance_menu.gd").new()
+	var rows: Array[Dictionary] = [
+		{"id": "a", "name": "A", "source": "hub", "target": "a", "export": 2.0, "profit": 9.0},
+		{"id": "b", "name": "B", "source": "hub", "target": "b", "export": 10.0, "profit": 100.0},
+		{"id": "c", "name": "C", "source": "hub", "target": "c", "export": 100.0, "profit": 2.0}]
+	var markets: Array[Dictionary] = [{"id": "hub", "name": "Test market"}]
+	finance.setup({}, {}, rows, markets, "hub")
+	var tree: Tree = finance._tree
+	# Godot sends TWO arguments. A direct one-argument callback test misses the
+	# original broken connection and incorrectly reports header sorting as working.
+	tree.column_title_clicked.emit(1, MOUSE_BUTTON_LEFT)
+	var passed := tree_route_ids(tree) == ["c", "b", "a"]
+	tree.column_title_clicked.emit(2, MOUSE_BUTTON_RIGHT)
+	passed = passed and tree_route_ids(tree) == ["c", "b", "a"]
+	tree.column_title_clicked.emit(1, MOUSE_BUTTON_LEFT)
+	passed = passed and tree_route_ids(tree) == ["a", "b", "c"]
+	tree.column_title_clicked.emit(2, MOUSE_BUTTON_LEFT)
+	passed = passed and tree_route_ids(tree) == ["b", "a", "c"]
+	var requested := ["", ""]
+	finance.routes_requested.connect(func(market_id: String, destination_id: String):
+		requested[0] = market_id
+		requested[1] = destination_id)
+	tree.get_root().get_first_child().select(0)
+	tree.item_activated.emit()
+	passed = passed and requested == ["hub", "b"]
+	finance.free()
+	if not passed:
+		printerr("Finance Tree header signal, numeric order or route activation regression")
+	return passed
+
+func reveal_ui_control(control: Control) -> void:
+	var parent := control.get_parent()
+	while parent != null:
+		if parent is ScrollContainer:
+			(parent as ScrollContainer).ensure_control_visible(control)
+		parent = parent.get_parent()
+	await process_frame
+
+func click_ui_button(button: BaseButton) -> bool:
+	await reveal_ui_control(button)
+	if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled:
 		return false
-	app._dismiss_economy_page()
-	app._dismiss_economy_page()
-	return not is_instance_valid(app._economy_window)
+	var window := button.get_window()
+	var center := button.get_global_transform_with_canvas() * (button.size * 0.5)
+	var motion := InputEventMouseMotion.new()
+	motion.position = center
+	motion.global_position = center
+	window.push_input(motion, true)
+	await process_frame
+	# Headless viewport injection skips OS hover notifications. Supply only that
+	# notification; activation still goes through real scaled GUI input events.
+	button.notification(Control.NOTIFICATION_MOUSE_ENTER)
+	var clicked := [false]
+	button.pressed.connect(func(): clicked[0] = true, CONNECT_ONE_SHOT)
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.pressed = down
+		event.position = center
+		event.global_position = center
+		window.push_input(event, true)
+		await process_frame
+	if is_instance_valid(button):
+		button.notification(Control.NOTIFICATION_MOUSE_EXIT)
+	return bool(clicked[0])
+
+func type_ui_text(field: LineEdit, text: String) -> bool:
+	await reveal_ui_control(field)
+	field.grab_focus()
+	# SpinBox formats its field on deferred focus entry. Type only after that
+	# frame, as a user would, so formatting cannot overwrite the key events.
+	await process_frame
+	field.select_all()
+	var window := field.get_window()
+	var erase := InputEventKey.new()
+	erase.keycode = KEY_BACKSPACE
+	erase.pressed = true
+	window.push_input(erase, true)
+	for index in text.length():
+		var event := InputEventKey.new()
+		event.pressed = true
+		event.unicode = text.unicode_at(index)
+		event.keycode = KEY_COMMA if text[index] == "," else (KEY_PERIOD if text[index] == "." else KEY_0 + event.unicode - 48)
+		window.push_input(event, true)
+		await process_frame
+	var expected := text.replace(",", ".").to_float()
+	if not field.has_focus() or not is_equal_approx(field.text.replace(",", ".").to_float(), expected):
+		printerr("Trade keyboard input: expected %s, field %s, focused %s" % [text, field.text, field.has_focus()])
+		return false
+	return true
 
 func verify_scenario(app, scenario: Dictionary) -> void:
 	var country: String = "SWED" if scenario.id == "world_1400" else "AZTE"

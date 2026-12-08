@@ -6,6 +6,7 @@ signal manual_requested(shares: Dictionary)
 signal automatic_requested
 
 const Style = preload("res://ui/economy_style.gd")
+const MAX_ALLOCATION := 100.0000001
 
 var _market_name := ""
 var _rows: Array[Dictionary] = []
@@ -63,6 +64,12 @@ func setup(market_name: String, rows: Array[Dictionary], manual: bool) -> void:
 
 func refresh_market(rows: Array[Dictionary], manual: bool) -> void:
 	setup(_market_name, rows, manual)
+
+
+func focus_destination(id: String) -> void:
+	if _editors.has(id):
+		var editor: SpinBox = _editors[id]
+		editor.get_line_edit().grab_focus.call_deferred()
 
 
 func show_result(message: String, success: bool) -> void:
@@ -245,11 +252,12 @@ func _build_row(record: Dictionary, index: int) -> void:
 	editor.min_value = 0.0
 	editor.max_value = 100.0
 	editor.step = 0.01
+	editor.custom_arrow_step = 1.0
 	editor.suffix = "%"
 	editor.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	editor.custom_minimum_size = Vector2(_share_width, 44)
 	editor.value = float(_shares[id])
-	editor.tooltip_text = "Share of exports to %s: %.8f%%" % [record.name, float(_shares[id])]
+	editor.tooltip_text = "Type an export percentage for %s or use the arrows to adjust by 1%%." % record.name
 	body.add_child(editor)
 	_editors[id] = editor
 	_shown_text[id] = editor.get_line_edit().text
@@ -274,6 +282,19 @@ func _build_row(record: Dictionary, index: int) -> void:
 
 func _mark_text_edited(_text: String, id: String) -> void:
 	_edited[id] = true
+	var editor: SpinBox = _editors[id]
+	_normalize_decimal_separator(editor.get_line_edit())
+
+
+func _normalize_decimal_separator(field: LineEdit) -> void:
+	if not field.text.contains(","):
+		return
+	var normalized := field.text.replace(",", ".")
+	if not normalized.strip_edges().trim_suffix("%").strip_edges().is_valid_float():
+		return
+	var caret := field.caret_column
+	field.text = normalized
+	field.caret_column = caret
 
 
 func _share_changed(value: float, id: String) -> void:
@@ -295,6 +316,7 @@ func _commit_editor_text() -> void:
 		if not is_instance_valid(editor):
 			continue
 		if _edited.has(id) or editor.get_line_edit().text != str(_shown_text.get(id, "")):
+			_normalize_decimal_separator(editor.get_line_edit())
 			editor.apply()
 			_shares[id] = editor.value
 			_shown_text[id] = editor.get_line_edit().text
@@ -302,17 +324,22 @@ func _commit_editor_text() -> void:
 	_refresh_totals()
 
 
-func _refresh_totals() -> void:
-	if not _built:
-		return
+func _allocation_total() -> float:
 	var total := 0.0
 	for value in _shares.values():
 		total += float(value)
+	return total
+
+
+func _refresh_totals() -> void:
+	if not _built:
+		return
+	var total := _allocation_total()
 	_total.text = "Total: %.2f%%" % total
-	_total.add_theme_color_override("font_color", Style.NEGATIVE if total > 100.0000001 else Style.GOLD)
+	_total.add_theme_color_override("font_color", Style.NEGATIVE if total > MAX_ALLOCATION else Style.GOLD)
 	var changed := _shares != _saved_shares
-	_mode.text = "Unsaved manual shares" if changed else ("Manual routes" if _manual else "Automatic routes")
-	_mode.tooltip_text = "Export policy for " + _market_name
+	_mode.text = "Unsaved manual shares" if changed else ("Manual routes · Edit Export %" if _manual else "Automatic routes · Set Export %")
+	_mode.tooltip_text = "Export policy for %s. Apply manual shares to save your edits." % _market_name
 	_mode.add_theme_color_override("font_color", Style.GOLD if changed else Style.MUTED)
 
 
@@ -339,6 +366,9 @@ func _apply_manual_shares() -> void:
 	if _awaiting_result:
 		return
 	_commit_editor_text()
+	if _allocation_total() > MAX_ALLOCATION:
+		show_result("Export shares can total at most 100%.", false)
+		return
 	_awaiting_result = true
 	_apply.disabled = true
 	_automatic.disabled = true

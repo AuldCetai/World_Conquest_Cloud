@@ -3,7 +3,7 @@ extends VBoxContainer
 ## Native requests are emitted only after a drag or a debounced keyboard edit.
 
 signal budget_requested(kind: String, value: int)
-signal routes_requested(market_id: String)
+signal routes_requested(market_id: String, destination_id: String)
 
 const Style = preload("res://ui/economy_style.gd")
 const COMMIT_DELAY := 0.24
@@ -27,6 +27,7 @@ var _picker: OptionButton
 var _edit_button: Button
 var _route_icon: Texture2D
 var _rows: Array[Dictionary] = []
+var _market_indices: Dictionary = {}
 var _sort_column := 0
 var _sort_descending := false
 var _building := false
@@ -46,6 +47,7 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 	_pending.clear()
 	_dragging.clear()
 	_rows.clear()
+	_market_indices.clear()
 	for row: Dictionary in rows:
 		_rows.append(row.duplicate(true))
 	theme = Style.make_theme()
@@ -230,9 +232,9 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 		_tree.set_column_custom_minimum_width(column, 145)
 		_tree.set_column_title_alignment(column, HORIZONTAL_ALIGNMENT_CENTER)
 	_tree.column_title_clicked.connect(_sort_routes)
+	_tree.item_activated.connect(_edit_selected_route)
 	section.add_child(_tree)
 	_route_icon = _texture("crate", 20)
-	_populate_routes()
 	var footer := HBoxContainer.new()
 	footer.name = "TradeActions"
 	footer.add_theme_constant_override("separation", 24)
@@ -248,23 +250,28 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 	var market_icon := _texture("market", 26)
 	var selected := 0
 	for market: Dictionary in markets:
-		_picker.add_icon_item(market_icon, str(market.get("name", market.get("id", ""))))
+		var market_id := str(market.get("id", ""))
+		_picker.add_icon_item(market_icon, str(market.get("name", market_id)))
 		var index := _picker.item_count - 1
-		_picker.set_item_metadata(index, str(market.get("id", "")))
-		if str(market.get("id", "")) == selected_market:
+		_picker.set_item_metadata(index, market_id)
+		_market_indices[market_id] = index
+		if market_id == selected_market:
 			selected = index
 	if _picker.item_count > 0:
 		_picker.select(selected)
 	else:
-		_picker.add_item("No controlled market")
+		_picker.add_item("No owned market centre")
 		_picker.disabled = true
 	_edit_button = Style.button("Edit Trade Routes", true, "ship")
 	_edit_button.name = "EditTradeRoutes"
 	_edit_button.custom_minimum_size.y = 48
 	_edit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_edit_button.disabled = markets.is_empty()
+	_edit_button.tooltip_text = "Set export shares from the selected market centre." if not _edit_button.disabled else (
+		"You need to own a market centre to edit its export routes.")
 	_edit_button.pressed.connect(_open_trade_routes)
 	footer.add_child(_edit_button)
+	_populate_routes()
 
 
 func _populate_routes() -> void:
@@ -283,7 +290,10 @@ func _populate_routes() -> void:
 		var item := _tree.create_item(root)
 		var id := str(row.get("id", ""))
 		item.set_metadata(0, id)
+		item.set_metadata(1, row)
 		item.set_text(0, str(row.get("name", id)))
+		item.set_tooltip_text(0, "Double-click to edit this route’s export share." if _market_indices.has(row.get("source")) else (
+			"The owner of the source market centre controls this route."))
 		item.set_icon(0, _route_icon)
 		item.set_icon_max_width(0, 22)
 		item.set_text(1, "%.2f" % float(row.get("export", 0.0)))
@@ -323,7 +333,9 @@ func _route_less(a: Dictionary, b: Dictionary) -> bool:
 	return tie < 0 if tie != 0 else str(a.get("id", "")) < str(b.get("id", ""))
 
 
-func _sort_routes(column: int) -> void:
+func _sort_routes(column: int, mouse_button: int) -> void:
+	if mouse_button != MOUSE_BUTTON_LEFT:
+		return
 	if column == _sort_column:
 		_sort_descending = not _sort_descending
 	else:
@@ -358,11 +370,23 @@ func _commit_pending(force: bool = false) -> void:
 		_commit_budget(str(spec.kind), force)
 
 
-func _open_trade_routes() -> void:
+func _edit_selected_route() -> void:
+	var item := _tree.get_selected()
+	if item == null or not item.get_metadata(1) is Dictionary:
+		return
+	var route: Dictionary = item.get_metadata(1)
+	var market_id := str(route.get("source", ""))
+	if not _market_indices.has(market_id):
+		return
+	_picker.select(int(_market_indices[market_id]))
+	_open_trade_routes(str(route.get("target", "")))
+
+
+func _open_trade_routes(destination_id: String = "") -> void:
 	if _picker.disabled or _picker.selected < 0:
 		return
 	flush_pending_budget_changes()
-	routes_requested.emit(str(_picker.get_item_metadata(_picker.selected)))
+	routes_requested.emit(str(_picker.get_item_metadata(_picker.selected)), destination_id)
 
 
 func _exit_tree() -> void:
