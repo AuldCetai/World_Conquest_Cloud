@@ -1,0 +1,489 @@
+#pragma once
+
+#include <chrono>
+#include <random>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include "economy.hpp"
+#include "military.hpp"
+#include "society.hpp"
+#include "nation.hpp"
+#include "events.hpp"
+#include "peace.hpp"
+#include "intelligence.hpp"
+
+namespace wc {
+class Simulation {
+public:
+    json request(const json& in) {
+        const auto command = in.at("command").get<std::string>();
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"native", true}};
+        if (command == "start") return start(in);
+        if (command == "load") return restore(in);
+        if (state.empty()) return fail("Start or load a campaign first.");
+        const auto player = state.at("player_tag").get<std::string>();
+        const auto id = in.value("province", std::string{});
+        if (command == "snapshot") return snapshot();
+        if (command == "save") return {{"ok", true}, {"format", "world-conquest-godot-1"}, {"state", state}};
+        if (command == "advance") {
+            const int count = std::clamp(in.value("days", 1), 1, 120);
+            for (int i = 0; i < count && state["events"]["pending"].empty() && !state.value("game_over", false); ++i) advance_day();
+            auto result = snapshot(in.value("compact_snapshot", false));
+            if (const auto mode = in.value("map_overlay", std::string{}); !mode.empty()) {
+                result["map_overlay"] = {{"mode", mode}, {"colors", map_layer(mode).at("colors")}};
+            }
+            return result;
+        }
+        if (command == "event") {
+            auto result = campaign_events::acknowledge(state, in.value("option", -1), prices);
+            return result.at("ok") ? snapshot() : result;
+        }
+        if (command == "inspect") return inspect(id);
+        if (command == "map_layer") return map_layer(in.value("mode", std::string{}));
+        if (command == "finance") {
+            auto market = economy_snapshot(state, economy_rules);
+            auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player));
+            if (in.value("compact", false)) {
+                using economy_detail::object;
+                auto names = json::object();
+                auto policies = json::object();
+                const auto& definitions = object(state, "market_centres");
+                const auto& provinces = object(state, "provinces");
+                const auto& preferences = economy_detail::prefs(state);
+                for (const auto& [hub, region] : object(market.at("model"), "regions").items()) {
+                    names[hub] = region.value("name", hub);
+                    if (!definitions.contains(hub)) continue;
+                    const auto centre = region.at("centre").get<std::string>();
+                    if (economy_detail::owner(object(provinces, centre)) != player) continue;
+                    const auto& saved = object(preferences, hub);
+                    const bool current = saved.value("owner", std::string{}) == player;
+                    policies[hub] = {{"manual", current && economy_detail::flag(saved, "manual")},
+                                     {"shares", current ? object(saved, "shares") : json::object()}};
+                }
+                auto model = json::object();
+                if (market.at("model").is_object()) model["routes"] = std::move(market["model"]["routes"]);
+                market["model"] = std::move(model);
+                market["names"] = std::move(names);
+                market["policies"] = std::move(policies);
+                market["forecast"].erase("regions");
+                market["forecast"].erase("income");
+                market.erase("owners");
+            }
+            return {{"ok", true}, {"finance", std::move(finance)}, {"market", std::move(market)}};
+        }
+        if (command == "society") return {{"ok", true}, {"cultures", society_shares(state, player, "cultures")},
+                                           {"religions", society_shares(state, player, "religions")},
+                                           {"nation", nation_summary(state, nation_rules, player)}};
+        if (command == "focus") {
+            auto& p = state.at("provinces").at(id);
+            const auto focus = in.at("focus").get<std::string>();
+            if (p.at("owner") != player || !p.at("development").contains(focus)) return fail("Choose an owned location and a development focus.");
+            p["development_focus"] = focus;
+            return good("Development focus changed.");
+        }
+        if (command == "budget") {
+            auto& budget = state["countries"][player]["budget"];
+            const auto name = in.at("kind").get<std::string>();
+            if (!budget.contains(name)) return fail("Unknown budget category.");
+            budget[name] = std::clamp(in.at("value").get<int>(), 0, 100);
+            return good("Budget changed.");
+        }
+        if (command == "build") return record(construction_start(state, economy_rules, id,
+            in.at("building"), player, state.at("day"), construction_rules));
+        if (command == "remove_building") return record(construction_remove_level(state, id, in.at("building"), player));
+        if (command == "trade_policy") return record(economy_set_trade_preferences(state, in.at("market"), player,
+            in.value("manual", true), in.value("shares", json::object())));
+        if (command == "recruit") return record(military_queue_recruit(state, player, id, in.at("unit"), in.value("quantity", 1)));
+        if (command == "cancel_recruit") return record(military_cancel_recruitment(state, player));
+        if (command == "move") return record(military_order_move(state, player, in.at("army"), id));
+        if (command == "stop_move") return record(stop_move(player, in.at("army")));
+        if (command == "replenish") return record(military_replenish(state, player, in.at("army")));
+        if (command == "retreat") return record(military_retreat(state, player, in.at("army")));
+        if (command == "formation") return record(military_set_formation(state, player, in.at("army"), in.at("formation")));
+        if (command == "merge_armies") return record(military_merge(state, player, in.at("armies").get<std::vector<std::string>>()));
+        if (command == "split_army") return record(military_split(state, player, in.at("army"), in.at("composition")));
+        if (command == "war_options") return {{"ok", true}, {"options", military_war_options(state, player, in.at("country"))}};
+        if (command == "declare_war") return record(military_declare_war(state, player, in.at("country"),
+            in.value("casus_belli", std::string("no_cb")), in.value("goal", json()), in.value("allies", json::array())));
+        if (command == "white_peace") {
+            const auto target = in.at("country").get<std::string>();
+            return record(peace_commit(state, peace_empty_offer(player, target), month_index(), peace_unconditional(state, player, target)));
+        }
+        if (command == "peace_offer") {
+            const auto target = in.at("country").get<std::string>();
+            return {{"ok", true}, {"offer", peace_empty_offer(player, target)},
+                {"unconditional", peace_unconditional(state, player, target)},
+                {"player_cores", peace_core_candidates(state, player)}, {"opponent_cores", peace_core_candidates(state, target)}};
+        }
+        if (command == "peace_preview" || command == "peace_commit") {
+            const auto& offer = in.at("offer");
+            if (offer.at("parties").at(0) != player) return fail("Peace terms must include the player as proposer.");
+            const bool unconditional = peace_unconditional(state, player, offer.at("parties").at(1));
+            if (command == "peace_preview") return peace_preview(state, offer, unconditional);
+            auto result = peace_commit(state, offer, month_index(), unconditional);
+            if (result.value("ok", false)) intelligence_update(state);
+            return record(result);
+        }
+        if (command == "treaty") return record(military_treaty(state, player, in.at("country"), in.at("action")));
+        if (command == "project") return record(nation_start_project(state, nation_rules, player, id, in.at("kind"), state.at("day")));
+        if (command == "culture_status") return record(nation_change_acceptance(state, nation_rules, player, in.at("culture"), in.at("direction"), state.at("day")));
+        if (command == "foreign_estate") return record(nation_accept_foreign_estate(state, nation_rules, player, in.at("culture"), in.at("kind")));
+        if (command == "privilege") return record(nation_toggle_privilege(state, nation_rules, player, in.at("estate"), in.at("privilege")));
+        if (command == "subject") return record(nation_offer_subject(state, nation_rules, player, in.at("country"), in.at("kind"), state.at("day")));
+        if (command == "hire_general") return record(nation_hire_general(state, nation_rules, player, state.at("day")));
+        if (command == "assign_general") return record(nation_assign_general(state, nation_rules, player, in.at("army"), in.at("leader")));
+        if (command == "state_religion") {
+            const auto religion = in.at("religion").get<std::string>();
+            if (!society_shares(state, player, "religions").contains(religion)) return fail("Choose a religion present in your country.");
+            state["countries"][player]["primary_religion"] = religion;
+            return record(good("State religion set to " + religion + "."));
+        }
+        if (command == "research") return record(research(player, in.at("technology")));
+        if (command == "government") return record(government(player, in.at("government")));
+        return fail("Unknown campaign command.");
+    }
+
+private:
+    json state = json::object();
+    json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices;
+    static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
+    static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
+
+    void log(const std::string& text) {
+        auto& history = state["log"];
+        history.push_back(text);
+        while (history.size() > 150) history.erase(history.begin());
+    }
+
+    json record(json change) {
+        if (change.contains("message")) log(change["message"]);
+        else if (change.contains("reason")) log(change["reason"]);
+        return change;
+    }
+
+    static json exact_input(const json& in, const std::string& field) {
+        const auto text_key = field + "_json";
+        return in.contains(text_key) ? json::parse(in.at(text_key).get<std::string>()) : in.at(field);
+    }
+
+    void assign_rules(const json& in) {
+        economy_rules = exact_input(in, "economy_rules");
+        construction_rules = exact_input(in, "construction_rules");
+        content_rules = exact_input(in, "content_rules");
+        nation_rules = exact_input(in, "nation_rules");
+        event_rules = exact_input(in, "event_rules");
+        prices = exact_input(in, "goods_rules").at("prices");
+        if (in.contains("war_rules_json") && in.at("war_rules_json") != "") war_rules = exact_input(in, "war_rules");
+    }
+
+    void set_date() {
+        using namespace std::chrono;
+        const auto start = sys_days{year{state.at("start_year").get<int>()}/January/1};
+        const year_month_day date{start + days{state.at("day").get<int>() - 1}};
+        state["date"] = {{"year", int(date.year())}, {"month", unsigned(date.month())}, {"day", unsigned(date.day())}};
+        state["month_of_year"] = unsigned(date.month());
+    }
+
+    int month_index() const {
+        const auto& date = state.at("date");
+        return (date.at("year").get<int>() - state.at("start_year").get<int>()) * 12 + date.at("month").get<int>();
+    }
+
+    json start(const json& in) {
+        json incoming = exact_input(in, "map");
+        const auto player = in.at("country").get<std::string>();
+        if (!incoming.at("countries").contains(player) || player == "Neutral" || !campaign_events::owns_land(incoming, player))
+            return fail("Choose a playable country.");
+        assign_rules(in);
+        incoming.erase("render_edges");
+        incoming["player_tag"] = player;
+        incoming["player_country"] = player;
+        incoming["map_id"] = incoming.at("id");
+        incoming["map_path"] = in.value("map_path", std::string{});
+        incoming["day"] = 1;
+        incoming["economy_mode"] = "trade_type_1";
+        incoming["log"] = json::array();
+        int country_index = 0;
+        incoming["countries"][player]["index"] = country_index++;
+        for (const auto& tag : incoming.value("country_order", json::array())) {
+            if (tag != player && incoming["countries"].contains(tag.get<std::string>()))
+                incoming["countries"][tag.get<std::string>()]["index"] = country_index++;
+        }
+        for (auto& country : incoming["countries"]) if (!country.contains("index")) country["index"] = country_index++;
+        std::mt19937 random(in.value("seed", 235u));
+        std::uniform_int_distribution<int> kind_index(0, 2);
+        std::uniform_int_distribution<int> location_income(4, 7);
+        for (auto& p : incoming["provinces"]) {
+            if (p.at("habitable")) p["development"][development_types[kind_index(random)]] = 1;
+            p["base_income"] = location_income(random) + ((p.at("continent") == "Europe" || p.at("continent") == "Asia") && p.at("resource") == "spices" ? 1 : 0);
+            p["development_focus"] = "Agriculture";
+            p["development_progress"] = json::object();
+            p["unrest"] = 0.;
+        }
+        for (auto& country : incoming["countries"]) {
+            country["budget"] = {{"taxation", 50}, {"army_maintenance", 75}, {"diplomatic", 25}, {"cultural", 25}, {"development", 50}};
+            country["governance"] = "tribal_council";
+            country["technologies"] = json::array();
+        }
+        initialize_society_identities(incoming);
+        seed_economy(incoming, economy_rules);
+        military_initialize(incoming);
+        if (!war_rules.empty()) military_configure_war(incoming, war_rules);
+        nation_initialize(incoming, nation_rules);
+        peace_initialize(incoming);
+        state = std::move(incoming);
+        set_date();
+        campaign_events::initialize(state, event_rules, in.value("seed", 235u));
+        monthly_maintenance();
+        military_ai_step(state, player, true);
+        campaign_events::advance(state, event_rules, prices);
+        intelligence_update(state);
+        log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
+        return snapshot();
+    }
+
+    json restore(const json& in) {
+        auto save = exact_input(in, "save");
+        if (save.value("format", std::string{}) != "world-conquest-godot-1") return fail("This save uses a different campaign format.");
+        auto restored = std::move(save.at("state"));
+        const auto map = exact_input(in, "map");
+        if (restored.at("id") != map.at("id") || restored.at("provinces").size() != map.at("provinces").size() ||
+            !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
+        for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {
+            if (!restored.at("provinces").contains(it.key())) return fail("Saved province identifiers do not match the map.");
+        }
+        assign_rules(in);
+        validate_economy_state(restored, economy_rules);
+        seed_economy(restored, economy_rules);
+        military_initialize(restored);
+        if (!war_rules.empty()) military_configure_war(restored, war_rules);
+        nation_initialize(restored, nation_rules);
+        if (!restored.contains("events")) campaign_events::initialize(restored, event_rules, 235u);
+        const auto peace_validation = peace_validate_state(restored);
+        if (!peace_validation.value("ok", false)) return peace_validation;
+        peace_initialize(restored);
+        validate_intelligence_state(restored);
+        state = std::move(restored);
+        set_date();
+        intelligence_update(state);
+        return snapshot();
+    }
+
+    void monthly_maintenance() {
+        const auto date = state.at("date");
+        const int calendar_day = date.at("day");
+        const auto player = state.at("player_tag").get<std::string>();
+        const int month = month_index();
+        if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
+        std::set<std::string> active;
+        for (const auto& province : state.at("provinces")) {
+            if (province.at("habitable")) active.insert(province.at("owner").get<std::string>());
+        }
+        for (auto& [tag, country] : state["countries"].items()) {
+            if (tag == "Neutral" || !active.count(tag)) continue;
+            const int pay_day = tag == player ? 1 : std::clamp(tag.front() - 'A' + 1, 1, 26);
+            if (pay_day != calendar_day) continue;
+            monthly_society(state, tag);
+            country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
+            const auto finances = collect_economy_country_ready(state, economy_rules, tag, month);
+            nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
+            if (tag == player && finances.value("ok", false)) log("Monthly economy settled.");
+            if (tag != player) economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules);
+        }
+    }
+
+    void advance_day() {
+        const int next = state.at("day").get<int>() + 1;
+        state["day"] = next;
+        set_date();
+        const auto jobs = construction_advance(state, economy_rules, next);
+        for (const auto& job : jobs) if (job.at("owner") == state.at("player_tag")) {
+            log(job.at("building").get<std::string>() + " construction " + job.at("type").get<std::string>() + ".");
+        }
+        for (const auto& event : nation_daily_ready(state, nation_rules, next)) {
+            if (event.at("type") != "rebellion") continue;
+            const auto province = event.at("province").get<std::string>();
+            const auto army = military_detail::create(state, "Neutral", province, "infantry", event.at("regiments"));
+            state["nation"]["rebellions"][province]["army_id"] = army;
+            log("Rebellion in " + province + ".");
+        }
+        monthly_maintenance();
+        military_tick(state, next, state.at("date").at("day") == 1);
+        military_ai_step(state, state.at("player_tag"), true);
+        nation_resolve_rebellions_ready(state, nation_rules, next);
+        const auto outcomes = peace_ai_step(state, state.at("player_tag"), month_index());
+        for (const auto& surrender : outcomes.value("new_surrenders", json::array())) {
+            if (surrender.value("requires_player_terms", false)) {
+                state["events"]["pending"].push_back({{"type", "peace"}, {"heading", "Unconditional Surrender"},
+                    {"title", state.at("countries").at(surrender.at("loser").get<std::string>()).at("name")},
+                    {"description", "The defeated country has surrendered. Set your peace terms."}, {"target", surrender.at("loser")}});
+            }
+        }
+        campaign_events::advance(state, event_rules, prices);
+        intelligence_update(state);
+        check_victory();
+    }
+
+    json stop_move(const std::string& owner, const std::string& id) {
+        auto& armies = state.at("military").at("armies");
+        auto at = armies.find(id);
+        if (at == armies.end() || at->at("owner") != owner || at->at("status") != "moving")
+            return fail("Select an army moving along a route.");
+        const auto movement = at->value("movement", json::object());
+        const auto source = movement.value("source", std::string{});
+        const int time = movement.value("arrival_day", 0) - movement.value("departure_day", 0);
+        const int elapsed = std::max(0, state.at("day").get<int>() - movement.value("departure_day", 0));
+        if (time <= 0 || elapsed * 2 >= time || !state.at("provinces").contains(source))
+            return fail("The current leg is already locked.");
+        at->erase("movement");
+        (*at)["province"] = source;
+        (*at)["status"] = state.at("provinces").at(source).at("controller") == owner ? "stationed" : "visiting";
+        return good("Movement stopped at its source.");
+    }
+
+    void check_victory() {
+        std::set<std::string> alive;
+        for (const auto& p : state.at("provinces")) {
+            if (p.at("habitable") && p.at("owner") != "Neutral") alive.insert(p.at("owner").get<std::string>());
+        }
+        if (!state.contains("ever_active")) state["ever_active"] = json::object();
+        for (const auto& tag : alive) state["ever_active"][tag] = true;
+        for (auto& [tag, active] : state["ever_active"].items()) {
+            if (active == true && !alive.count(tag)) {
+                active = false;
+                log(state.at("countries").at(tag).at("name").get<std::string>() + " has been eliminated!");
+            }
+        }
+        const auto player = state.at("player_tag").get<std::string>();
+        const auto& date = state.at("date");
+        std::string heading, description;
+        if (!alive.count(player)) { heading = "Game Over"; description = "You have been defeated!"; }
+        else if (alive.size() == 1) { heading = "Victory!"; description = "You conquered the entire world!"; }
+        else if (date.at("year") >= 1603 && date.at("month") == 12 && date.at("day") == 31) {
+            heading = "Campaign Complete"; description = "The historical campaign concludes.";
+        }
+        if (heading.empty()) return;
+        state["game_over"] = true;
+        log(description);
+        state["events"]["pending"].push_back({{"type", "notice"}, {"heading", heading}, {"title", heading}, {"description", description}});
+    }
+
+    json inspect(const std::string& id) const {
+        const auto player = state.at("player_tag").get<std::string>();
+        if (!intelligence_explored(state, id, player)) return fail("This location has not been explored.");
+        auto p = state.at("provinces").at(id);
+        const auto& memory = intelligence_detail::state(state, player);
+        p["owner"] = intelligence_detail::object(memory, "seen_owners").value(id, p.at("owner"));
+        p["controller"] = intelligence_detail::object(memory, "seen_controllers").value(id, p.at("controller"));
+        const auto& jobs = economy_detail::object(economy_detail::object(state, "building_projects"), id);
+        return {{"ok", true}, {"province", p}, {"economy", province_economy(p, economy_rules)}, {"jobs", jobs}};
+    }
+
+    json map_layer(const std::string& mode) const {
+        json result = json::object();
+        const auto player = state.at("player_tag").get<std::string>();
+        const bool uses_owner = mode == "Claims" || mode == "Relations" || mode == "Primary Culture";
+        const auto& memory = intelligence_detail::state(state, player);
+        const auto& seen_owners = intelligence_detail::object(memory, "seen_owners");
+        const auto visibility = mode == "Army strength" ? intelligence_view(state, player) : json::object();
+        std::map<std::string, std::size_t> regiments;
+        if (mode == "Army strength") for (const auto& army : visibility.at("armies")) {
+            regiments[army.at("province").get<std::string>()] += army.at("regiments").size();
+        }
+        for (const auto& [id, p] : state.at("provinces").items()) {
+            if (p.at("water")) continue;
+            if (p.value("impassable", false)) { result[id] = "#50524e"; continue; }
+            const auto owner = uses_owner ? intelligence_detail::str(seen_owners, id, intelligence_detail::owner(p)) : std::string{};
+            if (mode == "Development") {
+                int score = 0;
+                for (const auto& level : p.at("development")) score += level.get<int>();
+                result[id] = score >= 20 ? "#166534" : score >= 12 ? "#65a30d" : score >= 5 ? "#d4a72c" : "#a8b0ba";
+            } else if (mode == "Infrastructure") {
+                int level = p.at("development").at("Infrastructure");
+                for (const auto& count : p.at("buildings")) if (count > 0) ++level;
+                result[id] = level >= 5 ? "#1d4ed8" : level >= 3 ? "#60a5fa" : level >= 1 ? "#fbbf24" : "#9ca3af";
+            } else if (mode == "Unrest") {
+                const double unrest = p.value("unrest", 0.0);
+                result[id] = unrest >= 75 ? "#991b1b" : unrest >= 55 ? "#dc2626" : unrest >= 35 ? "#eab308" : "#16a34a";
+            } else if (mode == "Claims") {
+                result[id] = military_detail::title(state, p, "cores", player) ? "#2563eb" :
+                    military_detail::title(state, p, "claims", player) ? "#f97316" : owner == player ? "#64748b" : "#cbd5e1";
+            } else if (mode == "Relations") {
+                const auto& relation = military_detail::object(state.at("military").at("relations"), military_detail::pair(owner, player));
+                result[id] = owner == "Neutral" ? "#596579" : owner == player ? "#38bdf8" :
+                    military_detail::war(state, owner, player) ? "#f14d5d" : relation.value("status", std::string{}) == "alliance" ? "#35c979" : "#a6b2c1";
+            } else if (mode == "Army strength") {
+                const auto n = regiments[id];
+                result[id] = visibility.at("visibility").at(id) != 2 ? "#596579" : n >= 15 ? "#8b1e1e" :
+                    n >= 8 ? "#d97706" : n >= 4 ? "#e6c86e" : "#91a7b8";
+            } else if (mode == "Primary Culture") {
+                const auto shares = p.at("demographics").value("cultures", json::object());
+                if (owner != player || shares.empty()) result[id] = "#36434b";
+                else {
+                    static const json colors = {{"Primary", "#15803d"}, {"Integrated", "#65a30d"}, {"Accepted", "#a3c84a"},
+                        {"Neutral", "#eab308"}, {"Discriminated", "#f97316"}, {"Hostile", "#dc2626"}};
+                    result[id] = colors.at(nation_culture_status(state, player, std::max_element(shares.begin(), shares.end()).key()));
+                }
+            } else if (mode == "Local Culture" || mode == "Religion") {
+                const auto parts = p.at("demographics").value(mode == "Religion" ? "religions" : "cultures", json::object());
+                if (!parts.empty()) result[id] = std::max_element(parts.begin(), parts.end()).key();
+            } else if (mode == "Economy") {
+                const double income = province_economy(p, economy_rules).value("gross", 0.0);
+                result[id] = income >= 12 ? "#176b45" : income >= 8 ? "#3b9567" : income >= 5 ? "#a8a04b" : "#8a9099";
+            }
+        }
+        return {{"ok", true}, {"colors", result}};
+    }
+
+    json snapshot(bool compact = false) const {
+        const auto player = state.at("player_tag").get<std::string>();
+        json types = {{"ok", true}, {"id", state.at("id")}, {"day", state.at("day")}, {"date", state.at("date")},
+            {"player_tag", player}, {"log", state.at("log")}};
+        const auto& countries = state.at("countries");
+        if (compact) {
+            auto& labels = types["countries"];
+            for (const auto& [tag, country] : countries.items()) labels[tag] = {{"name", country.value("name", tag)}};
+            labels[player] = countries.at(player);
+        } else {
+            types["countries"] = countries;
+        }
+        types["military"] = military_summary(state, player);
+        types["events"] = state.at("events").at("pending");
+        types["game_over"] = state.value("game_over", false);
+        auto observed = intelligence_view(state, player, !compact);
+        for (auto& [key, value] : observed.items()) types[key] = std::move(value);
+        return types;
+    }
+
+    json research(const std::string& tag, const std::string& technology) {
+        auto& country = state["countries"][tag];
+        auto& seen = country["technologies"];
+        for (const auto& tech : content_rules.at("technologies")) {
+            if (tech.at("id") != technology) continue;
+            if (std::find(seen.begin(), seen.end(), technology) != seen.end()) return fail("Already researched.");
+            for (const auto& prerequisite : tech.value("prerequisites", json::array()))
+                if (std::find(seen.begin(), seen.end(), prerequisite) == seen.end()) return fail("Research the prerequisite first.");
+            const double cost = tech.value("cost", 0.0);
+            if (country.value("treasury", 0.0) < cost) return fail("Insufficient treasury.");
+            country["treasury"] = country.at("treasury").get<double>() - cost;
+            country["income_bonus"] = country.value("income_bonus", 0.0) + tech.value("income_bonus", 0.0);
+            country["recruitment_discount"] = country.value("recruitment_discount", 0.0) + tech.value("recruitment_discount", 0.0);
+            seen.push_back(technology);
+            return good("Researched " + tech.at("name").get<std::string>() + ".");
+        }
+        return fail("Unknown technology.");
+    }
+
+    json government(const std::string& tag, const std::string& id) {
+        for (const auto& kind : content_rules.value("governments", json::array())) {
+            if (kind.at("id") != id) continue;
+            auto& country = state["countries"][tag];
+            country["governance"] = id;
+            country["government"] = kind;
+            return good("Government changed to " + kind.at("name").get<std::string>() + ".");
+        }
+        return fail("Unknown government.");
+    }
+};
+} // namespace wc

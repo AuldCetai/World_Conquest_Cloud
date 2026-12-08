@@ -1,0 +1,363 @@
+class_name WCWorldMap
+extends Control
+const MapData = preload("res://map/map_data.gd")
+## Godot visual adapter for the existing v235 scenario. No simulation rules live
+## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
+
+signal province_selected(province_id: String)
+signal province_hovered(province_id: String)
+signal province_context_requested(province_id: String)
+signal army_selected(army_id: String)
+signal view_changed(zoom_value: float, offset_value: Vector2)
+signal scenario_loaded(province_count: int)
+signal load_failed(message: String)
+
+@export var minimum_zoom := 0.08
+@export var maximum_zoom := 8.0
+@export var wheel_zoom_factor := 1.18
+@export var keyboard_pan_speed := 650.0
+@export var show_country_names := false
+@export var show_province_names := false
+@export var show_locations := true
+@export var show_capitals := true
+@export var show_armies := true
+
+var data: MapData
+var zoom := 1.0
+var offset := Vector2.ZERO
+var selected_province := ""
+var hovered_province := ""
+var player_tag := ""
+var _territory_snapshot: Dictionary = {}
+var _drag_button := 0
+var _press_position := Vector2.ZERO
+var _drag_distance := 0.0
+var _fitted := false
+var _previous_size := Vector2.ZERO
+
+@onready var world: Node2D = $World
+@onready var background_layer: Node2D = $World/Background
+@onready var political_layer: Node2D = $World/PoliticalFills
+@onready var border_layer: Node2D = $World/Borders
+@onready var highlight_layer: Node2D = $World/Highlights
+@onready var fog_layer: Node2D = $World/Fog
+@onready var overlay_layer: Control = $Overlays
+
+func _ready() -> void:
+	clip_contents = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	focus_mode = Control.FOCUS_ALL
+	resized.connect(_on_resized)
+	mouse_exited.connect(_clear_hover)
+	_previous_size = size
+
+func _process(delta: float) -> void:
+	# Physical keys keep the familiar WASD layout independent of text input.
+	# Read them first: idle maps do no focus/modal traversal every frame.
+	var direction := Vector2(
+		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
+		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+	if direction == Vector2.ZERO or delta <= 0.0:
+		return
+	for modifier in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+		if Input.is_key_pressed(modifier):
+			return
+	if not _keyboard_pan_allowed():
+		return
+	# Offset is measured in screen pixels, so panning speed is independent of
+	# zoom and diagonal movement has the same speed as a single direction.
+	offset -= direction.normalized() * keyboard_pan_speed * delta
+	_fitted = false
+	_apply_camera()
+
+func _keyboard_pan_allowed() -> bool:
+	if data == null or not is_visible_in_tree() or size.x <= 0.0 or size.y <= 0.0:
+		return false
+	var window := get_window()
+	if window == null or not window.has_focus():
+		return false
+	var viewport := get_viewport()
+	var focused := viewport.gui_get_focus_owner()
+	if focused is LineEdit or focused is TextEdit:
+		return false
+	# Native child dialogs take the parent window's focus. Embedded dialogs
+	# share its OS window: inspect only that viewport's small subwindow list,
+	# never the thousands of province mesh nodes.
+	for child: Window in viewport.get_embedded_subwindows():
+		if child.visible and (child.exclusive or child.has_focus()):
+			return false
+	return true
+
+func load_scenario(map_path: String, polygon_path: String) -> bool:
+	var candidate := MapData.new()
+	if not candidate.load_files(map_path, polygon_path):
+		var message := "\n".join(candidate.errors)
+		if message.is_empty():
+			message = "The original scenario contains no usable province geometry."
+		load_failed.emit(message)
+		push_error(message)
+		return false
+	data = candidate
+	_territory_snapshot.clear()
+	background_layer.configure(data)
+	political_layer.configure(data)
+	border_layer.configure(data)
+	highlight_layer.configure(data, border_layer)
+	fog_layer.configure(data)
+	overlay_layer.configure(self, data)
+	_refresh_overlay_options()
+	selected_province = ""
+	hovered_province = ""
+	fit_map()
+	scenario_loaded.emit(data.province_ids.size())
+	return true
+
+func fit_map() -> void:
+	if data == null:
+		return
+	# Containers may assign their final size one frame after scene readiness.
+	# Retain the fit request so the first resize still frames the whole map.
+	_fitted = true
+	if size.x < 1.0 or size.y < 1.0:
+		return
+	zoom = clampf(minf(size.x / data.map_size.x, size.y / data.map_size.y) * 0.97, minimum_zoom, maximum_zoom)
+	offset = (size - data.map_size * zoom) / 2.0
+	_apply_camera()
+
+func world_to_screen(point: Vector2) -> Vector2:
+	return point * zoom + offset
+
+func screen_to_world(point: Vector2) -> Vector2:
+	return (point - offset) / maxf(zoom, 0.0001)
+
+func zoom_at(screen_point: Vector2, factor: float) -> void:
+	var anchor := screen_to_world(screen_point)
+	zoom = clampf(zoom * factor, minimum_zoom, maximum_zoom)
+	offset = screen_point - anchor * zoom
+	_fitted = false
+	_apply_camera()
+
+func zoom_in() -> void:
+	zoom_at(size / 2.0, wheel_zoom_factor)
+
+func zoom_out() -> void:
+	zoom_at(size / 2.0, 1.0 / wheel_zoom_factor)
+
+func focus_province(id: String, target_zoom: float = -1.0) -> void:
+	if data == null or not data.centers.has(id):
+		return
+	if target_zoom > 0.0:
+		zoom = clampf(target_zoom, minimum_zoom, maximum_zoom)
+	offset = size / 2.0 - data.centers[id] * zoom
+	_fitted = false
+	_apply_camera()
+
+func set_selected_province(id: String) -> void:
+	selected_province = id if data != null and data.provinces.has(id) else ""
+	highlight_layer.selected_id = selected_province
+	highlight_layer.queue_redraw()
+
+func set_map_mode(mode: String, values: Dictionary = {}) -> void:
+	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
+	if political_layer.mode == normalized:
+		var previous: Dictionary = political_layer.mode_values
+		if values == previous:
+			return
+		var changed := PackedStringArray()
+		for id: String in values:
+			if values[id] != previous.get(id):
+				changed.append(id)
+		for id: String in previous:
+			if not values.has(id):
+				changed.append(id)
+		political_layer.mode_values = values
+		political_layer.refresh(changed)
+		return
+	political_layer.mode = normalized
+	political_layer.mode_values = values
+	political_layer.refresh()
+
+func set_province_control(id: String, owner_tag: String, controller_tag: String = "") -> void:
+	if data == null or not data.provinces.has(id):
+		return
+	apply_state({"territory_owner": {id: owner_tag},
+		"territory_controller": {id: owner_tag if controller_tag.is_empty() else controller_tag}})
+
+func set_armies(records: Array) -> void:
+	if overlay_layer.armies == records:
+		return
+	# Main marks selected armies in its state array in place. Keep an independent
+	# retained copy so the next comparison can detect those selection changes.
+	overlay_layer.armies = records.duplicate(true)
+	overlay_layer.queue_redraw()
+
+func apply_state(state: Dictionary) -> void:
+	if data == null:
+		return
+	var changed: Dictionary = {}
+	var owners_changed := false
+	var visibility_changed := false
+	for field: String in ["territory_owner", "territory_controller"]:
+		var records: Dictionary = state.get(field, {})
+		if records.is_empty() or _territory_snapshot.get(field) == records:
+			continue
+		if records.size() == data.province_ids.size():
+			_territory_snapshot[field] = records
+		else:
+			_territory_snapshot.erase(field)
+		var property := "owner" if field == "territory_owner" else "controller"
+		for id: Variant in records:
+			var key := str(id)
+			if data.provinces.has(key) and str(data.provinces[key].get(property, "")) != str(records[id]):
+				data.provinces[key][property] = str(records[id])
+				changed[key] = true
+				owners_changed = owners_changed or property == "owner"
+	var province_state: Dictionary = state.get("provinces", {})
+	if not province_state.is_empty():
+		_territory_snapshot.clear()
+	for id: Variant in province_state:
+		if data.provinces.has(str(id)) and province_state[id] is Dictionary:
+			for field: String in ["owner", "controller"]:
+				if province_state[id].has(field) and str(data.provinces[str(id)].get(field, "")) != str(province_state[id][field]):
+					data.provinces[str(id)][field] = str(province_state[id][field])
+					changed[str(id)] = true
+					owners_changed = owners_changed or field == "owner"
+	if state.has("visibility") and state["visibility"] is Dictionary and data.visibility != state["visibility"]:
+		data.visibility = state["visibility"].duplicate()
+		visibility_changed = true
+	if state.has("player_tag"):
+		if player_tag != str(state["player_tag"]):
+			player_tag = str(state["player_tag"])
+			overlay_layer.player_tag = player_tag
+			overlay_layer.queue_redraw()
+	if state.get("armies") is Array:
+		set_armies(state["armies"])
+	if not changed.is_empty():
+		political_layer.refresh(PackedStringArray(changed.keys()))
+		highlight_layer.queue_redraw()
+	if owners_changed:
+		border_layer.rebuild()
+	if visibility_changed:
+		fog_layer.queue_redraw()
+	if owners_changed or visibility_changed:
+		overlay_layer.rebuild_country_centers()
+		overlay_layer.rebuild_markers()
+		overlay_layer.queue_redraw()
+
+func set_display_options(options: Dictionary) -> void:
+	for key: String in ["show_country_names", "show_province_names", "show_locations", "show_capitals", "show_armies"]:
+		if options.has(key):
+			set(key, bool(options[key]))
+	if options.has("show_borders"):
+		border_layer.visible = bool(options["show_borders"])
+	_refresh_overlay_options()
+
+func get_province_at_screen(point: Vector2) -> String:
+	return data.pick(screen_to_world(point)) if data != null else ""
+
+func get_debug_stats() -> Dictionary:
+	return {"provinces": data.province_ids.size() if data != null else 0,
+		"meshes": political_layer.province_meshes.size(), "invalid_fill_parts": political_layer.invalid_parts,
+		"original_border_segments": border_layer.segment_count(), "zoom": zoom, "offset": offset,
+		"binary_geometry": data.binary_geometry if data != null else false,
+		"outline_points": data.outline_point_count if data != null else 0,
+		"triangle_vertices": data.triangle_vertex_count if data != null else 0,
+		"selected": selected_province, "hovered": hovered_province}
+
+func _refresh_state_layers() -> void:
+	political_layer.refresh()
+	border_layer.rebuild()
+	fog_layer.queue_redraw()
+	overlay_layer.rebuild_country_centers()
+	overlay_layer.rebuild_markers()
+	overlay_layer.queue_redraw()
+	highlight_layer.queue_redraw()
+
+func refresh_after_metadata_edit() -> void:
+	# The editor may replace the underlying dictionaries before notifying us.
+	# Explicitly invalidate retained appearance and metadata dependent markers.
+	_territory_snapshot.clear()
+	_refresh_state_layers()
+
+func _refresh_overlay_options() -> void:
+	for key: String in ["show_country_names", "show_province_names", "show_locations", "show_capitals", "show_armies"]:
+		overlay_layer.set(key, get(key))
+	overlay_layer.player_tag = player_tag
+	overlay_layer.update_camera()
+	overlay_layer.queue_redraw()
+
+func _apply_camera() -> void:
+	world.position = offset
+	world.scale = Vector2.ONE * zoom
+	border_layer.view_zoom = zoom
+	highlight_layer.view_zoom = zoom
+	highlight_layer.queue_redraw()
+	overlay_layer.update_camera()
+	overlay_layer.queue_redraw()
+	view_changed.emit(zoom, offset)
+
+func _gui_input(event: InputEvent) -> void:
+	if data == null:
+		return
+	if event is InputEventMouseButton:
+		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			zoom_at(event.position, wheel_zoom_factor if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / wheel_zoom_factor)
+			accept_event()
+		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if event.pressed:
+				grab_focus()
+				_drag_button = event.button_index
+				_press_position = event.position
+				_drag_distance = 0.0
+			else:
+				if event.button_index != _drag_button:
+					return
+				if _drag_distance < 5.0:
+					var id := get_province_at_screen(event.position)
+					if event.button_index == MOUSE_BUTTON_LEFT:
+						var army_id: String = overlay_layer.pick_army(event.position)
+						if not army_id.is_empty():
+							army_selected.emit(army_id)
+						else:
+							set_selected_province(id)
+							province_selected.emit(id)
+					elif event.button_index == MOUSE_BUTTON_RIGHT and not id.is_empty():
+						province_context_requested.emit(id)
+				_drag_button = 0
+			accept_event()
+	elif event is InputEventMouseMotion:
+		if _drag_button != 0:
+			var was_dragging := _drag_distance >= 5.0
+			_drag_distance = maxf(_drag_distance, event.position.distance_to(_press_position))
+			if _drag_distance >= 5.0:
+				offset += event.relative if was_dragging else event.position - _press_position
+				_fitted = false
+				_apply_camera()
+			accept_event()
+		else:
+			var id := get_province_at_screen(event.position)
+			if id != hovered_province:
+				hovered_province = id
+				highlight_layer.hovered_id = id
+				highlight_layer.queue_redraw()
+				province_hovered.emit(id)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_HOME or event.keycode == KEY_R:
+			fit_map()
+			accept_event()
+
+func _clear_hover() -> void:
+	if not hovered_province.is_empty():
+		hovered_province = ""
+		highlight_layer.hovered_id = ""
+		highlight_layer.queue_redraw()
+		province_hovered.emit("")
+
+func _on_resized() -> void:
+	if data != null:
+		if _fitted:
+			fit_map()
+		else:
+			offset += (size - _previous_size) / 2.0
+			_apply_camera()
+	_previous_size = size

@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "world_conquest_extension_init"
+compatibility_minimum = "4.7"
+
+[libraries]
+windows.x86_64 = "res://bin/world_conquest.dll"

@@ -1,0 +1,21 @@
+{
+  "units": {
+    "infantry": {
+      "training_days": 10,
+      "monthly_gold": 1,
+      "daily_food": 0.1
+    },
+    "cavalry": {
+      "training_days": 60,
+      "monthly_gold": 3,
+      "daily_food": 0.2
+    },
+    "artillery": {
+      "training_days": 120,
+      "monthly_gold": 6,
+      "daily_food": 0.3
+    }
+  },
+  "unfortified_capture_days": 3,
+  "men_per_food_day": 2000
+}

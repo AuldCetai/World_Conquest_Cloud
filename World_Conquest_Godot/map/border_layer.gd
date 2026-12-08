@@ -1,0 +1,292 @@
+extends Node2D
+const MapData = preload("res://map/map_data.gd")
+const STROKE_SHADER = preload("res://map/border_stroke.gdshader")
+const COUNTRY_CHUNK_EDGES := 4096
+## Original shared-edge topology, in four retained draw batches. Widths and
+## colours come from the Python renderer's Office visual profile.
+var data: MapData
+var edges: Array = []
+var packed_edges := PackedFloat32Array()
+var province_edge_indices: Dictionary = {}
+var _owner_signature := PackedStringArray()
+var _water_signature := PackedByteArray()
+var _country_edge_active := PackedByteArray()
+var _country_batches: Dictionary = {}
+var _country_chunk_lines: Dictionary = {}
+var _has_batches := false
+var province_lines := PackedVector2Array()
+var nation_lines := PackedVector2Array()
+var coast_lines := PackedVector2Array()
+var water_lines := PackedVector2Array()
+var stroke_batches: Array[MeshInstance2D] = []
+var view_zoom := 1.0:
+	set(value):
+		if is_equal_approx(view_zoom, value):
+			return
+		view_zoom = value
+		for item: MeshInstance2D in stroke_batches:
+			(item.material as ShaderMaterial).set_shader_parameter("view_zoom", value)
+
+func configure(value: MapData) -> void:
+	data = value
+	edges.clear()
+	packed_edges = data.border_rows
+	_owner_signature.clear()
+	_water_signature.clear()
+	_has_batches = false
+	if not packed_edges.is_empty():
+		pass
+	elif not data.edges.is_empty():
+		for row: Array in data.edges:
+			var left := _province_id(row[4])
+			var right := _province_id(row[5])
+			edges.append([Vector2(float(row[0]), float(row[1])), Vector2(float(row[2]), float(row[3])), left, right])
+	else:
+		_build_original_segments()
+	_build_province_edge_indices()
+	rebuild()
+
+func segment_count() -> int:
+	return packed_edges.size() / 6 if not packed_edges.is_empty() else edges.size()
+
+func _build_province_edge_indices() -> void:
+	var lists: Dictionary = {}
+	if not packed_edges.is_empty():
+		for base in range(0, packed_edges.size(), 6):
+			for column in [4, 5]:
+				var index := int(packed_edges[base + column])
+				if index < 0 or index >= data.province_ids.size():
+					continue
+				var id: String = data.province_ids[index]
+				if not lists.has(id):
+					lists[id] = []
+				lists[id].append(base)
+	else:
+		for index in range(edges.size()):
+			for column in [2, 3]:
+				var id := str(edges[index][column])
+				if id.is_empty():
+					continue
+				if not lists.has(id):
+					lists[id] = []
+				lists[id].append(index)
+	province_edge_indices.clear()
+	for id: String in lists:
+		province_edge_indices[id] = PackedInt32Array(lists[id])
+
+func province_outline(id: String) -> PackedVector2Array:
+	var result := PackedVector2Array()
+	var indices: PackedInt32Array = province_edge_indices.get(id, PackedInt32Array())
+	result.resize(indices.size() * 2)
+	var destination := 0
+	for index: int in indices:
+		if not packed_edges.is_empty():
+			result[destination] = Vector2(packed_edges[index], packed_edges[index + 1])
+			result[destination + 1] = Vector2(packed_edges[index + 2], packed_edges[index + 3])
+		else:
+			result[destination] = edges[index][0]
+			result[destination + 1] = edges[index][1]
+		destination += 2
+	return result
+
+func _province_id(value: Variant) -> String:
+	if value is float or value is int:
+		var index := int(value)
+		return data.province_ids[index] if index >= 0 and index < data.province_ids.size() else ""
+	return str(value) if value != null else ""
+
+func _build_original_segments() -> void:
+	# Fallback only for scenarios without the original precomputed border cache.
+	var lookup: Dictionary = {}
+	for id: String in data.province_ids:
+		for ring: PackedVector2Array in data.outlines.get(id, []):
+			for index in range(ring.size()):
+				var a := ring[index]
+				var b := ring[(index + 1) % ring.size()]
+				if a.distance_squared_to(b) < 0.0001:
+					continue
+				var a_key := "%.4f,%.4f" % [a.x, a.y]
+				var b_key := "%.4f,%.4f" % [b.x, b.y]
+				var key := a_key + ":" + b_key if a_key < b_key else b_key + ":" + a_key
+				if lookup.has(key):
+					if lookup[key][2] != id:
+						lookup[key][3] = id
+				else:
+					lookup[key] = [a, b, id, ""]
+	edges = lookup.values()
+
+func rebuild() -> void:
+	var signature := PackedStringArray()
+	var water_signature := PackedByteArray()
+	for id: String in data.province_ids:
+		signature.append(data.owner(id))
+		water_signature.append(1 if data.is_water(id) else 0)
+	if _has_batches and water_signature == _water_signature:
+		if signature != _owner_signature:
+			_refresh_country_edges(signature)
+		return
+	_owner_signature = signature
+	_water_signature = water_signature
+	_has_batches = true
+	province_lines.clear()
+	nation_lines.clear()
+	coast_lines.clear()
+	water_lines.clear()
+	_country_edge_active.resize(segment_count())
+	_country_edge_active.fill(0)
+	if not packed_edges.is_empty():
+		for base in range(0, packed_edges.size(), 6):
+			var left: String = data.province_ids[int(packed_edges[base + 4])]
+			var right_index := int(packed_edges[base + 5])
+			var right := data.province_ids[right_index] if right_index >= 0 else ""
+			_classify(Vector2(packed_edges[base], packed_edges[base + 1]), Vector2(packed_edges[base + 2], packed_edges[base + 3]), left, right, base / 6)
+	else:
+		for index in range(edges.size()):
+			var edge: Array = edges[index]
+			_classify(edge[0], edge[1], edge[2], edge[3], index)
+	_upload_strokes()
+
+func _refresh_country_edges(signature: PackedStringArray) -> void:
+	# Existing province adjacency identifies the exact affected source edges.
+	# A transfer never changes the static coast/province/water stroke geometry.
+	var incident: Dictionary = {}
+	for index in range(data.province_ids.size()):
+		if signature[index] == _owner_signature[index]:
+			continue
+		var indices: PackedInt32Array = province_edge_indices.get(data.province_ids[index], PackedInt32Array())
+		for source_index: int in indices:
+			incident[source_index / 6 if not packed_edges.is_empty() else source_index] = true
+	_owner_signature = signature
+	var dirty_chunks: Dictionary = {}
+	for index: int in incident:
+		var left: String
+		var right: String
+		if not packed_edges.is_empty():
+			var base := index * 6
+			left = data.province_ids[int(packed_edges[base + 4])]
+			var right_index := int(packed_edges[base + 5])
+			right = data.province_ids[right_index] if right_index >= 0 else ""
+		else:
+			left = edges[index][2]
+			right = edges[index][3]
+		var active := not right.is_empty() and not (data.is_water(left) and data.is_water(right)) and data.owner(left) != data.owner(right)
+		var enabled := 1 if active else 0
+		if _country_edge_active[index] != enabled:
+			_country_edge_active[index] = enabled
+			dirty_chunks[index / COUNTRY_CHUNK_EDGES] = true
+	for chunk: int in dirty_chunks:
+		_rebuild_country_chunk(chunk)
+	if not dirty_chunks.is_empty():
+		# Preserve the public original-order line array used by inspection/QA.
+		nation_lines.clear()
+		for chunk in range(ceili(float(segment_count()) / COUNTRY_CHUNK_EDGES)):
+			nation_lines.append_array(_country_chunk_lines.get(chunk, PackedVector2Array()))
+
+func _classify(a: Vector2, b: Vector2, left: String, right: String, index: int) -> void:
+	if right.is_empty():
+		if not data.is_water(left):
+			coast_lines.append(a)
+			coast_lines.append(b)
+	elif data.is_water(left) and data.is_water(right):
+		water_lines.append(a)
+		water_lines.append(b)
+	else:
+		province_lines.append(a)
+		province_lines.append(b)
+		if data.owner(left) != data.owner(right):
+			_country_edge_active[index] = 1
+			nation_lines.append(a)
+			nation_lines.append(b)
+
+func _upload_strokes() -> void:
+	for child: MeshInstance2D in stroke_batches:
+		remove_child(child)
+		child.queue_free()
+	stroke_batches.clear()
+	_country_batches.clear()
+	_country_chunk_lines.clear()
+	_add_strokes("Water", water_lines, Color(0.34, 0.48, 0.55, 0.58), 0.45)
+	_add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.48), 0.65)
+	_add_strokes("Coasts", coast_lines, Color(0.09, 0.17, 0.21), 1.7)
+	for chunk in range(ceili(float(segment_count()) / COUNTRY_CHUNK_EDGES)):
+		_rebuild_country_chunk(chunk)
+
+func _rebuild_country_chunk(chunk: int) -> void:
+	if _country_batches.has(chunk):
+		var previous: MeshInstance2D = _country_batches[chunk]
+		stroke_batches.erase(previous)
+		remove_child(previous)
+		previous.queue_free()
+		_country_batches.erase(chunk)
+	var lines := PackedVector2Array()
+	for index in range(chunk * COUNTRY_CHUNK_EDGES, mini((chunk + 1) * COUNTRY_CHUNK_EDGES, segment_count())):
+		if _country_edge_active[index] == 0:
+			continue
+		if not packed_edges.is_empty():
+			var base := index * 6
+			lines.append(Vector2(packed_edges[base], packed_edges[base + 1]))
+			lines.append(Vector2(packed_edges[base + 2], packed_edges[base + 3]))
+		else:
+			lines.append(edges[index][0])
+			lines.append(edges[index][1])
+	_country_chunk_lines[chunk] = lines
+	var item := _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.95), 2.7)
+	if item != null:
+		_country_batches[chunk] = item
+
+func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float) -> MeshInstance2D:
+	if lines.is_empty():
+		return null
+	var count := lines.size() / 2
+	var vertices := PackedVector2Array()
+	var normals := PackedVector2Array()
+	var sides := PackedColorArray()
+	var indices := PackedInt32Array()
+	vertices.resize(count * 4)
+	normals.resize(count * 4)
+	sides.resize(count * 4)
+	indices.resize(count * 6)
+	for index in range(count):
+		var a := lines[index * 2]
+		var b := lines[index * 2 + 1]
+		var normal := (b - a).normalized().orthogonal()
+		var vertex := index * 4
+		vertices[vertex] = a
+		vertices[vertex + 1] = a
+		vertices[vertex + 2] = b
+		vertices[vertex + 3] = b
+		normals[vertex] = -normal
+		normals[vertex + 1] = normal
+		normals[vertex + 2] = -normal
+		normals[vertex + 3] = normal
+		sides[vertex] = Color(0, 0, 0)
+		sides[vertex + 1] = Color(1, 0, 0)
+		sides[vertex + 2] = Color(0, 0, 0)
+		sides[vertex + 3] = Color(1, 0, 0)
+		var triangle := index * 6
+		indices[triangle] = vertex
+		indices[triangle + 1] = vertex + 1
+		indices[triangle + 2] = vertex + 2
+		indices[triangle + 3] = vertex + 2
+		indices[triangle + 4] = vertex + 1
+		indices[triangle + 5] = vertex + 3
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = normals
+	arrays[Mesh.ARRAY_COLOR] = sides
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var material := ShaderMaterial.new()
+	material.shader = STROKE_SHADER
+	material.set_shader_parameter("stroke_color", color)
+	material.set_shader_parameter("stroke_width", width)
+	material.set_shader_parameter("view_zoom", view_zoom)
+	var item := MeshInstance2D.new()
+	item.name = label
+	item.mesh = mesh
+	item.material = material
+	add_child(item)
+	stroke_batches.append(item)
+	return item

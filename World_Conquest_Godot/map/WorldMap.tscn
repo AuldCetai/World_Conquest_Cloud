@@ -1,0 +1,50 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
+[ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
+[ext_resource type="Script" path="res://map/political_layer.gd" id="3_political"]
+[ext_resource type="Script" path="res://map/border_layer.gd" id="4_borders"]
+[ext_resource type="Script" path="res://map/highlight_layer.gd" id="5_highlight"]
+[ext_resource type="Script" path="res://map/fog_layer.gd" id="6_fog"]
+[ext_resource type="Script" path="res://map/overlay_layer.gd" id="7_overlay"]
+
+[node name="WorldMap" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+clip_contents = true
+focus_mode = 2
+script = ExtResource("1_view")
+
+[node name="World" type="Node2D" parent="."]
+
+[node name="Background" type="Node2D" parent="World"]
+texture_filter = 2
+script = ExtResource("2_background")
+
+[node name="PoliticalFills" type="Node2D" parent="World"]
+texture_filter = 2
+script = ExtResource("3_political")
+
+[node name="Borders" type="Node2D" parent="World"]
+script = ExtResource("4_borders")
+
+[node name="Highlights" type="Node2D" parent="World"]
+script = ExtResource("5_highlight")
+
+[node name="Fog" type="Node2D" parent="World"]
+script = ExtResource("6_fog")
+
+[node name="Overlays" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture_filter = 2
+script = ExtResource("7_overlay")

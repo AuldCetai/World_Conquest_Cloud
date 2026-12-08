@@ -1,0 +1,82 @@
+WORLD CONQUEST — ELLENŐRZÉSEK
+
+Forrás
+- A két megadott Cloud ZIP commitazonosítója dd156ce4d434451f6e914e86607a0ad8c3dea0ab.
+- A japán geometria SHA-256 értéke egyezik a v235 által hivatkozott fájllal.
+- A World 1400 és North America geometriája a helyi Not-main klónból származik.
+  A v235 Git LFS-hivatkozásaiban szereplő teljes SHA-256 értékek egyeznek.
+  A Godot-adatokban a World 1400 16 297 és a North America 6511 eredeti
+  körvonala, valamint 554 845 és 90 730 határszakasza azonos a forrással.
+
+Windows és Godot
+- A C++ modul Visual Studio x64 fordítással elkészült.
+- Sikeres integrált Godot 4.7.2 teszt. Indítás a normál beállítófelületről,
+  eseményválasztás, építkezés, adó, társadalmi adatok, havi könyvelés,
+  tartományi nézetek, hadüzeneti opciók, békeajánlat, mentés, visszatöltés
+  és a betöltött kampány folytatása.
+- Valódi OpenGL 3.3 megjelenítés. 663 helyszín, 496/496 helyesen kiválasztott
+  szárazföldi középpont, 50 771 eredeti határszakasz, 0 hibás geometriai rész.
+- A World 1400 (3598 helyszín) és North America (826 helyszín) grafikus
+  tesztben indult. Kampánykezdés, saját főváros kijelölése, 35 napnyi
+  szimuláció, mentés és visszatöltés sikeres mindkettőn.
+- A térképréteg tesztjén 3082/3082 World 1400 és 496/496 North America
+  szárazföldi középpont választotta ki a saját tartományát. Mindkét pályán
+  sikeres a háttérkép betöltése, 0 hibás geometriai résszel.
+- Szerkesztő. Eredeti geometria és forrásfájl megmarad, külön konfiguráció
+  mentése és újranyitása, Undo/Redo, érvénytelen demográfia elutasítása.
+  Új ország és főváros, 130 Area eredeti tagsági modell szerinti kezelése,
+  és 494 japán Market-hozzárendelés egyezése eredeti központmozgatás után.
+
+Modulok ellenőrzése a v235 forrással
+- Gazdaság. 165 ellenőrzési eset és három pálya gazdasági adatai, eltérés nélkül
+  a vizsgált Python-modellel szemben.
+- Felderítés. 18 japán összevetés, nulla eltérés a vizsgált láthatóságban és
+  megjegyzett tulajdonosi állapotban.
+- Új kampánynál az eredeti országkultúra-aliasok érvényesülnek. A North America
+  tesztben a mexikák eredeti Nahua elsődleges kultúrája beállt.
+- Béke. 321 forrás-összehasonlítás és 52 állapotellenőrzés sikeres.
+- Célzott natív próbák. Mozgás, toborzás, harc, ellátás, kultúra, rendek,
+  claim/core órák, rendelkezésre álló munkaerő, sarc és havi elszámolás.
+
+A modulpróbák, a vizuális ellenőrzés és a kampány smoke teszt mérte a fentieket.
+Teljes kézi végigjátszás és régi mentésformátumú kampány átvétele külön munka.
+
+TELJESÍTMÉNY
+
+Godot 4.7.2, OpenGL 3.3, RTX 4060 Ti, 1400 × 900, kikapcsolt VSync.
+A táblázat a teljes kampányfelület medián képkockaidejét mutatja.
+
+Pálya          Művelet            Korábban     Gyorsítva
+World 1400     Mozgatás           738,2 ms       14,2 ms
+World 1400     Nagyítás           712,7 ms       14,3 ms
+World 1400     Átméretezés        758,7 ms       23,8 ms
+Japan 1400     Mozgatás            90,2 ms        3,6 ms
+Japan 1400     Nagyítás            93,2 ms        3,6 ms
+Japan 1400     Átméretezés         89,7 ms        9,8 ms
+North America  Mozgatás                –         3,3 ms
+
+A World 1400 ablakának mozgatása közben 15,0 ms volt a medián. Az összes
+3598 találatot visszatöltő szerkesztői keresés leglassabb képkockája 13,4 ms.
+
+A határok CPU-igényes rajzolását a GPU-ban tárolt vonalgeometria váltotta fel.
+Mindhárom pálya eredeti határszakaszai és a tartománykijelölés
+ellenőrzése átment. A térképi jelölők kötegelve rajzolódnak ki. A megjelenítés
+a változó tartományi adatokat frissíti. A szerkesztő megnyitása idejére a
+kampánytérkép rejtve marad, és a tartománykeresés több képkockára osztja a
+lista újratöltését.
+
+A stockholmi tulajdonosváltás átlagos határfrissítése 796 ms-ról 9,3 ms-ra
+rövidült négy azonos World 1400 próba alapján. A tartomány-, part- és
+tengeri határgeometria újrafelhasználható maradt.
+
+A World 1400 első 35 napja kb. 4,7 másodperc alatt futott le a gazdasági
+térképnézet mozgatása közben. A képkockák 95 százaléka 15,5 ms-on belül
+elkészült. A leggyorsabb órafokozaton 12 nap 2,9 másodpercig tartott, a
+képkockák 95 százaléka 22,2 ms-on belül elkészült. A napi számítás
+háttérszálon fut. Az események, a havi gazdaság, az építkezés, a harc és a béke
+gyorsításainál a célzott korábbi és új állapotok egyeztek.
+
+Mindhárom pályán végigment a grafikus kampánypróba, a pénzügyek megnyitása,
+a gazdasági térképnézet, a mentés és visszatöltés, és a térképszerkesztő
+keresője. A szerkesztő külön forrás-összehasonlítása érintette az országok,
+Area- és Market-beállítások módosítását, visszavonását és mentését is.

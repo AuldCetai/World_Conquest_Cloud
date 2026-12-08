@@ -1,0 +1,419 @@
+#pragma once
+// Native v235 domestic systems. See core/nation_systems.py and culture_policy.py.
+// Countries keep estate/culture policy; dated titles stay on provinces. Projects,
+// subjects, receipts and rebellion records are persisted under world.nation.
+// nation_daily replaces society.hpp daily_unrest (do not run both).
+#include "economy.hpp"
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <set>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace wc {
+namespace nation_detail {
+using economy_detail::object;using economy_detail::num;using economy_detail::integer;
+using economy_detail::str;using economy_detail::flag;using economy_detail::owner;
+using economy_detail::controlled;using economy_detail::habitable;
+inline constexpr std::array<const char*,6> levels={"Hostile","Discriminated","Neutral","Accepted","Integrated","Primary"};
+inline constexpr std::array<double,6> unrest={20.,10.,0.,-3.,-6.,-10.};
+inline json result(bool ok,const std::string& message) {return {{"ok",ok},{"message",message}};}
+inline bool known(const json& w,const std::string& tag) {return object(w,"countries").contains(tag)&&tag!="Neutral";}
+inline bool title(const json& province,const std::string& role,const std::string& tag,int day) {
+    auto it=object(province,role).find(tag);if(it==object(province,role).end()) return false;
+    if(!it->is_object()) return !it->is_boolean()||it->get<bool>();
+    return integer(*it,"since_day",1)<=day&&(!it->contains("expires_day")||(*it)["expires_day"].is_null()||num(*it,"expires_day")>day);
+}
+inline int culture_index(const json& country,const std::string& culture) {
+    if(str(country,"primary_culture","")==culture) return 5;
+    auto state=str(object(country,"culture_acceptance"),culture,"Neutral");
+    auto it=std::find_if(levels.begin(),levels.end(),[&](const char* s){return state==s;});
+    return it==levels.end()?2:static_cast<int>(it-levels.begin());
+}
+inline bool active(const json& country,const std::string& kind) {
+    return flag(country,"nomadic")?kind=="clansmen":kind!="clansmen";
+}
+inline bool active_foreign(const json& country,const json& estate) {
+    const auto index=culture_index(country,str(estate,"culture",""));
+    return !flag(country,"nomadic")&&(index==3||index==4);
+}
+inline double loyalty(const json& estate,const std::string& kind,const json& rules) {
+    double value=num(estate,"loyalty",50.);
+    const auto& catalog=object(object(rules,"estate_privileges"),kind);
+    auto ps=estate.find("privileges");
+    if(ps!=estate.end()&&ps->is_array()) for(const auto& p:*ps) value+=num(object(catalog,str(p)),"loyalty");
+    return std::clamp(value,0.,100.);
+}
+inline double disloyalty(const json& country,const json& rules) {
+    double value=0.;
+    for(auto it=object(country,"estates").begin();it!=object(country,"estates").end();++it)
+        if(it.key()!="crown"&&active(country,it.key())) value+=std::max(0.,40.-loyalty(it.value(),it.key(),rules))*num(it.value(),"power")/100.;
+    for(const auto& e:object(country,"foreign_estates")) if(active_foreign(country,e))
+        value+=std::max(0.,40.-loyalty(e,str(e,"type",""),rules))*num(e,"power")/100.;
+    return value;
+}
+inline double cultural_unrest(const json& country,const json& parts) {
+    double total=0.,value=0.;for(auto it=parts.begin();it!=parts.end();++it) {
+        double n=std::max(0.,num(it.value()));total+=n;value+=n*unrest[culture_index(country,it.key())];
+    }
+    return total?value/total:0.;
+}
+inline double development(const json& p) {double n=0.;for(const auto& v:object(p,"development")) n+=std::max(0.,num(v));return n;}
+inline std::string title_case(std::string s) {if(!s.empty()&&s[0]>='a'&&s[0]<='z')s[0]=static_cast<char>(s[0]-'a'+'A');return s;}
+inline double round3(double value) {
+    if(value==0.||!std::isfinite(value)||std::fabs(value)>9.e12)return value;
+    int exponent=0;double fraction=std::frexp(std::fabs(value),&exponent);
+    auto product=static_cast<std::uint64_t>(std::ldexp(fraction,53))*1000ULL;std::uint64_t rounded=0;
+    int shift=53-exponent;
+    if(shift>=64)rounded=0;
+    else if(shift>0){rounded=product>>shift;auto remainder=product-(rounded<<shift),half=std::uint64_t{1}<<(shift-1);if(remainder>half||(remainder==half&&(rounded&1ULL)))++rounded;}
+    else rounded=product<<(-shift);
+    double result=static_cast<double>(rounded)/1000.;return std::signbit(value)?-result:result;
+}
+inline double garrisons(const json& world,const std::string& id,const std::string& tag) {
+    double count=0.;const auto& m=object(world,"military");
+    for(const auto& a:object(m,"armies")) {
+        if(owner(a)!=tag||str(a,"province","")!=id||str(a,"status","")=="disbanded") continue;
+        auto r=a.find("regiments");if(r!=a.end()&&r->is_array()) for(const auto& reg:*r) if(num(reg,"men")>0) ++count;
+    }
+    return count; // Original armies[] counts field regiments stationed here.
+}
+using GarrisonIndex = std::map<std::string,std::map<std::string,double>>;
+inline GarrisonIndex garrison_index(const json& world) {
+    GarrisonIndex result;
+    for(const auto& a:object(object(world,"military"),"armies")) {
+        if(str(a,"status","")=="disbanded")continue;
+        auto regiments=a.find("regiments");if(regiments==a.end()||!regiments->is_array())continue;
+        double count=0.;for(const auto& reg:*regiments)if(num(reg,"men")>0)++count;
+        if(count)result[str(a,"province","")][owner(a)]+=count;
+    }
+    return result;
+}
+inline double indexed_garrisons(const GarrisonIndex& index,const std::string& id,const std::string& tag) {
+    auto province=index.find(id);if(province==index.end())return 0.;
+    auto country=province->second.find(tag);return country==province->second.end()?0.:country->second;
+}
+} // namespace nation_detail
+
+inline void nation_initialize(json& world,const json& rules) {
+    using namespace nation_detail;
+    if(!world.contains("nation")||!world["nation"].is_object()) world["nation"]=json::object();
+    auto& state=world["nation"];
+    for(const auto& k:{"subjects","projects","rebellions","rebel_progress","receipts","leaders","assignments"})
+        if(!state.contains(k)||!state[k].is_object()) state[k]=json::object();
+    if(!state.contains("last_day"))state["last_day"]=0;
+    if(!state.contains("next_leader"))state["next_leader"]=1;
+    state["schema"]=1;
+    for(auto& c:world["countries"]) {
+        if(!c.contains("estates"))c["estates"]=object(rules,"estates");
+        if(!c.contains("foreign_estates"))c["foreign_estates"]=json::object();
+        if(!c.contains("culture_acceptance"))c["culture_acceptance"]=json::object();
+        if(!c.contains("tradition"))c["tradition"]=0.;
+    }
+    for(auto& p:world["provinces"]) for(const auto& k:{"cores","claims"}) if(!p.contains(k))p[k]=json::object();
+}
+
+inline json nation_culture_shares(const json& world,const std::string& tag,const std::string& group="cultures") {
+    using namespace nation_detail;std::map<std::string,double> totals;double total=0.;
+    for(const auto& p:object(world,"provinces")) {
+        if(owner(p)!=tag||!habitable(p)||str(p,"resource","")=="none") continue;
+        double weight=development(p);if(!weight) continue;
+        const auto& parts=object(object(p,"demographics"),group);double denominator=0.;for(const auto& v:parts)denominator+=std::max(0.,num(v));
+        if(!denominator)continue;
+        for(auto it=parts.begin();it!=parts.end();++it) {
+            if(it.key()=="Uninhabited"||it.key()=="Uninhabited Arctic"||it.key()=="No established religion")continue;
+            double v=weight*std::max(0.,num(it.value()))/denominator;totals[it.key()]+=v;total+=v;
+        }
+    }
+    json shares=json::object();for(const auto& p:totals)shares[p.first]={{"development",p.second},{"percentage",total?p.second/total*100.:0.}};
+    return shares;
+}
+
+inline std::string nation_culture_status(const json& world,const std::string& tag,const std::string& culture) {
+    return nation_detail::levels[nation_detail::culture_index(economy_detail::object(economy_detail::object(world,"countries"),tag),culture)];
+}
+inline json nation_change_acceptance(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day) {
+    using namespace nation_detail;nation_initialize(world,rules);
+    if(!known(world,tag)||!nation_culture_shares(world,tag).contains(culture)||(direction!=1&&direction!=-1))return result(false,"Choose a culture present in your country.");
+    auto& c=world["countries"][tag];int cooldown=integer(rules,"culture_status_cooldown_days",3);
+    int remaining=integer(c,"culture_change_day",-cooldown)+cooldown-day;
+    if(remaining>0)return result(false,"Culture status can change again in "+std::to_string(remaining)+" days.");
+    int old=culture_index(c,culture),next=old+direction;
+    if(old==5)return result(false,"Promote another Integrated culture to change your sole Primary culture.");
+    if(next<0||next>=6)return result(false,"This culture is already at the lowest status.");
+    if(next==5) {
+        auto previous=str(c,"primary_culture","");if(!previous.empty())c["culture_acceptance"][previous]="Integrated";
+        c["primary_culture"]=culture;c["culture_acceptance"].erase(culture);
+    }else c["culture_acceptance"][culture]=levels[next];
+    c["culture_change_day"]=day;
+    return result(true,culture+": "+levels[old]+" -> "+levels[next]+".");
+}
+inline json nation_accept_foreign_estate(json& world,const json& rules,const std::string& tag,const std::string& culture,const std::string& kind) {
+    using namespace nation_detail;nation_initialize(world,rules);
+    if(!known(world,tag))return result(false,"Unknown country.");auto& c=world["countries"][tag];
+    if(flag(c,"nomadic"))return result(false,"Nomadic nations use Clansmen instead of foreign estates.");
+    auto shares=nation_culture_shares(world,tag);
+    if(!shares.contains(culture)||!object(rules,"estates").contains(kind)||kind=="crown"||kind=="clansmen")return result(false,"Choose a present foreign culture and a social estate.");
+    int status=culture_index(c,culture);if(status!=3&&status!=4)return result(false,"Foreign estates require Accepted or Integrated status.");
+    const auto id=culture+" "+title_case(kind);
+    if(c["foreign_estates"].contains(id))return result(false,"This foreign estate already exists.");
+    auto& native=c["estates"][kind];double grant=num(native,"power")*std::min(1.,num(shares[culture],"percentage")/100.);
+    native["power"]=num(native,"power")-grant;
+    c["foreign_estates"][id]={{"culture",culture},{"type",kind},{"power",grant},{"loyalty",num(native,"loyalty",50.)},{"privileges",json::array()}};
+    return result(true,"Accepted estate: "+id+".");
+}
+inline json nation_toggle_privilege(json& world,const json& rules,const std::string& tag,const std::string& estate_name,const std::string& privilege) {
+    using namespace nation_detail;nation_initialize(world,rules);
+    if(!known(world,tag))return result(false,"Unknown country.");auto& c=world["countries"][tag];
+    bool foreign=c["foreign_estates"].contains(estate_name);
+    auto* estate=foreign?&c["foreign_estates"][estate_name]:c["estates"].contains(estate_name)?&c["estates"][estate_name]:nullptr;
+    std::string kind=foreign?str(*estate,"type",""):estate_name;
+    if(!foreign&&!active(c,kind))return result(false,"This estate is suspended.");
+    if(!estate||!object(object(rules,"estate_privileges"),kind).contains(privilege))return result(false,"Unknown estate privilege.");
+    if(!estate->contains("privileges"))(*estate)["privileges"]=json::array();auto& selected=(*estate)["privileges"];
+    for(auto it=selected.begin();it!=selected.end();++it)if(str(*it)==privilege){selected.erase(it);return result(true,"Privilege revoked.");}
+    if(foreign&&!active_foreign(c,*estate))return result(false,"Restore foreign culture acceptance before granting privileges.");
+    selected.push_back(privilege);return result(true,"Privilege granted.");
+}
+
+inline std::string nation_subject_root(const json& world,std::string tag,bool military_only=false) {
+    using namespace nation_detail;std::set<std::string> seen;
+    const auto& subjects=object(object(world,"nation"),"subjects");
+    while(subjects.contains(tag)) {
+        if(!seen.insert(tag).second)throw std::invalid_argument("Cyclic subject contract");
+        const auto& contract=subjects[tag];if(military_only&&str(contract,"kind","")!="vassal")break;
+        tag=str(contract,"overlord",tag);
+    }
+    return tag;
+}
+inline bool nation_subject_of(const json& world,const std::string& subject,const std::string& overlord) {
+    return subject!=overlord&&nation_subject_root(world,subject)==overlord;
+}
+inline json nation_war_participants(const json& world,const std::string& leader) {
+    using namespace nation_detail;std::set<std::string> found={leader};bool changed=true;
+    while(changed){changed=false;for(auto it=object(object(world,"nation"),"subjects").begin();it!=object(object(world,"nation"),"subjects").end();++it)
+        if(str(it.value(),"kind","")=="vassal"&&found.count(str(it.value(),"overlord",""))&&found.insert(it.key()).second)changed=true;}
+    json out=json::array();for(const auto& tag:found)out.push_back(tag);return out;
+}
+inline json nation_establish_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+    using namespace nation_detail;nation_initialize(world,rules);auto& subjects=world["nation"]["subjects"];
+    if(!known(world,overlord)||!known(world,subject)||(kind!="vassal"&&kind!="tributary")||overlord==subject||subjects.contains(subject)||subjects.contains(overlord)||nation_subject_of(world,overlord,subject)||economy_detail::at_war(world,overlord,subject))
+        return result(false,"Invalid subject agreement; peace and independent parties are required.");
+    subjects[subject]={{"overlord",overlord},{"kind",kind},{"since_day",day}};
+    world["countries"][subject]["overlord"]=overlord;world["countries"][subject]["subject_kind"]=kind;
+    return result(true,title_case(kind)+" agreement established.");
+}
+inline json nation_offer_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+    using namespace nation_detail;
+    auto key=overlord<subject?overlord+"|"+subject:subject+"|"+overlord;
+    double opinion=num(object(object(object(world,"military"),"relations"),key),"opinion");
+    auto strength=[&](const std::string& tag){double total=0.;for(const auto& p:object(world,"provinces"))if(owner(p)==tag)total+=1.+development(p);return total;};
+    if(opinion<50.||strength(overlord)<strength(subject)*1.5)return result(false,"Subject offer declined: needs opinion50 and at least1.5 times their developed power.");
+    if(kind=="vassal")for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it)if(economy_detail::at_war(world,overlord,it.key())) {
+        auto pair=subject<it.key()?subject+"|"+it.key():it.key()+"|"+subject;
+        if(num(object(object(object(world,"military"),"relations"),pair),"truce_until")>day)return result(false,"Subject offer declined: a truce prevents joining the overlord war.");
+    }
+    return nation_establish_subject(world,rules,overlord,subject,kind,day);
+}
+inline bool nation_justified(const json& world,const std::string& owner_tag,const std::string& target,int day) {
+    using namespace nation_detail;for(const auto& p:object(world,"provinces"))if(owner(p)==target&&(title(p,"claims",owner_tag,day)||title(p,"cores",owner_tag,day)))return true;return false;
+}
+inline json nation_start_project(json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day) {
+    using namespace nation_detail;nation_initialize(world,rules);
+    if(!known(world,tag)||!object(world,"provinces").contains(id)||(kind!="claim"&&kind!="core"))return result(false,"Choose a land location.");
+    auto& p=world["provinces"][id];if(!habitable(p))return result(false,"Choose inhabitable land.");
+    const auto holder=owner(p);
+    if(kind=="claim") {
+        if(holder==tag||nation_subject_of(world,holder,tag)||nation_subject_of(world,tag,holder))return result(false,"Cannot fabricate on own, subject or overlord land.");
+        if(title(p,"claims",tag,day)||title(p,"cores",tag,day))return result(false,"A core or claim already exists.");
+    } else {
+        if(holder!=tag||!controlled(p))return result(false,"Coring requires owned and controlled land.");
+        if(title(p,"cores",tag,day))return result(false,"This location is already a core.");
+    }
+    auto key=kind+":"+tag+":"+id;auto& projects=world["nation"]["projects"];
+    if(projects.contains(key))return result(false,"This project is already in progress.");
+    double cost=num(rules,kind=="claim"?"claim_cost":"coring_cost");auto& c=world["countries"][tag];
+    if(num(c,"treasury")<cost)return result(false,"Insufficient treasury.");
+    c["treasury"]=economy_money(num(c,"treasury")-cost);
+    int days=integer(rules,kind=="claim"?"claim_days":"coring_days",kind=="claim"?90:180);
+    projects[key]={{"kind",kind},{"owner",tag},{"province",id},{"tag",tag},{"start_day",day},{"progress",0},{"required_days",days}};
+    auto out=result(true,title_case(kind)+" project started.");out["required_days"]=days;out["cost"]=cost;return out;
+}
+inline json nation_cancel_invalid_projects(json& world) {
+    using namespace nation_detail;json events=json::array();
+    auto& projects=world["nation"]["projects"];
+    for(auto it=projects.begin();it!=projects.end();) {
+        const auto& j=it.value();auto id=str(j,"province",""),tag=str(j,"owner","");auto p=object(world,"provinces").find(id);
+        bool invalid=p==object(world,"provinces").end();
+        if(!invalid)invalid=str(j,"kind","")=="core"?owner(*p)!=tag:owner(*p)==tag||nation_subject_of(world,owner(*p),tag);
+        if(invalid){events.push_back({{"type","cancelled"},{"province",id},{"owner",tag}});it=projects.erase(it);}else ++it;
+    }
+    return events;
+}
+
+inline double nation_tribute_ready(json& world,const json& rules,const std::string& tag,int month,double gross_income) {
+    using namespace nation_detail;auto& n=world.at("nation");
+    auto receipt="tribute:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return 0.;n["receipts"][receipt]=month;
+    if(!n["subjects"].contains(tag))return 0.;const auto& contract=n["subjects"][tag];auto target=str(contract,"overlord","");
+    if(!known(world,target)||!known(world,tag))return 0.;auto& c=world["countries"][tag];
+    double share=num(rules,str(contract,"kind","")=="vassal"?"vassal_income_share":"tributary_income_share");
+    double amount=std::min(std::max(0.,num(c,"treasury")),std::max(0.,std::trunc(gross_income*share)));
+    c["treasury"]=economy_money(num(c,"treasury")-amount);auto& lord=world["countries"][target];lord["treasury"]=economy_money(num(lord,"treasury")+amount);return amount;
+}
+inline double nation_tribute(json& world,const json& rules,const std::string& tag,int month,double gross_income) {
+    nation_initialize(world,rules);return nation_tribute_ready(world,rules,tag,month,gross_income);
+}
+inline json nation_monthly_ready(json& world,const json& rules,const std::string& tag,int month,double gross_income=0.) {
+    using namespace nation_detail;if(!known(world,tag))return result(false,"Unknown country.");
+    auto& n=world.at("nation");double paid=nation_tribute_ready(world,rules,tag,month,gross_income);
+    auto receipt="estates:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return result(false,"Already settled estates this month.");n["receipts"][receipt]=month;
+    auto& c=world["countries"][tag];const auto& budget=object(c,"budget");
+    // v235 trade_type_1 replaces individual stock requirements with the frozen
+    // household/building ducat provisioning test, exactly as runtime.py does.
+    auto provisioning=economy_estate_availability(world,tag);
+    auto update=[&](json& estate,const std::string& kind) {
+        double target=50.;if(kind=="commoners"||kind=="burghers")target-=std::max(0.,num(budget,"taxation",50.)-50.)*.3;
+        if(kind=="clergy")target+=num(budget,"cultural",25.)*.15;
+        estate["goods_shortage"]=provisioning;
+        estate["loyalty"]=economy_money(std::clamp(num(estate,"loyalty",50.)+(target-num(estate,"loyalty",50.))*.15-num(provisioning,"penalty"),0.,100.));
+    };
+    for(auto it=c["estates"].begin();it!=c["estates"].end();++it)if(it.key()!="crown"&&active(c,it.key()))update(it.value(),it.key());
+    for(auto& e:c["foreign_estates"])if(active_foreign(c,e))update(e,str(e,"type",""));
+    double upkeep=0.;for(const auto& leader:object(n,"leaders"))if(owner(leader)==tag&&!flag(leader,"retired"))upkeep+=num(rules,"general_monthly_upkeep",2.);
+    c["treasury"]=economy_money(num(c,"treasury")-upkeep);c["tradition"]=round3(std::max(0.,num(c,"tradition")-.5));
+    for(auto it=n["receipts"].begin();it!=n["receipts"].end();)if(num(it.value(),month)<month-2)it=n["receipts"].erase(it);else++it;
+    auto out=result(true,"Estates and national obligations settled.");out["tribute"]=paid;out["general_upkeep"]=upkeep;return out;
+}
+inline json nation_monthly(json& world,const json& rules,const std::string& tag,int month,double gross_income=0.) {
+    nation_initialize(world,rules);return nation_monthly_ready(world,rules,tag,month,gross_income);
+}
+
+inline json nation_daily_ready(json& world,const json& rules,int day) {
+    using namespace nation_detail;auto events=nation_cancel_invalid_projects(world);auto& n=world.at("nation");
+    if(day<=integer(n,"last_day"))return events;n["last_day"]=day;
+    for(auto it=n["projects"].begin();it!=n["projects"].end();) {
+        auto& j=it.value();auto id=str(j,"province",""),tag=str(j,"owner",""),kind=str(j,"kind","");auto& p=world["provinces"][id];
+        if(kind=="core"&&!controlled(p)){++it;continue;}
+        j["progress"]=integer(j,"progress")+1;
+        if(integer(j,"progress")>=integer(j,"required_days",kind=="claim"?90:180)) {
+            json expiry=kind=="core"?json(nullptr):json(day+integer(rules,"claim_lifetime_days",1825));
+            p[kind=="core"?"cores":"claims"][tag]={{"since_day",day},{"expires_day",expiry}};
+            if(kind=="core")p["unrest"]=std::max(0.,num(p,"unrest")-20.);
+            events.push_back({{"type",kind},{"province",id},{"owner",tag}});it=n["projects"].erase(it);
+        }else ++it;
+    }
+    std::map<std::string,double> disloyal;
+    const auto stationed=garrison_index(world);
+    for(auto it=world["provinces"].begin();it!=world["provinces"].end();++it) {
+        auto& p=it.value();auto tag=owner(p);if(!habitable(p)||str(p,"resource","")=="none"||!known(world,tag))continue;
+        const auto& c=world["countries"][tag];if(!disloyal.count(tag))disloyal[tag]=disloyalty(c,rules);
+        double acceptance=cultural_unrest(c,object(object(p,"demographics"),"cultures"));
+        double tax=num(object(c,"budget"),"taxation",50.);
+        double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+num(c,"war_exhaustion")*.45+
+            std::max(0.,60.-num(c,"stability",75.))*.5+std::max(0.,tax-50.)*.25+disloyal[tag]+acceptance+
+            (controlled(p)?0.:15.)-std::min(15.,indexed_garrisons(stationed,it.key(),tag)*3.),0.,100.);
+        double current=num(p,"unrest");p["unrest"]=round3(std::clamp(current+(target-current)/60.,0.,100.));
+        if(n["rebellions"].contains(it.key()))continue;
+        double progress=num(n["rebel_progress"],it.key());progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
+        n["rebel_progress"][it.key()]=progress;
+        if(progress>=num(rules,"rebellion_threshold",100.)) {
+            int regiments=std::clamp(2+static_cast<int>(development(p)/5.),3,10);
+            n["rebellions"][it.key()]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
+            n["rebel_progress"][it.key()]=0.;events.push_back({{"type","rebellion"},{"province",it.key()},{"owner",tag},{"regiments",regiments}});
+        }
+    }
+    for(auto& leader:n["leaders"])if(day>=integer(leader,"until_day"))leader["retired"]=true;
+    for(auto it=n["assignments"].begin();it!=n["assignments"].end();) {
+        auto key=str(it.value());if(!n["leaders"].contains(key)||flag(n["leaders"][key],"retired")) {
+            if(object(object(world,"military"),"armies").contains(it.key()))world["military"]["armies"][it.key()]["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};
+            it=n["assignments"].erase(it);
+        }else++it;
+    }
+    return events;
+}
+inline json nation_daily(json& world,const json& rules,int day) {
+    nation_initialize(world,rules);return nation_daily_ready(world,rules,day);
+}
+
+// Optional four explicit 0..2 rolls permit exact source-fixture comparison.
+// Otherwise the native PRNG is saved in nation.rng_state, so loading a save
+// cannot reroll the next general. Randomness is intentionally native, not Python.
+inline json nation_hire_general(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
+    using namespace nation_detail;nation_initialize(world,rules);if(!known(world,tag))return result(false,"Unknown country.");
+    auto& c=world["countries"][tag];double cost=num(rules,"general_cost",50.);if(num(c,"treasury")<cost)return result(false,"Insufficient treasury.");
+    if(!rolls.is_null()&&(!rolls.is_array()||rolls.size()!=4))return result(false,"General skills need four0..2 rolls.");
+    if(rolls.is_array())for(const auto& v:rolls)if(!v.is_number_integer()||num(v)<0||num(v)>2)return result(false,"General rolls must be whole0..2.");
+    auto& n=world["nation"];int number=integer(n,"next_leader",1);n["next_leader"]=number+1;
+    std::string digits=std::to_string(number);if(digits.size()<5)digits=std::string(5-digits.size(),'0')+digits;
+    auto id="general-"+digits;int base=static_cast<int>(num(c,"tradition")/25.);json skills=json::object();int index=0;
+    for(const auto& stat:{"fire","shock","maneuver","siege"}) {
+        int roll=0;
+        if(rolls.is_array())roll=rolls[index].get<int>();
+        else {std::uint64_t state=n.value("rng_state",std::uint64_t(0x2355eed));if(!state)state=1;state^=state<<13;state^=state>>7;state^=state<<17;n["rng_state"]=state;roll=static_cast<int>(state%3);}
+        skills[stat]=std::min(6,base+roll);++index;
+    }
+    c["treasury"]=economy_money(num(c,"treasury")-cost);
+    n["leaders"][id]={{"owner",tag},{"name","General "+digits},{"skills",skills},{"hired_day",day},{"until_day",day+integer(rules,"general_service_days",7300)},{"retired",false}};
+    auto out=result(true,"General hired.");out["general"]=id;out["leader"]=n["leaders"][id];return out;
+}
+inline json nation_assign_general(json& world,const json& rules,const std::string& tag,const std::string& army,const std::string& leader) {
+    using namespace nation_detail;nation_initialize(world,rules);auto& n=world["nation"];
+    if(!object(object(world,"military"),"armies").contains(army)||!n["leaders"].contains(leader))return result(false,"Choose your available general and a stationary army.");
+    auto& a=world["military"]["armies"][army];const auto& g=n["leaders"][leader];auto status=str(a,"status","");
+    if(owner(a)!=tag||owner(g)!=tag||(status!="stationed"&&status!="visiting")||flag(g,"retired"))return result(false,"Choose your available general and a stationary army.");
+    for(auto it=n["assignments"].begin();it!=n["assignments"].end();)if(str(it.value())==leader) {
+        if(object(object(world,"military"),"armies").contains(it.key()))world["military"]["armies"][it.key()]["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};
+        it=n["assignments"].erase(it);
+    }else++it;
+    n["assignments"][army]=leader;a["leader_skills"]=g["skills"];a["general_id"]=leader;return result(true,"General assigned.");
+}
+inline void nation_record_combat_tradition(json& world,const std::string& tag,int month,int day,int combat_rounds) {
+    using namespace nation_detail;if(!known(world,tag))return;
+    auto receipt="tradition:"+std::to_string(month)+":"+tag+":"+std::to_string(day);auto& n=world["nation"];
+    if(n["receipts"].contains(receipt))return;n["receipts"][receipt]=month;
+    auto& c=world["countries"][tag];c["tradition"]=std::min(100.,num(c,"tradition")+std::min(2.,combat_rounds*.05));
+}
+
+// Connect spawned armies by setting nation.rebellions[province].army_id. The
+// military module handles their combat. This pass resolves defeat/secession;
+// an unconnected rebellion event remains pending instead of vanishing.
+inline json nation_resolve_rebellions_ready(json& world,const json& rules,int day) {
+    using namespace nation_detail;json events=json::array();auto& rebels=world.at("nation")["rebellions"];
+    for(auto it=rebels.begin();it!=rebels.end();) {
+        auto& r=it.value();const auto id=it.key();if(!world["provinces"].contains(id)){it=rebels.erase(it);continue;}
+        auto& p=world["provinces"][id];auto tag=str(r,"owner","");
+        if(!r.contains("army_id")||r["army_id"].is_null()){++it;continue;}
+        auto army=str(r["army_id"]);const auto& armies=object(object(world,"military"),"armies");auto ai=armies.find(army);
+        double men=0.;if(ai!=armies.end()){if(ai->contains("regiments"))for(const auto& reg:(*ai)["regiments"])men+=num(reg,"men");else men=num(*ai,"men");}
+        bool occupied=str(p,"controller",owner(p))=="Neutral";
+        if(occupied){if(!r.contains("occupation_since")||r["occupation_since"].is_null())r["occupation_since"]=day;}else r["occupation_since"]=nullptr;
+        if(men<=0.) {
+            if(occupied)p["controller"]=owner(p);p["unrest"]=std::max(0.,num(p,"unrest")-30.);
+            events.push_back({{"type","rebellion_defeated"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
+        }
+        if(occupied&&day-integer(r,"occupation_since")>=integer(rules,"rebellion_secession_days",360)) {
+            p["owner"]="Neutral";p["controller"]="Neutral";auto& a=world["military"]["armies"][army];a["status"]="disbanded";a["men"]=0;a["regiments"]=json::array();
+            events.push_back({{"type","secession"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
+        }
+        ++it;
+    }
+    return events;
+}
+inline json nation_resolve_rebellions(json& world,const json& rules,int day) {
+    nation_initialize(world,rules);return nation_resolve_rebellions_ready(world,rules,day);
+}
+inline json nation_summary(const json& world,const json& rules,const std::string& tag) {
+    using namespace nation_detail;const auto& c=object(object(world,"countries"),tag);json domestic=json::object(),foreign=json::object(),projects=json::object();
+    for(auto it=object(c,"estates").begin();it!=object(c,"estates").end();++it){auto row=it.value();row["active"]=active(c,it.key());row["effective_loyalty"]=loyalty(row,it.key(),rules);domestic[it.key()]=row;}
+    for(auto it=object(c,"foreign_estates").begin();it!=object(c,"foreign_estates").end();++it){auto row=it.value();row["active"]=active_foreign(c,row);row["effective_loyalty"]=loyalty(row,str(row,"type",""),rules);foreign[it.key()]=row;}
+    for(auto it=object(object(world,"nation"),"projects").begin();it!=object(object(world,"nation"),"projects").end();++it)if(owner(it.value())==tag)projects[it.key()]=it.value();
+    return {{"estates",domestic},{"foreign_estates",foreign},{"projects",projects},{"cultures",nation_culture_shares(world,tag)},
+        {"primary_culture",str(c,"primary_culture","")},{"culture_acceptance",object(c,"culture_acceptance")},
+        {"disloyalty_unrest",disloyalty(c,rules)},{"subject",object(object(object(world,"nation"),"subjects"),tag)},
+        {"rebellions",object(object(world,"nation"),"rebellions")},{"leaders",object(object(world,"nation"),"leaders")},
+        {"assignments",object(object(world,"nation"),"assignments")},{"tradition",num(c,"tradition")}};
+}
+} // namespace wc

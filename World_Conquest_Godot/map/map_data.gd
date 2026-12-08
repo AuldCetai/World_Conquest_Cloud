@@ -1,0 +1,271 @@
+class_name WCMapData
+extends RefCounted
+## Read-only geometry plus mutable presentation metadata. Coordinates are kept
+## exactly as imported from the original Python scenario; there is no map remake.
+
+const GRID_SIZE := 128.0
+var scenario: Dictionary = {}
+var provinces: Dictionary = {}
+var countries: Dictionary = {}
+var province_ids: Array[String] = []
+var outlines: Dictionary = {}
+var fill_parts: Dictionary = {}
+var render_triangles: Dictionary = {}
+var packed_triangles: Dictionary = {}
+var precise_outlines: Dictionary = {}
+var border_rows := PackedFloat32Array()
+var binary_geometry := false
+var outline_point_count := 0
+var triangle_vertex_count := 0
+var meshes: Dictionary = {}
+var bounds: Dictionary = {}
+var centers: Dictionary = {}
+var cells: Dictionary = {}
+var edges: Array = []
+var map_size := Vector2(3000.0, 2400.0)
+var visibility: Dictionary = {}
+var background: Texture2D
+var flag_cache: Dictionary = {}
+var errors: Array[String] = []
+
+func load_files(map_path: String, polygon_path: String) -> bool:
+	scenario = _read_json(map_path)
+	if scenario.is_empty():
+		return false
+	provinces = scenario.get("provinces", {}).duplicate(true)
+	var country_source: Variant = scenario.get("countries", {})
+	if country_source is Array:
+		for country: Dictionary in country_source:
+			countries[str(country.get("tag", ""))] = country
+	elif country_source is Dictionary:
+		countries = country_source
+	map_size = Vector2(float(scenario.get("width", 3000)), float(scenario.get("height", 2400)))
+	var geometry_path := str(scenario.get("geometry_binary", ""))
+	if not geometry_path.is_empty():
+		if not _load_binary_geometry(geometry_path):
+			return false
+	else:
+		if not _load_json_geometry(polygon_path, map_path):
+			return false
+	var border_path := str(scenario.get("borders_binary", ""))
+	if not border_path.is_empty():
+		if not _load_binary_borders(border_path):
+			return false
+	else:
+		edges = scenario.get("render_edges", [])
+	var texture_path := str(scenario.get("background_texture", ""))
+	background = load_texture(texture_path)
+	return not bounds.is_empty()
+
+func _load_json_geometry(polygon_path: String, map_path: String) -> bool:
+	var geometry: Dictionary = _read_json(polygon_path)
+	if geometry.is_empty():
+		return false
+	map_size = Vector2(float(scenario.get("width", geometry.get("width", 3000))), float(scenario.get("height", geometry.get("height", 2400))))
+	var raw: Dictionary = geometry.get("polygons", {})
+	for key: Variant in raw.keys():
+		province_ids.append(str(key))
+	province_ids.sort()
+	var land_cache: Dictionary = geometry.get("land_raster_cache", {}).get("polygons", {})
+	var water_cache: Dictionary = geometry.get("water_raster_cache", {}).get("polygons", {})
+	for id: String in province_ids:
+		var parts: Array[PackedVector2Array] = _packed_parts(raw[id])
+		if parts.is_empty():
+			continue
+		outlines[id] = parts
+		if not provinces.has(id):
+			provinces[id] = {"name": id, "owner": "Neutral", "terrain": "Land"}
+		var rect := Rect2(parts[0][0], Vector2.ZERO)
+		for part: PackedVector2Array in parts:
+			for point: Vector2 in part:
+				rect = rect.expand(point)
+		_register_bounds(id, rect)
+		fill_parts[id] = _packed_parts(land_cache.get(id, water_cache.get(id, raw[id])))
+	render_triangles = scenario.get("render_triangles", {})
+	var triangle_path := str(scenario.get("render_triangles_path", map_path.get_base_dir().path_join("render_triangles.json")))
+	if render_triangles.is_empty() and FileAccess.file_exists(triangle_path):
+		render_triangles = _read_json(triangle_path).get("triangles", {})
+	return not outlines.is_empty()
+
+func _register_bounds(id: String, rect: Rect2) -> void:
+	bounds[id] = rect
+	var province: Dictionary = provinces[id]
+	centers[id] = Vector2(float(province.get("x", rect.get_center().x)), float(province.get("y", rect.get_center().y)))
+	for y in range(floori(rect.position.y / GRID_SIZE), floori(rect.end.y / GRID_SIZE) + 1):
+		for x in range(floori(rect.position.x / GRID_SIZE), floori(rect.end.x / GRID_SIZE) + 1):
+			var cell := Vector2i(x, y)
+			if not cells.has(cell):
+				cells[cell] = []
+			cells[cell].append(id)
+
+func _load_binary_geometry(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		errors.append("Missing original binary geometry: " + path)
+		return false
+	file.big_endian = false
+	if file.get_length() < 12 or file.get_buffer(4).get_string_from_ascii() != "WCGM" or file.get_32() != 1:
+		errors.append("Unsupported map geometry binary: " + path)
+		return false
+	for id: Variant in provinces:
+		province_ids.append(str(id))
+	province_ids.sort()
+	if file.get_32() != province_ids.size():
+		errors.append("Binary geometry and scenario province counts differ.")
+		return false
+	for id: String in province_ids:
+		if file.get_position() + 4 > file.get_length():
+			return _binary_truncated(path)
+		var ring_count := file.get_32()
+		var rings: Array[PackedFloat64Array] = []
+		var min_x := INF
+		var min_y := INF
+		var max_x := -INF
+		var max_y := -INF
+		for _ring in range(ring_count):
+			if file.get_position() + 4 > file.get_length():
+				return _binary_truncated(path)
+			var count := file.get_32()
+			if count * 16 > file.get_length() - file.get_position():
+				return _binary_truncated(path)
+			var coordinates := file.get_buffer(count * 16).to_float64_array()
+			if count < 3:
+				continue
+			rings.append(coordinates)
+			outline_point_count += count
+			for index in range(0, coordinates.size(), 2):
+				min_x = minf(min_x, coordinates[index])
+				min_y = minf(min_y, coordinates[index + 1])
+				max_x = maxf(max_x, coordinates[index])
+				max_y = maxf(max_y, coordinates[index + 1])
+		if rings.is_empty():
+			errors.append("No original outline parts for " + id)
+			return false
+		precise_outlines[id] = rings
+		_register_bounds(id, Rect2(Vector2(min_x, min_y), Vector2(max_x - min_x, max_y - min_y)))
+		if file.get_position() + 4 > file.get_length():
+			return _binary_truncated(path)
+		var count := file.get_32()
+		if count % 3 != 0 or count * 8 > file.get_length() - file.get_position():
+			return _binary_truncated(path)
+		packed_triangles[id] = file.get_buffer(count * 8).to_vector2_array()
+		triangle_vertex_count += count
+	if file.get_position() != file.get_length():
+		errors.append("Unexpected trailing binary geometry data: " + path)
+		return false
+	binary_geometry = true
+	return true
+
+func _load_binary_borders(path: String) -> bool:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() % 24 != 0:
+		errors.append("Missing or invalid original binary borders: " + path)
+		return false
+	border_rows = file.get_buffer(file.get_length()).to_float32_array()
+	return true
+
+func _binary_truncated(path: String) -> bool:
+	errors.append("Truncated or invalid original geometry binary: " + path)
+	return false
+
+func _read_json(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		errors.append("Missing original scenario data: " + path)
+		return {}
+	var parser := JSON.new()
+	var status := parser.parse(FileAccess.get_file_as_string(path))
+	if status != OK or not parser.data is Dictionary:
+		errors.append("Invalid scenario JSON: " + path)
+		return {}
+	return parser.data
+
+func _packed_parts(source: Array) -> Array[PackedVector2Array]:
+	var result: Array[PackedVector2Array] = []
+	for ring: Array in source:
+		var points := PackedVector2Array()
+		for pair: Array in ring:
+			var point := Vector2(float(pair[0]), float(pair[1]))
+			if points.is_empty() or points[-1] != point:
+				points.append(point)
+		if points.size() > 2 and points[0] == points[-1]:
+			points.remove_at(points.size() - 1)
+		if points.size() >= 3:
+			result.append(points)
+	return result
+
+func is_water(id: String) -> bool:
+	var province: Dictionary = provinces.get(id, {})
+	return bool(province.get("water", false)) or str(province.get("terrain", "")) in ["Sea Zone", "Ocean"]
+
+func owner(id: String) -> String:
+	return str(provinces.get(id, {}).get("owner", "Neutral"))
+
+func controller(id: String) -> String:
+	return str(provinces.get(id, {}).get("controller", owner(id)))
+
+func country_color(tag: String) -> Color:
+	var value: Variant = countries.get(tag, {}).get("color", "#858585")
+	if value is Array and value.size() >= 3:
+		return Color(float(value[0]), float(value[1]), float(value[2]), 1.0)
+	return Color.from_string(str(value), Color("#858585"))
+
+func flag(tag: String) -> Texture2D:
+	if not flag_cache.has(tag):
+		var path := str(countries.get(tag, {}).get("flag_texture", "res://assets/flags/countries/" + tag + ".png"))
+		flag_cache[tag] = load_texture(path)
+	return flag_cache[tag] as Texture2D
+
+func load_texture(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	# Normal editor/export builds use imported textures. Direct source launches
+	# also work before the editor's import pass, using the exact same source PNG.
+	if ResourceLoader.exists(path):
+		var resource: Resource = load(path)
+		if resource is Texture2D:
+			return resource as Texture2D
+	if FileAccess.file_exists(path):
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if image != null and not image.is_empty():
+			return ImageTexture.create_from_image(image)
+	return null
+
+func pick(point: Vector2) -> String:
+	var candidates: Array = cells.get(Vector2i(floori(point.x / GRID_SIZE), floori(point.y / GRID_SIZE)), [])
+	# Preserve the original renderer's hit rule: land wins overlapping sea parts;
+	# later sorted province IDs win ties. Never substitute nearest-centre picking.
+	for water_pass in [false, true]:
+		for index in range(candidates.size() - 1, -1, -1):
+			var id: String = candidates[index]
+			if is_water(id) != water_pass or int(visibility.get(id, 2)) == 0:
+				continue
+			var rect: Rect2 = bounds[id]
+			if not rect.grow(0.001).has_point(point):
+				continue
+			if precise_outlines.has(id):
+				for ring: PackedFloat64Array in precise_outlines[id]:
+					if _contains_precise(point, ring):
+						return id
+			else:
+				for ring: PackedVector2Array in outlines.get(id, []):
+					if Geometry2D.is_point_in_polygon(point, ring):
+						return id
+	return ""
+
+func _contains_precise(point: Vector2, ring: PackedFloat64Array) -> bool:
+	var inside := false
+	var x := float(point.x)
+	var y := float(point.y)
+	var size := ring.size()
+	for index in range(0, size, 2):
+		var next := (index + 2) % size
+		var ax := ring[index]
+		var ay := ring[index + 1]
+		var bx := ring[next]
+		var by := ring[next + 1]
+		var cross := (x - ax) * (by - ay) - (y - ay) * (bx - ax)
+		if absf(cross) < 0.000000001 and minf(ax, bx) - 0.000000001 <= x and x <= maxf(ax, bx) + 0.000000001 and minf(ay, by) - 0.000000001 <= y and y <= maxf(ay, by) + 0.000000001:
+			return true
+		if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
+			inside = not inside
+	return inside

@@ -1,0 +1,11 @@
+* text=auto
+*.cmd text eol=crlf
+*.dll binary
+*.png binary
+*.jpeg binary
+*.ttf binary
+engine/Godot.exe filter=lfs diff=lfs merge=lfs -text
+data/scenarios/*/polygons.json filter=lfs diff=lfs merge=lfs -text
+data/scenarios/*/render_triangles.json filter=lfs diff=lfs merge=lfs -text
+data/scenarios/*/geometry.bin filter=lfs diff=lfs merge=lfs -text
+data/scenarios/*/borders.bin filter=lfs diff=lfs merge=lfs -text

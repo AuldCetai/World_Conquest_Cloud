@@ -1,0 +1,13 @@
+.godot/
+.venv*/
+engine/editor_data/
+engine/userdata/
+native/*.obj
+native/*.exp
+native/*.lib
+native/*.pdb
+bin/*.pdb
+reports/*.log
+editor/configurations/*
+*.wcport
+__pycache__/

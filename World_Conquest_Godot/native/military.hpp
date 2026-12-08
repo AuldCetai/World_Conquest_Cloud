@@ -1,0 +1,728 @@
+#pragma once
+// Native C++17 campaign port. Source: v235 core/{manpower,movement,
+// military_logistics,campaign_combat,campaign_attrition,war_campaign}.py.
+// Population is deliberately not deducted by recruitment: source behavior.
+// Trade type 1 is the default: ducat equipment, Armory force limit, Farm supply.
+// Fidelity note: retreating transit continues fighting at its origin, matching
+// v235 physical-presence rules. CB validation, coalition/subject calls and
+// configured treaty behavior are native; negotiated settlement is in peace.hpp.
+#include <nlohmann/json.hpp>
+#include <algorithm>
+#include <cmath>
+#include <cctype>
+#include <cstdint>
+#include <deque>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace wc {
+using json = nlohmann::json;
+namespace military_detail {
+inline const json& empty_object() { static const json v=json::object(); return v; }
+inline const json& empty_array() { static const json v=json::array(); return v; }
+inline int number(const json& j,const std::string& k,int fallback=0) {
+    auto it=j.find(k); return it!=j.end() && it->is_number() ? static_cast<int>(it->get<double>()) : fallback;
+}
+inline double real(const json& j,const std::string& k,double fallback=0.) {
+    auto it=j.find(k); return it!=j.end() && it->is_number() ? it->get<double>() : fallback;
+}
+inline std::string str(const json& j,const std::string& k,const std::string& fallback="") {
+    auto it=j.find(k); return it!=j.end() && it->is_string() ? it->get<std::string>() : fallback;
+}
+inline const json& object(const json& j,const std::string& k) {
+    auto it=j.find(k); return it!=j.end() && it->is_object() ? *it : empty_object();
+}
+inline const json& array(const json& j,const std::string& k) {
+    auto it=j.find(k); return it!=j.end() && it->is_array() ? *it : empty_array();
+}
+inline int day(const json& w) { return number(object(w,"military"),"current_day",number(w,"day",number(w,"turn",0))); }
+inline bool land(const json& p) {
+    return p.value("habitable",true) && !p.value("impassable",false) && !p.value("uninhabited",false)
+        && str(p,"terrain")!="Ocean" && str(p,"terrain")!="Sea Zone";
+}
+inline bool neutral(const std::string& owner) {
+    return owner.empty() || owner=="Neutral" || owner=="neutral" || owner=="NEU" || owner=="---";
+}
+inline std::string pair(const std::string& a,const std::string& b) { return a<b ? a+"|"+b : b+"|"+a; }
+inline std::string controller(const json& p) { return str(p,"controller",str(p,"owner")); }
+inline bool war(const json& w,const std::string& a,const std::string& b) {
+    if(a==b || a.empty() || b.empty()) return false;
+    if((a=="Neutral"||b=="Neutral")&&!object(object(w,"nation"),"rebellions").empty())return true;
+    const auto& relations=object(object(w,"military"),"relations");
+    auto it=relations.find(pair(a,b)); return it!=relations.end() && str(*it,"status")=="war";
+}
+inline bool access(const json& w,const std::string& a,const std::string& b) {
+    if(a==b) return true;
+    auto vassal_root=[&](std::string owner){std::set<std::string> seen;const auto& primary=object(object(w,"nation"),"subjects");const auto& contracts=primary.empty()?object(object(w,"military"),"subjects"):primary;while(contracts.contains(owner)&&str(contracts.at(owner),"kind")=="vassal"){if(!seen.insert(owner).second)return std::string{};owner=str(contracts.at(owner),"overlord");}return owner;};
+    const auto hierarchy=vassal_root(a);if(!hierarchy.empty()&&hierarchy==vassal_root(b))return true;
+    const auto& rel=object(object(w,"military"),"relations"); auto it=rel.find(pair(a,b));
+    return it!=rel.end() && (str(*it,"status")=="alliance" || number(*it,"access_until",-1)>=day(w));
+}
+inline bool allowed(const json& w,const std::string& province,const std::string& owner) {
+    const auto& ps=object(w,"provinces"); auto it=ps.find(province);
+    if(it==ps.end() || !land(*it)) return false;
+    const auto legal=str(*it,"owner"); if(neutral(legal)) return true;
+    for(const auto& tag: std::set<std::string>{legal,controller(*it)})
+        if(tag!=owner && !war(w,owner,tag) && !access(w,owner,tag)) return false;
+    return true;
+}
+inline bool live(const json& a) { return str(a,"status")!="disbanded" && str(a,"status")!="merged"; }
+inline int men(const json& a) { int n=0; for(const auto& r:array(a,"regiments")) n+=std::max(0,number(r,"men")); return n; }
+inline void update(json& a) {
+    json counts={{"infantry",0},{"cavalry",0},{"artillery",0}}; int n=0;
+    for(const auto& r:array(a,"regiments")) if(number(r,"men")>0) { n+=number(r,"men"); const auto u=str(r,"unit"); if(counts.contains(u)) counts[u]=counts[u].get<int>()+1; }
+    a["composition"]=counts; a["men"]=n;
+    if(n==0) { a["status"]="disbanded"; a.erase("movement"); }
+}
+inline double morale(const json& a) {
+    double weighted=0.; int count=0; for(const auto& r:array(a,"regiments")) {const int n=number(r,"men");count+=n;weighted+=n*real(r,"morale",1.);}
+    return count ? weighted/count : 0.;
+}
+struct Unit {int gold,food,iron,training,travel;double monthly,daily;};
+inline Unit unit(const std::string& type) {
+    if(type=="cavalry")return {25,1,1,60,5,3.,.2};
+    if(type=="artillery")return {35,0,2,120,15,6.,.3};
+    return {12,1,0,10,10,1.,.1};
+}
+inline std::string lower_unit(std::string u) {
+    if(u=="Infantry")u="infantry";if(u=="Cavalry")u="cavalry";if(u=="Artillery")u="artillery";return u;
+}
+inline bool valid_unit(const std::string& u) {return u=="infantry"||u=="cavalry"||u=="artillery";}
+inline int level(const json& p,const std::string& key) {
+    const auto& b=object(p,"buildings"); return std::max(0,number(b,key));
+}
+inline bool fort(const json& p) {
+    if(level(p,"Fort")>0)return true;
+    for(const auto& b:array(p,"buildings")) if(b.is_string() && b.get<std::string>()=="Fort")return true;
+    return false;
+}
+inline bool value_economy(const json& w) {return str(w,"economy_mode","trade_type_1")!="legacy";}
+inline std::pair<int,int> limits(const json& w,const std::string& tag) {
+    int capacity=0,gain=0;
+    for(const auto& p:object(w,"provinces").items()) {
+        if(str(p.value(),"owner")!=tag || controller(p.value())!=tag || !land(p.value()) || str(p.value(),"resource")=="none")continue;
+        const int infrastructure=std::max(0,number(object(p.value(),"development"),"Infrastructure"));
+        capacity+=600+200*infrastructure;gain+=5+5*infrastructure;
+    }
+    const auto& c=object(w,"countries");auto it=c.find(tag);if(it!=c.end())gain+=std::max(0,number(*it,"manpower_bonus"))*5;
+    return {capacity,gain};
+}
+inline int national_men(const json& w,const std::string& tag) {
+    int n=0;for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==tag&&live(a.value()))n+=men(a.value());
+    for(const auto& a:object(object(w,"military"),"garrisons").items())if(str(a.value(),"owner")==tag)n+=men(a.value());return n;
+}
+// Invocation-local map view: declarations and movement orders do not transfer
+// ownership. Nested read-only planners reuse it, and the RAII scope discards it
+// before another day/settlement can change ownership or province controllers.
+struct CapitalIndex {
+    const json* world=nullptr;
+    std::map<std::string,std::string> capitals;
+    std::set<std::string> active;
+    std::map<std::string,std::vector<std::string>> owned,controlled;
+    std::map<std::string,int> force_extra;
+    std::map<std::string,double> daily_provisions;
+};
+inline thread_local const CapitalIndex* scoped_capitals=nullptr;
+class CapitalScope {
+    CapitalIndex data_;
+    const CapitalIndex* previous_;
+    bool owns_=false;
+public:
+    explicit CapitalScope(const json& w):previous_(scoped_capitals) {
+        if(previous_&&previous_->world==&w)return;
+        data_.world=&w;const auto& cs=object(w,"countries");const auto& ps=object(w,"provinces");
+        for(const auto& item:ps.items()) {
+            const auto& p=item.value();const auto tag=str(p,"owner");
+            const auto host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
+            if(host==tag){data_.force_extra[tag]+=200*level(p,"Armory");if(habitable)data_.daily_provisions[tag]+=level(p,"Farm");}
+            if(cs.contains(tag)&&habitable&&!data_.capitals.count(tag))data_.capitals[tag]=item.key();
+        }
+        for(const auto& item:cs.items())for(const auto& key:{"capital","capital_province","capital_id"}) {
+            const auto id=str(item.value(),key);auto p=ps.find(id);
+            if(p!=ps.end()&&str(*p,"owner")==item.key()&&land(*p)){data_.capitals[item.key()]=id;break;}
+        }
+        for(const auto& cap:data_.capitals)if(!neutral(cap.first))data_.active.insert(cap.first);
+        scoped_capitals=&data_;owns_=true;
+    }
+    ~CapitalScope(){if(owns_)scoped_capitals=previous_;}
+    CapitalScope(const CapitalScope&)=delete;
+    CapitalScope& operator=(const CapitalScope&)=delete;
+    const CapitalIndex& view()const{return *scoped_capitals;}
+};
+inline int force_capacity(const json& w,const std::string& tag) {
+    if(scoped_capitals&&scoped_capitals->world==&w){auto it=scoped_capitals->force_extra.find(tag);return 600+(it==scoped_capitals->force_extra.end()?0:it->second);}
+    int cap=600;for(const auto& p:object(w,"provinces").items())if(str(p.value(),"owner")==tag&&controller(p.value())==tag)cap+=200*level(p.value(),"Armory");return cap;
+}
+inline std::map<std::string,double> upkeep_by_owner(const json& w) {
+    std::map<std::string,double> totals;
+    // Keep the original per-owner addition order: army IDs/regiments, then forts.
+    for(const auto& a:object(object(w,"military"),"armies").items())if(live(a.value()))for(const auto& r:array(a.value(),"regiments"))totals[str(a.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).monthly;
+    for(const auto& g:object(object(w,"military"),"garrisons").items())for(const auto& r:array(g.value(),"regiments"))totals[str(g.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).monthly;
+    return totals;
+}
+inline std::string capital(const json& w,const std::string& tag) {
+    if(scoped_capitals&&scoped_capitals->world==&w){auto it=scoped_capitals->capitals.find(tag);return it==scoped_capitals->capitals.end()?std::string{}:it->second;}
+    const auto& cs=object(w,"countries");auto ci=cs.find(tag);if(ci==cs.end())return "";
+    const auto& ps=object(w,"provinces");
+    for(const auto& key:{"capital","capital_province","capital_id"}) {
+        const auto id=str(*ci,key);auto it=ps.find(id);if(it!=ps.end() && str(*it,"owner")==tag && land(*it))return id;
+    }
+    for(const auto& p:ps.items())if(str(p.value(),"owner")==tag && land(p.value()))return p.key();return "";
+}
+inline void event(json& w,const std::string& text) {
+    auto& es=w["military"]["events"];if(!es.is_array())es=json::array();es.push_back({{"day",day(w)},{"text",text}});
+    if(es.size()>200)es.erase(es.begin(),es.begin()+static_cast<json::difference_type>(es.size()-200));
+}
+inline std::string create(json& w,const std::string& tag,const std::string& p,const std::string& type,int count=1) {
+    auto& m=w["military"];const int id=number(m,"next_army_id",1);m["next_army_id"]=id+1;const std::string key="army-"+std::to_string(id);
+    json a={{"army_id",key},{"name","Army "+std::to_string(id)},{"owner",tag},{"province",p},{"status","stationed"},{"formation","line"},{"regiments",json::array()}};
+    for(int i=0;i<count;++i) {
+        const int rid=number(m,"next_regiment_id",1);m["next_regiment_id"]=rid+1;
+        a["regiments"].push_back({{"regiment_id","reg-"+std::to_string(rid)},{"unit",type},{"men",200},{"morale",1.},{"fortitude",1.}});
+    }
+    update(a);m["armies"][key]=a;return key;
+}
+inline double travel_multiplier(const json& p) {
+    static const std::map<std::string,double> terrains={{"Plains",.8},{"Hills",1.1},{"Highlands",1.25},{"Mountains",1.6},{"Desert",1.25},{"Marshland",1.5},{"Savanna",.9},{"Ocean",1.}};
+    static const std::map<std::string,double> vegetation={{"Grassland",1.},{"Sparse",1.},{"Shrubland",1.05},{"Forest",1.15},{"Jungle",1.4},{"Wetland",1.35},{"Tundra",1.2},{"None",1.},{"Farmlands",.95}};
+    auto t=terrains.find(str(p,"terrain","Plains"));auto v=vegetation.find(str(p,"vegetation","Grassland"));return(t==terrains.end()?1.:t->second)*(v==vegetation.end()?1.:v->second);
+}
+inline double terrain_cost(const json& p) {
+    static const std::map<std::string,double> values={{"Marshland",1.5},{"Savanna",.9},{"Plains",1.},{"Mountains",1.6},{"Highlands",1.3},{"Hills",1.2},{"Desert",1.4}};
+    auto it=values.find(str(p,"terrain"));return it==values.end()?1.:it->second;
+}
+inline double defense(const json& p) {
+    static const std::map<std::string,double> values={{"Marshland",.2},{"Mountains",.25},{"Highlands",.15},{"Hills",.1}};
+    auto it=values.find(str(p,"terrain"));double v=it==values.end()?0.:it->second;const auto veg=str(p,"vegetation");return v+(veg=="Forest"?.10:veg=="Jungle"?.15:veg=="Wetland"?.10:0.);
+}
+inline int travel_days(const json& w,const json& a,const std::string& source,const std::string& target) {
+    int base=0;for(const auto& r:array(a,"regiments"))if(number(r,"men")>0)base=std::max(base,unit(str(r,"unit")).travel);
+    const auto& ps=object(w,"provinces");const int duration=std::max(1,static_cast<int>(std::ceil(std::max(1,base)*(travel_multiplier(ps.at(source))+travel_multiplier(ps.at(target)))/2.-1e-9)));
+    return std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver")))));
+}
+inline void fatigue(json& a,const json& destination) {
+    const double factor=std::max(0.,1.-.1*std::max(.25,terrain_cost(destination)));
+    for(auto& r:a["regiments"])if(number(r,"men")>0)r["morale"]=real(r,"morale",1.)*factor;
+}
+inline void dispatch(json& w,json& a,const std::string& source,const std::string& target,const json& route=json::array(),bool returning=false) {
+    const int duration=travel_days(w,a,source,target);a["status"]=returning?"returning":"moving";a["province"]=source;
+    a["movement"]={{"source",source},{"target",target},{"departure_day",day(w)},{"arrival_day",day(w)+duration},{"travel_days",duration},{"route",route}};
+    fatigue(a,w["provinces"][target]);
+}
+inline std::string physical(const json& a) {
+    const auto& mv=object(a,"movement");if(mv.empty())return str(a,"province");
+    return str(mv,(str(a,"status")=="engaged"||str(a,"status")=="sieging")?"target":"source",str(a,"province"));
+}
+inline std::vector<std::string> route(const json& w,const std::string& source,const std::string& target,const std::string& tag,bool safe=false) {
+    if(source==target)return {source};const auto& ps=object(w,"provinces");if(!ps.contains(source)||!ps.contains(target))return {};
+    std::map<std::string,std::string> previous;previous[source]="";std::deque<std::string> todo={source};
+    while(!todo.empty()) {
+        const auto cur=todo.front();todo.pop_front();std::set<std::string> next;
+        for(const auto& n:array(ps.at(cur),"neighbors"))if(n.is_string())next.insert(n.get<std::string>());
+        for(const auto& n:next) {
+            if(previous.count(n)||!allowed(w,n,tag))continue;
+            if(!neutral(str(ps.at(n),"owner")) && war(w,tag,controller(ps.at(n))) && (safe||n!=target))continue;
+            previous[n]=cur;if(n==target){std::vector<std::string> path{n};while(previous[path.back()]!="")path.push_back(previous[path.back()]);std::reverse(path.begin(),path.end());return path;}todo.push_back(n);
+        }
+    }
+    return {};
+}
+inline std::uint64_t random_bits(json& w) {
+    auto& m=w["military"];std::uint64_t state=m.value("rng_state",std::uint64_t(0x5eed1234));if(!state)state=1;
+    state^=state<<13;state^=state>>7;state^=state<<17;m["rng_state"]=state;return state;
+}
+inline int die(json& w) {return 1+static_cast<int>(random_bits(w)%10);}
+inline double random_unit(json& w) {return static_cast<double>(random_bits(w)>>11)*(1./9007199254740992.);}
+inline double formation(const json& a,const std::string& phase) {
+    const auto f=str(a,"formation","line");if(f=="column")return phase=="defense"?.9:phase=="Shooting"?.8:phase=="Charge"?1.05:1.15;
+    if(f=="skirmish")return phase=="defense"?1.1:phase=="Shooting"?1.2:.85;
+    if(f=="wedge")return phase=="defense"?.9:phase=="Shooting"?.8:phase=="Charge"?1.25:.9;return 1.;
+}
+inline bool opposed(const json& w,const std::vector<std::string>& keys) {
+    const auto& as=object(object(w,"military"),"armies");for(std::size_t i=0;i<keys.size();++i)for(std::size_t j=i+1;j<keys.size();++j)
+        if(men(as.at(keys[i]))>0&&men(as.at(keys[j]))>0&&war(w,str(as.at(keys[i]),"owner"),str(as.at(keys[j]),"owner")))return true;return false;
+}
+inline void add_battle_score(json& w,const std::string& attacker,const std::string& defender,int lost) {
+    auto& wars=w["military"]["wars"];auto it=wars.find(pair(attacker,defender));if(it==wars.end())return;
+    const double sign=str(*it,"a")==attacker?1.:-1.;(*it)["battle_score"]=std::clamp(real(*it,"battle_score")+sign*lost/100.,-40.,40.);
+}
+inline void fight(json& w,const std::string& province,const std::vector<std::string>& keys) {
+    auto& m=w["military"];auto& as=m["armies"];auto& p=w["provinces"][province];auto& battle=m["battles"][province];
+    if(!battle.is_object()||str(battle,"status")=="resolved")battle={{"province",province},{"start_day",day(w)},{"last_day",-1},{"status","active"},{"history",json::array()},{"initial_men",json::object()}};
+    if(number(battle,"last_day",-1)==day(w))return;
+    for(const auto& key:keys)if(!battle["initial_men"].contains(key))battle["initial_men"][key]=men(as[key]);
+    battle["participants"]=keys;
+    for(const std::string round:{"Morning","Noon","Dusk"}) {
+        if(!opposed(w,keys))break;
+        struct Damage {int total=0;std::string army;std::size_t index=0;std::map<std::string,int> credit;};std::map<std::string,Damage> damage;int rolls=0;
+        for(const auto& key:keys) {
+            auto& a=as[key];if(!live(a)||men(a)<=0)continue;const auto owner=str(a,"owner");std::vector<std::pair<std::string,std::size_t>> targets;
+            for(const auto& other:keys)if(war(w,owner,str(as[other],"owner")))for(std::size_t i=0;i<as[other]["regiments"].size();++i)if(number(as[other]["regiments"][i],"men")>0)targets.push_back({other,i});
+            if(targets.empty())continue;
+            for(const auto& r:a["regiments"])if(number(r,"men")>0) {
+                const auto t=targets[static_cast<std::size_t>(rolls)%targets.size()];auto& defender=as[t.first];const auto& tr=defender["regiments"][t.second];
+                const auto type=str(r,"unit");const std::string phase=type=="artillery"?"Shooting":type=="cavalry"?"Charge":"Melee";
+                double protection=real(tr,"fortitude",1.)*formation(defender,"defense");
+                if(str(defender,"owner")==controller(p))protection*=(1.+defense(p))*(fort(p)?1.25:1.);
+                const double skill=real(object(a,"leader_skills"),phase=="Shooting"?"fire":"shock");
+                const double raw=die(w)*10.*real(r,"morale",1.)*(number(r,"men")/200.)*formation(a,phase)*(phase=="Charge"?1./std::max(1.,terrain_cost(p)):1.)*(1.+skill*.03);
+                const int amount=raw>0?std::max(1,static_cast<int>(std::nearbyint(raw/std::max(.01,protection)))):0;
+                auto& d=damage[str(tr,"regiment_id")];d.army=t.first;d.index=t.second;d.total+=amount;d.credit[owner]+=amount;++rolls;
+            }
+        }
+        json losses=json::object();
+        for(const auto& entry:damage) {
+            const auto& d=entry.second;auto& a=as[d.army];auto& r=a["regiments"][d.index];const int before=number(r,"men"),loss=std::min(before,d.total);
+            r["men"]=before-loss;r["morale"]=std::max(0.,real(r,"morale",1.)*(1.-.25*loss/std::max(1,before)));
+            const auto victim=str(a,"owner");losses[victim]=number(losses,victim)+loss;
+            w["countries"][victim]["military_losses"]=number(w["countries"][victim],"military_losses")+loss;
+            for(const auto& c:d.credit)if(d.total>0)add_battle_score(w,c.first,victim,static_cast<int>(std::nearbyint(loss*static_cast<double>(c.second)/d.total)));
+        }
+        for(const auto& key:keys)update(as[key]);battle["history"].push_back({{"day",day(w)},{"round",round},{"rolls",rolls},{"losses",losses}});battle["last_round"]=round;
+    }
+    battle["last_day"]=day(w);battle["status"]=opposed(w,keys)?"active":"resolved";
+    auto& h=battle["history"];if(h.size()>180)h.erase(h.begin(),h.begin()+static_cast<json::difference_type>(h.size()-180));
+}
+inline void land_army(json& w,json& a,const std::string& province) {
+    a["province"]=province;a["status"]=controller(w["provinces"][province])==str(a,"owner")?"stationed":"visiting";a.erase("movement");
+}
+inline void arrive_or_continue(json& w,json& a) {
+    const auto mv=object(a,"movement");const auto target=str(mv,"target");const json rest=array(mv,"route");land_army(w,a,target);
+    if(!rest.empty()&&rest.front().is_string()) {
+        const auto next=rest.front().get<std::string>();json following=rest;following.erase(following.begin());
+        if(allowed(w,next,str(a,"owner")))dispatch(w,a,target,next,following);
+    }
+}
+inline void occupations(json& w,const std::string& province,const std::vector<std::string>& keys) {
+    auto& m=w["military"];auto& p=w["provinces"][province];auto& as=m["armies"];
+    if(neutral(str(p,"owner"))||opposed(w,keys))return;
+    std::string owner;for(const auto& k:keys)if(live(as[k])&&men(as[k])>0&&str(as[k],"status")!="returning"&&war(w,str(as[k],"owner"),controller(p))){owner=str(as[k],"owner");break;}
+    if(owner.empty()){m["sieges"].erase(province);return;}
+    auto& siege=m["sieges"][province];if(!siege.is_object()||str(siege,"owner")!=owner)siege={{"owner",owner},{"progress",0.},{"supply",100.},{"elapsed_days",0},{"last_day",-1}};
+    if(number(siege,"last_day",-1)==day(w))return;siege["last_day"]=day(w);siege["fortified"]=fort(p);
+    int total=0;double artillery=0.,leadership=0.;json attackers=json::array();
+    for(const auto& k:keys)if(str(as[k],"owner")==owner&&men(as[k])>0){total+=men(as[k]);attackers.push_back(k);as[k]["status"]="sieging";leadership=std::max(leadership,real(object(as[k],"leader_skills"),"siege"));for(const auto& r:as[k]["regiments"])if(str(r,"unit")=="artillery")artillery+=number(r,"men")/200.;}
+    siege["army_ids"]=attackers;siege["men"]=total;siege["status"]="active";
+    if(!fort(p)){siege["elapsed_days"]=number(siege,"elapsed_days")+1;siege["progress"]=std::min(100.,100.*number(siege,"elapsed_days")/3.);}
+    else {
+        if(total<1000){siege["status"]="insufficient_manpower";return;}
+        bool supplied=false;for(const auto& n:array(p,"neighbors"))if(n.is_string()&&w["provinces"].contains(n.get<std::string>())&&land(w["provinces"][n.get<std::string>()])&&controller(w["provinces"][n.get<std::string>()])==controller(p))supplied=true;
+        siege["blockaded"]=!supplied;siege["supply"]=std::clamp(real(siege,"supply",100.)+(supplied?5.:-10.),0.,100.);
+        auto gi=m["garrisons"].find(province);if(gi!=m["garrisons"].end()) {
+            for(const auto& k:keys)if(str(as[k],"owner")==owner)for(const auto& source:as[k]["regiments"])if(str(source,"unit")=="artillery"&&number(source,"men")>0)
+                for(auto& target:(*gi)["regiments"])if(number(target,"men")>0){const int loss=static_cast<int>(std::nearbyint(die(w)*10.*real(source,"morale",1.)*number(source,"men")/200./std::max(.01,real(target,"fortitude",1.)*1.5)));target["men"]=std::max(0,number(target,"men")-loss);break;}
+            if(real(siege,"supply")==0.)for(auto& r:(*gi)["regiments"])if(number(r,"men")>0){r["men"]=std::max(0,number(r,"men")-5);r["morale"]=std::max(0.,real(r,"morale",1.)-.03);}
+        }
+        siege["progress"]=std::min(100.,real(siege,"progress")+(10.+2.*artillery+(supplied?0.:3.))*(1.+leadership*.05));
+    }
+    if(real(siege,"progress")>=100.) {
+        const auto prior=controller(p);p["controller"]=owner;event(w,owner+" occupied "+str(p,"name",province)+"; legal ownership unchanged.");
+        auto gi=m["garrisons"].find(province);if(gi!=m["garrisons"].end())for(auto& r:(*gi)["regiments"]){r["men"]=0;r["morale"]=0.;}
+        auto wi=m["wars"].find(pair(owner,prior));if(wi!=m["wars"].end()&&fort(p))(*wi)["siege_score"]=std::clamp(real(*wi,"siege_score")+(str(*wi,"a")==owner?5.:-5.),-15.,15.);
+        for(const auto& k:keys)if(str(as[k],"owner")==owner&&men(as[k])>0){if(as[k].contains("movement"))arrive_or_continue(w,as[k]);else land_army(w,as[k],province);}
+        m["sieges"].erase(province);
+    }
+}
+inline std::set<std::string> network(const json& w,const std::string& tag,const std::set<std::string>* targets=nullptr) {
+    const auto cap=capital(w,tag);const auto& ps=object(w,"provinces");if(cap.empty()||controller(ps.at(cap))!=tag)return {};
+    std::set<std::string> reached{cap},missing;if(targets){missing=*targets;missing.erase(cap);if(missing.empty())return reached;}
+    std::deque<std::string> q{cap};while(!q.empty()) {const auto p=q.front();q.pop_front();for(const auto& v:array(ps.at(p),"neighbors"))if(v.is_string()) {
+        const auto n=v.get<std::string>();auto it=ps.find(n);if(it==ps.end()||reached.count(n)||!land(*it))continue;const auto host=controller(*it);
+        if(host==tag||(access(w,tag,host)&&!war(w,tag,host))){reached.insert(n);q.push_back(n);if(targets){missing.erase(n);if(missing.empty())return reached;}}
+    }}return reached;
+}
+inline void attrition(json& w) {
+    const CapitalScope capital_scope(w);
+    auto& m=w["military"];auto& as=m["armies"];std::map<std::string,std::vector<std::string>> groups;std::map<std::string,double> demand;std::map<std::string,std::set<std::string>> networks;
+    for(const auto& a:as.items())if(live(a.value())&&men(a.value())>0)groups[physical(a.value())].push_back(a.key());
+    std::map<std::string,std::set<std::string>> needed_networks;for(const auto& group:groups)for(const auto& key:group.second)needed_networks[str(as[key],"owner")].insert(group.first);
+    for(const auto& owner:needed_networks)if(w["countries"].contains(owner.first))networks[owner.first]=network(w,owner.first,&owner.second);
+    const auto& allowance=capital_scope.view().daily_provisions;
+    for(const auto& a:as.items())if(live(a.value()))for(const auto& r:array(a.value(),"regiments"))demand[str(a.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).daily;
+    for(const auto& g:object(m,"garrisons").items())for(const auto& r:array(g.value(),"regiments"))demand[str(g.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).daily;
+    std::map<std::string,bool> starving;
+    for(const auto& d:demand) {
+        const auto provision=allowance.find(d.first);double available=provision==allowance.end()?0.:provision->second;if(!value_economy(w))available=real(w["countries"][d.first]["resources"],"food");
+        starving[d.first]=available+1e-9<d.second;const double raw=d.second+real(m["food_carries"],d.first);const int whole=static_cast<int>(raw+1e-9);m["food_carries"][d.first]=std::max(0.,raw-whole);
+        if(!value_economy(w))w["countries"][d.first]["resources"]["food"]=std::max(0.,available-whole);
+    }
+    for(const auto& g:groups) {
+        if(!w["provinces"].contains(g.first))continue;const auto& p=w["provinces"][g.first];int total=0;for(const auto& key:g.second)total+=men(as[key]);
+        const int capacity=std::max(200,level(p,"Farm")*200);
+        for(const auto& key:g.second) {
+            auto& a=as[key];const auto tag=str(a,"owner");const bool supplied=networks[tag].count(g.first)>0,hostile=war(w,tag,str(p,"owner"));const bool unsafe=!supplied||hostile||total>capacity;
+            auto& ex=a["exposure"];const int days=unsafe?(str(ex,"province")==g.first?number(ex,"days")+1:1):0;ex={{"province",g.first},{"days",days}};
+            double rate=std::max(0.,static_cast<double>(total-capacity)/capacity)*.005;
+            if(unsafe&&days>2)rate+=(!supplied?.003:0.)+(hostile?.001:0.);
+            const bool moving=str(a,"status")=="moving"||str(a,"status")=="returning";
+            if(unsafe||moving){rate+=std::max(0.,terrain_cost(p)-1.)*.001;const int month=number(w,"month_of_year",number(object(w,"date"),"month",7));const auto continent=str(p,"continent");if((month==12||month==1||month==2)&&(continent=="Europe"||continent=="Asia"||continent=="North America"))rate+=.0015;}
+            if(starving[tag])rate+=.004;if(str(a,"status")=="returning")rate+=.003;if(str(a,"status")=="sieging"&&days>3)rate+=.001;
+            rate=std::min(.04,rate);if(str(p,"owner")==tag)rate=0.;
+            int losses=0;for(auto& r:a["regiments"])if(number(r,"men")>0) {
+                const auto rid=str(r,"regiment_id");const double raw=number(r,"men")*rate+real(m["attrition_carries"],rid);const int loss=std::min(number(r,"men"),static_cast<int>(raw));m["attrition_carries"][rid]=raw-loss;r["men"]=number(r,"men")-loss;if(rate>0)r["morale"]=std::max(0.,real(r,"morale",1.)-rate*.5);losses+=loss;
+            }
+            a["last_attrition_rate"]=rate;update(a);auto& country=w["countries"][tag];country["attrition_losses"]=number(country,"attrition_losses")+losses;
+        }
+    }
+}
+inline json result(bool ok,const std::string& message) {return {{"ok",ok},{"message",message}};}
+inline const json& relation(const json& w,const std::string& a,const std::string& b) {return object(object(object(w,"military"),"relations"),pair(a,b));}
+inline const json& subjects(const json& w) {const auto& primary=object(object(w,"nation"),"subjects");return primary.empty()?object(object(w,"military"),"subjects"):primary;}
+inline std::string root(const json& w,std::string tag,bool vassals_only=false) {
+    std::set<std::string> seen;const auto& contracts=subjects(w);
+    while(contracts.contains(tag)&&(!vassals_only||str(contracts.at(tag),"kind")=="vassal")) {
+        if(!seen.insert(tag).second)return "";tag=str(contracts.at(tag),"overlord");
+    }return tag;
+}
+inline std::set<std::string> participants(const json& w,const std::string& owner) {
+    std::set<std::string> group{owner};bool changed=true;while(changed){changed=false;for(const auto& item:subjects(w).items())if(str(item.value(),"kind")=="vassal"&&group.count(str(item.value(),"overlord"))&&!group.count(item.key())){group.insert(item.key());changed=true;}}
+    for(auto it=group.begin();it!=group.end();)if(neutral(*it)||!object(w,"countries").contains(*it)||capital(w,*it).empty())it=group.erase(it);else++it;return group;
+}
+inline bool title(const json& w,const json& p,const std::string& role,const std::string& tag) {
+    const auto& titles=object(p,role);auto it=titles.find(tag);if(it==titles.end())return false;
+    if(it->is_boolean())return it->get<bool>();if(!it->is_object())return true;
+    return number(*it,"since_day",1)<=day(w)&&(!it->contains("expires_day")||(*it)["expires_day"].is_null()||day(w)<number(*it,"expires_day"));
+}
+inline int opinion(const json& w,const std::string& a,const std::string& b) {return a==b?200:std::clamp(number(relation(w,a,b),"opinion"),-200,200);}
+inline double strength(const json& w,const std::string& owner) {
+    double total=0.;for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==owner&&live(a.value()))for(const auto& r:array(a.value(),"regiments"))total+=number(r,"men")*(.5+.5*std::clamp(real(r,"morale",1.),0.,1.))*(.5+.5*std::clamp(real(r,"fortitude",1.),0.,1.));return total;
+}
+inline const json& war_rules(const json& w) {
+    const auto& configured=object(object(w,"military"),"war_rules");if(configured.contains("types"))return configured;
+    static const json defaults=json::parse(R"({"types":{"reconquest":{"name":"Reconquest","title":"cores","stability_extra":-5,"goals":["province"]},"conquest":{"name":"Conquest","title":"claims","stability_extra":0,"goals":["province"]},"religious":{"name":"Religious conflict","stability_extra":5,"goals":["capital","battles"]},"humiliation":{"name":"Humiliation","stability_extra":10,"goals":["battles"]},"no_cb":{"name":"No casus belli","stability_extra":20,"goals":["province","capital","battles"]}},"ai":{"ally_accept_score":20},"objective_scoring":{"monthly_gain":2,"cap":25}})");return defaults;
+}
+inline std::string ally_reason(const json& w,const std::string& ally,const std::string& leader,const std::set<std::string>& opponents,bool defensive=false) {
+    if(neutral(ally)||!object(w,"countries").contains(ally)||capital(w,ally).empty())return "Eliminated or inactive";
+    if(str(object(subjects(w),ally),"kind")=="vassal")return "Called by its overlord only";
+    const auto group=participants(w,ally);for(const auto& x:group)if(opponents.count(x))return "Conflicting allegiance";
+    for(const auto& p:opponents)if(!defensive&&number(relation(w,ally,p),"non_aggression_until",-1)>=day(w))return "Non-aggression pact";
+    for(const auto& x:group)for(const auto& y:opponents){if(number(relation(w,x,y),"truce_until",-1)>=day(w))return "Active truce";if(str(relation(w,x,y),"status")=="alliance")return "Allied to opposing side";}
+    auto own_group=group;const auto leaders=participants(w,leader);own_group.insert(leaders.begin(),leaders.end());double own=0.,enemy=0.;for(const auto& x:own_group)own+=strength(w,x);for(const auto& x:opponents)enemy+=strength(w,x);
+    const double score=35.+(defensive?25.:0.)+opinion(w,ally,leader)*.2+20.*std::min(2.,own/std::max(200.,enemy))-real(object(object(w,"countries"),ally),"war_exhaustion")*.5;
+    return score>=real(object(war_rules(w),"ai"),"ally_accept_score",20.)?"":"Unwilling: opinion, exhaustion or military risk";
+}
+} // namespace military_detail
+
+inline void military_initialize(json& w) {
+    using namespace military_detail;if(!w.contains("countries")||!w["countries"].is_object())w["countries"]=json::object();if(!w.contains("provinces")||!w["provinces"].is_object())w["provinces"]=json::object();
+    if(!w.contains("military")||!w["military"].is_object())w["military"]=json::object();auto& m=w["military"];
+    if(number(m,"schema_version")==1)return;
+    for(const auto& k:{"armies","garrisons","wars","relations","battles","sieges","attrition_carries","food_carries","subjects","declarations"})if(!m.contains(k)||!m[k].is_object())m[k]=json::object();
+    if(!m.contains("events")||!m["events"].is_array())m["events"]=json::array();if(!m.contains("next_army_id"))m["next_army_id"]=1;if(!m.contains("next_regiment_id"))m["next_regiment_id"]=1;if(!m.contains("current_day"))m["current_day"]=number(w,"day",number(w,"turn",0));if(!m.contains("last_day"))m["last_day"]=number(m,"current_day");
+    for(auto& c:w["countries"].items()) {
+        if(!c.value().contains("manpower"))c.value()["manpower"]=limits(w,c.key()).first;
+        if(!c.value().contains("recruitment_queue")||!c.value()["recruitment_queue"].is_array())c.value()["recruitment_queue"]=json::array();
+        if(!c.value().contains("stability"))c.value()["stability"]=75.;
+        if(!c.value().contains("treasury"))c.value()["treasury"]=100.;
+        if(!c.value().contains("resources"))c.value()["resources"]={{"food",8},{"iron",5},{"wood",6},{"spices",4}};
+        c.value()["manpower_capacity"]=limits(w,c.key()).first;c.value()["manpower_daily"]=limits(w,c.key()).second;c.value()["army_capacity"]=force_capacity(w,c.key());
+    }
+    if(!m.value("initial_armies_seeded",false)) {
+        if(m["armies"].empty())for(const auto& c:w["countries"].items())if(!neutral(c.key())) {const auto cap=capital(w,c.key());if(!cap.empty())create(w,c.key(),cap,"infantry",3);}
+        m["initial_armies_seeded"]=true;
+    }
+    m["schema_version"]=1;
+}
+
+inline double military_monthly_upkeep(const json& w,const std::string& tag) {
+    using namespace military_detail;double total=0.;for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==tag&&live(a.value()))for(const auto& r:array(a.value(),"regiments"))total+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).monthly;
+    for(const auto& a:object(object(w,"military"),"garrisons").items())if(str(a.value(),"owner")==tag)for(const auto& r:array(a.value(),"regiments"))total+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).monthly;return std::ceil(total-1e-9);
+}
+
+inline json military_queue_recruit(json& w,const std::string& tag,const std::string& province,const std::string& requested,int quantity=1) {
+    using namespace military_detail;military_initialize(w);const auto type=lower_unit(requested);if(!valid_unit(type)||quantity<1||quantity>5)return result(false,"Choose 1 to 5 infantry, cavalry or artillery regiments.");
+    if(!w["countries"].contains(tag)||!w["provinces"].contains(province))return result(false,"Unknown country or province.");const auto& p=w["provinces"][province];if(!land(p)||str(p,"owner")!=tag||controller(p)!=tag)return result(false,"Recruitment requires owned and controlled inhabitable land.");
+    auto& q=w["countries"][tag]["recruitment_queue"];int queued=0;for(const auto& o:q)queued+=number(o,"remaining");if(queued+quantity>5)return result(false,"At most five regiments may be queued nationally.");
+    if(value_economy(w)&&national_men(w,tag)+(queued+quantity)*200>force_capacity(w,tag))return result(false,"Army capacity exceeded; construct Armories (+200 men each).");
+    q.push_back({{"province",province},{"unit",type},{"remaining",quantity},{"training_days",0},{"queued_day",day(w)},{"last_training_day",day(w)}});event(w,tag+" queued "+std::to_string(quantity)+" "+type+" at "+str(p,"name",province));return result(true,"Recruitment queued; payment is charged when each regiment completes.");
+}
+
+inline json military_cancel_recruitment(json& w,const std::string& tag) {
+    military_initialize(w);if(!w["countries"].contains(tag))return military_detail::result(false,"Unknown country.");w["countries"][tag]["recruitment_queue"]=json::array();return military_detail::result(true,"Recruitment cancelled.");
+}
+
+inline json military_order_move(json& w,const std::string& tag,const std::string& key,const std::string& target) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];auto it=as.find(key);if(it==as.end()||str(*it,"owner")!=tag||!live(*it))return result(false,"Select an army you control.");auto& a=*it;std::string source=str(a,"province");
+    const auto status=str(a,"status");if(status=="engaged"||status=="sieging"||status=="returning")return result(false,"Army is engaged or withdrawing; use Retreat after Dusk.");
+    if(status=="moving") {const auto mv=object(a,"movement");if(2*(day(w)-number(mv,"departure_day"))>=number(mv,"travel_days",1))return result(false,"Movement is locked after halfway through the current leg.");source=str(mv,"source");}
+    const auto path=route(w,source,target,tag);if(path.size()<2)return result(false,"No legal land route. Hostile territory may only be the final destination.");json rest=json::array();for(std::size_t i=2;i<path.size();++i)rest.push_back(path[i]);dispatch(w,a,source,path[1],rest);auto answer=result(true,"Army dispatched.");answer["route"]=path;answer["travel_days"]=number(a["movement"],"travel_days");return answer;
+}
+
+inline json military_configure_war(json& w,const json& rules) {
+    using namespace military_detail;if(!rules.is_object()||!rules.contains("types")||!rules["types"].is_object())return result(false,"Invalid casus belli configuration.");
+    for(const auto& item:rules["types"].items()){if(!item.value().is_object()||!item.value().contains("stability_extra")||!item.value()["stability_extra"].is_number_integer()||!item.value().contains("goals")||!item.value()["goals"].is_array()||item.value()["goals"].empty())return result(false,"Invalid casus belli rule.");for(const auto& goal:item.value()["goals"])if(!goal.is_string()||(goal!="province"&&goal!="capital"&&goal!="battles"))return result(false,"Unknown casus belli goal.");}
+    military_initialize(w);w["military"]["war_rules"]=rules;return result(true,"War configuration loaded.");
+}
+
+inline json military_war_options(const json& w,const std::string& attacker,const std::string& target) {
+    using namespace military_detail;const CapitalScope capital_scope(w);const auto defender=root(w,target,true);const auto opponents=participants(w,defender);std::vector<std::string> provinces;
+    std::set<std::string> province_ids;for(const auto& opponent:opponents){const auto owned=capital_scope.view().owned.find(opponent);if(owned!=capital_scope.view().owned.end())province_ids.insert(owned->second.begin(),owned->second.end());}provinces.assign(province_ids.begin(),province_ids.end());json options=json::object();const auto& rules=object(war_rules(w),"types");
+    for(const auto& item:rules.items()) {
+        const auto key=item.key();const auto& rule=item.value();std::vector<std::string> choices;
+        for(const auto& p:provinces)if(str(rule,"title").empty()||title(w,object(object(w,"provinces"),p),str(rule,"title"),attacker))choices.push_back(p);
+        if(!str(rule,"title").empty()&&choices.empty())continue;
+        if(key=="religious"){const auto a=str(object(object(w,"countries"),attacker),"primary_religion"),b=str(object(object(w,"countries"),target),"primary_religion");if(a.empty()||b.empty()||a=="Unknown"||b=="Unknown"||a==b||opinion(w,attacker,target)>0)continue;}
+        if(key=="humiliation"&&opinion(w,attacker,target)>-50)continue;
+        json goals=json::array();for(const auto& goal:array(rule,"goals"))if(goal=="province"){for(const auto& p:choices)goals.push_back(json::array({"province",p}));}else if(goal=="capital"){const auto cap=capital(w,target);if(std::find(provinces.begin(),provinces.end(),cap)!=provinces.end())goals.push_back(json::array({"capital",cap}));}else goals.push_back(json::array({"battles",nullptr}));
+        if(!goals.empty()){options[key]=rule;options[key]["goals"]=goals;}
+    }return options;
+}
+
+inline json military_war_preview(const json& w,const std::string& attacker,const std::string& target,const std::string& requested_cb="",const json& requested_goal=json(),const json& allies=json::array()) {
+    using namespace military_detail;const CapitalScope capital_scope(w);json out={{"valid",false},{"reason",""},{"attacker",attacker},{"target",target},{"attackers",json::array()},{"defenders",json::array()},{"calls",json::object()},{"defensive_calls",json::object()}};
+    auto reject=[&](const std::string& why){out["reason"]=why;return out;};const auto& players=capital_scope.view().active;
+    if(attacker==target||!players.count(attacker)||!players.count(target))return reject("Choose two active nations.");const auto first_root=root(w,attacker),second_root=root(w,target);if(first_root.empty()||second_root.empty())return reject("Cyclic or malformed subject hierarchy.");if(first_root==second_root)return reject("Cannot attack your subject hierarchy.");if(str(object(subjects(w),attacker),"kind")=="vassal")return reject("A vassal cannot declare an independent war.");if(war(w,attacker,target))return reject("Already at war.");
+    const auto defender=root(w,target,true);auto attack=participants(w,attacker),defense=participants(w,defender);if(!players.count(defender))return reject("The defending overlord is inactive.");if(attack.empty()||defense.empty())return reject("A war leader has no land.");
+    std::vector<std::string> defensive_candidates;for(const auto& ally:players)if(!attack.count(ally)&&!defense.count(ally))defensive_candidates.push_back(ally);
+    for(const auto& ally:defensive_candidates)if(str(relation(w,defender,ally),"status")=="alliance") {
+        auto why=ally_reason(w,ally,defender,attack,true);const auto group=participants(w,ally);if(why.empty())for(const auto& x:group)for(const auto& y:defense)if(war(w,x,y))why="At war with a defending participant";out["defensive_calls"][ally]=why;if(why.empty())defense.insert(group.begin(),group.end());
+    }
+    for(const auto& ally:players)if(!attack.count(ally)&&!defense.count(ally)&&str(relation(w,attacker,ally),"status")=="alliance") {
+        auto why=ally_reason(w,ally,attacker,defense);const auto group=participants(w,ally);if(why.empty())for(const auto& x:group)for(const auto& y:attack)if(war(w,x,y))why="At war with an attacking participant";out["calls"][ally]=why;
+    }
+    if(!allies.is_array())return reject("Allies must be a country-tag array.");for(const auto& allyv:allies){if(!allyv.is_string())return reject("Invalid allied country.");const auto ally=allyv.get<std::string>();if(!out["calls"].contains(ally)||out["calls"][ally]!="")return reject("A selected ally cannot join this war.");const auto group=participants(w,ally);attack.insert(group.begin(),group.end());}
+    for(const auto& x:attack)if(defense.count(x))return reject("Conflicting sides.");for(const auto* group:{&attack,&defense})for(const auto& x:*group)for(const auto& y:*group)if(x!=y&&war(w,x,y))return reject("Participants on one side are already enemies.");for(const auto& x:attack)for(const auto& y:defense)if(number(relation(w,x,y),"truce_until",-1)>=day(w))return reject("An active participant truce prevents this war.");
+    const auto options=military_war_options(w,attacker,target);out["options"]=options;if(options.empty())return reject("No available war goal.");std::string cb=requested_cb;
+    if(cb.empty())for(const std::string preferred:{"reconquest","conquest","religious","humiliation","no_cb"})if(options.contains(preferred)){cb=preferred;break;}if(cb.empty())cb=options.begin().key();if(!options.contains(cb))return reject("This casus belli is no longer valid.");
+    const json goal=requested_goal.is_null()?options[cb]["goals"][0]:requested_goal;bool valid_goal=false;for(const auto& g:options[cb]["goals"])if(g==goal)valid_goal=true;if(!valid_goal)return reject("This war goal is no longer valid.");
+    int pact_cost=0;for(const auto& p:defense)if(number(relation(w,attacker,p),"non_aggression_until",-1)>=day(w))pact_cost=5;const int cost=std::max(0,15+number(options[cb],"stability_extra"))+pact_cost;
+    double offense=0.,defense_strength=0.;for(const auto& p:attack)offense+=strength(w,p);for(const auto& p:defense)defense_strength+=strength(w,p);
+    out.update({{"valid",true},{"defender",defender},{"attackers",attack},{"defenders",defense},{"cb",cb},{"goal",goal},{"cost",cost},{"pact_cost",pact_cost},{"breaking_alliance",str(relation(w,attacker,target),"status")=="alliance"},{"attack_strength",offense},{"defense_strength",defense_strength}});return out;
+}
+
+inline json military_declare_war(json& w,const std::string& a,const std::string& b,const std::string& cb="",const json& goal=json(),const json& requested_allies=json()) {
+    using namespace military_detail;military_initialize(w);const CapitalScope capital_scope(w);auto plan=military_war_preview(w,a,b,cb,goal);if(!plan.value("valid",false))return result(false,str(plan,"reason"));json allies=requested_allies;
+    if(allies.is_null()){allies=json::array();for(const auto& call:plan["calls"].items())if(call.value()=="")allies.push_back(call.key());}plan=military_war_preview(w,a,b,cb,goal,allies);if(!plan.value("valid",false))return result(false,str(plan,"reason"));
+    auto& m=w["military"];const auto id=std::to_string(day(w))+":"+a+":"+b;m["declarations"][id]={{"id",id},{"attacker",a},{"defender",plan["defender"]},{"target",b},{"attackers",plan["attackers"]},{"defenders",plan["defenders"]},{"cb",plan["cb"]},{"goal",plan["goal"]}};
+    for(const auto& xv:plan["attackers"])for(const auto& yv:plan["defenders"]) {
+        const auto x=xv.get<std::string>(),y=yv.get<std::string>();if(war(w,x,y))continue;auto& rel=m["relations"][pair(x,y)];rel["status"]="war";rel["non_aggression_until"]=0;
+        m["wars"][pair(x,y)]={{"a",std::min(x,y)},{"b",std::max(x,y)},{"attacker",x},{"defender",y},{"casus_belli",plan["cb"]},{"objective",plan["goal"][1]},{"objective_kind",plan["goal"][0]},{"declaration_id",id},{"active",true},{"start_day",day(w)},{"battle_score",0.},{"siege_score",0.},{"objective_score",0.},{"score",0.},{"last_month",day(w)/30}};
+    }
+    auto& country=w["countries"][a];const int cost=number(plan,"cost");country["stability"]=std::max(0.,real(country,"stability",75.)-cost);event(w,a+" declared war on "+b+"; "+str(plan,"cb")+"; stability -"+std::to_string(cost));auto answer=result(true,"War declared.");answer["plan"]=plan;return answer;
+}
+
+inline json military_make_peace(json& w,const std::string& a,const std::string& b) {
+    using namespace military_detail;military_initialize(w);if(!war(w,a,b))return result(false,"Countries are not at war.");auto& m=w["military"];const auto& current=object(m["wars"],pair(a,b));const auto identifier=str(current,"declaration_id");const auto declaration=object(object(m,"declarations"),identifier);
+    std::set<std::string> ended,parties;const auto leader=str(declaration,"attacker"),defender=str(declaration,"defender"),target=str(declaration,"target");
+    const bool end_coalition=!declaration.empty()&&((a==leader&&(b==defender||b==target))||(b==leader&&(a==defender||a==target)));
+    if(end_coalition)for(const auto& wi:m["wars"].items())if(str(wi.value(),"declaration_id")==identifier&&wi.value().value("active",false))ended.insert(wi.key());
+    else {const auto first=participants(w,a),second=participants(w,b);for(const auto& x:first)for(const auto& y:second)if(war(w,x,y))ended.insert(pair(x,y));}
+    if(ended.empty())ended.insert(pair(a,b));
+    for(const auto& key:ended){auto& rel=m["relations"][key];rel["status"]="neutral";rel["truce_until"]=day(w)+730;auto& wi=m["wars"][key];wi["active"]=false;parties.insert(str(wi,"a"));parties.insert(str(wi,"b"));}
+    for(auto& p:w["provinces"].items())if(ended.count(pair(str(p.value(),"owner"),controller(p.value()))))p.value()["controller"]=str(p.value(),"owner");
+    for(auto it=m["sieges"].begin();it!=m["sieges"].end();)if(w["provinces"].contains(it.key())&&ended.count(pair(str(*it,"owner"),controller(w["provinces"][it.key()]))))it=m["sieges"].erase(it);else++it;
+    for(auto& item:m["armies"].items()) {auto& army=item.value();const auto tag=str(army,"owner");if(!parties.count(tag)||!live(army))continue;const auto p=physical(army);
+        if(!allowed(w,p,tag)){const auto cap=capital(w,tag);if(!cap.empty())land_army(w,army,cap);}
+        else if(army.contains("movement")&&!allowed(w,str(army["movement"],"target"),tag))land_army(w,army,p);
+        else if(str(army,"status")=="engaged"||str(army,"status")=="sieging")land_army(w,army,p);
+    }
+    for(auto& battle:m["battles"].items()){std::vector<std::string> keys;for(const auto& army:m["armies"].items())if(live(army.value())&&physical(army.value())==battle.key())keys.push_back(army.key());if(!opposed(w,keys))battle.value()["status"]="resolved";}
+    event(w,a+" and "+b+" signed white peace; 730-day truce.");return result(true,"White peace signed; occupations returned and a 730-day truce started.");
+}
+
+inline json military_treaty(json& w,const std::string& a,const std::string& b,const std::string& action) {
+    using namespace military_detail;military_initialize(w);if(a==b||neutral(a)||neutral(b)||!w["countries"].contains(a)||!w["countries"].contains(b))return result(false,"Choose two countries.");auto& rel=w["military"]["relations"][pair(a,b)];
+    if(action=="improve_relations") {
+        if(war(w,a,b)){rel["opinion"]=-100;return result(false,"Relations cannot be improved while at war; opinion is set to -100.");}
+        auto& country=w["countries"][a];if(real(country,"treasury")<25.)return result(false,"Improving relations costs 25 gold.");country["treasury"]=real(country,"treasury")-25.;rel["opinion"]=std::min(200,opinion(w,a,b)+25);return result(true,"Relations improved by 25 for 25 gold.");
+    }
+    if(action=="end_alliance"){if(str(rel,"status")!="alliance")return result(false,"There is no alliance to end.");rel["status"]="neutral";return result(true,"Alliance ended.");}
+    if(war(w,a,b))return result(false,"This agreement requires peace first.");double chance=0.;std::string field;int duration=0;
+    if(action=="non_aggression") {
+        if(number(rel,"non_aggression_until",-1)>=day(w))return result(false,"A non-aggression pact is already active.");int ours=0,theirs=0;for(const auto& p:w["provinces"].items()){if(str(p.value(),"owner")==a)++ours;if(str(p.value(),"owner")==b)++theirs;}chance=.68+std::clamp((ours-theirs)*.025,-.20,.18);field="non_aggression_until";duration=4;
+    }else if(action=="access"){chance=.72;field="access_until";duration=30;}
+    else if(action=="alliance") {
+        if(str(rel,"status")=="alliance")return result(false,"An alliance already exists.");int ours=0,theirs=0;for(const auto& army:object(w["military"],"armies").items())if(live(army.value()))for(const auto& r:array(army.value(),"regiments"))if(number(r,"men")>0){if(str(army.value(),"owner")==a)++ours;if(str(army.value(),"owner")==b)++theirs;}chance=.52+std::clamp((ours-theirs)/100.,-.18,.18);
+    }else return result(false,"Unknown diplomatic action.");
+    const bool accepted=random_unit(w)<=chance;if(accepted){if(action=="alliance")rel["status"]="alliance";else rel[field]=day(w)+duration;}auto out=result(true,accepted?"Agreement accepted.":"Agreement rejected.");out["accepted"]=accepted;out["chance"]=chance;if(accepted&&duration)out["expires_day"]=day(w)+duration;event(w,a+" offered "+action+" to "+b+(accepted?": accepted.":": rejected."));return out;
+}
+
+inline json military_replenish(json& w,const std::string& tag,const std::string& key) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key))return result(false,"Unknown army.");auto& a=as[key];const auto p=str(a,"province");
+    if(str(a,"owner")!=tag||str(a,"status")!="stationed"||!w["provinces"].contains(p)||str(w["provinces"][p],"owner")!=tag||controller(w["provinces"][p])!=tag)return result(false,"Replenish a stationary army in controlled homeland.");
+    int missing=0;for(const auto& r:a["regiments"])if(number(r,"men")>0)missing+=200-number(r,"men");if(!missing)return result(false,"Regiments are already full.");auto& c=w["countries"][tag];const int gold=(missing+99)/100,food=(missing+199)/200;
+    if(number(c,"manpower")<missing||real(c,"treasury")<gold||(!value_economy(w)&&number(c["resources"],"food")<food))return result(false,"Insufficient manpower, gold or provisions.");
+    c["manpower"]=number(c,"manpower")-missing;c["treasury"]=real(c,"treasury")-gold;if(!value_economy(w))c["resources"]["food"]=number(c["resources"],"food")-food;for(auto& r:a["regiments"])if(number(r,"men")>0)r["men"]=200;update(a);return result(true,"Surviving regiments replenished.");
+}
+
+inline json military_retreat(json& w,const std::string& tag,const std::string& key) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
+    for(const auto& n:array(w["provinces"][p],"neighbors"))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
+    const auto origin=str(object(a,"movement"),"source");if(!origin.empty()&&allowed(w,origin,tag)&&!war(w,tag,controller(w["provinces"][origin])))target=origin;
+    if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);return result(true,"Withdrawal started; the army remains at the battle origin until arrival, following v235 rules.");
+}
+
+inline json military_set_formation(json& w,const std::string& tag,const std::string& key,const std::string& formation) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];
+    if(!as.contains(key)||str(as[key],"owner")!=tag||!live(as[key]))return result(false,"Unknown army.");
+    if(formation!="line"&&formation!="column"&&formation!="skirmish"&&formation!="wedge")return result(false,"Unknown formation.");
+    as[key]["formation"]=formation;return result(true,"Formation changed.");
+}
+
+inline json military_merge(json& w,const std::string& tag,const std::vector<std::string>& keys) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(keys.size()<2)return result(false,"Select at least two stationary armies.");
+    std::set<std::string> seen;std::string province;
+    for(const auto& key:keys){if(!seen.insert(key).second||!as.contains(key)||str(as[key],"owner")!=tag||str(as[key],"status")!="stationed")return result(false,"Merge requires distinct stationary armies you control.");const auto p=str(as[key],"province");if(province.empty())province=p;if(p!=province||controller(w["provinces"][p])!=tag)return result(false,"Armies must be in the same controlled province.");}
+    auto& host=as[keys.front()];for(std::size_t i=1;i<keys.size();++i){auto& other=as[keys[i]];for(const auto& r:other["regiments"])host["regiments"].push_back(r);other["regiments"]=json::array();other["status"]="merged";other["merged_into"]=keys.front();other["men"]=0;other["composition"]={{"infantry",0},{"cavalry",0},{"artillery",0}};}update(host);auto out=result(true,"Armies merged without changing regiment identities.");out["army_id"]=keys.front();return out;
+}
+
+inline json military_split(json& w,const std::string& tag,const std::string& key,const json& counts) {
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag||str(as[key],"status")!="stationed")return result(false,"Select a stationary army you control.");auto& a=as[key];if(controller(w["provinces"][str(a,"province")])!=tag)return result(false,"Army must be in controlled territory.");
+    std::map<std::string,int> remaining;int requested=0;for(const std::string u:{"infantry","cavalry","artillery"}){const int n=number(counts,u);if(n<0||n>number(object(a,"composition"),u))return result(false,"Invalid regiment selection.");remaining[u]=n;requested+=n;}
+    int total=0;for(const auto& r:a["regiments"])if(number(r,"men")>0)++total;if(requested<1||requested>=total)return result(false,"Both resulting armies must remain nonempty.");json taken=json::array(),kept=json::array();for(const auto& r:a["regiments"]){const auto u=str(r,"unit");if(number(r,"men")>0&&remaining[u]>0){taken.push_back(r);--remaining[u];}else kept.push_back(r);}a["regiments"]=kept;update(a);const auto child=create(w,tag,str(a,"province"),"infantry",0);as[child]["regiments"]=taken;as[child]["status"]="stationed";as[child]["formation"]=str(a,"formation","line");as[child]["parent_id"]=key;update(as[child]);auto out=result(true,"Army split; wounds and morale preserved.");out["army_id"]=child;return out;
+}
+
+inline int military_ai_pay_day(const std::string& tag) {
+    if(tag.empty())return 1;const char first=static_cast<char>(std::toupper(static_cast<unsigned char>(tag.front())));return first>='A'&&first<='Z'?first-'A'+1:1;
+}
+
+inline void military_ai_step(json& w,const std::string& human,bool monthly=false) {
+    using namespace military_detail;military_initialize(w);auto& m=w["military"];auto& as=m["armies"];const int today=day(w);
+    if(number(m,"last_ai_day",-1)==today)return;m["last_ai_day"]=today;
+    const CapitalScope capital_scope(w);const auto& province_index=capital_scope.view();
+    // Retreat at the same Dusk window as the player, before ordering offensives.
+    for(const auto& battle:object(m,"battles").items())if(str(battle.value(),"status")=="active")for(const auto& keyv:array(battle.value(),"participants"))if(keyv.is_string()) {
+        const auto key=keyv.get<std::string>();if(!as.contains(key))continue;auto& a=as[key];const auto tag=str(a,"owner");if(tag==human||neutral(tag)||!live(a)||str(a,"status")!="engaged")continue;
+        if(men(a)<number(object(battle.value(),"initial_men"),key,men(a))*.25||morale(a)<.2)military_retreat(w,tag,key);
+    }
+    std::vector<std::string> owners;for(const auto& c:w["countries"].items())if(c.key()!=human&&!neutral(c.key()))owners.push_back(c.key());
+    for(const auto& tag:owners) {
+        auto& country=w["countries"][tag];if(country.value("unconditional_surrender",false))continue;
+        const auto& date=object(w,"date");const bool economy_due=date.contains("day")?number(date,"day")==military_ai_pay_day(tag):monthly;
+        if(economy_due&&country["recruitment_queue"].empty()&&national_men(w,tag)+200<=force_capacity(w,tag)) {
+            const auto destination=capital(w,tag);if(!destination.empty())for(const std::string type:{"artillery","cavalry","infantry"}){const auto rule=unit(type);const int cost=rule.gold+(value_economy(w)?(type=="infantry"?2:type=="cavalry"?5:8):0);if(real(country,"treasury")>=cost&&number(country,"manpower")>=200){military_queue_recruit(w,tag,destination,type);break;}}
+        }
+        // Weekly review uses the same validated CB/coalition planner as players.
+        const int phase=number(country,"index",military_ai_pay_day(tag));
+        const auto& ai_rules=object(war_rules(w),"ai");const int review_days=std::max(1,number(ai_rules,"review_days",7));
+        if(m.value("ai_war_enabled",true)&&today>=3&&(today+phase)%review_days==0&&real(country,"war_exhaustion")<75.) {
+            std::set<std::string> rivals;int existing=0;
+            for(const auto& relation:object(m,"relations").items())if(str(relation.value(),"status")=="war"){const auto& wars=object(m,"wars");const auto wi=wars.find(relation.key());if(wi!=wars.end()&&(str(*wi,"a")==tag||str(*wi,"b")==tag))++existing;}
+            const auto own=province_index.owned.find(tag);if(own!=province_index.owned.end())for(const auto& id:own->second)for(const auto& nv:array(w["provinces"][id],"neighbors"))if(nv.is_string()) {const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&land(w["provinces"][n])){const auto other=str(w["provinces"][n],"owner");if(other!=tag&&!neutral(other)&&w["countries"].contains(other)&&!war(w,tag,other))rivals.insert(other);}}
+            const auto difficulty=str(w,"difficulty",str(w,"ai_difficulty","Normal"));const double threshold=(difficulty=="Easy"||difficulty=="easy")?1.35:(difficulty=="Hard"||difficulty=="hard")?.95:1.15;
+            double best=real(ai_rules,"minimum_score",.35);json best_plan;
+            for(const auto& rival:rivals) {const auto& rel=object(object(m,"relations"),pair(tag,rival));if(str(rel,"status")=="alliance"||number(rel,"non_aggression_until",-1)>=today)continue;
+                const auto options=military_war_options(w,tag,rival);std::string cb;for(const std::string preferred:{"reconquest","conquest","religious","humiliation","no_cb"})if(options.contains(preferred)){cb=preferred;break;}if(cb.empty())continue;
+                json goal;double best_development=-1.;for(const auto& candidate:options[cb]["goals"]){double development=0.;if(candidate[1].is_string())for(const auto& d:object(object(object(w,"provinces"),candidate[1].get<std::string>()),"development").items())if(d.value().is_number())development+=d.value().get<double>();if(goal.is_null()||development>best_development||(development==best_development&&candidate.dump()>goal.dump())){goal=candidate;best_development=development;}}
+                auto plan=military_war_preview(w,tag,rival,cb,goal);if(!plan.value("valid",false))continue;json calls=json::array();for(const auto& call:plan["calls"].items())if(call.value()=="")calls.push_back(call.key());if(!calls.empty())plan=military_war_preview(w,tag,rival,cb,goal,calls);if(!plan.value("valid",false))continue;plan["selected_allies"]=calls;
+                std::set<std::string> opponents,committed;for(const auto& p:plan["defenders"])opponents.insert(p.get<std::string>());for(const auto& active:province_index.active)if(!opponents.count(active))for(const auto& x:plan["attackers"])if(war(w,x.get<std::string>(),active))committed.insert(active);double enemy=real(plan,"defense_strength");for(const auto& p:committed)enemy+=.75*strength(w,p);
+                const double own=real(plan,"attack_strength");const int cost=number(plan,"cost");if(own<std::max(200.,enemy)*threshold||real(country,"stability",75.)-cost<10.)continue;
+                const double score=(own/std::max(200.,enemy)-1.)*real(ai_rules,"strength_weight",1.5)+(cb=="conquest"||cb=="reconquest"?real(ai_rules,"title_weight",.6):0.)+std::min(1.,best_development/30.)*real(ai_rules,"development_weight",.15)+real(country,"stability",75.)/100.*real(ai_rules,"stability_weight",.25)-real(country,"war_exhaustion")/100.*real(ai_rules,"exhaustion_weight",.4)-existing*real(ai_rules,"existing_war_weight",.45)-cost/100.;
+                if(score>=best&&(best_plan.is_null()||score>best)){best=score;best_plan=plan;}
+            }
+            const double daily_chance=(difficulty=="Easy"||difficulty=="easy")?.04:(difficulty=="Hard"||difficulty=="hard")?.16:.09;
+            if(!best_plan.is_null()&&random_unit(w)<1.-std::pow(1.-daily_chance,review_days))military_declare_war(w,tag,str(best_plan,"target"),str(best_plan,"cb"),best_plan["goal"],best_plan["selected_allies"]);
+        }
+        if(today%3)continue;
+        // Concentrate every local stationary formation, as the Python planner does.
+        std::map<std::string,std::vector<std::string>> local;for(const auto& a:as.items())if(str(a.value(),"owner")==tag&&str(a.value(),"status")=="stationed")local[str(a.value(),"province")].push_back(a.key());
+        for(const auto& group:local)if(group.second.size()>1)military_merge(w,tag,group.second);
+        std::set<std::string> targets;const auto home=province_index.controlled.find(tag);if(home!=province_index.controlled.end())for(const auto& id:home->second)for(const auto& nv:array(w["provinces"][id],"neighbors"))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&war(w,tag,controller(w["provinces"][n])))targets.insert(n);}
+        int orders=0;std::set<std::string> assigned;
+        for(const auto& target:targets) {
+            int defenders=0,committed=0;for(const auto& a:as.items())if(live(a.value())){if(physical(a.value())==target&&war(w,tag,str(a.value(),"owner")))defenders+=men(a.value());if(str(a.value(),"owner")==tag&&a.value().contains("movement")&&str(a.value()["movement"],"target")==target)committed+=men(a.value());}
+            const int required=std::max(fort(w["provinces"][target])?1000:1,static_cast<int>(defenders*1.25)+1);if(committed>=required)continue;
+            struct Candidate {std::size_t length;std::string key;int men;};std::vector<Candidate> candidates;int available=committed;
+            for(const auto& a:as.items())if(str(a.value(),"owner")==tag&&str(a.value(),"status")=="stationed"&&!assigned.count(a.key())){auto path=route(w,str(a.value(),"province"),target,tag);if(path.size()>1){candidates.push_back({path.size(),a.key(),men(a.value())});available+=men(a.value());}}
+            std::sort(candidates.begin(),candidates.end(),[](const Candidate& a,const Candidate& b){return a.length!=b.length?a.length<b.length:a.key<b.key;});if(candidates.empty())continue;
+            std::vector<std::string> group;int strength=committed;for(const auto& candidate:candidates){group.push_back(candidate.key);strength+=candidate.men;if(strength>=required)break;}
+            std::string rally;bool multiple=false;for(const auto& key:group){const auto p=str(as[key],"province");if(rally.empty())rally=p;else if(rally!=p)multiple=true;}
+            if(available<required||(!committed&&multiple)) {
+                if(available<required){rally="";for(const auto& nv:array(w["provinces"][target],"neighbors"))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&controller(w["provinces"][n])==tag&&(rally.empty()||n<rally))rally=n;}}
+                if(rally.empty())continue;for(const auto& candidate:candidates)if(orders<3&&str(as[candidate.key],"province")!=rally&&!route(w,str(as[candidate.key],"province"),rally,tag,true).empty()){if(military_order_move(w,tag,candidate.key,rally).value("ok",false)){assigned.insert(candidate.key);++orders;}}continue;
+            }
+            if(strength<required||orders+static_cast<int>(group.size())>3)continue;
+            for(const auto& key:group)if(military_order_move(w,tag,key,target).value("ok",false)){assigned.insert(key);++orders;}
+        }
+    }
+}
+
+inline void military_tick(json& w,int current_day,bool monthly=false) {
+    using namespace military_detail;military_initialize(w);auto& m=w["military"];if(current_day<=number(m,"last_day",-1))return;m["current_day"]=current_day;m["last_day"]=current_day;auto& as=m["armies"];
+    // One map pass supplies all national reserve/force-limit aggregates.
+    std::map<std::string,std::pair<int,int>> reserve_limits;
+    std::map<std::string,int> force_limits;
+    for(const auto& item:w["countries"].items()){reserve_limits[item.key()]={0,std::max(0,number(item.value(),"manpower_bonus"))*5};force_limits[item.key()]=600;}
+    for(const auto& item:w["provinces"].items()) {
+        const auto& p=item.value();const auto tag=str(p,"owner");if(controller(p)!=tag)continue;
+        force_limits[tag]+=200*level(p,"Armory");
+        if(land(p)&&str(p,"resource")!="none"){const int infrastructure=std::max(0,number(object(p,"development"),"Infrastructure"));reserve_limits[tag].first+=600+200*infrastructure;reserve_limits[tag].second+=5+5*infrastructure;}
+    }
+    // Same national serial queue and infrastructure reserve regeneration as v235.
+    for(auto& item:w["countries"].items()) {
+        const auto tag=item.key();auto& c=item.value();const auto cap=reserve_limits[tag];c["manpower_capacity"]=cap.first;c["manpower_daily"]=cap.second;c["army_capacity"]=force_limits[tag];c["manpower"]=std::min(cap.first,std::max(0,number(c,"manpower"))+cap.second);
+        auto& q=c["recruitment_queue"];json valid=json::array();for(const auto& order:q) {const auto p=str(order,"province");if(w["provinces"].contains(p)&&str(w["provinces"][p],"owner")==tag&&valid_unit(str(order,"unit"))&&number(order,"remaining")>0)valid.push_back(order);}q=valid;
+        if(!q.empty()) {
+            auto& order=q[0];const auto p=str(order,"province"),type=str(order,"unit");const auto rule=unit(type);int gold=std::max(0,rule.gold-number(c,"recruitment_discount"));if(value_economy(w))gold+=type=="infantry"?2:type=="cavalry"?5:8;
+            const bool affordable=real(c,"treasury")>=gold&&number(c,"manpower")>=200&&(value_economy(w)?national_men(w,tag)+200<=force_limits[tag]:number(c["resources"],"food")>=rule.food&&number(c["resources"],"iron")>=rule.iron);
+            if(controller(w["provinces"][p])==tag&&affordable&&current_day>number(order,"queued_day")&&current_day>number(order,"last_training_day",-1)) {
+                order["last_training_day"]=current_day;order["training_days"]=number(order,"training_days")+1;
+                if(number(order,"training_days")>=rule.training){c["treasury"]=real(c,"treasury")-gold;c["manpower"]=number(c,"manpower")-200;if(!value_economy(w)){c["resources"]["food"]=number(c["resources"],"food")-rule.food;c["resources"]["iron"]=number(c["resources"],"iron")-rule.iron;}
+                    // Recruits join the first stationary local army, retaining identities.
+                    const auto recruit=create(w,tag,p,type);std::string host;for(const auto& a:as.items())if(a.key()!=recruit&&str(a.value(),"owner")==tag&&str(a.value(),"province")==p&&str(a.value(),"status")=="stationed"){host=a.key();break;}
+                    if(!host.empty()){for(const auto& r:as[recruit]["regiments"])as[host]["regiments"].push_back(r);as[recruit]["regiments"]=json::array();update(as[recruit]);update(as[host]);}
+                    event(w,tag+" completed "+type+" recruitment at "+str(w["provinces"][p],"name",p));order["training_days"]=0;order["remaining"]=number(order,"remaining")-1;if(number(order,"remaining")<=0)q.erase(q.begin());
+                }
+            }
+        }
+    }
+    // Complete ordinary movement legs before resolving contact and occupation.
+    std::set<std::string> arrived;
+    for(auto& entry:as.items()) {
+        auto& a=entry.value();if(!live(a)||!a.contains("movement"))continue;const auto status=str(a,"status");if(status=="engaged"||status=="sieging")continue;
+        const json mv=a["movement"];if(current_day<number(mv,"arrival_day"))continue;const auto target=str(mv,"target"),source=str(mv,"source"),tag=str(a,"owner");
+        if(!allowed(w,target,tag)){if(allowed(w,source,tag)&&source!=target)dispatch(w,a,target,source,json::array(),true);else a["status"]="blocked";continue;}
+        arrived.insert(entry.key());if(status=="returning"){land_army(w,a,target);continue;}a["status"]="engaged";a["province"]=target;
+    }
+    std::map<std::string,std::vector<std::string>> groups;
+    for(const auto& entry:as.items())if(live(entry.value())&&men(entry.value())>0)groups[physical(entry.value())].push_back(entry.key());
+    for(const auto& group:groups) {
+        const auto& province=group.first;const auto& keys=group.second;if(!w["provinces"].contains(province))continue;
+        if(opposed(w,keys)) {
+            for(const auto& key:keys)if(str(as[key],"status")=="moving")land_army(w,as[key],province);
+            fight(w,province,keys);for(const auto& key:keys)if(live(as[key])&&men(as[key])>0&&str(as[key],"status")!="returning")as[key]["status"]="engaged";
+        }
+        else if(m["battles"].contains(province))m["battles"][province]["status"]="resolved";
+        occupations(w,province,keys);
+        if(!opposed(w,keys))for(const auto& key:keys)if(live(as[key])&&str(as[key],"status")=="engaged") {
+            const auto tag=str(as[key],"owner");if(neutral(str(w["provinces"][province],"owner"))||!war(w,tag,controller(w["provinces"][province]))) {if(as[key].contains("movement"))arrive_or_continue(w,as[key]);else land_army(w,as[key],province);}
+        }
+    }
+    // Rest, food and field attrition. Homeland immunity from the source remains.
+    for(auto& entry:as.items())if(live(entry.value())&&(str(entry.value(),"status")=="stationed"||str(entry.value(),"status")=="visiting")&&!arrived.count(entry.key()))for(auto& r:entry.value()["regiments"])if(number(r,"men")>0)r["morale"]=std::min(1.,real(r,"morale",1.)+.02);
+    const CapitalScope late_capital_scope(w);attrition(w);
+    // Bilateral war score and daily exhaustion. No population casualty deduction.
+    std::map<std::string,std::pair<int,int>> ownership_counts;
+    std::map<std::string,double> province_weights;
+    std::map<std::pair<std::string,std::string>,double> occupation_weights;
+    bool active_wars=false;for(const auto& wi:m["wars"].items())if(wi.value().value("active",false)){active_wars=true;break;}
+    for(const auto& p:w["provinces"].items()){
+        const auto owner=str(p.value(),"owner"),host=controller(p.value());++ownership_counts[owner].first;if(host!=owner)++ownership_counts[owner].second;
+        if(active_wars){double weight=1.;for(const auto& d:object(p.value(),"development").items())if(d.value().is_number())weight+=d.value().get<double>();province_weights[owner]+=weight;occupation_weights[{owner,host}]+=weight;}
+    }
+    std::set<std::string> fighting;
+    for(auto& entry:m["wars"].items())if(entry.value().value("active",false)) {
+        auto& wi=entry.value();const auto a=str(wi,"a"),b=str(wi,"b");fighting.insert(a);fighting.insert(b);const double weight_a=province_weights[a],weight_b=province_weights[b],occupied_a=occupation_weights[{a,b}],occupied_b=occupation_weights[{b,a}];
+        const double occupation=30.*occupied_b/std::max(1.,weight_b)-30.*occupied_a/std::max(1.,weight_a);const auto ca=capital(w,a),cb=capital(w,b);const double capitals=10.*(!cb.empty()&&controller(w["provinces"][cb])==a)-10.*(!ca.empty()&&controller(w["provinces"][ca])==b);
+        if(monthly){const auto objective=str(wi,"objective"),leader=str(wi,"attacker");const double sign=leader==a?1.:-1.;const auto declaration=object(object(m,"declarations"),str(wi,"declaration_id"));std::set<std::string> first{leader},second{leader==a?b:a};for(const auto& p:array(declaration,"attackers"))if(p.is_string())first.insert(p.get<std::string>());for(const auto& p:array(declaration,"defenders"))if(p.is_string())second.insert(p.get<std::string>());
+            double battles=real(wi,"battle_score")*sign;if(!declaration.empty()){battles=0.;for(const auto& other:m["wars"].items())if(other.value().value("active",false)&&str(other.value(),"declaration_id")==str(wi,"declaration_id"))battles+=real(other.value(),"battle_score")*(str(other.value(),"attacker")==str(other.value(),"a")?1.:-1.);}
+            const bool battle_goal=str(wi,"objective_kind")=="battles";const auto host=w["provinces"].contains(objective)?controller(w["provinces"][objective]):std::string{};const double gain=real(object(war_rules(w),"objective_scoring"),"monthly_gain",2.),limit=real(object(war_rules(w),"objective_scoring"),"cap",25.);double current=real(wi,"objective_score")*sign;
+            if((battle_goal&&battles>0.)||(!objective.empty()&&first.count(host)))current=std::min(limit,current+gain);else if(((battle_goal&&battles<0.)||(!objective.empty()&&second.count(host)))&&current_day-number(wi,"start_day")>=30)current=std::max(-limit,current-gain);wi["objective_score"]=sign*current;}
+        wi["occupation_score"]=occupation;wi["capital_score"]=capitals;wi["score"]=std::clamp(real(wi,"battle_score")+real(wi,"siege_score")+real(wi,"objective_score")+occupation+capitals,-100.,100.);
+    }
+    const auto upkeep_totals=upkeep_by_owner(w);
+    for(auto& c:w["countries"].items()) {const int total=ownership_counts[c.key()].first,occupied=ownership_counts[c.key()].second;
+        const int losses=number(c.value(),"military_losses")+number(c.value(),"attrition_losses"),prior=number(c.value(),"_exhaustion_losses");const double rate=fighting.count(c.key())?.05+.15*occupied/std::max(1,total):-.2;c.value()["war_exhaustion"]=std::clamp(real(c.value(),"war_exhaustion")+rate+std::max(0,losses-prior)*.002,0.,100.);c.value()["_exhaustion_losses"]=losses;const auto upkeep=upkeep_totals.find(c.key());c.value()["monthly_army_upkeep"]=std::ceil((upkeep==upkeep_totals.end()?0.:upkeep->second)-1e-9);}
+    if(m.value("ai_enabled",false))military_ai_step(w,str(w,"player_country",str(w,"player_tag")),monthly);
+}
+
+inline json military_summary(const json& w,const std::string& tag) {
+    using namespace military_detail;const auto bounds=limits(w,tag);json out={{"manpower_capacity",bounds.first},{"manpower_daily",bounds.second},{"army_capacity",force_capacity(w,tag)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},{"armies",json::array()},{"wars",json::array()}};
+    const auto& cs=object(w,"countries");auto ci=cs.find(tag);out["manpower"]=ci==cs.end()?0:number(*ci,"manpower");out["recruitment_queue"]=ci==cs.end()?json::array():array(*ci,"recruitment_queue");
+    for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==tag&&live(a.value()))out["armies"].push_back(a.value());
+    for(const auto& wi:object(object(w,"military"),"wars").items())if(wi.value().value("active",false)&&(str(wi.value(),"a")==tag||str(wi.value(),"b")==tag)) {json view=wi.value();view["score_for_country"]=real(wi.value(),"score")*(str(wi.value(),"a")==tag?1.:-1.);out["wars"].push_back(view);}
+    return out;
+}
+} // namespace wc

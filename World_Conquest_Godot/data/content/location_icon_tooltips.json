@@ -1,0 +1,37 @@
+{
+  "terrain": {
+    "description": "The physical shape of the land.",
+    "values": {
+      "Plains": "Broad stretches of relatively level ground, broken by local rises and river valleys.",
+      "Hills": "Rolling uplands and slopes give the landscape a varied relief.",
+      "Highlands": "Elevated country shaped by ridges, valleys and exposed uplands.",
+      "Mountains": "Steep slopes, deep valleys and high ridges dominate the landscape.",
+      "Desert": "Dry country where scarce rainfall shapes the land and its settlements.",
+      "Marshland": "Waterlogged lowlands, reed beds and winding channels define this landscape.",
+      "Savanna": "Open grass country with scattered trees and a marked seasonal rhythm.",
+      "Ocean": "Open water beyond the land."
+    }
+  },
+  "vegetation": {
+    "description": "The prevailing ground cover and land use.",
+    "values": {
+      "None": "Little or no vegetation is represented here.",
+      "Sparse": "Scattered plants leave much of the ground exposed.",
+      "Grassland": "Grasses cover open country, with few trees.",
+      "Forest": "Woodland forms the dominant cover.",
+      "Jungle": "Dense tropical vegetation covers much of the land.",
+      "Shrubland": "Low woody plants and scrub dominate.",
+      "Tundra": "Low-growing vegetation survives a short growing season.",
+      "Wetland": "Plants adapted to saturated soils grow among shallow waters.",
+      "Farmlands": "Cultivated fields, pasture and managed land shape the countryside."
+    }
+  },
+  "weather": {
+    "description": "Local weather is planned for a future update. No current weather is simulated here.",
+    "values": {}
+  },
+  "climate": {
+    "description": "Climate describes the long-term pattern of temperature, rainfall and seasons. Province climate data is planned for a future update.",
+    "values": {}
+  }
+}
