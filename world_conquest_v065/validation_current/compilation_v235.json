@@ -1,8 +1,0 @@
-{
-  "passed": true,
-  "files": [
-    "world_conquest_v065_game.py",
-    "core/map_data.py",
-    "tests/test_population_reference.py"
-  ]
-}

@@ -36,15 +36,14 @@ játékot és a szerkesztőt. Az integrált tesztek naplója reports/godot-smoke
   Play_World_Conquest.cmd --test world_1400
   Play_World_Conquest.cmd --test north_america
 
-Az előkészített pályaadatok a csomag részei. Az offline újraimport a repó
-szomszédos v235 könyvtárából végezhető el. A következő parancsokat a
-Godot-projekt mappájában futtasd, a Git LFS fájlok letöltése után.
+Az előkészített pályaadatok a csomag részei. Újraimportáláshoz a teljes
+v235 kiadási ZIP vagy a main ág külön, Git LFS-sel letöltött klónja
+használható. A következő parancsokat a Godot-projekt mappájában futtasd,
+az utolsó sorban a saját forrásod útvonalát add meg.
 
   py -3.12 -m venv .venv-import
   .venv-import\Scripts\python.exe -m pip install -r tools\requirements-import.txt
-  .venv-import\Scripts\python.exe tools\import_scenarios.py ..\world_conquest_v065 --bake-triangles
-
-Az importáló a korábbi v235 ZIP-es bemenetet is kezeli.
+  .venv-import\Scripts\python.exe tools\import_scenarios.py "C:\Projects\World_Conquest_Cloud_main\world_conquest_v065" --bake-triangles
 
 A kampányokban a C++ szimuláció számolja a népességet, a
 munkaerőt, az építkezést, a dukátos kereskedelmet, az időt, a hadsereget, a
@@ -53,7 +52,7 @@ technológiaadatokat az új felület olvassa. A port mentése .wcport formátum�
 
 ELLENŐRZÖTT HATÁROK
 
-A World 1400 és North America eredeti geometriája a helyi Not-main klónból
+A World 1400 és North America eredeti geometriája a v235 forrásából
 került a portba. Mindkét fájl SHA-256 azonosítója egyezik a v235 Git LFS
 hivatkozásában tárolt értékkel. A Godot a két nagy pályán az eredeti pontokból készített
 bináris geometriát használja a betöltéshez.

@@ -1,5 +1,0 @@
-{
-  "schema": 1,
-  "notes": "Optional subject-tag:overlord-tag relationships, filtered to the active scenario. Acyclic; used for allied military visibility. No initial subjects are asserted by this gameplay configuration.",
-  "subjects": {}
-}

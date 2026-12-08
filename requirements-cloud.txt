@@ -1,3 +1,0 @@
--r world_conquest_v065/renderer_next/requirements.txt
-# Offline geographical authoring tools use shapefile.Reader.
-pyshp==3.1.10
