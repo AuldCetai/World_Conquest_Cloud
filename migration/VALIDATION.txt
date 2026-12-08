@@ -1,0 +1,32 @@
+CLEAN REPOSITORY VALIDATION - 2026-12-08
+
+Current game copied to World_Conquest_Cloud/world_conquest_v065/.
+main:v235/trade_type_1/save80; trade_type_0:v234 naming/save79.
+main source manifest4880files; earlier branch4844files. Required map/data/assets
+match every recorded SHA256, including geometry retrieved by a fresh local Git/LFS
+clone. Main test runner passed50focused tests; earlier branch12. Fresh main clone
+repeated50with zero failures/errors. All three map/editor documents validated and
+runtime sources compiled. Evidence: validation_main.txt, validation_trade_type_0.txt,
+validation_fresh_clone.txt and verification.json. Tests are focused, not full suite.
+
+Git LFS stores4geometry files (all maintained maps plus the optional configuration).
+Baseline line endings/bytes are preserved. No release archives, Legacy, rebuild
+candidates or original workspace Git history copied. Reference dataset ZIPs retained.
+Small historical baseline JSON metadata remains because tools/tests reference it.
+Code, runtime maps/data/assets/prototypes are unchanged from their source snapshots.
+Original C:/Riski installation and trade_type_0 directory were not modified.
+
+Environment issue corrected: Windows sandbox initially blocked Git's LFS shell
+helper (signal pipe access denied). Staging/checkout helpers ran with allowed process
+access; no fallback or omitted geometry. Same-size branch documentation timestamps
+initially evaded Git staging; exact hashes exposed this and files were explicitly
+staged. Fresh clones now match both complete source manifests.
+
+No Linux installation, actual Codex Cloud environment or native GUI/gameplay test
+was performed for this repository preparation. No graphics/performance acceptance
+or new budgets claimed. Historical tests that require old ZIPs/research files are
+not included in portable acceptance. Missing old naming helper/test noted in the
+original v235 baseline was preexisting, not removed here.
+
+Repository remains local, main checked out. No remote/publication or credentials
+configured. CLOUD_SETUP.txt explains private GitHub publication and cloud setup.
