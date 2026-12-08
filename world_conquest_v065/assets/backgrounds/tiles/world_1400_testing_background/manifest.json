@@ -1,0 +1,35 @@
+{
+  "source_sha256": "2620edbd012bc4f5c79fa85b71b2e2b28a30d6a988d4f995c1431a03fccd17c4",
+  "native_size": [
+    13500,
+    5913
+  ],
+  "logical_size": [
+    3000,
+    1314
+  ],
+  "tile_size": 512,
+  "levels": {
+    "1.5": {
+      "size": [
+        4500,
+        1971
+      ]
+    },
+    "3.0": {
+      "size": [
+        9000,
+        3942
+      ]
+    },
+    "4.5": {
+      "size": [
+        13500,
+        5913
+      ]
+    }
+  },
+  "source_background_sha256": "36efc7d5e186d86eec1e592bcaebfc36243a0ef4908fd7d9a2bb3cb39f67f7f8",
+  "australia_coastline_sha256": "8c7db56962f532c9a9b7247866882cc2723f48ffca5e047a6c254385f3296b17",
+  "southern_trim": "World1400 District 1688"
+}

@@ -1,0 +1,68 @@
+WORLD CONQUEST - CURRENT COMBAT MODEL
+
+Regiments hold0..200 men, morale0..1, fortitude>0 (normally1), stable IDs.
+Movement reduces current morale by10% times destination movement cost. Idle armies
+recover.02 morale/day. Recruitment costs200 reserve manpower per regiment.
+
+Every battle day has Morning/Noon/Dusk, each Shooting/Charge/Melee. Artillery,
+cavalry, infantry act in their respective phase. Raw damage is D10*10*morale*
+(men/200)*formation phase factor; charges divide by terrain movement cost>=1.
+Incoming damage divides by target fortitude, formation defense, controller's
+terrain defense and1.25 when defending a Fort. Positive attacks inflict at least
+1 man, capped at target strength. All attacks resolve simultaneously per phase.
+Casualties reduce morale; no men heal between phases or days. Reports go to log.
+Line is balanced; column favors melee, skirmish shooting/defense, wedge charge.
+
+Retreat is legal only after Dusk from an unfinished battle/siege, towards a safe
+adjacent enterable province, with full travel time and movement fatigue. Ordinary
+routes and Merge/Split are blocked for battle participants. AI uses the same rules.
+
+Non-fort occupation changes controller once field enemies are gone. Fort siege
+progress requires1000 actual attackers; otherwise it pauses. Friendly adjacent
+land supplies the fort (+5 supply/day); otherwise land blockade costs10 supply.
+Artillery bombards daily using D10*10*morale*strength/(target fortitude*1.5).
+At supply0 garrisons lose5 men and.03 morale/day. Progress:10 +2 per full-strength
+artillery equivalent +3 under blockade; at100 the garrison surrenders. Garrisons
+are transferred infantry regiments, counted in national personnel and upkeep.
+This is a land supply model; naval blockade remains a future option.
+
+Daily field attrition is separate from battle casualties. Capacity is the province
+supply limit times200 men. Overcapacity adds.005 times the excess/capacity ratio;
+after2 days, cut capital supply adds.003 and hostile territory adds.001. Terrain
+cost above1 adds.001 per excess factor, and northern winter adds.0015 while moving
+or exposed. Starvation adds.004, retreat.003, and sieging after day3 adds.001.
+The total daily rate caps at4%. Fractional casualties carry per RegimentID, so
+small rates do not destroy whole regiments. Idle supplied home armies with food
+have no weather attrition. Food use is ceil(national men/2000) every fifth day.
+Supply uses controlled/access-granted land connections from a controlled capital.
+Garrisons share these rules in addition to fort-specific siege supply losses.
+
+Replenishment charges actual missing men from reserve manpower, ceil(men/100)
+gold and ceil(men/200) food, only for living regiments in controlled homeland
+armies outside battle. It does not recreate destroyed regiments. AI uses the
+same service on economy days while retaining a food reserve.
+
+War scores are tracked per bilateral pair in-100..100. Battle difference caps
+at40, occupied-development fraction contributes up to30, capitals up to10, fort
+captures up to15, and declared-objective ticking up to25. The sum clamps to100.
+Holding the objective ticks.25/day; after30 days the defender can tick in its
+favor while retaining it. Occupation is recomputed, not repeatedly awarded.
+Daily receipts/clocks prevent duplicate casualty/tick awards. Contributions and
+losses are recorded per side; separate peace closes only the selected pair.
+Exhaustion grows.05/day at war plus.002 per lost man (combat/attrition), capped100,
+and recovers.2/day in peace. Every25 exhaustion costs1 monthly stability point.
+These are initial tuning rules, not a coalition negotiation or balance claim.
+
+Current format36 saves preserve wounded regiments, routes, battles, garrisons,
+war contributions/exhaustion and attrition exposure/fractional losses.
+Earlier formats and migration data are intentionally unsupported.
+
+Physical presence from v105
+Pending ordinary movement remains at its source until arrival resolution, for
+combat, AI defender strength and contact predictions. An enemy arriving before
+the departure completes can force battle there and cancels the ordinary leg;
+no units or regiment IDs are duplicated. Only due route arrivals may continue
+queued waypoints. Flags show travel progress, not physical province transfer.
+After-Dusk withdrawals keep counting down rather than repeatedly cancelling or
+restarting on contact; they may still receive combat damage while at origin.
+Due arrivals are processed as a simultaneous location-change boundary.

@@ -1,0 +1,22 @@
+{
+  "release": "v234",
+  "applied": true,
+  "changes": 1097,
+  "targets": [
+    "C:\\Riski\\world_conquest_v065",
+    "C:\\Riski\\trade_type_0"
+  ],
+  "before_sha256": {
+    "province_names.json": "cc42061685b84653a20a19d370ec114e31e8684f900c091f02d68f8c012a2547",
+    "areas.json": "e5249692125bb18856773783073d1a8b4185b721b155e5cc88ae83f62139062d",
+    "geographic_names_sources.json": "f7e0367b9af8a5ec59a582fbae6d60bb59fa05ce447eb8a05e4992e6abaf28ee",
+    "wc_country_tags_1400.json": "96cc21c2513ad6bfc7585dad6333e9de3ae233fa24db216230a33c0c829aed29"
+  },
+  "after_sha256": {
+    "province_names.json": "47773d04b8edfa4512aeead6c0edb9a6e1737173500fbfe0f6d06734488f4f1a",
+    "areas.json": "e9fecc2c25d2a438145dc96f5cb2db227acf034cea40983986797810dfcc68b6",
+    "geographic_names_sources.json": "f3ccad9f89165f6760ec1422c8d3b641e82cb6445ddf104e6bfc9553779e4623",
+    "wc_country_tags_1400.json": "91c97b0f7b3b3289372140669a3b09c7db162bd1536c837b2af54013612fedcf"
+  },
+  "preexisting_reference_label_mismatches_synced": 1401
+}

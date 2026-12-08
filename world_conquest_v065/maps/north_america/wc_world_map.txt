@@ -1,0 +1,831 @@
+; World Conquest map editor export
+[map]
+width = 3000
+height = 1620
+[territories]
+NAM-000337 | North America | 2839 | 1380 | Neutral | NAM-000280;NAM-000338 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000338 | North America | 2995 | 1435 | Neutral | NAM-000285;NAM-000337 | spices | Savanna | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000349 | North America | 2951 | 234 | Neutral | NAM-000086;NAM-000088;NAM-000091;NAM-000096;NAM-000098;NAM-000106;NAM-000111;NAM-000350 | iron | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000358 | North America | 1627 | 1475 | Neutral | NAM-000288;NAM-000289;NAM-000357;NAM-000360;NAM-000361 | wood | Marshland | Wetland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000433 | North America | 1064 | 1024 | Neutral | NAM-000233;NAM-000235;NAM-000236;NAM-000421;NAM-000434;NAM-000438;NAM-000451;NAM-000524 | salt | Hills | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000435 | North America | 290 | 1326 | Neutral | NAM-000272;NAM-000738 | salt | Mountains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000436 | North America | 1099 | 1084 | Neutral | NAM-000237;NAM-000240;NAM-000244;NAM-000245;NAM-000403;NAM-000437;NAM-000438 | wool | Desert | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000437 | North America | 1092 | 1084 | Neutral | NAM-000240;NAM-000245;NAM-000436;NAM-000438 | iron | Desert | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000617 | North America | 920 | 713 | Neutral | NAM-000214;NAM-000589;NAM-000591;NAM-000618;NAM-000620;NAM-000621 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000618 | North America | 915 | 685 | Neutral | NAM-000198;NAM-000214;NAM-000597;NAM-000617;NAM-000619;NAM-000620 | salt | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000621 | North America | 908 | 742 | Neutral | NAM-000214;NAM-000225;NAM-000588;NAM-000591;NAM-000601;NAM-000617 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000738 | North America | 244 | 1274 | Neutral | NAM-000263;NAM-000435 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000739 | North America | 216 | 1256 | Neutral | NAM-000260 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000740 | North America | 742 | 491 | Neutral | NAM-000175;NAM-000741;NAM-000742;NAM-000743 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000741 | North America | 744 | 505 | Neutral | NAM-000175;NAM-000740;NAM-000743 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000742 | North America | 742 | 481 | Neutral | NAM-000167;NAM-000175;NAM-000514;NAM-000740;NAM-000743;NAM-000850 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000743 | North America | 739 | 487 | Neutral | NAM-000167;NAM-000740;NAM-000741;NAM-000742 | clay | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000760 | North America | 355 | 378 | Neutral | NAM-000146;NAM-000157;NAM-000777;NAM-000790 | wood | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000761 | North America | 243 | 416 | Neutral | NAM-000148;NAM-000151;NAM-000154;NAM-000159;NAM-000160;NAM-000164;NAM-000513;NAM-000790;NAM-000802 | wool | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000776 | North America | 385 | 344 | Neutral | NAM-000127;NAM-000137;NAM-000139;NAM-000775;NAM-000803 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000798 | North America | 78 | 334 | Neutral | NAM-000126;NAM-000131;NAM-000800;NAM-000801 | spices | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000800 | North America | 138 | 334 | Neutral | NAM-000131;NAM-000141;NAM-000145;NAM-000426;NAM-000790;NAM-000798;NAM-000801;NAM-000802 | salt | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000801 | North America | 111 | 289 | Neutral | NAM-000112;NAM-000131;NAM-000426;NAM-000798;NAM-000800 | salt | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000802 | North America | 122 | 464 | Neutral | NAM-000159;NAM-000164;NAM-000166;NAM-000761;NAM-000800 | salt | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000001 | Sea Zone | 1463.4232516978118 | 2.465 | Neutral | NAM-000012;NAM-000341 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000002 | Sea Zone | 1748.0523278781038 | 8.475000000000001 | Neutral | NAM-000003;NAM-000004;NAM-000672 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000003 | Sea Zone | 1829.9147184879535 | 7.974879714070589 | Neutral | NAM-000002;NAM-000013;NAM-000310;NAM-000351 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000004 | Sea Zone | 1671.6611165337158 | 11.177806745991521 | Neutral | NAM-000002;NAM-000014;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000005 | Sea Zone | 1229.511869331013 | 6.495000000000001 | Neutral | NAM-000009;NAM-000015;NAM-000017;NAM-000316;NAM-000662 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000006 | Sea Zone | 1068.2160928961748 | 15.004999999999999 | Neutral | NAM-000008;NAM-000023;NAM-000316;NAM-000317;NAM-000817 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000007 | Sea Zone | 2236.263783116032 | 13.49878542433878 | Neutral | NAM-000291;NAM-000308;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000008 | Sea Zone | 1134.1661766465572 | 16.683826909333874 | Neutral | NAM-000006;NAM-000009;NAM-000316;NAM-000688 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000009 | Sea Zone | 1185.5875285793225 | 16.2260647581412 | Neutral | NAM-000005;NAM-000008;NAM-000017;NAM-000316;NAM-000688 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000010 | Sea Zone | 1557.9342663008997 | 17.8703001573805 | Neutral | NAM-000020;NAM-000320;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000011 | Sea Zone | 2910.721028002118 | 29.599223234630962 | Neutral | NAM-000019;NAM-000045;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000012 | Sea Zone | 1456.301764335804 | 27.305130813012656 | Neutral | NAM-000001;NAM-000032;NAM-000313;NAM-000341 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000013 | Sea Zone | 1852.3515600179985 | 25.595 | Neutral | NAM-000003;NAM-000021;NAM-000310;NAM-000351 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000014 | Sea Zone | 1648.4162559914787 | 29.810000000000002 | Neutral | NAM-000004;NAM-000022;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000015 | Sea Zone | 1283.8655170554475 | 30.22 | Neutral | NAM-000005;NAM-000030;NAM-000315;NAM-000609 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000016 | Sea Zone | 2256.243125 | 28.634999999999998 | Neutral | NAM-000308 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000017 | Sea Zone | 1214.556845260569 | 31.690934710690463 | Neutral | NAM-000005;NAM-000009;NAM-000662 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000018 | Sea Zone | 874.5366122382753 | 32.254999999999995 | Neutral | NAM-000027;NAM-000310;NAM-000812 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000019 | Sea Zone | 2874.106902654867 | 40.08 | Neutral | NAM-000011;NAM-000045;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000020 | Sea Zone | 1507.4399849586684 | 46.68 | Neutral | NAM-000010;NAM-000039;NAM-000320;NAM-000770 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000021 | Sea Zone | 1914.812577728515 | 50.504999999999995 | Neutral | NAM-000013;NAM-000033;NAM-000310;NAM-000735 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000022 | Sea Zone | 1649.602970153527 | 45.845 | Neutral | NAM-000014;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000023 | Sea Zone | 997.4395717216695 | 50.495000000000005 | Neutral | NAM-000006;NAM-000025;NAM-000027;NAM-000041;NAM-000310;NAM-000817 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000024 | Sea Zone | 271.5027693491634 | 59.79984566395893 | Neutral | NAM-000028;NAM-000034;NAM-000310;NAM-000428 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000025 | Sea Zone | 1044.955997673544 | 62.25 | Neutral | NAM-000023;NAM-000817 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000026 | Sea Zone | 1615.94516973997 | 67.545 | Neutral | NAM-000031;NAM-000320;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000027 | Sea Zone | 970.3150969866722 | 61.965 | Neutral | NAM-000018;NAM-000023;NAM-000293;NAM-000310;NAM-000812 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000028 | Sea Zone | 340.63150690108705 | 67.93657802508352 | Neutral | NAM-000024;NAM-000035;NAM-000310;NAM-000428 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000029 | Sea Zone | 2300.3790162504592 | 67.945 | Neutral | NAM-000291;NAM-000294;NAM-000307;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000030 | Sea Zone | 1304.5650698111558 | 67.5 | Neutral | NAM-000015;NAM-000315;NAM-000609 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000031 | Sea Zone | 1606.2537534786075 | 68.42077136494905 | Neutral | NAM-000026;NAM-000292;NAM-000320;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000032 | Sea Zone | 1438.1870987447571 | 67.78254567605836 | Neutral | NAM-000012;NAM-000047;NAM-000313;NAM-000314;NAM-000315;NAM-000336;NAM-000770 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000033 | Sea Zone | 1981.1776884180204 | 71.84850807609527 | Neutral | NAM-000021;NAM-000056;NAM-000310;NAM-000669 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000034 | Sea Zone | 188.4846918385113 | 73.37635330128539 | Neutral | NAM-000024;NAM-000052;NAM-000310;NAM-000799 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000035 | Sea Zone | 418.0373129072939 | 77.9419373629192 | Neutral | NAM-000028;NAM-000038;NAM-000310;NAM-000852 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000036 | Sea Zone | 2849.6710313901344 | 75.22999999999999 | Neutral | NAM-000045;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000037 | Sea Zone | 1115.9379571531076 | 82.805 | Neutral | NAM-000041;NAM-000688 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000038 | Sea Zone | 493.1183987927355 | 84.49503904170139 | Neutral | NAM-000035;NAM-000044;NAM-000310;NAM-000804 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000039 | Sea Zone | 1544.0449864311345 | 81.03937160494338 | Neutral | NAM-000020;NAM-000057;NAM-000320;NAM-000650 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000040 | Sea Zone | 788.9898036967872 | 83.995 | Neutral | NAM-000042;NAM-000050;NAM-000310;NAM-000659 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000041 | Sea Zone | 1054.1943834093079 | 84.9628729482051 | Neutral | NAM-000023;NAM-000037;NAM-000310;NAM-000817 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000042 | Sea Zone | 855.4088997374772 | 87.1810381762289 | Neutral | NAM-000040;NAM-000043;NAM-000310;NAM-000811 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000043 | Sea Zone | 919.2142387636651 | 92.16499999999999 | Neutral | NAM-000042;NAM-000048;NAM-000293;NAM-000310;NAM-000813 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000044 | Sea Zone | 569.6417107968621 | 90.93210158904319 | Neutral | NAM-000038;NAM-000054;NAM-000310;NAM-000804 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000045 | Sea Zone | 2880.2505093515533 | 90.69402105077509 | Neutral | NAM-000011;NAM-000019;NAM-000036;NAM-000067;NAM-000296;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000046 | Sea Zone | 1612.5497385513145 | 92.04484147457075 | Neutral | NAM-000049;NAM-000061;NAM-000292;NAM-000320;NAM-000649 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000047 | Sea Zone | 1417.0131005736707 | 96.57389967881048 | Neutral | NAM-000032;NAM-000066;NAM-000315;NAM-000764 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000048 | Sea Zone | 966.8645343242758 | 97.3776943495445 | Neutral | NAM-000043;NAM-000064;NAM-000310;NAM-000813 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000049 | Sea Zone | 1669.3223296797655 | 96.66971306702075 | Neutral | NAM-000046;NAM-000051;NAM-000061;NAM-000756 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000050 | Sea Zone | 687.1310696619219 | 102.985 | Neutral | NAM-000040;NAM-000054;NAM-000310;NAM-000659 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000051 | Sea Zone | 1710.8513785579466 | 98.01 | Neutral | NAM-000049;NAM-000756 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000052 | Sea Zone | 140.60250079340992 | 98.75546429018434 | Neutral | NAM-000034;NAM-000295;NAM-000310;NAM-000603;NAM-000799 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000053 | Sea Zone | 1783.2865057915058 | 103.615 | Neutral | NAM-000055;NAM-000059;NAM-000078;NAM-000310;NAM-000351 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000054 | Sea Zone | 634.7050393257266 | 105.08640522822864 | Neutral | NAM-000044;NAM-000050;NAM-000310;NAM-000806 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000055 | Sea Zone | 1746.8726678938692 | 109.3 | Neutral | NAM-000053;NAM-000078;NAM-000676 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000056 | Sea Zone | 2029.5067111715405 | 109.7 | Neutral | NAM-000033;NAM-000071;NAM-000310;NAM-000669 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000057 | Sea Zone | 1609.6295290180774 | 114.05 | Neutral | NAM-000039;NAM-000061;NAM-000076;NAM-000320;NAM-000650 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000058 | Sea Zone | 2312.5371170672943 | 112.84176588652676 | Neutral | NAM-000081;NAM-000294;NAM-000309;NAM-000310;NAM-000311;NAM-000312 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000059 | Sea Zone | 1842.7558333333332 | 114.465 | Neutral | NAM-000053;NAM-000069;NAM-000310;NAM-000735 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000060 | Sea Zone | 1249.706024391675 | 116.77822040948186 | Neutral | NAM-000062;NAM-000065;NAM-000727 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000061 | Sea Zone | 1649.099423810072 | 122.07194550897879 | Neutral | NAM-000046;NAM-000049;NAM-000057;NAM-000076;NAM-000320;NAM-000676 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000062 | Sea Zone | 1222.8812591234555 | 123.05357502374733 | Neutral | NAM-000060;NAM-000075;NAM-000727 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000063 | Sea Zone | 1476.887441860465 | 122.58 | Neutral | NAM-000077;NAM-000773 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000064 | Sea Zone | 1107.4230140449438 | 128.16500000000002 | Neutral | NAM-000048;NAM-000073;NAM-000310;NAM-000816 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000065 | Sea Zone | 1299.753608763621 | 128.5 | Neutral | NAM-000060;NAM-000072;NAM-000315;NAM-000727 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000066 | Sea Zone | 1399.2568368645411 | 126.64500000000001 | Neutral | NAM-000047;NAM-000072;NAM-000315;NAM-000764 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000067 | Sea Zone | 2827.606986622939 | 127.39864624014407 | Neutral | NAM-000045;NAM-000074;NAM-000296;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000068 | Sea Zone | 1171.7847270070704 | 137.0 | Neutral | NAM-000073;NAM-000075;NAM-000328;NAM-000688 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000069 | Sea Zone | 1863.7765482452066 | 135.35000000000002 | Neutral | NAM-000059;NAM-000080;NAM-000310;NAM-000735 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000070 | Sea Zone | 1237.589126984127 | 137.85 | Neutral | NAM-000727 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000071 | Sea Zone | 2055.540762936474 | 131.39308908615232 | Neutral | NAM-000056;NAM-000084;NAM-000310;NAM-000653 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000072 | Sea Zone | 1343.9818688818295 | 136.81972647647015 | Neutral | NAM-000065;NAM-000066;NAM-000315;NAM-000764 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000073 | Sea Zone | 1134.9191448443662 | 137.62295963683698 | Neutral | NAM-000064;NAM-000068;NAM-000328;NAM-000691 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000074 | Sea Zone | 2754.2042334451726 | 143.9559486364601 | Neutral | NAM-000067;NAM-000079;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000075 | Sea Zone | 1209.0695284702133 | 146.20499999999998 | Neutral | NAM-000062;NAM-000068;NAM-000786 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000076 | Sea Zone | 1619.4700000000003 | 143.715 | Neutral | NAM-000057;NAM-000061;NAM-000758 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000077 | Sea Zone | 1458.299986346221 | 150.92000000000002 | Neutral | NAM-000063;NAM-000773 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000078 | Sea Zone | 1748.6162778494677 | 151.25916887045946 | Neutral | NAM-000053;NAM-000055;NAM-000092;NAM-000310;NAM-000676 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000079 | Sea Zone | 2687.6633934572483 | 162.33580839577826 | Neutral | NAM-000074;NAM-000094;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000080 | Sea Zone | 1905.3747176236457 | 162.52 | Neutral | NAM-000069;NAM-000090;NAM-000310;NAM-000719;NAM-000726 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000081 | Sea Zone | 2272.764209789217 | 168.45516933483165 | Neutral | NAM-000058;NAM-000102;NAM-000297;NAM-000309;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000082 | Sea Zone | 107.02179570113216 | 176.1223143009923 | Neutral | NAM-000083;NAM-000295;NAM-000298;NAM-000310;NAM-000851 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000083 | Sea Zone | 139.14045851832518 | 169.595 | Neutral | NAM-000082;NAM-000310;NAM-000603;NAM-000851 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000084 | Sea Zone | 2140.221611582637 | 178.67000000000002 | Neutral | NAM-000071;NAM-000297;NAM-000299;NAM-000310;NAM-000653 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000085 | Sea Zone | 973.7658358915014 | 177.625 | Neutral | NAM-000087;NAM-000093;NAM-000813 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000086 | Sea Zone | 2917.492213767884 | 184.985 | Neutral | NAM-000088;NAM-000096;NAM-000296;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000087 | Sea Zone | 950.3836415051808 | 177.745 | Neutral | NAM-000085;NAM-000093;NAM-000322;NAM-000813 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000088 | Sea Zone | 2958.177164982539 | 182.4911313663527 | Neutral | NAM-000086;NAM-000091;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000089 | Sea Zone | 1657.2845372614806 | 192.70410020855982 | Neutral | NAM-000092;NAM-000101;NAM-000318;NAM-000339 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000090 | Sea Zone | 1872.004353722677 | 191.45938534946526 | Neutral | NAM-000080;NAM-000100;NAM-000310;NAM-000719 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000091 | Sea Zone | 2999.5 | 216.16500000000002 | Neutral | NAM-000088;NAM-000111;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000092 | Sea Zone | 1710.2700482662167 | 194.91287325362612 | Neutral | NAM-000078;NAM-000089;NAM-000310;NAM-000339 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000093 | Sea Zone | 973.1880578781866 | 200.515 | Neutral | NAM-000085;NAM-000087;NAM-000097;NAM-000322;NAM-000795;NAM-000816 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000094 | Sea Zone | 2634.3434793472916 | 198.1646776755291 | Neutral | NAM-000079;NAM-000099;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000095 | Sea Zone | 2038.5546213614016 | 203.485 | Neutral | NAM-000109;NAM-000669;NAM-000724 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000096 | Sea Zone | 2847.2968158271265 | 201.90578603010812 | Neutral | NAM-000086;NAM-000098;NAM-000106;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000097 | Sea Zone | 945.5345509744468 | 202.115 | Neutral | NAM-000093;NAM-000322;NAM-000323;NAM-000795 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000098 | Sea Zone | 2892.9829625376015 | 206.76 | Neutral | NAM-000096;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000099 | Sea Zone | 2577.023908326936 | 211.5 | Neutral | NAM-000094;NAM-000107;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000100 | Sea Zone | 1795.9668619061272 | 219.63598137485025 | Neutral | NAM-000090;NAM-000104;NAM-000310;NAM-000608 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000101 | Sea Zone | 1636.6424125596184 | 220.07 | Neutral | NAM-000089;NAM-000110;NAM-000310;NAM-000339 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000102 | Sea Zone | 2307.155478080107 | 234.415 | Neutral | NAM-000081;NAM-000117;NAM-000310;NAM-000348 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000103 | Sea Zone | 122.4842726377579 | 234.21786907085965 | Neutral | NAM-000105;NAM-000298;NAM-000310;NAM-000851 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000104 | Sea Zone | 1869.8836830888997 | 235.92083719550425 | Neutral | NAM-000100;NAM-000310;NAM-000719 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000105 | Sea Zone | 162.37115745727624 | 238.2686505640421 | Neutral | NAM-000103;NAM-000112;NAM-000310;NAM-000851 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000106 | Sea Zone | 2881.0129234039423 | 241.515 | Neutral | NAM-000096;NAM-000111;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000107 | Sea Zone | 2547.294062758292 | 242.71019609110104 | Neutral | NAM-000099;NAM-000120;NAM-000310;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000108 | Sea Zone | 1998.2833959635586 | 252.28339596355846 | Neutral | NAM-000116;NAM-000352 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000109 | Sea Zone | 2087.183688221665 | 252.91082689939566 | Neutral | NAM-000095;NAM-000116;NAM-000299;NAM-000310;NAM-000352 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000110 | Sea Zone | 1571.8114962037662 | 258.6411290609626 | Neutral | NAM-000101;NAM-000119;NAM-000310;NAM-000335 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000111 | Sea Zone | 2960.7270184765493 | 257.09420107273746 | Neutral | NAM-000091;NAM-000106;NAM-000310;NAM-000349 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000112 | Sea Zone | 98.61635589268691 | 270.62510041018726 | Neutral | NAM-000105;NAM-000126;NAM-000131;NAM-000310;NAM-000426;NAM-000801 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000113 | Sea Zone | 1859.6299727163455 | 273.0 | Neutral | NAM-000118;NAM-000122;NAM-000310;NAM-000723 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000114 | Sea Zone | 1081.9437641764473 | 279.225 | Neutral | NAM-000121;NAM-000814 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000115 | Sea Zone | 1975.5760501912841 | 282.65212079427374 | Neutral | NAM-000116;NAM-000300;NAM-000310;NAM-000747 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000116 | Sea Zone | 2047.3520158501096 | 276.8540107686015 | Neutral | NAM-000108;NAM-000109;NAM-000115;NAM-000310;NAM-000319;NAM-000352 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000117 | Sea Zone | 2349.378052836566 | 286.15710350554093 | Neutral | NAM-000102;NAM-000125;NAM-000310;NAM-000348 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000118 | Sea Zone | 1798.2322680008097 | 290.91637730865966 | Neutral | NAM-000113;NAM-000135;NAM-000310;NAM-000608 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000119 | Sea Zone | 1524.8759190859287 | 293.2422279628322 | Neutral | NAM-000110;NAM-000134;NAM-000310;NAM-000335 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000120 | Sea Zone | 2515.1431085095883 | 296.33722782920466 | Neutral | NAM-000107;NAM-000133;NAM-000310;NAM-000348;NAM-000350 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000121 | Sea Zone | 1108.8964717239433 | 294.92752036833235 | Neutral | NAM-000114;NAM-000123;NAM-000310;NAM-000797 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000122 | Sea Zone | 1936.0711500299117 | 292.8336017446577 | Neutral | NAM-000113;NAM-000129;NAM-000300;NAM-000310;NAM-000723 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000123 | Sea Zone | 1080.9374854790876 | 302.115 | Neutral | NAM-000121;NAM-000797 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000124 | Sea Zone | 400.2460307654278 | 310.9432852414324 | Neutral | NAM-000127;NAM-000803 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000125 | Sea Zone | 2404.8894484505518 | 322.355 | Neutral | NAM-000117;NAM-000133;NAM-000310;NAM-000348 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000126 | Sea Zone | 67.73404881006898 | 322.81870449748277 | Neutral | NAM-000112;NAM-000131;NAM-000310;NAM-000798 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000127 | Sea Zone | 362.98215309506264 | 329.125 | Neutral | NAM-000124;NAM-000137;NAM-000138;NAM-000146;NAM-000776;NAM-000803 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000128 | Sea Zone | 2049.165563331392 | 335.12076444659544 | Neutral | NAM-000142;NAM-000149;NAM-000310;NAM-000345 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000129 | Sea Zone | 1979.9452704775072 | 334.1364027864765 | Neutral | NAM-000122;NAM-000142;NAM-000310;NAM-000703 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000130 | Sea Zone | 444.5425 | 333.91499999999996 | Neutral | NAM-000132;NAM-000139;NAM-000310;NAM-000803 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000131 | Sea Zone | 100.01672723072909 | 328.44 | Neutral | NAM-000112;NAM-000126;NAM-000141;NAM-000310;NAM-000798;NAM-000800;NAM-000801 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000132 | Sea Zone | 484.0496148016881 | 332.8274415656816 | Neutral | NAM-000130;NAM-000136;NAM-000310;NAM-000853 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000133 | Sea Zone | 2449.87853779805 | 339.10025068281516 | Neutral | NAM-000120;NAM-000125;NAM-000310;NAM-000348 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000134 | Sea Zone | 1487.8944271879768 | 340.10726835448077 | Neutral | NAM-000119;NAM-000150;NAM-000310;NAM-000774 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000135 | Sea Zone | 1800.3493681669906 | 348.58051081405074 | Neutral | NAM-000118;NAM-000153;NAM-000310;NAM-000718 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000136 | Sea Zone | 557.356740712678 | 347.5000030013319 | Neutral | NAM-000132;NAM-000143;NAM-000310;NAM-000779 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000137 | Sea Zone | 364.08272238081844 | 349.98042016751896 | Neutral | NAM-000127;NAM-000146;NAM-000776 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000138 | Sea Zone | 327.7184191276478 | 354.32500000000005 | Neutral | NAM-000127;NAM-000146;NAM-000790 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000139 | Sea Zone | 400.8809738945795 | 355.34851691463984 | Neutral | NAM-000130;NAM-000146;NAM-000310;NAM-000776;NAM-000803 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000140 | Sea Zone | 1192.3525 | 358.55 | Neutral | NAM-000789 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000141 | Sea Zone | 158.3049198834881 | 359.20449337780457 | Neutral | NAM-000131;NAM-000145;NAM-000310;NAM-000800 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000142 | Sea Zone | 2031.2497977153084 | 359.171497465509 | Neutral | NAM-000128;NAM-000129;NAM-000310;NAM-000345 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000143 | Sea Zone | 616.0954046113629 | 364.3186662117375 | Neutral | NAM-000136;NAM-000156;NAM-000310;NAM-000528;NAM-000779 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000144 | Sea Zone | 1140.9675 | 371.65999999999997 | Neutral | NAM-000752 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000145 | Sea Zone | 201.9848923058025 | 373.495 | Neutral | NAM-000141;NAM-000148;NAM-000310;NAM-000790;NAM-000800 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000146 | Sea Zone | 363.14250189585664 | 383.375 | Neutral | NAM-000127;NAM-000137;NAM-000138;NAM-000139;NAM-000151;NAM-000157;NAM-000310;NAM-000760;NAM-000790 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000147 | Sea Zone | 1311.96875 | 382.125 | Neutral | NAM-000342 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000148 | Sea Zone | 240.89093755089522 | 378.64579959947554 | Neutral | NAM-000145;NAM-000154;NAM-000159;NAM-000310;NAM-000761;NAM-000790 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000149 | Sea Zone | 2127.6323955778143 | 384.93 | Neutral | NAM-000128;NAM-000161;NAM-000310;NAM-000345 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000150 | Sea Zone | 1524.515400935746 | 380.7244079210511 | Neutral | NAM-000134;NAM-000155;NAM-000310;NAM-000757 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000151 | Sea Zone | 316.27717220940394 | 385.3185242817883 | Neutral | NAM-000146;NAM-000157;NAM-000160;NAM-000761 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000152 | Sea Zone | 1251.2029979253111 | 397.135 | Neutral | NAM-000768 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000153 | Sea Zone | 1826.585199715832 | 404.10489871574913 | Neutral | NAM-000135;NAM-000163;NAM-000310;NAM-000718 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000154 | Sea Zone | 227.3357057458466 | 407.0 | Neutral | NAM-000148;NAM-000159;NAM-000761 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000155 | Sea Zone | 1597.2243667221128 | 409.7165856764909 | Neutral | NAM-000150;NAM-000162;NAM-000310;NAM-000737 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000156 | Sea Zone | 673.8250826778634 | 412.045 | Neutral | NAM-000143;NAM-000158;NAM-000167;NAM-000310;NAM-000514;NAM-000528;NAM-000762 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000157 | Sea Zone | 341.97726978597507 | 412.2735344325799 | Neutral | NAM-000146;NAM-000151;NAM-000160;NAM-000310;NAM-000760;NAM-000790 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000158 | Sea Zone | 703.5775 | 419.155 | Neutral | NAM-000156;NAM-000167;NAM-000762 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000159 | Sea Zone | 193.90334124521442 | 419.71927963568976 | Neutral | NAM-000148;NAM-000154;NAM-000166;NAM-000310;NAM-000761;NAM-000802 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000160 | Sea Zone | 258.5531740729865 | 423.94 | Neutral | NAM-000151;NAM-000157;NAM-000164;NAM-000310;NAM-000761 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000161 | Sea Zone | 2151.948738667914 | 433.94628421149764 | Neutral | NAM-000149;NAM-000168;NAM-000310;NAM-000347 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000162 | Sea Zone | 1650.0850168057611 | 435.13248205826994 | Neutral | NAM-000155;NAM-000165;NAM-000310;NAM-000334 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000163 | Sea Zone | 1788.0329804420498 | 451.04550532124523 | Neutral | NAM-000153;NAM-000171;NAM-000310;NAM-000717 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000164 | Sea Zone | 216.87359182179983 | 452.495 | Neutral | NAM-000160;NAM-000166;NAM-000310;NAM-000761;NAM-000802 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000165 | Sea Zone | 1732.470593203821 | 462.6069755007244 | Neutral | NAM-000162;NAM-000173;NAM-000310;NAM-000714 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000166 | Sea Zone | 117.01384280400684 | 457.09000000000003 | Neutral | NAM-000159;NAM-000164;NAM-000310;NAM-000802 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000167 | Sea Zone | 720.0467149122807 | 461.44 | Neutral | NAM-000156;NAM-000158;NAM-000169;NAM-000175;NAM-000310;NAM-000742;NAM-000743;NAM-000850 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000168 | Sea Zone | 2214.6082501990513 | 465.76 | Neutral | NAM-000161;NAM-000174;NAM-000310;NAM-000698 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000169 | Sea Zone | 769.0818939550097 | 484.45471700344547 | Neutral | NAM-000167;NAM-000175;NAM-000177;NAM-000704;NAM-000850 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000170 | Sea Zone | 1409.2815024937659 | 497.55999999999995 | Neutral | NAM-000176;NAM-000730 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000171 | Sea Zone | 1780.4654765007197 | 503.2791193628892 | Neutral | NAM-000163;NAM-000178;NAM-000310;NAM-000721 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000172 | Sea Zone | 1373.1399999999999 | 505.57500000000005 | Neutral | NAM-000730 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000173 | Sea Zone | 1761.1342297065871 | 507.64 | Neutral | NAM-000165;NAM-000178;NAM-000310;NAM-000716 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000174 | Sea Zone | 2250.917018651114 | 514.3276802041335 | Neutral | NAM-000168;NAM-000179;NAM-000310;NAM-000698 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000175 | Sea Zone | 773.1290696863471 | 514.5464315186225 | Neutral | NAM-000167;NAM-000169;NAM-000177;NAM-000310;NAM-000740;NAM-000741;NAM-000742 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000176 | Sea Zone | 1421.6155162064824 | 521.325 | Neutral | NAM-000170;NAM-000709 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000177 | Sea Zone | 810.6059106586079 | 528.245 | Neutral | NAM-000169;NAM-000175;NAM-000180;NAM-000310;NAM-000704 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000178 | Sea Zone | 1772.912 | 538.03 | Neutral | NAM-000171;NAM-000173;NAM-000310;NAM-000716 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000179 | Sea Zone | 2189.0210422740524 | 566.745 | Neutral | NAM-000174;NAM-000182;NAM-000185;NAM-000310;NAM-000697;NAM-000710 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000180 | Sea Zone | 825.129162331785 | 573.585 | Neutral | NAM-000177;NAM-000189;NAM-000310;NAM-000652 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000181 | Sea Zone | 2252.147522404939 | 576.755 | Neutral | NAM-000186;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000182 | Sea Zone | 2119.734164992932 | 582.1280502352115 | Neutral | NAM-000179;NAM-000183;NAM-000310;NAM-000710 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000183 | Sea Zone | 2051.5806860114058 | 584.91 | Neutral | NAM-000182;NAM-000188;NAM-000310;NAM-000702 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000184 | Sea Zone | 892.547982171799 | 584.615 | Neutral | NAM-000187;NAM-000651 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000185 | Sea Zone | 2187.1051448640883 | 592.0490195641912 | Neutral | NAM-000179;NAM-000194;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000186 | Sea Zone | 2295.1256449547254 | 596.5817637700691 | Neutral | NAM-000181;NAM-000197;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000187 | Sea Zone | 917.2381211002655 | 599.3 | Neutral | NAM-000184;NAM-000191;NAM-000651 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000188 | Sea Zone | 2013.7285766078085 | 601.7702913549999 | Neutral | NAM-000183;NAM-000190;NAM-000674 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000189 | Sea Zone | 871.6094836069424 | 610.1668435802573 | Neutral | NAM-000180;NAM-000198;NAM-000310;NAM-000651 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000190 | Sea Zone | 1985.6444126938331 | 616.4923555165001 | Neutral | NAM-000188;NAM-000674 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000191 | Sea Zone | 933.3644006849314 | 614.7850000000001 | Neutral | NAM-000187;NAM-000619;NAM-000651 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000192 | Sea Zone | 1643.1155682541523 | 625.4647207803228 | Neutral | NAM-000193;NAM-000199;NAM-000200;NAM-000331;NAM-000668 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000193 | Sea Zone | 1602.0514614270637 | 621.615 | Neutral | NAM-000192;NAM-000196;NAM-000200;NAM-000201;NAM-000668 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000194 | Sea Zone | 2164.0461116173647 | 630.4300000000001 | Neutral | NAM-000185;NAM-000202;NAM-000301;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000195 | Sea Zone | 2074.236113929416 | 639.8847216497895 | Neutral | NAM-000203;NAM-000310;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000196 | Sea Zone | 1580.8235806497103 | 647.335 | Neutral | NAM-000193;NAM-000200;NAM-000201;NAM-000636 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000197 | Sea Zone | 2311.268129120129 | 641.1991886213757 | Neutral | NAM-000186;NAM-000202;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000198 | Sea Zone | 896.4154983849234 | 646.0549568245906 | Neutral | NAM-000189;NAM-000214;NAM-000310;NAM-000597;NAM-000618;NAM-000651 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000199 | Sea Zone | 1663.927083087407 | 648.9439208216244 | Neutral | NAM-000192;NAM-000200;NAM-000331;NAM-000577;NAM-000641 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000200 | Sea Zone | 1620.3370117697004 | 647.4394442887333 | Neutral | NAM-000192;NAM-000193;NAM-000196;NAM-000199;NAM-000331;NAM-000636 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000201 | Sea Zone | 1553.3521189033195 | 646.2950000000001 | Neutral | NAM-000193;NAM-000196;NAM-000635;NAM-000666 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000202 | Sea Zone | 2262.318014637608 | 655.7801893839987 | Neutral | NAM-000194;NAM-000197;NAM-000310;NAM-000697 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000203 | Sea Zone | 2078.527095 | 668.2850000000001 | Neutral | NAM-000195;NAM-000205;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000204 | Sea Zone | 2124.333769026628 | 679.02 | Neutral | NAM-000205;NAM-000213;NAM-000301;NAM-000310;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000205 | Sea Zone | 2095.880863164938 | 676.47 | Neutral | NAM-000203;NAM-000204;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000206 | Sea Zone | 1661.6998309929081 | 680.7210540173878 | Neutral | NAM-000207;NAM-000209;NAM-000212;NAM-000577 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000207 | Sea Zone | 1649.1764387139324 | 679.245 | Neutral | NAM-000206;NAM-000212;NAM-000577;NAM-000636 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000208 | Sea Zone | 1713.9964007006693 | 690.485 | Neutral | NAM-000210;NAM-000215;NAM-000577;NAM-000641 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000209 | Sea Zone | 1663.8640713792317 | 688.119549376027 | Neutral | NAM-000206;NAM-000212;NAM-000577 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000210 | Sea Zone | 1755.299314516129 | 697.94 | Neutral | NAM-000208;NAM-000215;NAM-000611 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000211 | Sea Zone | 2049.6017000911575 | 698.5450000000001 | Neutral | NAM-000218;NAM-000613;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000212 | Sea Zone | 1637.5651575413222 | 705.53 | Neutral | NAM-000206;NAM-000207;NAM-000209;NAM-000220;NAM-000577;NAM-000636 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000213 | Sea Zone | 2101.493425683455 | 716.4714972247789 | Neutral | NAM-000204;NAM-000218;NAM-000310;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000214 | Sea Zone | 900.1018397085387 | 711.4495847815701 | Neutral | NAM-000198;NAM-000225;NAM-000310;NAM-000617;NAM-000618;NAM-000621 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000215 | Sea Zone | 1718.1385922347877 | 721.6443251563651 | Neutral | NAM-000208;NAM-000210;NAM-000333;NAM-000470;NAM-000611 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000216 | Sea Zone | 1831.1236534357186 | 730.4749999999999 | Neutral | NAM-000219;NAM-000581;NAM-000642 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000217 | Sea Zone | 1978.9669565859472 | 734.697890390074 | Neutral | NAM-000218;NAM-000224;NAM-000310;NAM-000613 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000218 | Sea Zone | 2031.6311493072856 | 730.8834830929856 | Neutral | NAM-000211;NAM-000213;NAM-000217;NAM-000310;NAM-000613;NAM-000648 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000219 | Sea Zone | 1800.9114881986554 | 731.995 | Neutral | NAM-000216;NAM-000611 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000220 | Sea Zone | 1622.7605342233446 | 747.9625003163169 | Neutral | NAM-000212;NAM-000222;NAM-000332;NAM-000466;NAM-000548;NAM-000576 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000221 | Sea Zone | 1769.498852854233 | 766.2421966606937 | Neutral | NAM-000223;NAM-000611 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000222 | Sea Zone | 1637.7119841806093 | 759.100687366817 | Neutral | NAM-000220;NAM-000332;NAM-000547;NAM-000578 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000223 | Sea Zone | 1742.4252523956195 | 772.825 | Neutral | NAM-000221;NAM-000470;NAM-000550;NAM-000611 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000224 | Sea Zone | 1974.433105276927 | 780.905 | Neutral | NAM-000217;NAM-000226;NAM-000310;NAM-000555;NAM-000556 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000225 | Sea Zone | 898.6532721909924 | 796.3147746953194 | Neutral | NAM-000214;NAM-000228;NAM-000310;NAM-000601;NAM-000621 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000226 | Sea Zone | 1893.4671376491833 | 823.3061760862975 | Neutral | NAM-000224;NAM-000227;NAM-000310;NAM-000554;NAM-000582 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000227 | Sea Zone | 1873.215338253565 | 862.7649514984596 | Neutral | NAM-000226;NAM-000230;NAM-000310;NAM-000461 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000228 | Sea Zone | 919.7829713326608 | 867.4549999999999 | Neutral | NAM-000225;NAM-000231;NAM-000310;NAM-000601;NAM-000629 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000229 | Sea Zone | 1846.063179347826 | 872.315 | Neutral | NAM-000230;NAM-000553 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000230 | Sea Zone | 1860.0686533120188 | 910.416333184359 | Neutral | NAM-000227;NAM-000229;NAM-000232;NAM-000310;NAM-000496;NAM-000499 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000231 | Sea Zone | 954.7746867087944 | 928.9420615139909 | Neutral | NAM-000228;NAM-000233;NAM-000302;NAM-000310;NAM-000529;NAM-000557;NAM-000629 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000232 | Sea Zone | 1833.0513095769954 | 958.8171028240747 | Neutral | NAM-000230;NAM-000234;NAM-000310;NAM-000496;NAM-000522 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000233 | Sea Zone | 1020.5745507054457 | 983.1230870934667 | Neutral | NAM-000231;NAM-000236;NAM-000310;NAM-000433;NAM-000478 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000234 | Sea Zone | 1781.0976519428143 | 1000.7922614631449 | Neutral | NAM-000232;NAM-000238;NAM-000310;NAM-000468;NAM-000469;NAM-000522 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000235 | Sea Zone | 1092.636488145246 | 1041.29 | Neutral | NAM-000237;NAM-000433;NAM-000438 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000236 | Sea Zone | 1051.5344260318284 | 1040.1756128336692 | Neutral | NAM-000233;NAM-000245;NAM-000310;NAM-000433;NAM-000438 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000237 | Sea Zone | 1116.5546997468568 | 1067.5099114595591 | Neutral | NAM-000235;NAM-000240;NAM-000244;NAM-000248;NAM-000329;NAM-000436;NAM-000438;NAM-000616 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000238 | Sea Zone | 1751.1847157434536 | 1065.7655487631212 | Neutral | NAM-000234;NAM-000249;NAM-000310;NAM-000415;NAM-000450 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000239 | Sea Zone | 1617.2767738270195 | 1072.489432550135 | Neutral | NAM-000241;NAM-000243;NAM-000310;NAM-000448 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000240 | Sea Zone | 1103.533038216584 | 1071.5 | Neutral | NAM-000237;NAM-000436;NAM-000437;NAM-000438 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000241 | Sea Zone | 1686.5848816228176 | 1071.3518866955947 | Neutral | NAM-000239;NAM-000246;NAM-000310;NAM-000431 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000242 | Sea Zone | 1505.8511653637024 | 1084.9279058850252 | Neutral | NAM-000243;NAM-000247;NAM-000310;NAM-000429;NAM-000430 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000243 | Sea Zone | 1559.9817453923183 | 1087.98 | Neutral | NAM-000239;NAM-000242;NAM-000310;NAM-000411 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000244 | Sea Zone | 1127.7709059396002 | 1097.9255287337455 | Neutral | NAM-000237;NAM-000248;NAM-000250;NAM-000403;NAM-000436 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000245 | Sea Zone | 1093.7488650059565 | 1103.2545862302293 | Neutral | NAM-000236;NAM-000251;NAM-000310;NAM-000403;NAM-000436;NAM-000437;NAM-000438 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000246 | Sea Zone | 1707.1652670225321 | 1108.3206592497413 | Neutral | NAM-000241;NAM-000252;NAM-000310;NAM-000415;NAM-000450 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000247 | Sea Zone | 1444.851576432196 | 1119.8368859727584 | Neutral | NAM-000242;NAM-000254;NAM-000310;NAM-000408;NAM-000443 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000248 | Sea Zone | 1153.9434655427858 | 1122.99 | Neutral | NAM-000237;NAM-000244;NAM-000250;NAM-000253;NAM-000422 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000249 | Sea Zone | 1771.5947803711008 | 1126.4871653885111 | Neutral | NAM-000238;NAM-000252;NAM-000310;NAM-000415 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000250 | Sea Zone | 1149.104710780955 | 1140.6950000000002 | Neutral | NAM-000244;NAM-000248;NAM-000253;NAM-000255;NAM-000404 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000251 | Sea Zone | 1123.6361237830035 | 1160.5257368549392 | Neutral | NAM-000245;NAM-000255;NAM-000310;NAM-000404 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000252 | Sea Zone | 1732.0974274318692 | 1170.245 | Neutral | NAM-000246;NAM-000249;NAM-000310;NAM-000415 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000253 | Sea Zone | 1194.7105751493998 | 1181.6459251484225 | Neutral | NAM-000248;NAM-000250;NAM-000255;NAM-000257;NAM-000310;NAM-000330;NAM-000822;NAM-000833 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000254 | Sea Zone | 1435.466073760449 | 1184.9 | Neutral | NAM-000247;NAM-000262;NAM-000310;NAM-000395 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000255 | Sea Zone | 1149.4387166886095 | 1210.1309437619934 | Neutral | NAM-000250;NAM-000251;NAM-000253;NAM-000310;NAM-000404 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000256 | Sea Zone | 1735.8702601973177 | 1225.6127876537325 | Neutral | NAM-000258;NAM-000259;NAM-000310;NAM-000417 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000257 | Sea Zone | 1247.386790570879 | 1234.65019605826 | Neutral | NAM-000253;NAM-000268;NAM-000310;NAM-000826 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000258 | Sea Zone | 1814.9871971197522 | 1247.5349999999999 | Neutral | NAM-000256;NAM-000267;NAM-000310;NAM-000413;NAM-000417 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000259 | Sea Zone | 1671.568493635587 | 1251.3266795889444 | Neutral | NAM-000256;NAM-000261;NAM-000303;NAM-000310;NAM-000417 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000260 | Sea Zone | 202.16805083971792 | 1257.005 | Neutral | NAM-000263;NAM-000310;NAM-000739 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000261 | Sea Zone | 1732.2223977871472 | 1258.5926148656472 | Neutral | NAM-000259;NAM-000265;NAM-000310;NAM-000417 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000262 | Sea Zone | 1432.1025418654613 | 1256.7953651339749 | Neutral | NAM-000254;NAM-000273;NAM-000310;NAM-000823 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000263 | Sea Zone | 256.55651688692103 | 1271.0570391087265 | Neutral | NAM-000260;NAM-000304;NAM-000310;NAM-000738 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000264 | Sea Zone | 1643.0867817705516 | 1284.3448970905474 | Neutral | NAM-000266;NAM-000276;NAM-000303;NAM-000310;NAM-000386;NAM-000821 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000265 | Sea Zone | 1789.7862718569472 | 1284.2004557526698 | Neutral | NAM-000261;NAM-000270;NAM-000310;NAM-000413;NAM-000417 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000266 | Sea Zone | 1557.0018631673886 | 1293.2474504189481 | Neutral | NAM-000264;NAM-000274;NAM-000310;NAM-000821 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000267 | Sea Zone | 1881.9291983011044 | 1290.845 | Neutral | NAM-000258;NAM-000270;NAM-000271;NAM-000310;NAM-000413 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000268 | Sea Zone | 1259.7572235686712 | 1301.100952150368 | Neutral | NAM-000257;NAM-000278;NAM-000310;NAM-000375;NAM-000826 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000269 | Sea Zone | 1948.1596531955345 | 1306.4636461585483 | Neutral | NAM-000271;NAM-000275;NAM-000310;NAM-000355;NAM-000414 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000270 | Sea Zone | 1841.3975222530091 | 1308.4865245609712 | Neutral | NAM-000265;NAM-000267;NAM-000310;NAM-000413 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000271 | Sea Zone | 1892.496780836721 | 1317.9727165940333 | Neutral | NAM-000267;NAM-000269;NAM-000277;NAM-000310;NAM-000414 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000272 | Sea Zone | 312.22499974907373 | 1316.2496118011768 | Neutral | NAM-000302;NAM-000304;NAM-000310;NAM-000435 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000273 | Sea Zone | 1457.8953901343484 | 1319.0761636136046 | Neutral | NAM-000262;NAM-000274;NAM-000310;NAM-000377;NAM-000838 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000274 | Sea Zone | 1520.0794952196375 | 1332.215007642481 | Neutral | NAM-000266;NAM-000273;NAM-000310;NAM-000377;NAM-000387;NAM-000827 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000275 | Sea Zone | 2002.2649417713606 | 1336.9472947178715 | Neutral | NAM-000269;NAM-000279;NAM-000305;NAM-000310;NAM-000355 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000276 | Sea Zone | 1627.7149765558852 | 1335.114472356608 | Neutral | NAM-000264;NAM-000282;NAM-000310;NAM-000805 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000277 | Sea Zone | 1872.4303924548994 | 1347.4568494968828 | Neutral | NAM-000271;NAM-000279;NAM-000310;NAM-000414 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000278 | Sea Zone | 1307.2637233881076 | 1351.46 | Neutral | NAM-000268;NAM-000281;NAM-000310;NAM-000366;NAM-000375 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000279 | Sea Zone | 1956.0249425007419 | 1356.6043267347 | Neutral | NAM-000275;NAM-000277;NAM-000310;NAM-000355;NAM-000414 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000280 | Sea Zone | 2850.08440202969 | 1377.995 | Neutral | NAM-000305;NAM-000306;NAM-000310;NAM-000337 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000281 | Sea Zone | 1390.0490742323768 | 1396.2189197987175 | Neutral | NAM-000278;NAM-000284;NAM-000310;NAM-000362;NAM-000365;NAM-000366 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000282 | Sea Zone | 1620.626590268217 | 1397.3685567402672 | Neutral | NAM-000276;NAM-000283;NAM-000310;NAM-000805 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000283 | Sea Zone | 1696.4782337522615 | 1409.375 | Neutral | NAM-000282;NAM-000287;NAM-000310;NAM-000820 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000284 | Sea Zone | 1455.642395199503 | 1413.1636054112823 | Neutral | NAM-000281;NAM-000286;NAM-000310;NAM-000836;NAM-000849 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000285 | Sea Zone | 2983.005949929792 | 1435.0722096237782 | Neutral | NAM-000306;NAM-000310;NAM-000338 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000286 | Sea Zone | 1517.0494849574093 | 1435.1410821994086 | Neutral | NAM-000284;NAM-000288;NAM-000310;NAM-000394;NAM-000818 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000287 | Sea Zone | 1707.5764483443395 | 1472.1271747722744 | Neutral | NAM-000283;NAM-000290;NAM-000310;NAM-000357 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000288 | Sea Zone | 1593.4544719528014 | 1473.385 | Neutral | NAM-000286;NAM-000289;NAM-000310;NAM-000358;NAM-000360;NAM-000818 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000289 | Sea Zone | 1632.305977091366 | 1506.3899999999999 | Neutral | NAM-000288;NAM-000290;NAM-000310;NAM-000357;NAM-000358 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000290 | Sea Zone | 1701.9727032658197 | 1517.6599999999999 | Neutral | NAM-000287;NAM-000289;NAM-000310;NAM-000357 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000310 | Ocean | 2468.466338081929 | 809.4586333057837 | Neutral | NAM-000003;NAM-000007;NAM-000011;NAM-000013;NAM-000018;NAM-000021;NAM-000023;NAM-000024;NAM-000027;NAM-000028;NAM-000029;NAM-000033;NAM-000034;NAM-000035;NAM-000038;NAM-000040;NAM-000041;NAM-000042;NAM-000043;NAM-000044;NAM-000045;NAM-000048;NAM-000050;NAM-000052;NAM-000053;NAM-000054;NAM-000056;NAM-000058;NAM-000059;NAM-000064;NAM-000067;NAM-000069;NAM-000071;NAM-000074;NAM-000078;NAM-000079;NAM-000080;NAM-000081;NAM-000082;NAM-000083;NAM-000084;NAM-000086;NAM-000088;NAM-000090;NAM-000091;NAM-000092;NAM-000094;NAM-000096;NAM-000099;NAM-000100;NAM-000101;NAM-000102;NAM-000103;NAM-000104;NAM-000105;NAM-000106;NAM-000107;NAM-000109;NAM-000110;NAM-000111;NAM-000112;NAM-000113;NAM-000115;NAM-000116;NAM-000117;NAM-000118;NAM-000119;NAM-000120;NAM-000121;NAM-000122;NAM-000125;NAM-000126;NAM-000128;NAM-000129;NAM-000130;NAM-000131;NAM-000132;NAM-000133;NAM-000134;NAM-000135;NAM-000136;NAM-000139;NAM-000141;NAM-000142;NAM-000143;NAM-000145;NAM-000146;NAM-000148;NAM-000149;NAM-000150;NAM-000153;NAM-000155;NAM-000156;NAM-000157;NAM-000159;NAM-000160;NAM-000161;NAM-000162;NAM-000163;NAM-000164;NAM-000165;NAM-000166;NAM-000167;NAM-000168;NAM-000171;NAM-000173;NAM-000174;NAM-000175;NAM-000177;NAM-000178;NAM-000179;NAM-000180;NAM-000181;NAM-000182;NAM-000183;NAM-000185;NAM-000186;NAM-000189;NAM-000194;NAM-000195;NAM-000197;NAM-000198;NAM-000202;NAM-000204;NAM-000213;NAM-000214;NAM-000217;NAM-000218;NAM-000224;NAM-000225;NAM-000226;NAM-000227;NAM-000228;NAM-000230;NAM-000231;NAM-000232;NAM-000233;NAM-000234;NAM-000236;NAM-000238;NAM-000239;NAM-000241;NAM-000242;NAM-000243;NAM-000245;NAM-000246;NAM-000247;NAM-000249;NAM-000251;NAM-000252;NAM-000253;NAM-000254;NAM-000255;NAM-000256;NAM-000257;NAM-000258;NAM-000259;NAM-000260;NAM-000261;NAM-000262;NAM-000263;NAM-000264;NAM-000265;NAM-000266;NAM-000267;NAM-000268;NAM-000269;NAM-000270;NAM-000271;NAM-000272;NAM-000273;NAM-000274;NAM-000275;NAM-000276;NAM-000277;NAM-000278;NAM-000279;NAM-000280;NAM-000281;NAM-000282;NAM-000283;NAM-000284;NAM-000285;NAM-000286;NAM-000287;NAM-000288;NAM-000289;NAM-000290;NAM-000291;NAM-000293;NAM-000294;NAM-000295;NAM-000296;NAM-000297;NAM-000298;NAM-000299;NAM-000300;NAM-000301;NAM-000302;NAM-000303;NAM-000304;NAM-000305;NAM-000306 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000311 | Ocean | 2295.610347813621 | 90.63835833287052 | Neutral | NAM-000058 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000312 | Ocean | 2313.7467617241646 | 106.46418141951398 | Neutral | NAM-000058 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000313 | Ocean | 1433.2374167801063 | 15.645 | Neutral | NAM-000012;NAM-000032 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000314 | Ocean | 1449.2448059342478 | 39.88003305072013 | Neutral | NAM-000032 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000315 | Ocean | 1374.8348779205803 | 67.37260415610308 | Neutral | NAM-000015;NAM-000030;NAM-000032;NAM-000047;NAM-000065;NAM-000066;NAM-000072 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000316 | Ocean | 1140.473887259216 | 5.625256924748798 | Neutral | NAM-000005;NAM-000006;NAM-000008;NAM-000009 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000317 | Ocean | 1067.6576264926678 | 1.165 | Neutral | NAM-000006 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000318 | Ocean | 1672.8457537133359 | 205.27657206272835 | Neutral | NAM-000089 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000319 | Ocean | 2058.5186093075054 | 292.49464742173234 | Neutral | NAM-000116 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000320 | Ocean | 1560.6699225892467 | 61.85357197259808 | Neutral | NAM-000010;NAM-000020;NAM-000026;NAM-000031;NAM-000039;NAM-000046;NAM-000057;NAM-000061;NAM-000292 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000321 | Ocean | 683.535 | 378.02 | Neutral |  | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000322 | Ocean | 963.2463052427704 | 188.07069931331245 | Neutral | NAM-000087;NAM-000093;NAM-000097 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000323 | Ocean | 947.4188185819376 | 193.2454655868595 | Neutral | NAM-000097 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000324 | Ocean | 672.8477604166667 | 369.735 | Neutral |  | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000325 | Ocean | 1362.99 | 509.02 | Neutral |  | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000326 | Ocean | 2275.0575 | 635.745 | Neutral |  | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000327 | Ocean | 2797.149024390244 | 92.055 | Neutral |  | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000328 | Ocean | 1148.7752239655065 | 145.2479602095409 | Neutral | NAM-000068;NAM-000073 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000329 | Ocean | 1107.5129959031997 | 1052.9841684305738 | Neutral | NAM-000237 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000330 | Ocean | 1176.913344056319 | 1164.0546589788544 | Neutral | NAM-000253 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000331 | Ocean | 1635.3641827921178 | 635.4448874910763 | Neutral | NAM-000192;NAM-000199;NAM-000200 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000332 | Ocean | 1631.419144128437 | 751.2043269698265 | Neutral | NAM-000220;NAM-000222 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000333 | Ocean | 1722.279537556047 | 707.0081362225569 | Neutral | NAM-000215 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000291 | Sea Zone | 2236.488899414474 | 41.97779882894749 | Neutral | NAM-000007;NAM-000029;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000292 | Sea Zone | 1587.1726562179274 | 75.38929588525241 | Neutral | NAM-000031;NAM-000046;NAM-000320 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000293 | Sea Zone | 926.2487979232342 | 83.06878294148 | Neutral | NAM-000027;NAM-000043;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000294 | Sea Zone | 2257.8178728913854 | 89.58256806741397 | Neutral | NAM-000029;NAM-000058;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000295 | Sea Zone | 72.06761586683194 | 139.84084762736057 | Neutral | NAM-000052;NAM-000082;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000296 | Sea Zone | 2872.1639337369675 | 145.1942556061586 | Neutral | NAM-000045;NAM-000067;NAM-000086;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000297 | Sea Zone | 2206.0209374727974 | 169.72494790753137 | Neutral | NAM-000081;NAM-000084;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000298 | Sea Zone | 61.86380826991979 | 212.18843447851413 | Neutral | NAM-000082;NAM-000103;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000299 | Sea Zone | 2095.233515157078 | 217.43665173278208 | Neutral | NAM-000084;NAM-000109;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000300 | Sea Zone | 1977.538610312722 | 294.8999012371064 | Neutral | NAM-000115;NAM-000122;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000301 | Sea Zone | 2154.5613460928935 | 647.6213104917499 | Neutral | NAM-000194;NAM-000204;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000302 | Sea Zone | 627.6208011714331 | 1114.0850779942673 | Neutral | NAM-000231;NAM-000272;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000303 | Sea Zone | 1653.3283848633946 | 1267.8753410827428 | Neutral | NAM-000259;NAM-000264;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000304 | Sea Zone | 264.8159264084531 | 1290.6095026308326 | Neutral | NAM-000263;NAM-000272;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000305 | Sea Zone | 2434.489560590884 | 1360.778798689656 | Neutral | NAM-000275;NAM-000280;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000306 | Sea Zone | 2916.658208122424 | 1405.240110960558 | Neutral | NAM-000280;NAM-000285;NAM-000310 | none | Ocean | None | {} | {"tag":"Neutral","since_day":1} | {} | {"water_kind": "island_connector", "source": "v168 nearest coastal network tree"}
+NAM-000854 | North America | 1661 | 975 | ETOW | NAM-000448;NAM-000449;NAM-000465;NAM-000467;NAM-000493 | wool | Plains | Forest | {"ETOW":{"since_day":1,"expires_day":null}} | {"tag": "ETOW", "since_day": 1} | {} | {}
+NAM-000465 | North America | 1623 | 961 | MNDV | NAM-000432;NAM-000448;NAM-000463;NAM-000464;NAM-000493;NAM-000518;NAM-000854;NAM-000855 | iron | Plains | Grassland | {"MNDV":{"since_day":1,"expires_day":null}} | {"tag": "MNDV", "since_day": 1} | {} | {}
+NAM-000448 | North America | 1669 | 1020 | Neutral | NAM-000239;NAM-000431;NAM-000447;NAM-000449;NAM-000464;NAM-000465;NAM-000491;NAM-000493;NAM-000518;NAM-000854;NAM-000855 | wool | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000855 | North America | 1618 | 1013 | SPIR | NAM-000447;NAM-000448;NAM-000464;NAM-000465;NAM-000859 | wool | Plains | Forest | {"SPIR":{"since_day":1,"expires_day":null}} | {"tag": "SPIR", "since_day": 1} | {} | {}
+NAM-000486 | North America | 1526 | 955 | Neutral | NAM-000429;NAM-000455;NAM-000464;NAM-000487;NAM-000518;NAM-000519;NAM-000856 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000487 | North America | 1496 | 972 | Neutral | NAM-000429;NAM-000444;NAM-000455;NAM-000460;NAM-000486;NAM-000856 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000455 | North America | 1513 | 932 | Neutral | NAM-000486;NAM-000487;NAM-000488;NAM-000489;NAM-000519;NAM-000856 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000856 | North America | 1510 | 963 | SPIR | NAM-000429;NAM-000446;NAM-000455;NAM-000486;NAM-000487;NAM-000860 | wool | Plains | Forest | {"SPIR":{"since_day":1,"expires_day":null}} | {"tag": "SPIR", "since_day": 1} | {} | {}
+NAM-000857 | North America | 1194 | 927 | HOPI | NAM-000480;NAM-000481;NAM-000482;NAM-000507;NAM-000858 | wood | Highlands | Forest | {"HOPI":{"since_day":1,"expires_day":null}} | {"tag": "HOPI", "since_day": 1} | {} | {}
+NAM-000480 | North America | 1163 | 969 | Neutral | NAM-000421;NAM-000451;NAM-000482;NAM-000483;NAM-000507;NAM-000857;NAM-000858 | food | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000507 | North America | 1168 | 921 | Neutral | NAM-000480;NAM-000482;NAM-000483;NAM-000503;NAM-000504;NAM-000508;NAM-000537;NAM-000857;NAM-000858 | wood | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000482 | North America | 1196 | 991 | Neutral | NAM-000419;NAM-000421;NAM-000441;NAM-000454;NAM-000480;NAM-000507;NAM-000842;NAM-000857;NAM-000858 | food | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000483 | North America | 1151 | 932 | Neutral | NAM-000451;NAM-000480;NAM-000501;NAM-000503;NAM-000507 | wool | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000421 | North America | 1145 | 1002 | Neutral | NAM-000419;NAM-000433;NAM-000434;NAM-000451;NAM-000480;NAM-000482;NAM-000616 | wool | Hills | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000858 | North America | 1199 | 963 | ZUNI | NAM-000479;NAM-000480;NAM-000482;NAM-000507;NAM-000857 | iron | Mountains | Sparse | {"ZUNI":{"since_day":1,"expires_day":null}} | {"tag": "ZUNI", "since_day": 1} | {} | {}
+NAM-000474 | North America | 992 | 873 | Neutral | NAM-000475;NAM-000476;NAM-000477;NAM-000502;NAM-000559;NAM-000561;NAM-000629 | wood | Hills | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000451 | North America | 1068 | 971 | Neutral | NAM-000421;NAM-000433;NAM-000476;NAM-000478;NAM-000480;NAM-000483;NAM-000501;NAM-000524 | spices | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000588 | North America | 929 | 780 | Neutral | NAM-000475;NAM-000558;NAM-000560;NAM-000561;NAM-000591;NAM-000601;NAM-000621 | spices | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000478 | North America | 1004 | 956 | Neutral | NAM-000233;NAM-000451;NAM-000476;NAM-000477;NAM-000524;NAM-000557 | food | Hills | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000558 | North America | 968 | 782 | Neutral | NAM-000559;NAM-000560;NAM-000561;NAM-000563;NAM-000588 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000475 | North America | 954 | 858 | Neutral | NAM-000474;NAM-000561;NAM-000588;NAM-000601;NAM-000629 | food | Plains | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000476 | North America | 1046 | 923 | Neutral | NAM-000451;NAM-000474;NAM-000477;NAM-000478;NAM-000501;NAM-000502 | iron | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000477 | North America | 990 | 921 | Neutral | NAM-000474;NAM-000476;NAM-000478;NAM-000529;NAM-000557;NAM-000629 | spices | Mountains | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000561 | North America | 1001 | 835 | Neutral | NAM-000474;NAM-000475;NAM-000558;NAM-000559;NAM-000588 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000533 | North America | 1298 | 835 | Neutral | NAM-000509;NAM-000534;NAM-000535;NAM-000536;NAM-000537;NAM-000539 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000539 | North America | 1321 | 874 | Neutral | NAM-000492;NAM-000505;NAM-000509;NAM-000511;NAM-000512;NAM-000533;NAM-000536 | wool | Mountains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000536 | North America | 1313 | 835 | Neutral | NAM-000512;NAM-000533;NAM-000534;NAM-000539;NAM-000540;NAM-000570 | salt | Highlands | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000535 | North America | 1222 | 840 | Neutral | NAM-000533;NAM-000534;NAM-000537;NAM-000538;NAM-000566 | salt | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000537 | North America | 1231 | 871 | Neutral | NAM-000504;NAM-000507;NAM-000508;NAM-000509;NAM-000533;NAM-000535;NAM-000538 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000509 | North America | 1256 | 878 | Neutral | NAM-000504;NAM-000505;NAM-000533;NAM-000537;NAM-000539 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000555 | North America | 1926 | 778 | Neutral | NAM-000224;NAM-000497;NAM-000556;NAM-000582 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000461 | North America | 1855 | 845 | Neutral | NAM-000227;NAM-000553;NAM-000554;NAM-000583 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000415 | North America | 1742 | 1139 | Neutral | NAM-000238;NAM-000246;NAM-000249;NAM-000252;NAM-000416;NAM-000450 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000431 | North America | 1653 | 1053 | Neutral | NAM-000241;NAM-000416;NAM-000448;NAM-000449;NAM-000450;NAM-000469 | wool | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000450 | North America | 1731 | 1063 | Neutral | NAM-000238;NAM-000246;NAM-000415;NAM-000431;NAM-000469 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000467 | North America | 1686 | 988 | ETOW | NAM-000449;NAM-000471;NAM-000493;NAM-000854 | wool | Plains | Forest | {"ETOW":{"since_day":1,"expires_day":null}} | {"tag": "ETOW", "since_day": 1} | {} | {}
+NAM-000449 | North America | 1717 | 1016 | Neutral | NAM-000431;NAM-000448;NAM-000467;NAM-000468;NAM-000469;NAM-000472;NAM-000493;NAM-000854 | wool | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000493 | North America | 1703 | 965 | Neutral | NAM-000448;NAM-000449;NAM-000465;NAM-000467;NAM-000471;NAM-000472;NAM-000491;NAM-000854 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000469 | North America | 1722 | 1028 | Neutral | NAM-000234;NAM-000431;NAM-000449;NAM-000450;NAM-000468 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000575 | North America | 1510 | 771 | Neutral | NAM-000462;NAM-000572;NAM-000573;NAM-000604;NAM-000607 | fruit | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000607 | North America | 1475 | 758 | Neutral | NAM-000462;NAM-000473;NAM-000568;NAM-000575;NAM-000604;NAM-000606 | salt | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000462 | North America | 1484 | 790 | Neutral | NAM-000473;NAM-000543;NAM-000573;NAM-000575;NAM-000607 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000572 | North America | 1556 | 771 | Neutral | NAM-000466;NAM-000516;NAM-000546;NAM-000548;NAM-000573;NAM-000574;NAM-000575;NAM-000604 | clay | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000623 | North America | 1074 | 688 | Neutral | NAM-000532;NAM-000562;NAM-000590;NAM-000622;NAM-000624;NAM-000625;NAM-000654;NAM-000684 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000567 | North America | 1169 | 755 | Neutral | NAM-000532;NAM-000562;NAM-000564;NAM-000565;NAM-000594;NAM-000624 | iron | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000625 | North America | 1071 | 638 | Neutral | NAM-000623;NAM-000654;NAM-000655;NAM-000680;NAM-000684 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000562 | North America | 1090 | 746 | Neutral | NAM-000495;NAM-000531;NAM-000532;NAM-000565;NAM-000567;NAM-000590;NAM-000623 | wool | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000532 | North America | 1126 | 737 | Neutral | NAM-000562;NAM-000567;NAM-000623;NAM-000624 | wool | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000546 | North America | 1592 | 831 | Neutral | NAM-000466;NAM-000516;NAM-000545;NAM-000547;NAM-000572 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000466 | North America | 1589 | 784 | Neutral | NAM-000220;NAM-000546;NAM-000547;NAM-000548;NAM-000572 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000545 | North America | 1604 | 852 | Neutral | NAM-000494;NAM-000516;NAM-000517;NAM-000519;NAM-000546;NAM-000547 | salt | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000547 | North America | 1608 | 804 | Neutral | NAM-000222;NAM-000466;NAM-000494;NAM-000545;NAM-000546;NAM-000578 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000578 | North America | 1671 | 815 | Neutral | NAM-000222;NAM-000490;NAM-000494;NAM-000547;NAM-000551;NAM-000552;NAM-000576 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000494 | North America | 1650 | 854 | Neutral | NAM-000517;NAM-000520;NAM-000545;NAM-000547;NAM-000552;NAM-000578 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000510 | North America | 1427 | 891 | Neutral | NAM-000459;NAM-000492;NAM-000511;NAM-000512;NAM-000542;NAM-000543;NAM-000544 | copper | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000544 | North America | 1489 | 868 | Neutral | NAM-000488;NAM-000489;NAM-000510;NAM-000542;NAM-000573 | clay | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000511 | North America | 1356 | 871 | Neutral | NAM-000492;NAM-000510;NAM-000512;NAM-000539 | food | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000542 | North America | 1476 | 849 | Neutral | NAM-000510;NAM-000543;NAM-000544;NAM-000573 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000512 | North America | 1356 | 839 | Neutral | NAM-000510;NAM-000511;NAM-000536;NAM-000539;NAM-000540;NAM-000543;NAM-000571 | food | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000552 | North America | 1708 | 858 | Neutral | NAM-000491;NAM-000494;NAM-000520;NAM-000521;NAM-000526;NAM-000551;NAM-000578 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000517 | North America | 1616 | 892 | Neutral | NAM-000494;NAM-000518;NAM-000519;NAM-000520;NAM-000545 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000520 | North America | 1645 | 891 | Neutral | NAM-000491;NAM-000494;NAM-000517;NAM-000518;NAM-000552 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000429 | North America | 1525 | 1035 | Neutral | NAM-000242;NAM-000411;NAM-000430;NAM-000444;NAM-000446;NAM-000447;NAM-000464;NAM-000486;NAM-000487;NAM-000856;NAM-000859 | wood | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000411 | North America | 1555 | 1076 | Neutral | NAM-000243;NAM-000416;NAM-000429;NAM-000446;NAM-000447;NAM-000859 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000446 | North America | 1552 | 1018 | SPIR | NAM-000411;NAM-000429;NAM-000464;NAM-000856;NAM-000859 | wool | Plains | Forest | {"SPIR":{"since_day":1,"expires_day":null}} | {"tag": "SPIR", "since_day": 1} | {} | {}
+NAM-000556 | North America | 1957 | 781 | Neutral | NAM-000224;NAM-000497;NAM-000506;NAM-000555;NAM-000582;NAM-000612 | wool | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000553 | North America | 1840 | 852 | Neutral | NAM-000229;NAM-000461;NAM-000499;NAM-000523;NAM-000525;NAM-000549;NAM-000583;NAM-000586 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000613 | North America | 1984 | 680 | Neutral | NAM-000211;NAM-000217;NAM-000218;NAM-000614;NAM-000643;NAM-000671;NAM-000674 | food | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000614 | North America | 1962 | 728 | Neutral | NAM-000612;NAM-000613;NAM-000643 | wool | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000577 | North America | 1688 | 713 | Neutral | NAM-000199;NAM-000206;NAM-000207;NAM-000208;NAM-000209;NAM-000212;NAM-000470;NAM-000576;NAM-000636;NAM-000641 | wood | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000636 | North America | 1600 | 660 | Neutral | NAM-000196;NAM-000200;NAM-000207;NAM-000212;NAM-000577;NAM-000635;NAM-000637;NAM-000668 | salt | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000576 | North America | 1662 | 755 | Neutral | NAM-000220;NAM-000470;NAM-000490;NAM-000577;NAM-000578 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000470 | North America | 1695 | 755 | Neutral | NAM-000215;NAM-000223;NAM-000490;NAM-000576;NAM-000577;NAM-000611 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000605 | North America | 1471 | 669 | Neutral | NAM-000498;NAM-000604;NAM-000606;NAM-000632;NAM-000663;NAM-000666 | fruit | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000604 | North America | 1513 | 710 | Neutral | NAM-000572;NAM-000574;NAM-000575;NAM-000605;NAM-000606;NAM-000607;NAM-000635;NAM-000666 | clay | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000606 | North America | 1495 | 727 | Neutral | NAM-000498;NAM-000568;NAM-000604;NAM-000605;NAM-000607 | food | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000663 | North America | 1469 | 613 | Neutral | NAM-000605;NAM-000632;NAM-000633;NAM-000664;NAM-000666;NAM-000689 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000666 | North America | 1531 | 640 | Neutral | NAM-000201;NAM-000604;NAM-000605;NAM-000635;NAM-000663;NAM-000664;NAM-000668 | clay | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000516 | North America | 1528 | 872 | Neutral | NAM-000489;NAM-000519;NAM-000545;NAM-000546;NAM-000572;NAM-000573 | clay | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000519 | North America | 1561 | 888 | Neutral | NAM-000455;NAM-000486;NAM-000489;NAM-000516;NAM-000517;NAM-000518;NAM-000545 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000573 | North America | 1508 | 820 | Neutral | NAM-000462;NAM-000489;NAM-000516;NAM-000542;NAM-000543;NAM-000544;NAM-000572;NAM-000575 | fruit | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000489 | North America | 1514 | 883 | Neutral | NAM-000455;NAM-000488;NAM-000516;NAM-000519;NAM-000544;NAM-000573 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000463 | North America | 1599 | 966 | MNDV | NAM-000432;NAM-000464;NAM-000465 | fruit | Plains | Grassland | {"MNDV":{"since_day":1,"expires_day":null}} | {"tag": "MNDV", "since_day": 1} | {} | {}
+NAM-000464 | North America | 1585 | 981 | Neutral | NAM-000429;NAM-000446;NAM-000448;NAM-000463;NAM-000465;NAM-000486;NAM-000518;NAM-000855;NAM-000859 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000447 | North America | 1589 | 1033 | Neutral | NAM-000411;NAM-000429;NAM-000448;NAM-000855;NAM-000859 | wool | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000859 | North America | 1593 | 1018 | SPIR | NAM-000411;NAM-000429;NAM-000446;NAM-000447;NAM-000464;NAM-000855 | wool | Plains | Forest | {"SPIR":{"since_day":1,"expires_day":null}} | {"tag": "SPIR", "since_day": 1} | {} | {}
+NAM-000628 | North America | 1212 | 689 | Neutral | NAM-000594;NAM-000598;NAM-000602;NAM-000622;NAM-000624;NAM-000626;NAM-000631;NAM-000682 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000684 | North America | 1095 | 606 | Neutral | NAM-000622;NAM-000623;NAM-000625;NAM-000680 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000630 | North America | 1286 | 655 | Neutral | NAM-000602;NAM-000626;NAM-000660;NAM-000661;NAM-000682;NAM-000685;NAM-000686 | wool | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000624 | North America | 1149 | 691 | Neutral | NAM-000532;NAM-000567;NAM-000594;NAM-000622;NAM-000623;NAM-000628 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000602 | North America | 1294 | 682 | Neutral | NAM-000598;NAM-000599;NAM-000600;NAM-000626;NAM-000628;NAM-000630;NAM-000660 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000631 | North America | 1232 | 646 | Neutral | NAM-000626;NAM-000628;NAM-000682 | fruit | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000622 | North America | 1128 | 636 | Neutral | NAM-000623;NAM-000624;NAM-000628;NAM-000680;NAM-000681;NAM-000682;NAM-000684 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000626 | North America | 1255 | 653 | Neutral | NAM-000602;NAM-000628;NAM-000630;NAM-000631;NAM-000682 | salt | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000522 | North America | 1782 | 927 | Neutral | NAM-000232;NAM-000234;NAM-000468;NAM-000471;NAM-000472;NAM-000496;NAM-000521;NAM-000523 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000496 | North America | 1821 | 934 | Neutral | NAM-000230;NAM-000232;NAM-000499;NAM-000522;NAM-000523 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000471 | North America | 1732 | 926 | Neutral | NAM-000467;NAM-000472;NAM-000491;NAM-000493;NAM-000521;NAM-000522 | wood | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000661 | North America | 1383 | 613 | Neutral | NAM-000599;NAM-000630;NAM-000632;NAM-000633;NAM-000634;NAM-000660;NAM-000686;NAM-000709 | wool | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000632 | North America | 1422 | 662 | Neutral | NAM-000498;NAM-000605;NAM-000633;NAM-000634;NAM-000661;NAM-000663 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000660 | North America | 1311 | 640 | Neutral | NAM-000599;NAM-000602;NAM-000630;NAM-000661 | iron | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000633 | North America | 1408 | 633 | Neutral | NAM-000632;NAM-000661;NAM-000663;NAM-000689;NAM-000709 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000571 | North America | 1398 | 794 | Neutral | NAM-000473;NAM-000512;NAM-000540;NAM-000543;NAM-000568;NAM-000569;NAM-000570;NAM-000634 | wool | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000543 | North America | 1445 | 806 | Neutral | NAM-000462;NAM-000473;NAM-000510;NAM-000512;NAM-000542;NAM-000571;NAM-000573 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000570 | North America | 1334 | 781 | Neutral | NAM-000534;NAM-000536;NAM-000540;NAM-000569;NAM-000571 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000473 | North America | 1435 | 776 | Neutral | NAM-000462;NAM-000543;NAM-000568;NAM-000571;NAM-000607 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000540 | North America | 1355 | 797 | Neutral | NAM-000512;NAM-000536;NAM-000570;NAM-000571 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000612 | North America | 1932 | 720 | Neutral | NAM-000506;NAM-000556;NAM-000584;NAM-000614;NAM-000643 | wool | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000554 | North America | 1882 | 807 | Neutral | NAM-000226;NAM-000461;NAM-000582;NAM-000583 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000453 | North America | 1234 | 961 | ACOM | NAM-000454;NAM-000456;NAM-000479;NAM-000504 | salt | Highlands | Forest | {"ACOM":{"since_day":1,"expires_day":null}} | {"tag": "ACOM", "since_day": 1} | {} | {}
+NAM-000481 | North America | 1213 | 927 | HOPI | NAM-000479;NAM-000504;NAM-000857 | wood | Highlands | Forest | {"HOPI":{"since_day":1,"expires_day":null}} | {"tag": "HOPI", "since_day": 1} | {} | {}
+NAM-000456 | North America | 1280 | 952 | Neutral | NAM-000452;NAM-000453;NAM-000454;NAM-000484;NAM-000504;NAM-000505 | gems | Highlands | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000504 | North America | 1244 | 922 | Neutral | NAM-000453;NAM-000454;NAM-000456;NAM-000479;NAM-000481;NAM-000505;NAM-000507;NAM-000509;NAM-000537 | spices | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000454 | North America | 1236 | 999 | Neutral | NAM-000441;NAM-000452;NAM-000453;NAM-000456;NAM-000479;NAM-000482;NAM-000504 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000505 | North America | 1300 | 922 | Neutral | NAM-000456;NAM-000484;NAM-000492;NAM-000504;NAM-000509;NAM-000539 | wool | Mountains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000452 | North America | 1295 | 982 | Neutral | NAM-000427;NAM-000441;NAM-000454;NAM-000456;NAM-000484;NAM-000485 | wool | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000479 | North America | 1216 | 954 | ZUNI | NAM-000453;NAM-000454;NAM-000481;NAM-000504;NAM-000858 | iron | Mountains | Sparse | {"ZUNI":{"since_day":1,"expires_day":null}} | {"tag": "ZUNI", "since_day": 1} | {} | {}
+NAM-000502 | North America | 1068 | 888 | Neutral | NAM-000474;NAM-000476;NAM-000501;NAM-000527;NAM-000531;NAM-000559 | iron | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000563 | North America | 1029 | 792 | Neutral | NAM-000495;NAM-000531;NAM-000558;NAM-000559;NAM-000560 | spices | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000531 | North America | 1076 | 796 | Neutral | NAM-000502;NAM-000527;NAM-000559;NAM-000562;NAM-000563;NAM-000565 | wood | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000501 | North America | 1091 | 907 | Neutral | NAM-000451;NAM-000476;NAM-000483;NAM-000502;NAM-000503;NAM-000527 | iron | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000527 | North America | 1092 | 828 | Neutral | NAM-000501;NAM-000502;NAM-000503;NAM-000530;NAM-000531;NAM-000565 | salt | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000559 | North America | 1029 | 830 | Neutral | NAM-000474;NAM-000502;NAM-000531;NAM-000558;NAM-000561;NAM-000563 | wool | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000581 | North America | 1837 | 749 | Neutral | NAM-000216;NAM-000525;NAM-000550;NAM-000582;NAM-000583;NAM-000584;NAM-000586;NAM-000611 | salt | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000582 | North America | 1892 | 752 | Neutral | NAM-000226;NAM-000506;NAM-000554;NAM-000555;NAM-000556;NAM-000581;NAM-000583;NAM-000584 | spices | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000584 | North America | 1867 | 730 | Neutral | NAM-000506;NAM-000581;NAM-000582;NAM-000612;NAM-000642;NAM-000643 | copper | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000551 | North America | 1726 | 843 | Neutral | NAM-000490;NAM-000526;NAM-000549;NAM-000550;NAM-000552;NAM-000578 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000550 | North America | 1741 | 807 | Neutral | NAM-000223;NAM-000490;NAM-000525;NAM-000549;NAM-000551;NAM-000581 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000490 | North America | 1699 | 806 | Neutral | NAM-000470;NAM-000550;NAM-000551;NAM-000576;NAM-000578 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000459 | North America | 1412 | 965 | Neutral | NAM-000444;NAM-000458;NAM-000460;NAM-000488;NAM-000492;NAM-000510 | copper | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000492 | North America | 1393 | 917 | Neutral | NAM-000459;NAM-000484;NAM-000500;NAM-000505;NAM-000510;NAM-000511;NAM-000539 | salt | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000460 | North America | 1446 | 968 | Neutral | NAM-000444;NAM-000459;NAM-000487;NAM-000488;NAM-000860 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000488 | North America | 1488 | 912 | Neutral | NAM-000455;NAM-000459;NAM-000460;NAM-000489;NAM-000544 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000860 | North America | 1492 | 944 | SPIR | NAM-000460;NAM-000856 | wool | Plains | Forest | {"SPIR":{"since_day":1,"expires_day":null}} | {"tag": "SPIR", "since_day": 1} | {} | {}
+NAM-000592 | North America | 1024 | 718 | Neutral | NAM-000495;NAM-000560;NAM-000589;NAM-000590;NAM-000620;NAM-000654 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000591 | North America | 947 | 732 | Neutral | NAM-000560;NAM-000588;NAM-000617;NAM-000620;NAM-000621 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000620 | North America | 943 | 690 | Neutral | NAM-000560;NAM-000589;NAM-000591;NAM-000592;NAM-000617;NAM-000618;NAM-000619 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000590 | North America | 1020 | 693 | Neutral | NAM-000495;NAM-000562;NAM-000592;NAM-000623;NAM-000654 | iron | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000495 | North America | 1032 | 747 | Neutral | NAM-000560;NAM-000562;NAM-000563;NAM-000590;NAM-000592 | wool | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000560 | North America | 982 | 760 | Neutral | NAM-000495;NAM-000558;NAM-000563;NAM-000588;NAM-000591;NAM-000592;NAM-000620 | spices | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000586 | North America | 1822 | 824 | Neutral | NAM-000525;NAM-000553;NAM-000581;NAM-000583 | spices | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000583 | North America | 1845 | 830 | Neutral | NAM-000461;NAM-000553;NAM-000554;NAM-000581;NAM-000582;NAM-000586 | spices | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000525 | North America | 1778 | 806 | Neutral | NAM-000549;NAM-000550;NAM-000553;NAM-000581;NAM-000586 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000497 | North America | 1934 | 782 | Neutral | NAM-000555;NAM-000556 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000468 | North America | 1760 | 978 | Neutral | NAM-000234;NAM-000449;NAM-000469;NAM-000472;NAM-000522 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000472 | North America | 1739 | 953 | Neutral | NAM-000449;NAM-000468;NAM-000471;NAM-000493;NAM-000522 | copper | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000634 | North America | 1390 | 685 | Neutral | NAM-000498;NAM-000568;NAM-000569;NAM-000571;NAM-000599;NAM-000632;NAM-000661 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000568 | North America | 1426 | 741 | Neutral | NAM-000473;NAM-000498;NAM-000571;NAM-000606;NAM-000607;NAM-000634 | salt | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000599 | North America | 1334 | 701 | Neutral | NAM-000569;NAM-000600;NAM-000602;NAM-000634;NAM-000660;NAM-000661 | wool | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000498 | North America | 1430 | 700 | Neutral | NAM-000568;NAM-000605;NAM-000606;NAM-000632;NAM-000634 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000569 | North America | 1353 | 740 | Neutral | NAM-000534;NAM-000570;NAM-000571;NAM-000599;NAM-000600;NAM-000634 | food | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000432 | North America | 1634 | 940 | MNDV | NAM-000463;NAM-000465;NAM-000518 | iron | Plains | Grassland | {"MNDV":{"since_day":1,"expires_day":null}} | {"tag": "MNDV", "since_day": 1} | {} | {}
+NAM-000518 | North America | 1622 | 913 | Neutral | NAM-000432;NAM-000448;NAM-000464;NAM-000465;NAM-000486;NAM-000491;NAM-000517;NAM-000519;NAM-000520 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000491 | North America | 1688 | 925 | Neutral | NAM-000448;NAM-000471;NAM-000493;NAM-000518;NAM-000520;NAM-000521;NAM-000552 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000445 | North America | 1409 | 1031 | Neutral | NAM-000410;NAM-000424;NAM-000443;NAM-000444;NAM-000457;NAM-000458;NAM-000485 | spices | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000484 | North America | 1343 | 940 | Neutral | NAM-000452;NAM-000456;NAM-000458;NAM-000485;NAM-000492;NAM-000500;NAM-000505 | salt | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000408 | North America | 1413 | 1118 | Neutral | NAM-000247;NAM-000395;NAM-000409;NAM-000410;NAM-000441;NAM-000443;NAM-000825 | spices | Desert | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000430 | North America | 1484 | 1035 | Neutral | NAM-000242;NAM-000429;NAM-000443;NAM-000444;NAM-000457 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000427 | North America | 1313 | 1030 | Neutral | NAM-000424;NAM-000441;NAM-000452;NAM-000485 | fruit | Hills | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000444 | North America | 1462 | 992 | Neutral | NAM-000429;NAM-000430;NAM-000445;NAM-000457;NAM-000458;NAM-000459;NAM-000460;NAM-000487 | copper | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000458 | North America | 1400 | 968 | Neutral | NAM-000444;NAM-000445;NAM-000459;NAM-000484;NAM-000485;NAM-000500 | wood | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000410 | North America | 1389 | 1077 | Neutral | NAM-000396;NAM-000408;NAM-000409;NAM-000424;NAM-000443;NAM-000445;NAM-000638 | spices | Desert | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000443 | North America | 1423 | 1057 | Neutral | NAM-000247;NAM-000408;NAM-000410;NAM-000430;NAM-000445;NAM-000457 | wool | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000485 | North America | 1352 | 1001 | Neutral | NAM-000424;NAM-000427;NAM-000445;NAM-000452;NAM-000458;NAM-000484 | salt | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000457 | North America | 1455 | 1025 | Neutral | NAM-000430;NAM-000443;NAM-000444;NAM-000445 | copper | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000424 | North America | 1325 | 1062 | Neutral | NAM-000400;NAM-000410;NAM-000427;NAM-000441;NAM-000445;NAM-000485;NAM-000638 | spices | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000500 | North America | 1370 | 930 | Neutral | NAM-000458;NAM-000484;NAM-000492 | salt | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000530 | North America | 1152 | 815 | Neutral | NAM-000503;NAM-000508;NAM-000527;NAM-000538;NAM-000565 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000508 | North America | 1203 | 885 | Neutral | NAM-000503;NAM-000507;NAM-000530;NAM-000537;NAM-000538 | wood | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000565 | North America | 1157 | 791 | Neutral | NAM-000527;NAM-000530;NAM-000531;NAM-000538;NAM-000562;NAM-000564;NAM-000567 | wood | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000503 | North America | 1131 | 887 | Neutral | NAM-000483;NAM-000501;NAM-000507;NAM-000508;NAM-000527;NAM-000530 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000538 | North America | 1190 | 846 | Neutral | NAM-000508;NAM-000530;NAM-000535;NAM-000537;NAM-000564;NAM-000565;NAM-000566 | salt | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000523 | North America | 1798 | 897 | Neutral | NAM-000496;NAM-000499;NAM-000521;NAM-000522;NAM-000526;NAM-000549;NAM-000553 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000499 | North America | 1832 | 881 | Neutral | NAM-000230;NAM-000496;NAM-000523;NAM-000553 | salt | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000521 | North America | 1746 | 893 | Neutral | NAM-000471;NAM-000491;NAM-000522;NAM-000523;NAM-000526;NAM-000552 | wood | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000506 | North America | 1910 | 730 | Neutral | NAM-000556;NAM-000582;NAM-000584;NAM-000612 | food | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000679 | North America | 989 | 630 | Neutral | NAM-000589;NAM-000619;NAM-000654;NAM-000655;NAM-000656 | iron | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000655 | North America | 1035 | 626 | Neutral | NAM-000625;NAM-000654;NAM-000679 | iron | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000619 | North America | 937 | 659 | Neutral | NAM-000191;NAM-000589;NAM-000597;NAM-000618;NAM-000620;NAM-000651;NAM-000652;NAM-000656;NAM-000679 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000654 | North America | 1031 | 653 | Neutral | NAM-000589;NAM-000590;NAM-000592;NAM-000623;NAM-000625;NAM-000655;NAM-000679 | iron | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000589 | North America | 976 | 661 | Neutral | NAM-000592;NAM-000617;NAM-000619;NAM-000620;NAM-000654;NAM-000679 | wood | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000574 | North America | 1556 | 723 | Neutral | NAM-000548;NAM-000572;NAM-000604;NAM-000635;NAM-000637 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000548 | North America | 1588 | 745 | Neutral | NAM-000220;NAM-000466;NAM-000572;NAM-000574;NAM-000637 | iron | Plains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000637 | North America | 1609 | 690 | Neutral | NAM-000548;NAM-000574;NAM-000635;NAM-000636 | salt | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000635 | North America | 1551 | 670 | Neutral | NAM-000201;NAM-000574;NAM-000604;NAM-000636;NAM-000637;NAM-000666 | clay | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000549 | North America | 1753 | 839 | Neutral | NAM-000523;NAM-000525;NAM-000526;NAM-000550;NAM-000551;NAM-000553 | copper | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000526 | North America | 1741 | 867 | Neutral | NAM-000521;NAM-000523;NAM-000549;NAM-000551;NAM-000552 | wood | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000598 | North America | 1242 | 734 | Neutral | NAM-000534;NAM-000564;NAM-000566;NAM-000594;NAM-000600;NAM-000602;NAM-000628 | copper | Mountains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000534 | North America | 1282 | 775 | Neutral | NAM-000533;NAM-000535;NAM-000536;NAM-000566;NAM-000569;NAM-000570;NAM-000598;NAM-000600 | wool | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000600 | North America | 1297 | 748 | Neutral | NAM-000534;NAM-000569;NAM-000598;NAM-000599;NAM-000602 | copper | Mountains | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000594 | North America | 1196 | 714 | Neutral | NAM-000564;NAM-000567;NAM-000598;NAM-000624;NAM-000628 | food | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000564 | North America | 1192 | 773 | Neutral | NAM-000538;NAM-000565;NAM-000566;NAM-000567;NAM-000594;NAM-000598 | iron | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000566 | North America | 1231 | 781 | Neutral | NAM-000534;NAM-000535;NAM-000538;NAM-000564;NAM-000598 | salt | Highlands | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000513 | North America | 268 | 376 | Neutral | NAM-000603;NAM-000761;NAM-000790 | iron | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000514 | North America | 723 | 434 | Neutral | NAM-000156;NAM-000742;NAM-000744;NAM-000762;NAM-000763;NAM-000850 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000524 | North America | 1044 | 987 | Neutral | NAM-000433;NAM-000451;NAM-000478;NAM-000557 | spices | Mountains | Sparse | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000528 | North America | 648 | 368 | Neutral | NAM-000143;NAM-000156;NAM-000762 | wood | Hills | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000529 | North America | 973 | 932 | Neutral | NAM-000231;NAM-000477;NAM-000557;NAM-000629 | spices | Mountains | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000744 | North America | 800 | 477 | Neutral | NAM-000514;NAM-000704;NAM-000784;NAM-000850 | salt | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000541 | North America | 483 | 322 | Neutral | NAM-000778;NAM-000853 | food | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000557 | North America | 982 | 949 | Neutral | NAM-000231;NAM-000477;NAM-000478;NAM-000524;NAM-000529 | food | Hills | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000775 | North America | 394 | 326 | Neutral | NAM-000776;NAM-000803 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000597 | North America | 913 | 654 | Neutral | NAM-000198;NAM-000618;NAM-000619;NAM-000651 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000601 | North America | 912 | 803 | Neutral | NAM-000225;NAM-000228;NAM-000475;NAM-000588;NAM-000621;NAM-000629 | spices | Mountains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000603 | North America | 157 | 106 | Neutral | NAM-000052;NAM-000083;NAM-000426;NAM-000513;NAM-000799 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000778 | North America | 511 | 332 | Neutral | NAM-000541;NAM-000779;NAM-000853 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000629 | North America | 946 | 882 | Neutral | NAM-000228;NAM-000231;NAM-000474;NAM-000475;NAM-000477;NAM-000529;NAM-000601 | food | Plains | Shrubland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000416 | North America | 1807 | 1192 | Neutral | NAM-000411;NAM-000412;NAM-000415;NAM-000417;NAM-000431 | wood | Marshland | Wetland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000777 | North America | 322 | 405 | Neutral | NAM-000760;NAM-000790 | food | Hills | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000651 | North America | 914 | 617 | Neutral | NAM-000184;NAM-000187;NAM-000189;NAM-000191;NAM-000198;NAM-000597;NAM-000619;NAM-000652;NAM-000656 | iron | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000758 | North America | 1585 | 196 | Neutral | NAM-000076;NAM-000335;NAM-000339;NAM-000650;NAM-000676 | food | Plains | Tundra | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000682 | North America | 1177 | 619 | Neutral | NAM-000622;NAM-000626;NAM-000628;NAM-000630;NAM-000631;NAM-000681;NAM-000685 | spices | Hills | Grassland | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000413 | North America | 1818 | 1275 | Neutral | NAM-000258;NAM-000265;NAM-000267;NAM-000270;NAM-000417;NAM-000418 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000414 | North America | 1932 | 1316 | Neutral | NAM-000269;NAM-000271;NAM-000277;NAM-000279;NAM-000355 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000354 | North America | 1824 | 1354 | Neutral | NAM-000355 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000417 | North America | 1753 | 1244 | Neutral | NAM-000256;NAM-000258;NAM-000259;NAM-000261;NAM-000265;NAM-000413;NAM-000416 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000356 | North America | 1888 | 1245 | Neutral | NAM-000418 | spices | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000418 | North America | 1847 | 1299 | Neutral | NAM-000356;NAM-000413 | wool | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000412 | North America | 1863 | 1224 | Neutral | NAM-000416 | salt | Plains | Forest | {} | {"tag": "Neutral", "since_day": 1} | {} | {}
+NAM-000355 | North America | 1956 | 1342 | TAIN | NAM-000269;NAM-000275;NAM-000279;NAM-000354;NAM-000414 | salt | Mountains | Jungle | {"TAIN":{"since_day":1,"expires_day":null}} | {"tag": "TAIN", "since_day": 1} | {} | {}
+NAM-000350 | North America | 2575 | 150 | Neutral | NAM-000011;NAM-000019;NAM-000036;NAM-000045;NAM-000067;NAM-000074;NAM-000079;NAM-000094;NAM-000099;NAM-000107;NAM-000120;NAM-000348;NAM-000349 | iron | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":false,"uninhabited":false,"geography_kind":"greenland_coast"}
+NAM-000348 | North America | 2419 | 267 | Neutral | NAM-000102;NAM-000117;NAM-000120;NAM-000125;NAM-000133;NAM-000309;NAM-000350 | food | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":false,"uninhabited":false,"geography_kind":"greenland_coast"}
+NAM-000309 | North America | 2321 | 159 | Neutral | NAM-000058;NAM-000081;NAM-000307;NAM-000348 | iron | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":false,"uninhabited":false,"geography_kind":"greenland_coast"}
+NAM-000308 | North America | 2245 | 29 | Neutral | NAM-000007;NAM-000016;NAM-000307 | food | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":false,"uninhabited":false,"geography_kind":"greenland_coast"}
+NAM-000307 | North America | 2279 | 94 | Neutral | NAM-000029;NAM-000308;NAM-000309 | food | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":false,"uninhabited":false,"geography_kind":"greenland_coast"}
+NAM-000353 | North America | 2412 | 117 | Neutral |  | none | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":true,"uninhabited":true,"geography_kind":"ice_sheet"}
+NAM-000360 | North America | 1591 | 1454 | Neutral | NAM-000288;NAM-000358;NAM-000361;NAM-000370 | food | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000818 | North America | 1561 | 1434 | KICH | NAM-000286;NAM-000288;NAM-000367;NAM-000370;NAM-000819 | salt | Mountains | Forest | {"KICH":{"since_day":1,"expires_day":null}} | {"tag":"KICH","since_day":1} | {} | {}
+NAM-000819 | North America | 1576 | 1433 | KICH | NAM-000370;NAM-000818 | salt | Mountains | Forest | {"KICH":{"since_day":1,"expires_day":null}} | {"tag":"KICH","since_day":1} | {} | {}
+NAM-000367 | North America | 1548 | 1438 | KICH | NAM-000369;NAM-000370;NAM-000371;NAM-000818 | salt | Mountains | Forest | {"KICH":{"since_day":1,"expires_day":null}} | {"tag":"KICH","since_day":1} | {} | {}
+NAM-000370 | North America | 1588 | 1380 | Neutral | NAM-000360;NAM-000361;NAM-000367;NAM-000420;NAM-000805;NAM-000818;NAM-000819;NAM-000827;NAM-000829 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000361 | North America | 1602 | 1428 | Neutral | NAM-000357;NAM-000358;NAM-000359;NAM-000360;NAM-000370 | wool | Mountains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000820 | North America | 1689 | 1423 | Neutral | NAM-000283;NAM-000357;NAM-000359 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000359 | North America | 1658 | 1435 | Neutral | NAM-000357;NAM-000361;NAM-000820 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000380 | North America | 1392 | 1327 | AZTE | NAM-000364;NAM-000379;NAM-000383;NAM-000384;NAM-000835 | iron | Mountains | Sparse | {"AZTE":{"since_day":1,"expires_day":null}} | {"tag":"AZTE","since_day":1} | {} | {}
+NAM-000379 | North America | 1404 | 1299 | AZTE | NAM-000380;NAM-000381;NAM-000383;NAM-000384;NAM-000442 | spices | Mountains | Sparse | {"AZTE":{"since_day":1,"expires_day":null}} | {"tag":"AZTE","since_day":1} | {} | {}
+NAM-000371 | North America | 1541 | 1407 | KICH | NAM-000367;NAM-000369;NAM-000420 | food | Hills | Forest | {"KICH":{"since_day":1,"expires_day":null}} | {"tag":"KICH","since_day":1} | {} | {}
+NAM-000821 | North America | 1597 | 1292 | MAYA | NAM-000264;NAM-000266;NAM-000368;NAM-000385;NAM-000386;NAM-000387 | wool | Marshland | Wetland | {"MAYA":{"since_day":1,"expires_day":null}} | {"tag":"MAYA","since_day":1} | {} | {}
+NAM-000385 | North America | 1619 | 1293 | MAYA | NAM-000386;NAM-000821 | wool | Plains | Forest | {"MAYA":{"since_day":1,"expires_day":null}} | {"tag":"MAYA","since_day":1} | {} | {}
+NAM-000387 | North America | 1571 | 1295 | MAYA | NAM-000274;NAM-000368;NAM-000821 | wool | Marshland | Wetland | {"MAYA":{"since_day":1,"expires_day":null}} | {"tag":"MAYA","since_day":1} | {} | {}
+NAM-000397 | North America | 1337 | 1195 | Neutral | NAM-000389;NAM-000391;NAM-000393;NAM-000398;NAM-000828;NAM-000841 | cotton | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000404 | North America | 1150 | 1165 | Neutral | NAM-000250;NAM-000251;NAM-000255;NAM-000824;NAM-000839;NAM-000845 | salt | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000438 | North America | 1083 | 1050 | Neutral | NAM-000235;NAM-000236;NAM-000237;NAM-000240;NAM-000245;NAM-000433;NAM-000436;NAM-000437 | spices | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000420 | North America | 1553 | 1384 | Neutral | NAM-000369;NAM-000370;NAM-000371;NAM-000372;NAM-000394;NAM-000827 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000362 | North America | 1400 | 1368 | Neutral | NAM-000281;NAM-000364;NAM-000365;NAM-000366;NAM-000835 | salt | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000423 | North America | 1270 | 1047 | Neutral | NAM-000439;NAM-000440;NAM-000441;NAM-000832 | spices | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000375 | North America | 1299 | 1328 | Neutral | NAM-000268;NAM-000278;NAM-000373;NAM-000374;NAM-000837 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000409 | North America | 1378 | 1139 | Neutral | NAM-000396;NAM-000408;NAM-000410;NAM-000441;NAM-000825;NAM-000828;NAM-000830;NAM-000844 | food | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000386 | North America | 1607 | 1327 | Neutral | NAM-000264;NAM-000368;NAM-000385;NAM-000805;NAM-000821;NAM-000829 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000822 | North America | 1236 | 1191 | Neutral | NAM-000253;NAM-000390;NAM-000402;NAM-000406;NAM-000833;NAM-000840 | livestock | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000823 | North America | 1413 | 1265 | Neutral | NAM-000262;NAM-000382;NAM-000384;NAM-000442;NAM-000838;NAM-000843 | food | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000419 | North America | 1181 | 1036 | Neutral | NAM-000421;NAM-000422;NAM-000482;NAM-000616;NAM-000834;NAM-000842 | salt | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000377 | North America | 1489 | 1360 | Neutral | NAM-000273;NAM-000274;NAM-000372;NAM-000376;NAM-000378;NAM-000394;NAM-000836 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000405 | North America | 1284 | 1130 | Neutral | NAM-000399;NAM-000400;NAM-000406;NAM-000831;NAM-000832 | wood | Highlands | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000824 | North America | 1196 | 1119 | Neutral | NAM-000402;NAM-000404;NAM-000407;NAM-000425;NAM-000831;NAM-000833;NAM-000834 | wool | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000381 | North America | 1380 | 1289 | Neutral | NAM-000379;NAM-000383;NAM-000388;NAM-000442;NAM-000848 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000403 | North America | 1115 | 1126 | Neutral | NAM-000244;NAM-000245;NAM-000436;NAM-000839 | spices | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000825 | North America | 1399 | 1172 | Neutral | NAM-000393;NAM-000395;NAM-000408;NAM-000409;NAM-000843;NAM-000844 | cotton | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000638 | North America | 1337 | 1089 | Neutral | NAM-000396;NAM-000400;NAM-000410;NAM-000424;NAM-000830 | spices | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000826 | North America | 1284 | 1254 | Neutral | NAM-000257;NAM-000268;NAM-000374;NAM-000390;NAM-000391;NAM-000841 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000827 | North America | 1554 | 1352 | Neutral | NAM-000274;NAM-000368;NAM-000370;NAM-000372;NAM-000420;NAM-000829 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000401 | North America | 1180 | 1216 | Neutral | NAM-000845 | salt | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000828 | North America | 1343 | 1162 | Neutral | NAM-000393;NAM-000397;NAM-000398;NAM-000399;NAM-000409;NAM-000830;NAM-000844 | food | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000378 | North America | 1459 | 1339 | Neutral | NAM-000363;NAM-000365;NAM-000376;NAM-000377;NAM-000384;NAM-000835;NAM-000838 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000616 | North America | 1142 | 1026 | Neutral | NAM-000237;NAM-000419;NAM-000421;NAM-000422;NAM-000434 | wood | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000382 | North America | 1383 | 1236 | Neutral | NAM-000389;NAM-000393;NAM-000442;NAM-000823;NAM-000843 | food | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000398 | North America | 1311 | 1185 | Neutral | NAM-000397;NAM-000399;NAM-000406;NAM-000828;NAM-000840;NAM-000841 | cotton | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000439 | North America | 1236 | 1068 | Neutral | NAM-000423;NAM-000425;NAM-000440;NAM-000832;NAM-000834;NAM-000842;NAM-000846 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000829 | North America | 1589 | 1347 | Neutral | NAM-000368;NAM-000370;NAM-000386;NAM-000805;NAM-000827 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000830 | North America | 1333 | 1123 | Neutral | NAM-000396;NAM-000399;NAM-000400;NAM-000409;NAM-000638;NAM-000828 | salt | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000364 | North America | 1386 | 1351 | Neutral | NAM-000362;NAM-000366;NAM-000380;NAM-000383;NAM-000835 | salt | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000831 | North America | 1241 | 1126 | Neutral | NAM-000402;NAM-000405;NAM-000406;NAM-000425;NAM-000824;NAM-000832;NAM-000846 | wood | Highlands | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000422 | North America | 1152 | 1074 | Neutral | NAM-000248;NAM-000407;NAM-000419;NAM-000616;NAM-000834 | salt | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000406 | North America | 1269 | 1156 | Neutral | NAM-000398;NAM-000399;NAM-000402;NAM-000405;NAM-000822;NAM-000831;NAM-000840 | livestock | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000391 | North America | 1312 | 1250 | Neutral | NAM-000374;NAM-000389;NAM-000392;NAM-000397;NAM-000826;NAM-000837;NAM-000841;NAM-000848 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000832 | North America | 1276 | 1089 | Neutral | NAM-000400;NAM-000405;NAM-000423;NAM-000439;NAM-000441;NAM-000831;NAM-000846 | spices | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000440 | North America | 1225 | 1042 | Neutral | NAM-000423;NAM-000439;NAM-000441;NAM-000842 | spices | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000833 | North America | 1206 | 1157 | Neutral | NAM-000253;NAM-000402;NAM-000822;NAM-000824 | salt | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000393 | North America | 1370 | 1203 | Neutral | NAM-000382;NAM-000389;NAM-000397;NAM-000825;NAM-000828;NAM-000843;NAM-000844 | spices | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000394 | North America | 1514 | 1393 | Neutral | NAM-000286;NAM-000369;NAM-000372;NAM-000377;NAM-000420;NAM-000836 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000434 | North America | 1111 | 1024 | Neutral | NAM-000421;NAM-000433;NAM-000616 | wood | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000372 | North America | 1534 | 1358 | Neutral | NAM-000377;NAM-000394;NAM-000420;NAM-000827 | cotton | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000368 | North America | 1566 | 1334 | Neutral | NAM-000386;NAM-000387;NAM-000821;NAM-000827;NAM-000829 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000396 | North America | 1354 | 1094 | Neutral | NAM-000409;NAM-000410;NAM-000638;NAM-000830 | cotton | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000374 | North America | 1291 | 1287 | Neutral | NAM-000375;NAM-000391;NAM-000826;NAM-000837 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000834 | North America | 1187 | 1081 | Neutral | NAM-000407;NAM-000419;NAM-000422;NAM-000425;NAM-000439;NAM-000824;NAM-000842 | salt | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000390 | North America | 1264 | 1223 | Neutral | NAM-000822;NAM-000826;NAM-000840;NAM-000841 | food | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000835 | North America | 1416 | 1346 | Neutral | NAM-000362;NAM-000364;NAM-000365;NAM-000378;NAM-000380;NAM-000384 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000836 | North America | 1484 | 1389 | Neutral | NAM-000284;NAM-000376;NAM-000377;NAM-000394;NAM-000849 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000389 | North America | 1349 | 1244 | Neutral | NAM-000382;NAM-000388;NAM-000391;NAM-000393;NAM-000397;NAM-000442;NAM-000848 | food | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000407 | North America | 1180 | 1109 | Neutral | NAM-000422;NAM-000824;NAM-000834 | wool | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000425 | North America | 1221 | 1110 | Neutral | NAM-000439;NAM-000824;NAM-000831;NAM-000834;NAM-000846 | salt | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000837 | North America | 1306 | 1299 | Neutral | NAM-000373;NAM-000374;NAM-000375;NAM-000391;NAM-000392 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000399 | North America | 1312 | 1145 | Neutral | NAM-000398;NAM-000400;NAM-000405;NAM-000406;NAM-000828;NAM-000830 | cotton | Mountains | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000395 | North America | 1419 | 1179 | Neutral | NAM-000254;NAM-000408;NAM-000825;NAM-000843 | cotton | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000400 | North America | 1308 | 1096 | Neutral | NAM-000399;NAM-000405;NAM-000424;NAM-000441;NAM-000638;NAM-000830;NAM-000832 | salt | Hills | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000838 | North America | 1432 | 1298 | Neutral | NAM-000273;NAM-000378;NAM-000384;NAM-000823 | salt | Mountains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000442 | North America | 1397 | 1277 | Neutral | NAM-000379;NAM-000381;NAM-000382;NAM-000384;NAM-000388;NAM-000389;NAM-000823 | food | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000839 | North America | 1131 | 1140 | Neutral | NAM-000403;NAM-000404 | spices | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000840 | North America | 1271 | 1190 | Neutral | NAM-000390;NAM-000398;NAM-000406;NAM-000822;NAM-000841 | livestock | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000841 | North America | 1298 | 1221 | Neutral | NAM-000390;NAM-000391;NAM-000397;NAM-000398;NAM-000826;NAM-000840 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000842 | North America | 1203 | 1055 | Neutral | NAM-000419;NAM-000439;NAM-000440;NAM-000441;NAM-000482;NAM-000834 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000402 | North America | 1232 | 1153 | Neutral | NAM-000406;NAM-000822;NAM-000824;NAM-000831;NAM-000833 | salt | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000843 | North America | 1407 | 1223 | Neutral | NAM-000382;NAM-000393;NAM-000395;NAM-000823;NAM-000825 | food | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000844 | North America | 1374 | 1168 | Neutral | NAM-000393;NAM-000409;NAM-000825;NAM-000828 | spices | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000845 | North America | 1156 | 1197 | Neutral | NAM-000401;NAM-000404 | salt | Desert | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000369 | North America | 1529 | 1427 | Neutral | NAM-000367;NAM-000371;NAM-000394;NAM-000420 | salt | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000846 | North America | 1245 | 1091 | Neutral | NAM-000425;NAM-000439;NAM-000831;NAM-000832 | wood | Highlands | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000384 | North America | 1423 | 1305 | Neutral | NAM-000378;NAM-000379;NAM-000380;NAM-000442;NAM-000823;NAM-000835;NAM-000838 | salt | Mountains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000847 | North America | 1345 | 1329 | TARA | NAM-000366;NAM-000373;NAM-000383;NAM-000392;NAM-000848 | wood | Plains | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000366 | North America | 1360 | 1360 | TARA | NAM-000278;NAM-000281;NAM-000362;NAM-000364;NAM-000373;NAM-000383;NAM-000847 | wood | Mountains | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000388 | North America | 1372 | 1279 | TARA | NAM-000381;NAM-000389;NAM-000442;NAM-000848 | spices | Highlands | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000392 | North America | 1326 | 1295 | TARA | NAM-000391;NAM-000837;NAM-000847;NAM-000848 | spices | Highlands | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000373 | North America | 1323 | 1339 | TARA | NAM-000366;NAM-000375;NAM-000837;NAM-000847 | wood | Plains | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000383 | North America | 1373 | 1327 | TARA | NAM-000364;NAM-000366;NAM-000379;NAM-000380;NAM-000381;NAM-000847;NAM-000848 | wood | Plains | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000848 | North America | 1344 | 1288 | TARA | NAM-000381;NAM-000383;NAM-000388;NAM-000389;NAM-000391;NAM-000392;NAM-000847 | spices | Highlands | Forest | {"TARA":{"since_day":1,"expires_day":null}} | {"tag":"TARA","since_day":1} | {} | {}
+NAM-000363 | North America | 1455 | 1384 | ZAPO | NAM-000365;NAM-000376;NAM-000378;NAM-000849 | salt | Plains | Jungle | {"ZAPO":{"since_day":1,"expires_day":null}} | {"tag":"ZAPO","since_day":1} | {} | {}
+NAM-000365 | North America | 1435 | 1384 | ZAPO | NAM-000281;NAM-000362;NAM-000363;NAM-000378;NAM-000835;NAM-000849 | iron | Mountains | Forest | {"ZAPO":{"since_day":1,"expires_day":null}} | {"tag":"ZAPO","since_day":1} | {} | {}
+NAM-000376 | North America | 1465 | 1363 | ZAPO | NAM-000363;NAM-000377;NAM-000378;NAM-000836;NAM-000849 | salt | Plains | Jungle | {"ZAPO":{"since_day":1,"expires_day":null}} | {"tag":"ZAPO","since_day":1} | {} | {}
+NAM-000849 | North America | 1451 | 1398 | ZAPO | NAM-000284;NAM-000363;NAM-000365;NAM-000376;NAM-000836 | iron | Mountains | Forest | {"ZAPO":{"since_day":1,"expires_day":null}} | {"tag":"ZAPO","since_day":1} | {} | {}
+NAM-000357 | North America | 1683 | 1509 | Neutral | NAM-000287;NAM-000289;NAM-000290;NAM-000358;NAM-000359;NAM-000361;NAM-000820 | gold | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000441 | North America | 1282 | 1035 | Neutral | NAM-000400;NAM-000408;NAM-000409;NAM-000423;NAM-000424;NAM-000427;NAM-000440;NAM-000452;NAM-000454;NAM-000482;NAM-000832;NAM-000842 | spices | Highlands | Sparse | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000805 | North America | 1600 | 1378 | Neutral | NAM-000276;NAM-000282;NAM-000370;NAM-000386;NAM-000829 | salt | Plains | Jungle | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000766 | North America | 1061 | 386 | Neutral | NAM-000340;NAM-000752;NAM-000767;NAM-000785;NAM-000797 | wood | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000710 | North America | 2165 | 537 | Neutral | NAM-000179;NAM-000182;NAM-000347;NAM-000698;NAM-000702 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000650 | North America | 1543 | 145 | Neutral | NAM-000039;NAM-000057;NAM-000335;NAM-000732;NAM-000758;NAM-000770 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000668 | North America | 1598 | 589 | Neutral | NAM-000192;NAM-000193;NAM-000636;NAM-000664;NAM-000666;NAM-000690;NAM-000713 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000705 | North America | 603 | 244 | Neutral | NAM-000728;NAM-000779;NAM-000792;NAM-000793;NAM-000804;NAM-000808 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000718 | North America | 1827 | 348 | Neutral | NAM-000135;NAM-000153;NAM-000608;NAM-000670;NAM-000706;NAM-000717;NAM-000723 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000772 | North America | 1363 | 364 | Neutral | NAM-000342;NAM-000729;NAM-000730;NAM-000733;NAM-000736;NAM-000753;NAM-000755 | clay | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000642 | North America | 1868 | 665 | Neutral | NAM-000216;NAM-000584;NAM-000639;NAM-000640;NAM-000643;NAM-000750 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000685 | North America | 1258 | 566 | Neutral | NAM-000630;NAM-000681;NAM-000682;NAM-000686;NAM-000708;NAM-000731;NAM-000754 | spices | Plains | Grassland | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000691 | North America | 1137 | 194 | Neutral | NAM-000073;NAM-000745;NAM-000788;NAM-000796 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000647 | North America | 860 | 223 | Neutral | NAM-000677;NAM-000695;NAM-000783;NAM-000794;NAM-000795;NAM-000810;NAM-000811 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000652 | North America | 881 | 585 | Neutral | NAM-000180;NAM-000619;NAM-000651;NAM-000656;NAM-000675;NAM-000704 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000694 | North America | 1938 | 483 | Neutral | NAM-000644;NAM-000673;NAM-000693;NAM-000699;NAM-000703;NAM-000706 | food | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000765 | North America | 806 | 402 | Neutral | NAM-000762;NAM-000782;NAM-000783;NAM-000784;NAM-000850 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000648 | North America | 2078 | 703 | Neutral | NAM-000195;NAM-000203;NAM-000204;NAM-000205;NAM-000211;NAM-000213;NAM-000218;NAM-000646;NAM-000671 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000657 | North America | 1037 | 563 | Neutral |  | none | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {"impassable":true,"uninhabited":true,"geography_kind":"high_massif","source":"v231 whole-province elevation screen; no surveyed ridge claim; alternate land routes retained"}
+NAM-000345 | North America | 2085 | 354 | Neutral | NAM-000128;NAM-000142;NAM-000149;NAM-000347;NAM-000700 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000764 | North America | 1383 | 168 | Neutral | NAM-000047;NAM-000066;NAM-000072;NAM-000729;NAM-000736;NAM-000769;NAM-000770;NAM-000773 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000757 | North America | 1512 | 433 | Neutral | NAM-000150;NAM-000712;NAM-000733;NAM-000734;NAM-000737;NAM-000759 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000716 | North America | 1709 | 583 | Neutral | NAM-000173;NAM-000178;NAM-000639;NAM-000641;NAM-000713;NAM-000714;NAM-000721 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000659 | North America | 753 | 128 | Neutral | NAM-000040;NAM-000050;NAM-000695;NAM-000794;NAM-000807 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000334 | North America | 1644 | 471 | Neutral | NAM-000162;NAM-000690;NAM-000713;NAM-000714;NAM-000737 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000789 | North America | 1170 | 350 | Neutral | NAM-000140;NAM-000752;NAM-000753;NAM-000787;NAM-000796;NAM-000797 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000709 | North America | 1403 | 560 | Neutral | NAM-000176;NAM-000633;NAM-000661;NAM-000686;NAM-000689;NAM-000731;NAM-000734 | salt | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000335 | North America | 1557 | 206 | Neutral | NAM-000110;NAM-000119;NAM-000650;NAM-000732;NAM-000758;NAM-000774 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000688 | North America | 1155 | 76 | Neutral | NAM-000008;NAM-000009;NAM-000037;NAM-000068;NAM-000662;NAM-000727;NAM-000745;NAM-000815;NAM-000817 | clay | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000751 | North America | 1119 | 460 | Neutral | NAM-000340;NAM-000680;NAM-000681;NAM-000708;NAM-000752 | wood | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000814 | North America | 1053 | 259 | Neutral | NAM-000114;NAM-000745;NAM-000785;NAM-000795;NAM-000796;NAM-000797;NAM-000816 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000813 | North America | 940 | 136 | Neutral | NAM-000043;NAM-000048;NAM-000085;NAM-000087;NAM-000811;NAM-000812;NAM-000816 | wood | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000787 | North America | 1259 | 227 | Neutral | NAM-000729;NAM-000753;NAM-000769;NAM-000786;NAM-000788;NAM-000789;NAM-000796 | wood | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000748 | North America | 975 | 489 | Neutral | NAM-000340;NAM-000656;NAM-000675;NAM-000707;NAM-000767 | iron | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000810 | North America | 734 | 263 | Neutral | NAM-000647;NAM-000763;NAM-000782;NAM-000783;NAM-000793;NAM-000794;NAM-000808 | salt | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000730 | North America | 1350 | 452 | Neutral | NAM-000170;NAM-000172;NAM-000342;NAM-000731;NAM-000733;NAM-000754;NAM-000772 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000806 | North America | 623 | 138 | Neutral | NAM-000054;NAM-000728;NAM-000804;NAM-000807 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000674 | North America | 1952 | 622 | Neutral | NAM-000188;NAM-000190;NAM-000613;NAM-000643;NAM-000644;NAM-000671;NAM-000673 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000699 | North America | 2014 | 501 | Neutral | NAM-000347;NAM-000673;NAM-000694;NAM-000700;NAM-000702;NAM-000703 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000611 | North America | 1759 | 732 | Neutral | NAM-000210;NAM-000215;NAM-000219;NAM-000221;NAM-000223;NAM-000470;NAM-000581;NAM-000640 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000717 | North America | 1863 | 416 | Neutral | NAM-000163;NAM-000693;NAM-000706;NAM-000718;NAM-000721 | salt | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000749 | North America | 911 | 369 | Neutral | NAM-000677;NAM-000707;NAM-000767;NAM-000783;NAM-000784;NAM-000785 | spices | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000774 | North America | 1467 | 255 | Neutral | NAM-000134;NAM-000335;NAM-000732;NAM-000736;NAM-000755;NAM-000759;NAM-000773 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000703 | North America | 1976 | 415 | Neutral | NAM-000129;NAM-000670;NAM-000694;NAM-000699;NAM-000700;NAM-000706 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000768 | North America | 1219 | 401 | Neutral | NAM-000152;NAM-000342;NAM-000708;NAM-000752;NAM-000753;NAM-000754 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000729 | North America | 1352 | 271 | Neutral | NAM-000736;NAM-000753;NAM-000764;NAM-000769;NAM-000772;NAM-000787 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000704 | North America | 825 | 490 | Neutral | NAM-000169;NAM-000177;NAM-000652;NAM-000675;NAM-000707;NAM-000744;NAM-000784 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000750 | North America | 1851 | 602 | Neutral | NAM-000639;NAM-000642;NAM-000643;NAM-000644;NAM-000693;NAM-000721 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000786 | North America | 1263 | 149 | Neutral | NAM-000075;NAM-000727;NAM-000769;NAM-000787;NAM-000788 | wood | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000681 | North America | 1136 | 570 | Neutral | NAM-000622;NAM-000680;NAM-000682;NAM-000685;NAM-000708;NAM-000751 | copper | Hills | Grassland | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000773 | North America | 1446 | 231 | Neutral | NAM-000063;NAM-000077;NAM-000732;NAM-000736;NAM-000764;NAM-000770;NAM-000774 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000763 | North America | 687 | 339 | Neutral | NAM-000514;NAM-000762;NAM-000782;NAM-000792;NAM-000808;NAM-000810 | spices | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000712 | North America | 1546 | 525 | Neutral | NAM-000664;NAM-000689;NAM-000690;NAM-000734;NAM-000737;NAM-000757 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000753 | North America | 1279 | 325 | Neutral | NAM-000342;NAM-000729;NAM-000768;NAM-000772;NAM-000787;NAM-000789 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000347 | North America | 2115 | 405 | Neutral | NAM-000161;NAM-000345;NAM-000698;NAM-000699;NAM-000700;NAM-000702;NAM-000710 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000783 | North America | 823 | 327 | Neutral | NAM-000647;NAM-000677;NAM-000749;NAM-000765;NAM-000782;NAM-000784;NAM-000810 | wood | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000797 | North America | 1090 | 335 | Neutral | NAM-000121;NAM-000123;NAM-000752;NAM-000766;NAM-000785;NAM-000789;NAM-000796;NAM-000814 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000340 | North America | 1054 | 473 | Neutral | NAM-000680;NAM-000748;NAM-000751;NAM-000752;NAM-000766;NAM-000767 | wood | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000641 | North America | 1730 | 658 | Neutral | NAM-000199;NAM-000208;NAM-000577;NAM-000639;NAM-000640;NAM-000713;NAM-000716 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000796 | North America | 1163 | 266 | Neutral | NAM-000691;NAM-000745;NAM-000787;NAM-000788;NAM-000789;NAM-000797;NAM-000814 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000807 | North America | 700 | 151 | Neutral | NAM-000659;NAM-000728;NAM-000793;NAM-000794;NAM-000806 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000811 | North America | 868 | 148 | Neutral | NAM-000042;NAM-000647;NAM-000695;NAM-000813 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000677 | North America | 943 | 297 | Neutral | NAM-000647;NAM-000749;NAM-000783;NAM-000785;NAM-000795 | spices | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000686 | North America | 1301 | 558 | Neutral | NAM-000630;NAM-000661;NAM-000685;NAM-000709;NAM-000731 | wood | Plains | Grassland | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000673 | North America | 2045 | 562 | Neutral | NAM-000644;NAM-000674;NAM-000694;NAM-000699;NAM-000702 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000733 | North America | 1398 | 458 | Neutral | NAM-000730;NAM-000734;NAM-000755;NAM-000757;NAM-000759;NAM-000772 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000713 | North America | 1662 | 570 | Neutral | NAM-000334;NAM-000641;NAM-000668;NAM-000690;NAM-000714;NAM-000716 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000794 | North America | 784 | 192 | Neutral | NAM-000647;NAM-000659;NAM-000695;NAM-000793;NAM-000807;NAM-000810 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000646 | North America | 2146 | 679 | Neutral | NAM-000648 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000723 | North America | 1912 | 313 | Neutral | NAM-000113;NAM-000122;NAM-000608;NAM-000670;NAM-000718;NAM-000747 | wood | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000770 | North America | 1494 | 88 | Neutral | NAM-000020;NAM-000032;NAM-000341;NAM-000650;NAM-000732;NAM-000764;NAM-000773 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000816 | North America | 1042 | 153 | Neutral | NAM-000064;NAM-000093;NAM-000745;NAM-000795;NAM-000813;NAM-000814 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000732 | North America | 1503 | 210 | Neutral | NAM-000335;NAM-000650;NAM-000770;NAM-000773;NAM-000774 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000656 | North America | 967 | 570 | Neutral | NAM-000619;NAM-000651;NAM-000652;NAM-000675;NAM-000679;NAM-000748 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000707 | North America | 909 | 448 | Neutral | NAM-000675;NAM-000704;NAM-000748;NAM-000749;NAM-000767;NAM-000784 | wood | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000734 | North America | 1480 | 501 | Neutral | NAM-000689;NAM-000709;NAM-000712;NAM-000733;NAM-000757 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000341 | North America | 1524 | 15 | Neutral | NAM-000001;NAM-000012;NAM-000649;NAM-000770 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000690 | North America | 1588 | 539 | Neutral | NAM-000334;NAM-000664;NAM-000668;NAM-000712;NAM-000713;NAM-000737 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000698 | North America | 2207 | 518 | Neutral | NAM-000168;NAM-000174;NAM-000347;NAM-000697;NAM-000710 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000795 | North America | 953 | 237 | Neutral | NAM-000093;NAM-000097;NAM-000647;NAM-000677;NAM-000785;NAM-000814;NAM-000816 | salt | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000640 | North America | 1795 | 689 | Neutral | NAM-000611;NAM-000639;NAM-000641;NAM-000642 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000767 | North America | 972 | 421 | Neutral | NAM-000340;NAM-000707;NAM-000748;NAM-000749;NAM-000766;NAM-000785 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000752 | North America | 1137 | 398 | Neutral | NAM-000144;NAM-000340;NAM-000708;NAM-000751;NAM-000766;NAM-000768;NAM-000789;NAM-000797 | iron | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000785 | North America | 986 | 341 | Neutral | NAM-000677;NAM-000749;NAM-000766;NAM-000767;NAM-000795;NAM-000797;NAM-000814 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000671 | North America | 2012 | 624 | Neutral | NAM-000613;NAM-000648;NAM-000674 | copper | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000754 | North America | 1298 | 485 | Neutral | NAM-000342;NAM-000685;NAM-000708;NAM-000730;NAM-000731;NAM-000768 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000721 | North America | 1825 | 528 | Neutral | NAM-000171;NAM-000639;NAM-000693;NAM-000716;NAM-000717;NAM-000750 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000788 | North America | 1185 | 169 | Neutral | NAM-000691;NAM-000786;NAM-000787;NAM-000796 | salt | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000702 | North America | 2092 | 534 | Neutral | NAM-000183;NAM-000347;NAM-000673;NAM-000699;NAM-000710 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000792 | North America | 605 | 330 | Neutral | NAM-000705;NAM-000762;NAM-000763;NAM-000779;NAM-000808 | iron | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000644 | North America | 1924 | 593 | Neutral | NAM-000643;NAM-000673;NAM-000674;NAM-000693;NAM-000694;NAM-000750 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000714 | North America | 1693 | 481 | Neutral | NAM-000165;NAM-000334;NAM-000713;NAM-000716 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000706 | North America | 1917 | 426 | Neutral | NAM-000670;NAM-000693;NAM-000694;NAM-000703;NAM-000717;NAM-000718 | food | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000769 | North America | 1328 | 183 | Neutral | NAM-000729;NAM-000764;NAM-000786;NAM-000787 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000342 | North America | 1308 | 400 | Neutral | NAM-000147;NAM-000730;NAM-000753;NAM-000754;NAM-000768;NAM-000772 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000639 | North America | 1765 | 594 | Neutral | NAM-000640;NAM-000641;NAM-000642;NAM-000716;NAM-000721;NAM-000750 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000675 | North America | 913 | 533 | Neutral | NAM-000652;NAM-000656;NAM-000704;NAM-000707;NAM-000748 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000643 | North America | 1906 | 663 | Neutral | NAM-000584;NAM-000612;NAM-000613;NAM-000614;NAM-000642;NAM-000644;NAM-000674;NAM-000750 | food | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000808 | North America | 667 | 284 | Neutral | NAM-000705;NAM-000763;NAM-000792;NAM-000793;NAM-000810 | wool | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000728 | North America | 658 | 179 | Neutral | NAM-000705;NAM-000793;NAM-000804;NAM-000806;NAM-000807 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000736 | North America | 1418 | 277 | Neutral | NAM-000729;NAM-000755;NAM-000764;NAM-000772;NAM-000773;NAM-000774 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000689 | North America | 1470 | 575 | Neutral | NAM-000633;NAM-000663;NAM-000664;NAM-000709;NAM-000712;NAM-000734 | wool | Plains | Grassland | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000700 | North America | 2062 | 437 | Neutral | NAM-000345;NAM-000347;NAM-000699;NAM-000703 | spices | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000755 | North America | 1408 | 373 | Neutral | NAM-000733;NAM-000736;NAM-000759;NAM-000772;NAM-000774 | spices | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000737 | North America | 1570 | 426 | Neutral | NAM-000155;NAM-000334;NAM-000690;NAM-000712;NAM-000757 | iron | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000708 | North America | 1199 | 511 | Neutral | NAM-000681;NAM-000685;NAM-000751;NAM-000752;NAM-000754;NAM-000768 | wood | Plains | Grassland | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000731 | North America | 1341 | 530 | Neutral | NAM-000685;NAM-000686;NAM-000709;NAM-000730;NAM-000754 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000759 | North America | 1479 | 381 | Neutral | NAM-000733;NAM-000755;NAM-000757;NAM-000774 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000695 | North America | 847 | 112 | Neutral | NAM-000647;NAM-000659;NAM-000794;NAM-000811 | salt | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000784 | North America | 851 | 409 | Neutral | NAM-000704;NAM-000707;NAM-000744;NAM-000749;NAM-000765;NAM-000783;NAM-000850 | wool | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000745 | North America | 1080 | 179 | Neutral | NAM-000688;NAM-000691;NAM-000796;NAM-000814;NAM-000816 | wool | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000670 | North America | 1885 | 362 | Neutral | NAM-000703;NAM-000706;NAM-000718;NAM-000723 | salt | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000782 | North America | 759 | 355 | Neutral | NAM-000762;NAM-000763;NAM-000765;NAM-000783;NAM-000810 | spices | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000680 | North America | 1073 | 561 | Neutral | NAM-000340;NAM-000622;NAM-000625;NAM-000681;NAM-000684;NAM-000751 | food | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000664 | North America | 1541 | 620 | Neutral | NAM-000663;NAM-000666;NAM-000668;NAM-000689;NAM-000690;NAM-000712 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000608 | North America | 1828 | 302 | Neutral | NAM-000100;NAM-000118;NAM-000339;NAM-000718;NAM-000723 | food | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000793 | North America | 738 | 199 | Neutral | NAM-000705;NAM-000728;NAM-000794;NAM-000807;NAM-000808;NAM-000810 | salt | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000693 | North America | 1894 | 563 | Neutral | NAM-000644;NAM-000694;NAM-000706;NAM-000717;NAM-000721;NAM-000750 | copper | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000669 | North America | 2000 | 145 | Neutral | NAM-000033;NAM-000056;NAM-000095;NAM-000352;NAM-000724;NAM-000726;NAM-000747 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000649 | North America | 1609 | 32 | Neutral | NAM-000004;NAM-000010;NAM-000014;NAM-000022;NAM-000026;NAM-000031;NAM-000046;NAM-000341;NAM-000756 | wool | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000351 | North America | 1810 | 39 | Neutral | NAM-000003;NAM-000013;NAM-000053;NAM-000672;NAM-000735 | wood | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000676 | North America | 1696 | 123 | Neutral | NAM-000055;NAM-000061;NAM-000078;NAM-000756;NAM-000758 | wool | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000352 | North America | 2051 | 246 | Neutral | NAM-000108;NAM-000109;NAM-000116;NAM-000669;NAM-000747 | food | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000719 | North America | 1892 | 208 | Neutral | NAM-000080;NAM-000090;NAM-000104;NAM-000726;NAM-000747 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000653 | North America | 2091 | 186 | Neutral | NAM-000071;NAM-000084;NAM-000724 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000756 | North America | 1690 | 46 | Neutral | NAM-000049;NAM-000051;NAM-000649;NAM-000672;NAM-000676 | wool | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000735 | North America | 1922 | 86 | Neutral | NAM-000021;NAM-000059;NAM-000069;NAM-000351;NAM-000726 | wood | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000747 | North America | 1961 | 250 | Neutral | NAM-000115;NAM-000352;NAM-000669;NAM-000719;NAM-000723;NAM-000726 | food | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000672 | North America | 1744 | 34 | Neutral | NAM-000002;NAM-000351;NAM-000756 | wool | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000726 | North America | 1945 | 137 | Neutral | NAM-000080;NAM-000669;NAM-000719;NAM-000735;NAM-000747 | wood | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000724 | North America | 2048 | 168 | Neutral | NAM-000095;NAM-000653;NAM-000669 | salt | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000815 | North America | 1095 | 110 | Neutral | NAM-000688 | clay | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000609 | North America | 1315 | 100 | Neutral | NAM-000015;NAM-000030;NAM-000662;NAM-000727 | clay | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000817 | North America | 1042 | 50 | Neutral | NAM-000006;NAM-000023;NAM-000025;NAM-000041;NAM-000688;NAM-000812 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000662 | North America | 1250 | 35 | Neutral | NAM-000005;NAM-000017;NAM-000609;NAM-000688;NAM-000727 | clay | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000727 | North America | 1218 | 91 | Neutral | NAM-000060;NAM-000062;NAM-000065;NAM-000070;NAM-000609;NAM-000662;NAM-000688;NAM-000786 | clay | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000812 | North America | 948 | 29 | Neutral | NAM-000018;NAM-000027;NAM-000813;NAM-000817 | wood | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000697 | North America | 2200 | 612 | Neutral | NAM-000179;NAM-000181;NAM-000185;NAM-000186;NAM-000194;NAM-000197;NAM-000202;NAM-000698 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000336 | North America | 1389 | 29 | Neutral | NAM-000032 | food | Hills | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000339 | North America | 1690 | 230 | Neutral | NAM-000089;NAM-000092;NAM-000101;NAM-000608;NAM-000758 | wool | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000803 | North America | 347 | 271 | Neutral | NAM-000124;NAM-000127;NAM-000130;NAM-000139;NAM-000343;NAM-000428;NAM-000775;NAM-000776;NAM-000790;NAM-000852;NAM-000853 | food | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000850 | North America | 769 | 431 | Neutral | NAM-000167;NAM-000169;NAM-000514;NAM-000742;NAM-000744;NAM-000762;NAM-000765;NAM-000784 | spices | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000851 | North America | 132 | 211 | Neutral | NAM-000082;NAM-000083;NAM-000103;NAM-000105;NAM-000426;NAM-000799 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000804 | North America | 541 | 162 | Neutral | NAM-000038;NAM-000044;NAM-000705;NAM-000728;NAM-000779;NAM-000806;NAM-000852;NAM-000853 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000779 | North America | 566 | 329 | Neutral | NAM-000136;NAM-000143;NAM-000705;NAM-000762;NAM-000778;NAM-000792;NAM-000804;NAM-000853 | wood | Mountains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000428 | North America | 350 | 145 | Neutral | NAM-000024;NAM-000028;NAM-000343;NAM-000799;NAM-000803;NAM-000852 | spices | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000426 | North America | 189 | 284 | Neutral | NAM-000112;NAM-000343;NAM-000603;NAM-000790;NAM-000799;NAM-000800;NAM-000801;NAM-000851 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000852 | North America | 436 | 138 | Neutral | NAM-000035;NAM-000428;NAM-000803;NAM-000804;NAM-000853 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000853 | North America | 528 | 237 | Neutral | NAM-000132;NAM-000541;NAM-000778;NAM-000779;NAM-000803;NAM-000804;NAM-000852 | wood | Plains | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000799 | North America | 194 | 153 | Neutral | NAM-000034;NAM-000052;NAM-000343;NAM-000426;NAM-000428;NAM-000603;NAM-000851 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000790 | North America | 271 | 333 | Neutral | NAM-000138;NAM-000145;NAM-000146;NAM-000148;NAM-000157;NAM-000343;NAM-000426;NAM-000513;NAM-000760;NAM-000761;NAM-000777;NAM-000800;NAM-000803 | food | Hills | Forest | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000343 | North America | 274 | 245 | Neutral | NAM-000426;NAM-000428;NAM-000790;NAM-000799;NAM-000803 | iron | Plains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}
+NAM-000762 | North America | 702 | 394 | Neutral | NAM-000156;NAM-000158;NAM-000514;NAM-000528;NAM-000763;NAM-000765;NAM-000779;NAM-000782;NAM-000792;NAM-000850 | spices | Mountains | Tundra | {} | {"tag":"Neutral","since_day":1} | {} | {}

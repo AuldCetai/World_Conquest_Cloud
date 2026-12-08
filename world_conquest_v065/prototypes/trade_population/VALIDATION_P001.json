@@ -1,0 +1,32 @@
+{
+  "prototype": "population_trade_p001",
+  "date": "2026-12-08",
+  "main_baseline": "v231",
+  "main_save_format": 79,
+  "compiled": [
+    "prototypes/trade_population/model.py",
+    "prototypes/trade_population/app.py",
+    "prototypes/trade_population/smoke_gui.py",
+    "tests/test_trade_population.py"
+  ],
+  "model_tests_passed": 15,
+  "native_tk_passed": true,
+  "manual_gameplay": false,
+  "whole_game_performance_claim": false,
+  "main_baseline_files_unchanged": 76,
+  "main_game_imports": false,
+  "reference_case": {
+    "urban": 2000,
+    "rural": 20000,
+    "gross": 5,
+    "upkeep": 3,
+    "net": 2
+  },
+  "snapshot": "World_Conquest_Trade_Prototype_p001.zip",
+  "sha256": {
+    "prototypes/trade_population/model.py": "503db13e647c20007596367469e7863161293ee168f2ca9ef9ac96b3b64294a2",
+    "prototypes/trade_population/app.py": "6e303b7063fb68f73b1b5a30da3c3f7bac423fd8a5698f717f031bf40ce5aefd",
+    "prototypes/trade_population/smoke_gui.py": "bf929bd52f387b29d941959186ae10f0f9cfa0818b3b420bf1ca7099a3ca24d6",
+    "tests/test_trade_population.py": "f1f65357a9d4a51e25ac78c1142d1df80e6e49adf44cfa6e3a5cd56c4986d515"
+  }
+}

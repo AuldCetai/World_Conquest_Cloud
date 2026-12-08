@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "year": 1400,
+  "core_window": [
+    1390,
+    1400
+  ],
+  "target_reduction": 0.2,
+  "scope": "Land only. Mainland southern Africa south of Zambezi, China, geographic Scandinavia (Norway/Sweden/Denmark), South America and North America including Caribbean; Americas on both maintained maps.",
+  "sources": {
+    "acoma": "https://home.nps.gov/articles/000/acoma-pueblo-ancient-city-in-the-sky.htm",
+    "hopi": "https://www.ihs.gov/newsroom/ihs-blog/march-2024-blogs/a-journey-of-resilience-and-unity-my-visit-to-the-hopi-reservation/",
+    "zuni": "https://www.cambridge.org/core/books/abs/abandonment-of-settlements-and-regions/abandonment-at-zuni-farming-villages/B0EBD02BACF1BB8CB729607AC7AE3997",
+    "spiro": "https://www.okhistory.org/sites/spiromounds",
+    "etowah": "https://gadnr.org/EtowahIndianMounds",
+    "chach": "https://whc.unesco.org/en/tentativelists/6411/",
+    "taino": "https://americanindian.si.edu/exhibitions/infinityofnations/mesoamerica-caribbean.html",
+    "saruhan": "https://islamansiklopedisi.org.tr/saruhanogullari",
+    "aydin": "https://islamansiklopedisi.org.tr/aydinogullari",
+    "mentese": "https://islamansiklopedisi.org.tr/menteseogullari",
+    "germiyan": "https://islamansiklopedisi.org.tr/germiyanogullari",
+    "karaman": "https://islamansiklopedisi.org.tr/karamanogullari",
+    "burhan": "https://islamansiklopedisi.org.tr/kadi-burhaneddin",
+    "muzaffar": "https://www.iranicaonline.org/articles/mozaffarids/",
+    "bulgaria": "https://libraryvt.com/en/component/jevents/5945/presentation-of-bulgarian-national-history-volume-iv",
+    "pisa": "https://piazzadeicavalieri.sns.it/en/the-piazza-over-the-centuries/historical-periods/middle-ages/florentine-rule/",
+    "mamluk": "https://www.metmuseum.org/it/essays/the-art-of-the-mamluk-period-1250-1517"
+  },
+  "native": [
+    {
+      "tag": "ACOM",
+      "name": "Acoma Pueblo",
+      "seat": "Acoma",
+      "culture": "Acoma",
+      "longitude": -107.582,
+      "latitude": 34.896,
+      "source": "https://home.nps.gov/articles/000/acoma-pueblo-ancient-city-in-the-sky.htm",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "HOPI",
+      "name": "Hopi villages",
+      "seat": "Orayvi (representative village)",
+      "culture": "Hopi",
+      "longitude": -110.622,
+      "latitude": 35.876,
+      "source": "https://www.ihs.gov/newsroom/ihs-blog/march-2024-blogs/a-journey-of-resilience-and-unity-my-visit-to-the-hopi-reservation/",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "ZUNI",
+      "name": "Zuni villages",
+      "seat": "Hawikuh (representative village)",
+      "culture": "Zuni",
+      "longitude": -108.973,
+      "latitude": 34.91,
+      "source": "https://www.cambridge.org/core/books/abs/abandonment-of-settlements-and-regions/abandonment-at-zuni-farming-villages/B0EBD02BACF1BB8CB729607AC7AE3997",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "SPIR",
+      "name": "Spiro community",
+      "seat": "Spiro",
+      "culture": "Caddoan",
+      "longitude": -94.569,
+      "latitude": 35.312,
+      "source": "https://www.okhistory.org/sites/spiromounds",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "ETOW",
+      "name": "Etowah chiefdom",
+      "seat": "Etowah",
+      "culture": "Mississippian",
+      "longitude": -84.813,
+      "latitude": 34.128,
+      "source": "https://gadnr.org/EtowahIndianMounds",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "CHAC",
+      "name": "Chachapoya communities",
+      "seat": "Kuelap (representative centre)",
+      "culture": "Chachapoya",
+      "longitude": -77.925,
+      "latitude": -6.418,
+      "source": "https://whc.unesco.org/en/tentativelists/6411/",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    },
+    {
+      "tag": "TAIN",
+      "name": "Hispaniola Taino communities",
+      "seat": "Southwest Hispaniola (representative centre)",
+      "culture": "Taino",
+      "longitude": -71.4,
+      "latitude": 18.5,
+      "source": "https://americanindian.si.edu/exhibitions/infinityofnations/mesoamerica-caribbean.html",
+      "scope": "One existing province at documented settlement area; representative local political autonomy, not a continental empire or precisely known1400border."
+    }
+  ],
+  "former_owners": [
+    {
+      "tag": "SARU",
+      "name": "Saruhan",
+      "seat": "Manisa",
+      "culture": "Turkish",
+      "longitude": 27.43,
+      "latitude": 38.62,
+      "last_control_year": 1390,
+      "source": "https://islamansiklopedisi.org.tr/saruhanogullari",
+      "radius_degrees": 1.0
+    },
+    {
+      "tag": "AYDI",
+      "name": "Aydin",
+      "seat": "Birgi",
+      "culture": "Turkish",
+      "longitude": 28.06,
+      "latitude": 38.25,
+      "last_control_year": 1390,
+      "source": "https://islamansiklopedisi.org.tr/aydinogullari",
+      "radius_degrees": 0.8
+    },
+    {
+      "tag": "MENT",
+      "name": "Mentese",
+      "seat": "Milas",
+      "culture": "Turkish",
+      "longitude": 27.78,
+      "latitude": 37.32,
+      "last_control_year": 1391,
+      "source": "https://islamansiklopedisi.org.tr/menteseogullari",
+      "radius_degrees": 0.85
+    },
+    {
+      "tag": "GERM",
+      "name": "Germiyan",
+      "seat": "Kutahya",
+      "culture": "Turkish",
+      "longitude": 29.98,
+      "latitude": 39.42,
+      "last_control_year": 1390,
+      "source": "https://islamansiklopedisi.org.tr/germiyanogullari",
+      "radius_degrees": 1.0
+    },
+    {
+      "tag": "KARA",
+      "name": "Karaman",
+      "seat": "Konya",
+      "culture": "Turkish",
+      "longitude": 32.49,
+      "latitude": 37.87,
+      "last_control_year": 1397,
+      "source": "https://islamansiklopedisi.org.tr/karamanogullari",
+      "radius_degrees": 1.7
+    },
+    {
+      "tag": "BURH",
+      "name": "Kadi Burhan al-Din state",
+      "seat": "Sivas",
+      "culture": "Turkish",
+      "longitude": 37.02,
+      "latitude": 39.75,
+      "last_control_year": 1398,
+      "source": "https://islamansiklopedisi.org.tr/kadi-burhaneddin",
+      "radius_degrees": 1.35
+    },
+    {
+      "tag": "MUZF",
+      "name": "Muzaffarid dynasty",
+      "seat": "Shiraz",
+      "culture": "Persian",
+      "longitude": 52.58,
+      "latitude": 29.61,
+      "last_control_year": 1393,
+      "source": "https://www.iranicaonline.org/articles/mozaffarids/",
+      "radius_degrees": 2.2
+    },
+    {
+      "tag": "TARN",
+      "name": "Tsardom of Tarnovo",
+      "seat": "Tarnovo",
+      "culture": "Bulgarian",
+      "longitude": 25.62,
+      "latitude": 43.08,
+      "last_control_year": 1393,
+      "source": "https://libraryvt.com/en/component/jevents/5945/presentation-of-bulgarian-national-history-volume-iv",
+      "radius_degrees": 1.0
+    },
+    {
+      "tag": "VIDI",
+      "name": "Tsardom of Vidin",
+      "seat": "Vidin",
+      "culture": "Bulgarian",
+      "longitude": 22.88,
+      "latitude": 43.99,
+      "last_control_year": 1396,
+      "source": "https://libraryvt.com/en/component/jevents/5945/presentation-of-bulgarian-national-history-volume-iv",
+      "radius_degrees": 0.65
+    },
+    {
+      "tag": "PISA",
+      "name": "Republic of Pisa",
+      "seat": "Pisa",
+      "culture": "Tuscan",
+      "longitude": 10.4,
+      "latitude": 43.72,
+      "last_control_year": 1399,
+      "source": "https://piazzadeicavalieri.sns.it/en/the-piazza-over-the-centuries/historical-periods/middle-ages/florentine-rule/",
+      "radius_degrees": 0.3
+    },
+    {
+      "tag": "HAMI",
+      "name": "Hamid",
+      "seat": "Egirdir",
+      "culture": "Turkish",
+      "longitude": 30.85,
+      "latitude": 37.87,
+      "last_control_year": 1391,
+      "source": "https://islamansiklopedisi.org.tr/hamidogullari",
+      "radius_degrees": 0.65,
+      "dating_notes": "Last remaining Hamid holdings1391;exclude districts sold to Ottomans in1381. Province footprint is generalized."
+    },
+    {
+      "tag": "TEKE",
+      "name": "Teke",
+      "seat": "Antalya",
+      "culture": "Turkish",
+      "longitude": 30.713,
+      "latitude": 36.897,
+      "last_control_year": 1391,
+      "source": "https://islamansiklopedisi.org.tr/tekeogullari",
+      "radius_degrees": 0.65,
+      "dating_notes": "Conquest dated1391or1397-1399 in sources;all alternatives inside ten-year window."
+    }
+  ],
+  "existing_former_owners": [
+    {
+      "tag": "DELH",
+      "longitude": 82.68,
+      "latitude": 25.75,
+      "radius_degrees": 0.75,
+      "last_control_year": 1394,
+      "source": "https://soas-repository.worktribe.com/output/415729/the-sultanate-of-jaunpur"
+    },
+    {
+      "tag": "DELH",
+      "longitude": 75.3,
+      "latitude": 22.6,
+      "radius_degrees": 0.75,
+      "last_control_year": 1398,
+      "source": "https://www.cambridge.org/core/books/negotiating-mughal-law/malwa-land-of-many-empires/43C7D1A9E9CD4EE41CA477E68F8D511C"
+    }
+  ],
+  "historical_enclaves": {
+    "EGYP": {
+      "provinces": [
+        "Frontier174 world_1400-076",
+        "Frontier174 world_1400-072"
+      ],
+      "notes": "Cilician Mamluk naibliks around Ayas/Tarsus/Sis are legitimate imperial enclaves beside local Ramazan Adana. Exact district edges are generalized.",
+      "source": "https://dergipark.org.tr/tr/pub/gav/article/86389"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "base_capacity": 2,
+  "infrastructure_capacity_per_two_levels": 1,
+  "market_capacity": 2,
+  "coastal_port_capacity": 2,
+  "basic_land_road_capacity": 1,
+  "war_disrupts_routes_between_belligerents": true,
+  "blockade_stops_route_flow": true,
+  "route_income": "Active route flow contributes to each participating country's gross income; routes between provinces owned by one country contribute full flow, cross-country routes contribute half rounded down with a minimum of 1."
+}

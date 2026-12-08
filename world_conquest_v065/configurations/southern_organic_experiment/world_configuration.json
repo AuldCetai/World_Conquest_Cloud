@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "name": "Southern Organic Experiment",
+  "base_map": "world_1400",
+  "map_file": "maps/world_1400/wc_world_map.txt",
+  "assets": "Uses backgrounds/flags from this game installation",
+  "merge_policy": "Retained province supplies ID, coordinate, good, terrain, properties; cores/claims union; demographics weighted by area; region follows retained ID",
+  "experimental": true,
+  "release": "v185",
+  "description": "Full world; southern neutral land rebuilt30to45 provinces. Built-in maps unchanged. Start a fresh campaign."
+}

@@ -1,0 +1,497 @@
+province_id,name,region,owner_tag,terrain,vegetation,x,y
+NAM-000337,Nordeste,North America,Neutral,Plains,Forest,2839,1380
+NAM-000338,Bambey,North America,Neutral,Savanna,Grassland,2995,1435
+NAM-000349,Akureyri,North America,Neutral,Hills,Forest,2951,234
+NAM-000358,San Miguel,North America,Neutral,Marshland,Wetland,1627,1475
+NAM-000433,San Diego,North America,Neutral,Hills,Shrubland,1064,1024
+NAM-000435,Kailua-Kona,North America,Neutral,Mountains,Grassland,290,1326
+NAM-000436,Guerrero Negro,North America,Neutral,Desert,Sparse,1099,1084
+NAM-000437,El Rosario de Arriba,North America,Neutral,Desert,Sparse,1092,1084
+NAM-000617,Corvallis,North America,Neutral,Plains,Forest,920,713
+NAM-000618,Tillamook,North America,Neutral,Hills,Forest,915,685
+NAM-000621,Coos Bay,North America,Neutral,Plains,Forest,908,742
+NAM-000738,Ko Olina,North America,Neutral,Plains,Forest,244,1274
+NAM-000739,Polynesia,North America,Neutral,Plains,Grassland,216,1256
+NAM-000740,Masset,North America,Neutral,Plains,Forest,742,491
+NAM-000741,Daajing Giids,North America,Neutral,Plains,Forest,744,505
+NAM-000742,West of Masset,North America,Neutral,Plains,Forest,742,481
+NAM-000743,Haida Gwaii,North America,Neutral,Plains,Forest,739,487
+NAM-000760,Karluk,North America,Neutral,Plains,Forest,355,378
+NAM-000761,Port Heiden,North America,Neutral,Plains,Tundra,243,416
+NAM-000776,Homer,North America,Neutral,Plains,Forest,385,344
+NAM-000798,Nunivak I.,North America,Neutral,Plains,Tundra,78,334
+NAM-000800,Bethel,North America,Neutral,Plains,Tundra,138,334
+NAM-000801,Hooper Bay,North America,Neutral,Plains,Tundra,111,289
+NAM-000802,False Pass,North America,Neutral,Plains,Tundra,122,464
+NAM-000854,Anniston,North America,ETOW,Plains,Forest,1661,975
+NAM-000465,Birmingham,North America,MNDV,Plains,Grassland,1623,961
+NAM-000448,Mobile,North America,Neutral,Plains,Grassland,1669,1020
+NAM-000855,Demopolis,North America,SPIR,Plains,Forest,1618,1013
+NAM-000486,Little Rock,North America,Neutral,Plains,Forest,1526,955
+NAM-000487,Texarkana,North America,Neutral,Plains,Forest,1496,972
+NAM-000455,Fayetteville,North America,Neutral,Plains,Forest,1513,932
+NAM-000856,Glenwood,North America,SPIR,Plains,Forest,1510,963
+NAM-000857,Winslow,North America,HOPI,Highlands,Forest,1194,927
+NAM-000480,Phoenix,North America,Neutral,Mountains,Forest,1163,969
+NAM-000507,Tuba City,North America,Neutral,Mountains,Sparse,1168,921
+NAM-000482,Tucson,North America,Neutral,Mountains,Forest,1196,991
+NAM-000483,Kingman,North America,Neutral,Mountains,Sparse,1151,932
+NAM-000421,Yuma,North America,Neutral,Hills,Sparse,1145,1002
+NAM-000858,Show Low,North America,ZUNI,Mountains,Sparse,1199,963
+NAM-000474,San Jose,North America,Neutral,Hills,Shrubland,992,873
+NAM-000451,Oceanside,North America,Neutral,Mountains,Sparse,1068,971
+NAM-000588,Redding,North America,Neutral,Mountains,Forest,929,780
+NAM-000478,Los Angeles,North America,Neutral,Hills,Shrubland,1004,956
+NAM-000558,Burney,North America,Neutral,Mountains,Forest,968,782
+NAM-000475,San Francisco,North America,Neutral,Plains,Shrubland,954,858
+NAM-000476,Ridgecrest,North America,Neutral,Mountains,Sparse,1046,923
+NAM-000477,Salinas,North America,Neutral,Mountains,Shrubland,990,921
+NAM-000561,Sacramento,North America,Neutral,Mountains,Forest,1001,835
+NAM-000533,Denver,North America,Neutral,Mountains,Forest,1298,835
+NAM-000539,Pueblo,North America,Neutral,Mountains,Grassland,1321,874
+NAM-000536,Sterling,North America,Neutral,Highlands,Grassland,1313,835
+NAM-000535,Glenwood Springs,North America,Neutral,Mountains,Sparse,1222,840
+NAM-000537,Grand Junction,North America,Neutral,Mountains,Forest,1231,871
+NAM-000509,Alamosa,North America,Neutral,Mountains,Forest,1256,878
+NAM-000555,Bridgeport,North America,Neutral,Plains,Forest,1926,778
+NAM-000461,Wilmington,North America,Neutral,Plains,Grassland,1855,845
+NAM-000415,Tampa,North America,Neutral,Plains,Grassland,1742,1139
+NAM-000431,Panama City,North America,Neutral,Plains,Grassland,1653,1053
+NAM-000450,Jacksonville,North America,Neutral,Plains,Grassland,1731,1063
+NAM-000467,Atlanta,North America,ETOW,Plains,Forest,1686,988
+NAM-000449,Augusta,North America,Neutral,Plains,Grassland,1717,1016
+NAM-000493,Athens,North America,Neutral,Mountains,Forest,1703,965
+NAM-000469,Savannah,North America,Neutral,Plains,Forest,1722,1028
+NAM-000575,Des Moines,North America,Neutral,Plains,Grassland,1510,771
+NAM-000607,Sioux City,North America,Neutral,Plains,Grassland,1475,758
+NAM-000462,Council Bluffs,North America,Neutral,Plains,Grassland,1484,790
+NAM-000572,Davenport,North America,Neutral,Plains,Grassland,1556,771
+NAM-000623,Salmon,North America,Neutral,Mountains,Forest,1074,688
+NAM-000567,Idaho Falls,North America,Neutral,Mountains,Forest,1169,755
+NAM-000625,Lewiston,North America,Neutral,Mountains,Forest,1071,638
+NAM-000562,Boise,North America,Neutral,Mountains,Sparse,1090,746
+NAM-000532,Burley,North America,Neutral,Mountains,Sparse,1126,737
+NAM-000546,Peoria,North America,Neutral,Plains,Grassland,1592,831
+NAM-000466,Elgin,North America,Neutral,Plains,Grassland,1589,784
+NAM-000545,Belleville,North America,Neutral,Plains,Grassland,1604,852
+NAM-000547,Joliet,North America,Neutral,Plains,Grassland,1608,804
+NAM-000578,Indianapolis,North America,Neutral,Plains,Forest,1671,815
+NAM-000494,Evansville,North America,Neutral,Plains,Grassland,1650,854
+NAM-000510,Wichita,North America,Neutral,Plains,Grassland,1427,891
+NAM-000544,Emporia,North America,Neutral,Plains,Grassland,1489,868
+NAM-000511,Garden City,North America,Neutral,Hills,Grassland,1356,871
+NAM-000542,Kansas City,North America,Neutral,Plains,Grassland,1476,849
+NAM-000512,Colby,North America,Neutral,Hills,Grassland,1356,839
+NAM-000552,Covington,North America,Neutral,Plains,Forest,1708,858
+NAM-000517,Paducah,North America,Neutral,Plains,Forest,1616,892
+NAM-000520,Louisville,North America,Neutral,Plains,Grassland,1645,891
+NAM-000429,Shreveport,North America,Neutral,Plains,Forest,1525,1035
+NAM-000411,New Orleans,North America,Neutral,Plains,Forest,1555,1076
+NAM-000446,Monroe,North America,SPIR,Plains,Forest,1552,1018
+NAM-000556,Boston,North America,Neutral,Hills,Forest,1957,781
+NAM-000553,"Washington, D.C.",North America,Neutral,Plains,Grassland,1840,852
+NAM-000613,Bangor,North America,Neutral,Hills,Forest,1984,680
+NAM-000614,Portland,North America,Neutral,Hills,Forest,1962,728
+NAM-000577,Sault Ste. Marie,North America,Neutral,Plains,Forest,1688,713
+NAM-000636,Marquette,North America,Neutral,Hills,Forest,1600,660
+NAM-000576,Grand Rapids,North America,Neutral,Plains,Forest,1662,755
+NAM-000470,Detroit,North America,Neutral,Plains,Forest,1695,755
+NAM-000605,St. Cloud,North America,Neutral,Plains,Forest,1471,669
+NAM-000604,Minneapolis,North America,Neutral,Plains,Grassland,1513,710
+NAM-000606,Willmar,North America,Neutral,Plains,Grassland,1495,727
+NAM-000663,Bemidji,North America,Neutral,Plains,Grassland,1469,613
+NAM-000666,Hibbing,North America,Neutral,Plains,Forest,1531,640
+NAM-000516,St. Louis,North America,Neutral,Plains,Grassland,1528,872
+NAM-000519,Ellington,North America,Neutral,Plains,Forest,1561,888
+NAM-000573,Polo,North America,Neutral,Plains,Grassland,1508,820
+NAM-000489,Springfield,North America,Neutral,Plains,Forest,1514,883
+NAM-000463,Tupelo,North America,MNDV,Plains,Grassland,1599,966
+NAM-000464,Southaven,North America,Neutral,Plains,Grassland,1585,981
+NAM-000447,Hattiesburg,North America,Neutral,Plains,Grassland,1589,1033
+NAM-000859,Bay Springs,North America,SPIR,Plains,Forest,1593,1018
+NAM-000628,Billings,North America,Neutral,Mountains,Forest,1212,689
+NAM-000684,Kalispell,North America,Neutral,Mountains,Forest,1095,606
+NAM-000630,Sidney,North America,Neutral,Plains,Grassland,1286,655
+NAM-000624,Bozeman,North America,Neutral,Mountains,Forest,1149,691
+NAM-000602,Colstrip,North America,Neutral,Plains,Grassland,1294,682
+NAM-000631,Glasgow,North America,Neutral,Hills,Grassland,1232,646
+NAM-000622,Missoula,North America,Neutral,Mountains,Forest,1128,636
+NAM-000626,Miles City,North America,Neutral,Hills,Grassland,1255,653
+NAM-000522,Raleigh,North America,Neutral,Plains,Forest,1782,927
+NAM-000496,Ayden,North America,Neutral,Plains,Forest,1821,934
+NAM-000471,Asheville,North America,Neutral,Hills,Forest,1732,926
+NAM-000661,Bismarck,North America,Neutral,Hills,Grassland,1383,613
+NAM-000632,Fargo,North America,Neutral,Plains,Grassland,1422,662
+NAM-000660,Williston,North America,Neutral,Hills,Grassland,1311,640
+NAM-000633,Grand Forks,North America,Neutral,Plains,Grassland,1408,633
+NAM-000571,Kearney,North America,Neutral,Hills,Grassland,1398,794
+NAM-000543,Omaha,North America,Neutral,Plains,Grassland,1445,806
+NAM-000570,Scottsbluff,North America,Neutral,Plains,Grassland,1334,781
+NAM-000473,Norfolk,North America,Neutral,Plains,Grassland,1435,776
+NAM-000540,North Platte,North America,Neutral,Plains,Grassland,1355,797
+NAM-000612,Manchester,North America,Neutral,Hills,Forest,1932,720
+NAM-000554,Trenton,North America,Neutral,Plains,Forest,1882,807
+NAM-000453,Los Lunas,North America,ACOM,Highlands,Forest,1234,961
+NAM-000481,Gallup,North America,HOPI,Highlands,Forest,1213,927
+NAM-000456,Clovis,North America,Neutral,Highlands,Grassland,1280,952
+NAM-000504,Albuquerque,North America,Neutral,Mountains,Forest,1244,922
+NAM-000454,Alamogordo,North America,Neutral,Mountains,Forest,1236,999
+NAM-000505,Springer,North America,Neutral,Mountains,Grassland,1300,922
+NAM-000452,Roswell,North America,Neutral,Hills,Grassland,1295,982
+NAM-000479,Springerville,North America,ZUNI,Mountains,Sparse,1216,954
+NAM-000502,Tonopah,North America,Neutral,Mountains,Sparse,1068,888
+NAM-000563,Winnemucca,North America,Neutral,Mountains,Sparse,1029,792
+NAM-000531,Elko,North America,Neutral,Mountains,Sparse,1076,796
+NAM-000501,Las Vegas,North America,Neutral,Mountains,Sparse,1091,907
+NAM-000527,Ely,North America,Neutral,Mountains,Sparse,1092,828
+NAM-000559,Reno,North America,Neutral,Mountains,Sparse,1029,830
+NAM-000581,Rochester,North America,Neutral,Hills,Forest,1837,749
+NAM-000582,New York,North America,Neutral,Hills,Forest,1892,752
+NAM-000584,Saratoga Springs,North America,Neutral,Hills,Forest,1867,730
+NAM-000551,Cincinnati,North America,Neutral,Plains,Forest,1726,843
+NAM-000550,Cleveland,North America,Neutral,Plains,Forest,1741,807
+NAM-000490,Toledo,North America,Neutral,Plains,Forest,1699,806
+NAM-000459,Oklahoma City,North America,Neutral,Plains,Grassland,1412,965
+NAM-000492,Woodward,North America,Neutral,Hills,Grassland,1393,917
+NAM-000460,Ardmore,North America,Neutral,Plains,Grassland,1446,968
+NAM-000488,Tulsa,North America,Neutral,Plains,Forest,1488,912
+NAM-000860,Pocola,North America,SPIR,Plains,Forest,1492,944
+NAM-000592,Bend,North America,Neutral,Mountains,Forest,1024,718
+NAM-000591,Medford,North America,Neutral,Plains,Forest,947,732
+NAM-000620,Molalla,North America,Neutral,Plains,Grassland,943,690
+NAM-000590,Hermiston,North America,Neutral,Hills,Grassland,1020,693
+NAM-000495,Nyssa,North America,Neutral,Mountains,Sparse,1032,747
+NAM-000560,Klamath Falls,North America,Neutral,Mountains,Sparse,982,760
+NAM-000586,Harrisburg,North America,Neutral,Hills,Forest,1822,824
+NAM-000583,Philadelphia,North America,Neutral,Hills,Forest,1845,830
+NAM-000525,Pittsburgh,North America,Neutral,Plains,Forest,1778,806
+NAM-000497,Providence,North America,Neutral,Plains,Forest,1934,782
+NAM-000468,Charleston,North America,Neutral,Plains,Grassland,1760,978
+NAM-000472,Greenville,North America,Neutral,Plains,Forest,1739,953
+NAM-000634,Pierre,North America,Neutral,Plains,Grassland,1390,685
+NAM-000568,Sioux Falls,North America,Neutral,Plains,Grassland,1426,741
+NAM-000599,Spearfish,North America,Neutral,Hills,Grassland,1334,701
+NAM-000498,Aberdeen,North America,Neutral,Plains,Grassland,1430,700
+NAM-000569,Rapid City,North America,Neutral,Hills,Grassland,1353,740
+NAM-000432,Lawrenceburg,North America,MNDV,Plains,Grassland,1634,940
+NAM-000518,Memphis,North America,Neutral,Plains,Forest,1622,913
+NAM-000491,Knoxville,North America,Neutral,Plains,Forest,1688,925
+NAM-000445,Abilene,North America,Neutral,Plains,Grassland,1409,1031
+NAM-000484,Amarillo,North America,Neutral,Hills,Grassland,1343,940
+NAM-000408,Laredo,North America,Neutral,Desert,Sparse,1413,1118
+NAM-000430,Houston,North America,Neutral,Plains,Forest,1484,1035
+NAM-000427,Pecos,North America,Neutral,Hills,Sparse,1313,1030
+NAM-000444,Dallas,North America,Neutral,Plains,Grassland,1462,992
+NAM-000458,Wichita Falls,North America,Neutral,Plains,Grassland,1400,968
+NAM-000410,Ciudad Acuna,North America,Neutral,Desert,Sparse,1389,1077
+NAM-000443,San Antonio,North America,Neutral,Hills,Grassland,1423,1057
+NAM-000485,Lubbock,North America,Neutral,Hills,Grassland,1352,1001
+NAM-000457,Waco,North America,Neutral,Plains,Grassland,1455,1025
+NAM-000424,Manuel Ojinaga,North America,Neutral,Mountains,Sparse,1325,1062
+NAM-000500,Pampa,North America,Neutral,Hills,Grassland,1370,930
+NAM-000530,Provo,North America,Neutral,Mountains,Forest,1152,815
+NAM-000508,Moab,North America,Neutral,Mountains,Sparse,1203,885
+NAM-000565,Salt Lake City,North America,Neutral,Mountains,Forest,1157,791
+NAM-000503,St. George,North America,Neutral,Mountains,Forest,1131,887
+NAM-000538,Vernal,North America,Neutral,Mountains,Sparse,1190,846
+NAM-000523,Roanoke,North America,Neutral,Plains,Forest,1798,897
+NAM-000499,Virginia Beach,North America,Neutral,Plains,Grassland,1832,881
+NAM-000521,Blacksburg,North America,Neutral,Hills,Forest,1746,893
+NAM-000506,Burlington,North America,Neutral,Plains,Forest,1910,730
+NAM-000679,Yakima,North America,Neutral,Mountains,Forest,989,630
+NAM-000655,Spokane,North America,Neutral,Mountains,Forest,1035,626
+NAM-000619,Seattle,North America,Neutral,Plains,Forest,937,659
+NAM-000654,Tri-Cities,North America,Neutral,Hills,Grassland,1031,653
+NAM-000589,Vancouver,North America,Neutral,Mountains,Forest,976,661
+NAM-000574,La Crosse,North America,Neutral,Plains,Forest,1556,723
+NAM-000548,Madison,North America,Neutral,Plains,Grassland,1588,745
+NAM-000637,Appleton,North America,Neutral,Hills,Forest,1609,690
+NAM-000635,Superior,North America,Neutral,Hills,Forest,1551,670
+NAM-000549,Parkersburg,North America,Neutral,Plains,Forest,1753,839
+NAM-000526,Belle,North America,Neutral,Hills,Forest,1741,867
+NAM-000598,Casper,North America,Neutral,Mountains,Grassland,1242,734
+NAM-000534,Cheyenne,North America,Neutral,Mountains,Forest,1282,775
+NAM-000600,Gillette,North America,Neutral,Mountains,Grassland,1297,748
+NAM-000594,Jackson,North America,Neutral,Mountains,Forest,1196,714
+NAM-000564,Green River,North America,Neutral,Mountains,Forest,1192,773
+NAM-000566,Rock Springs,North America,Neutral,Highlands,Sparse,1231,781
+NAM-000513,Dillingham,North America,Neutral,Plains,Tundra,268,376
+NAM-000514,Alexander Archipelago,North America,Neutral,Plains,Forest,723,434
+NAM-000524,Dana Point,North America,Neutral,Mountains,Sparse,1044,987
+NAM-000528,Yakutat,North America,Neutral,Hills,Tundra,648,368
+NAM-000529,Cambria,North America,Neutral,Mountains,Shrubland,973,932
+NAM-000744,Prince Rupert,North America,Neutral,Mountains,Forest,800,477
+NAM-000541,Valdez,North America,Neutral,Plains,Tundra,483,322
+NAM-000557,Guadalupe,North America,Neutral,Hills,Shrubland,982,949
+NAM-000775,Salamatof,North America,Neutral,Plains,Forest,394,326
+NAM-000597,Ocean Shores,North America,Neutral,Plains,Forest,913,654
+NAM-000601,Indianola,North America,Neutral,Mountains,Forest,912,803
+NAM-000603,Brooks Range,North America,Neutral,Plains,Forest,157,106
+NAM-000778,Cordova,North America,Neutral,Plains,Forest,511,332
+NAM-000629,Montara,North America,Neutral,Plains,Shrubland,946,882
+NAM-000416,Cooper's Town,North America,Neutral,Marshland,Wetland,1807,1192
+NAM-000777,West of Karluk,North America,Neutral,Hills,Forest,322,405
+NAM-000651,Port Alberni,North America,Neutral,Plains,Forest,914,617
+NAM-000758,Repulse Bay,North America,Neutral,Plains,Tundra,1585,196
+NAM-000682,Great Falls,North America,Neutral,Hills,Grassland,1177,619
+NAM-000413,Camaguey,North America,Neutral,Plains,Forest,1818,1275
+NAM-000414,Port-au-Prince,North America,Neutral,Plains,Forest,1932,1316
+NAM-000354,May Pen,North America,Neutral,Plains,Forest,1824,1354
+NAM-000417,Havana,North America,Neutral,Plains,Forest,1753,1244
+NAM-000356,Bottle Creek Settlements,North America,Neutral,Plains,Forest,1888,1245
+NAM-000418,Holguin,North America,Neutral,Plains,Forest,1847,1299
+NAM-000412,Mangrove Cay,North America,Neutral,Plains,Forest,1863,1224
+NAM-000355,San Juan,North America,TAIN,Mountains,Jungle,1956,1342
+NAM-000350,Timmiarmiut,North America,Neutral,Mountains,Tundra,2575,150
+NAM-000348,Narsaq,North America,Neutral,Mountains,Tundra,2419,267
+NAM-000309,Kangerlussuaq,North America,Neutral,Hills,Tundra,2321,159
+NAM-000308,Kangersuatsiaq,North America,Neutral,Mountains,Tundra,2245,29
+NAM-000307,Uummannaq,North America,Neutral,Mountains,Tundra,2279,94
+NAM-000353,Greenland,North America,Neutral,Mountains,Sparse,2412,117
+NAM-000360,San Salvador,North America,Neutral,Mountains,Forest,1591,1454
+NAM-000818,Guatemala,North America,KICH,Mountains,Forest,1561,1434
+NAM-000819,Coban,North America,KICH,Mountains,Forest,1576,1433
+NAM-000367,Quetzaltenango,North America,KICH,Mountains,Forest,1548,1438
+NAM-000370,Jutiapa,North America,Neutral,Plains,Jungle,1588,1380
+NAM-000361,Tegucigalpa,North America,Neutral,Mountains,Jungle,1602,1428
+NAM-000820,Brus Laguna,North America,Neutral,Hills,Forest,1689,1423
+NAM-000359,La Ceiba,North America,Neutral,Hills,Forest,1658,1435
+NAM-000380,Mexico City,North America,AZTE,Mountains,Sparse,1392,1327
+NAM-000379,Pachuca,North America,AZTE,Mountains,Sparse,1404,1299
+NAM-000371,Las Margaritas,North America,KICH,Hills,Forest,1541,1407
+NAM-000821,Merida,North America,MAYA,Marshland,Wetland,1597,1292
+NAM-000385,Valladolid,North America,MAYA,Plains,Forest,1619,1293
+NAM-000387,Campeche,North America,MAYA,Marshland,Wetland,1571,1295
+NAM-000397,Fresnillo,North America,Neutral,Highlands,Sparse,1337,1195
+NAM-000404,Ciudad Insurgentes,North America,Neutral,Desert,Sparse,1150,1165
+NAM-000438,Lazaro Cardenas,North America,Neutral,Desert,Sparse,1083,1050
+NAM-000420,Comitan,North America,Neutral,Plains,Jungle,1553,1384
+NAM-000362,Acapulco,North America,Neutral,Mountains,Forest,1400,1368
+NAM-000423,Ciudad Juarez,North America,Neutral,Highlands,Sparse,1270,1047
+NAM-000375,Manzanillo,North America,Neutral,Mountains,Forest,1299,1328
+NAM-000409,Nuevo Laredo,North America,Neutral,Hills,Sparse,1378,1139
+NAM-000386,Chetumal,North America,Neutral,Plains,Jungle,1607,1327
+NAM-000822,Culiacan,North America,Neutral,Plains,Forest,1236,1191
+NAM-000823,Ciudad Valles,North America,Neutral,Plains,Jungle,1413,1265
+NAM-000419,Cananea,North America,Neutral,Mountains,Sparse,1181,1036
+NAM-000377,Coatzacoalcos,North America,Neutral,Plains,Forest,1489,1360
+NAM-000405,Ciudad Delicias,North America,Neutral,Highlands,Forest,1284,1130
+NAM-000824,Ciudad Obregon,North America,Neutral,Hills,Sparse,1196,1119
+NAM-000381,Santiago de Queretaro,North America,Neutral,Mountains,Forest,1380,1289
+NAM-000403,Villa Alberto Andres Alvarado Aramburo,North America,Neutral,Desert,Sparse,1115,1126
+NAM-000825,Linares,North America,Neutral,Desert,Sparse,1399,1172
+NAM-000638,Sanderson,North America,Neutral,Mountains,Sparse,1337,1089
+NAM-000826,Escuinapa de Hidalgo,North America,Neutral,Mountains,Forest,1284,1254
+NAM-000827,Ciudad del Carmen,North America,Neutral,Plains,Jungle,1554,1352
+NAM-000401,Todos Santos,North America,Neutral,Desert,Sparse,1180,1216
+NAM-000828,Monclova,North America,Neutral,Hills,Sparse,1343,1162
+NAM-000378,Xalapa,North America,Neutral,Plains,Forest,1459,1339
+NAM-000616,Puerto Penasco,North America,Neutral,Desert,Sparse,1142,1026
+NAM-000382,Matehuala,North America,Neutral,Plains,Jungle,1383,1236
+NAM-000398,Torreon,North America,Neutral,Highlands,Sparse,1311,1185
+NAM-000439,Nuevo Casas Grandes,North America,Neutral,Mountains,Forest,1236,1068
+NAM-000829,Nicolas Bravo,North America,Neutral,Plains,Jungle,1589,1347
+NAM-000830,Ocampo,North America,Neutral,Hills,Sparse,1333,1123
+NAM-000364,Iguala de la Independencia,North America,Neutral,Mountains,Forest,1386,1351
+NAM-000831,San Juanito,North America,Neutral,Highlands,Forest,1241,1126
+NAM-000422,La Libertad,North America,Neutral,Mountains,Sparse,1152,1074
+NAM-000406,Guachochi,North America,Neutral,Plains,Forest,1269,1156
+NAM-000391,Jerez de Garcia Salinas,North America,Neutral,Mountains,Forest,1312,1250
+NAM-000832,Chihuahua,North America,Neutral,Highlands,Sparse,1276,1089
+NAM-000440,El Bismarck,North America,Neutral,Highlands,Sparse,1225,1042
+NAM-000833,Los Mochis,North America,Neutral,Hills,Forest,1206,1157
+NAM-000393,Tanque Nuevo,North America,Neutral,Mountains,Forest,1370,1203
+NAM-000394,Tuxtla,North America,Neutral,Plains,Forest,1514,1393
+NAM-000434,Mexicali,North America,Neutral,Desert,Sparse,1111,1024
+NAM-000372,Villahermosa,North America,Neutral,Plains,Jungle,1534,1358
+NAM-000368,Champoton,North America,Neutral,Plains,Jungle,1566,1334
+NAM-000396,Nava,North America,Neutral,Mountains,Sparse,1354,1094
+NAM-000374,Tepic,North America,Neutral,Mountains,Forest,1291,1287
+NAM-000834,Hermosillo,North America,Neutral,Mountains,Sparse,1187,1081
+NAM-000390,Mazatlan,North America,Neutral,Hills,Forest,1264,1223
+NAM-000835,Puebla,North America,Neutral,Plains,Forest,1416,1346
+NAM-000836,Heroica Ciudad de Juchitan de Zaragoza,North America,Neutral,Plains,Forest,1484,1389
+NAM-000389,San Luis Potosi,North America,Neutral,Mountains,Sparse,1349,1244
+NAM-000407,Heroica Guaymas,North America,Neutral,Hills,Sparse,1180,1109
+NAM-000425,Sahuaripa,North America,Neutral,Hills,Forest,1221,1110
+NAM-000837,Ameca,North America,Neutral,Mountains,Forest,1306,1299
+NAM-000399,Tlahualilo de Zaragoza,North America,Neutral,Mountains,Sparse,1312,1145
+NAM-000395,Reynosa,North America,Neutral,Desert,Sparse,1419,1179
+NAM-000400,Ojinaga,North America,Neutral,Hills,Sparse,1308,1096
+NAM-000838,Poza Rica de Hidalgo,North America,Neutral,Mountains,Jungle,1432,1298
+NAM-000442,Rio Verde,North America,Neutral,Plains,Jungle,1397,1277
+NAM-000839,El Silencio,North America,Neutral,Desert,Sparse,1131,1140
+NAM-000840,Santiago Papasquiaro,North America,Neutral,Plains,Forest,1271,1190
+NAM-000841,Victoria de Durango,North America,Neutral,Mountains,Forest,1298,1221
+NAM-000842,Nacozari de Garcia,North America,Neutral,Mountains,Forest,1203,1055
+NAM-000402,Guasave,North America,Neutral,Hills,Forest,1232,1153
+NAM-000843,Ciudad Victoria,North America,Neutral,Plains,Jungle,1407,1223
+NAM-000844,Monterrey,North America,Neutral,Mountains,Forest,1374,1168
+NAM-000845,Ciudad Constitucion,North America,Neutral,Desert,Sparse,1156,1197
+NAM-000369,Tapachula de Cordova y Ordonez,North America,Neutral,Mountains,Forest,1529,1427
+NAM-000846,Cuauhtemoc,North America,Neutral,Highlands,Forest,1245,1091
+NAM-000384,Tulancingo,North America,Neutral,Mountains,Jungle,1423,1305
+NAM-000847,Uruapan,North America,TARA,Plains,Forest,1345,1329
+NAM-000366,Ixtapa-Zihuatanejo,North America,TARA,Mountains,Forest,1360,1360
+NAM-000388,Leon de los Aldama,North America,TARA,Highlands,Forest,1372,1279
+NAM-000392,Guadalajara,North America,TARA,Highlands,Forest,1326,1295
+NAM-000373,Colima,North America,TARA,Plains,Forest,1323,1339
+NAM-000383,Morelia,North America,TARA,Plains,Forest,1373,1327
+NAM-000848,Irapuato,North America,TARA,Highlands,Forest,1344,1288
+NAM-000363,Oaxaca,North America,ZAPO,Plains,Jungle,1455,1384
+NAM-000365,Pinotepa Nacional,North America,ZAPO,Mountains,Forest,1435,1384
+NAM-000376,Tuxtepec,North America,ZAPO,Plains,Jungle,1465,1363
+NAM-000849,Puerto Escondido,North America,ZAPO,Mountains,Forest,1451,1398
+NAM-000357,Managua,North America,Neutral,Plains,Jungle,1683,1509
+NAM-000441,El Paso,North America,Neutral,Highlands,Sparse,1282,1035
+NAM-000805,San Ignacio,North America,Neutral,Plains,Jungle,1600,1378
+NAM-000766,High Level,North America,Neutral,Hills,Forest,1061,386
+NAM-000710,Happy Valley-Goose Bay,North America,Neutral,Plains,Forest,2165,537
+NAM-000650,Taloyoak,North America,Neutral,Hills,Tundra,1543,145
+NAM-000668,Greenstone,North America,Neutral,Plains,Forest,1598,589
+NAM-000705,Dawson City,North America,Neutral,Mountains,Tundra,603,244
+NAM-000718,Puvirnituq,North America,Neutral,Plains,Tundra,1827,348
+NAM-000772,Lynn Lake,North America,Neutral,Plains,Forest,1363,364
+NAM-000642,Montreal,North America,Neutral,Plains,Forest,1868,665
+NAM-000685,Saskatoon,North America,Neutral,Plains,Grassland,1258,566
+NAM-000691,Southeast of Kugluktuk,North America,Neutral,Plains,Forest,1137,194
+NAM-000647,Norman Wells,North America,Neutral,Mountains,Tundra,860,223
+NAM-000652,Campbell River,North America,Neutral,Mountains,Forest,881,585
+NAM-000694,Caniapiscau,North America,Neutral,Hills,Forest,1938,483
+NAM-000765,Dease Lake,North America,Neutral,Mountains,Forest,806,402
+NAM-000648,Halifax,North America,Neutral,Plains,Forest,2078,703
+NAM-000657,Kelowna,North America,Neutral,Mountains,Forest,1037,563
+NAM-000345,Port Burwell,North America,Neutral,Hills,Tundra,2085,354
+NAM-000764,Gjoa Haven,North America,Neutral,Plains,Tundra,1383,168
+NAM-000757,Oxford House,North America,Neutral,Plains,Forest,1512,433
+NAM-000716,Kapuskasing,North America,Neutral,Plains,Forest,1709,583
+NAM-000659,Inuvik,North America,Neutral,Mountains,Tundra,753,128
+NAM-000334,Fort Severn,North America,Neutral,Plains,Forest,1644,471
+NAM-000789,Fort Smith,North America,Neutral,Plains,Forest,1170,350
+NAM-000709,Brandon,North America,Neutral,Hills,Forest,1403,560
+NAM-000335,Chesterfield Inlet,North America,Neutral,Plains,Tundra,1557,206
+NAM-000688,Kugluktuk,North America,Neutral,Plains,Tundra,1155,76
+NAM-000751,Edmonton,North America,Neutral,Hills,Forest,1119,460
+NAM-000814,Behchoko,North America,Neutral,Plains,Forest,1053,259
+NAM-000813,Southeast of Paulatuk,North America,Neutral,Plains,Tundra,940,136
+NAM-000787,Lutselke,North America,Neutral,Plains,Tundra,1259,227
+NAM-000748,Prince George,North America,Neutral,Mountains,Forest,975,489
+NAM-000810,Northeast of Whitehorse,North America,Neutral,Mountains,Forest,734,263
+NAM-000730,Flin Flon,North America,Neutral,Plains,Forest,1350,452
+NAM-000806,Aklavik,North America,Neutral,Mountains,Tundra,623,138
+NAM-000674,Saguenay,North America,Neutral,Plains,Forest,1952,622
+NAM-000699,Labrador City,North America,Neutral,Plains,Forest,2014,501
+NAM-000611,Hamilton,North America,Neutral,Plains,Forest,1759,732
+NAM-000717,Kuujjuarapik,North America,Neutral,Plains,Tundra,1863,416
+NAM-000749,Fort Nelson,North America,Neutral,Mountains,Forest,911,369
+NAM-000774,Arviat,North America,Neutral,Plains,Tundra,1467,255
+NAM-000703,Kuujjuaq,North America,Neutral,Plains,Tundra,1976,415
+NAM-000768,Buffalo Narrows,North America,Neutral,Plains,Forest,1219,401
+NAM-000729,Ennadai,North America,Neutral,Plains,Forest,1352,271
+NAM-000704,Terrace,North America,Neutral,Mountains,Forest,825,490
+NAM-000750,Chibougamau,North America,Neutral,Plains,Forest,1851,602
+NAM-000786,Southwest of Cambridge Bay,North America,Neutral,Plains,Tundra,1263,149
+NAM-000681,Lethbridge,North America,Neutral,Hills,Grassland,1136,570
+NAM-000773,Baker Lake - 66N 97W,North America,Neutral,Plains,Tundra,1446,231
+NAM-000763,Whitehorse,North America,Neutral,Mountains,Tundra,687,339
+NAM-000712,Deer Lake,North America,Neutral,Plains,Forest,1546,525
+NAM-000753,Stony Rapids,North America,Neutral,Plains,Forest,1279,325
+NAM-000347,Nain,North America,Neutral,Hills,Forest,2115,405
+NAM-000783,Watson Lake,North America,Neutral,Mountains,Forest,823,327
+NAM-000797,Hay River,North America,Neutral,Hills,Forest,1090,335
+NAM-000340,Grande Prairie,North America,Neutral,Hills,Forest,1054,473
+NAM-000641,Rayside-Balfour,North America,Neutral,Plains,Forest,1730,658
+NAM-000796,Yellowknife,North America,Neutral,Plains,Forest,1163,266
+NAM-000807,Fort McPherson,North America,Neutral,Mountains,Tundra,700,151
+NAM-000811,Paulatuk,North America,Neutral,Plains,Forest,868,148
+NAM-000677,Fort Liard,North America,Neutral,Mountains,Forest,943,297
+NAM-000686,Regina,North America,Neutral,Plains,Grassland,1301,558
+NAM-000673,Sept-Iles,North America,Neutral,Hills,Forest,2045,562
+NAM-000733,Thompson,North America,Neutral,Plains,Forest,1398,458
+NAM-000713,Marathon,North America,Neutral,Plains,Forest,1662,570
+NAM-000794,West of Fort Good Hope,North America,Neutral,Mountains,Tundra,784,192
+NAM-000646,Sydney,North America,Neutral,Plains,Forest,2146,679
+NAM-000723,Kangiqsujuaq,North America,Neutral,Plains,Tundra,1912,313
+NAM-000770,Taloyoak - 70N 94W,North America,Neutral,Hills,Tundra,1494,88
+NAM-000816,West of Kugluktuk,North America,Neutral,Plains,Forest,1042,153
+NAM-000732,Baker Lake,North America,Neutral,Hills,Tundra,1503,210
+NAM-000656,Abbotsford,North America,Neutral,Mountains,Forest,967,570
+NAM-000707,Vanderhoof,North America,Neutral,Mountains,Forest,909,448
+NAM-000734,Norway House,North America,Neutral,Plains,Forest,1480,501
+NAM-000341,South of Resolute,North America,Neutral,Hills,Tundra,1524,15
+NAM-000690,Lansdowne House,North America,Neutral,Plains,Forest,1588,539
+NAM-000698,L'Anse-au-Loup,North America,Neutral,Plains,Forest,2207,518
+NAM-000795,Doline,North America,Neutral,Hills,Forest,953,237
+NAM-000640,Greater Sudbury,North America,Neutral,Plains,Forest,1795,689
+NAM-000767,Fort St. John,North America,Neutral,Hills,Forest,972,421
+NAM-000752,Fort McMurray,North America,Neutral,Hills,Forest,1137,398
+NAM-000785,Fort Simpson,North America,Neutral,Plains,Forest,986,341
+NAM-000671,Moncton,North America,Neutral,Hills,Forest,2012,624
+NAM-000754,Prince Albert,North America,Neutral,Plains,Forest,1298,485
+NAM-000721,Chisasibi,North America,Neutral,Plains,Forest,1825,528
+NAM-000788,North of Lutselke,North America,Neutral,Hills,Tundra,1185,169
+NAM-000702,Churchill Falls,North America,Neutral,Plains,Forest,2092,534
+NAM-000792,Burwash Landing,North America,Neutral,Mountains,Tundra,605,330
+NAM-000644,Alma,North America,Neutral,Plains,Forest,1924,593
+NAM-000714,Attawapiskat,North America,Neutral,Plains,Forest,1693,481
+NAM-000706,Northwest of Caniapiscau,North America,Neutral,Hills,Forest,1917,426
+NAM-000769,Southeast of Cambridge Bay,North America,Neutral,Plains,Tundra,1328,183
+NAM-000342,Brochet,North America,Neutral,Plains,Forest,1308,400
+NAM-000639,Timmins,North America,Neutral,Plains,Forest,1765,594
+NAM-000675,Hanceville,North America,Neutral,Plains,Forest,913,533
+NAM-000643,Quebec,North America,Neutral,Plains,Forest,1906,663
+NAM-000808,Carmacks,North America,Neutral,Mountains,Tundra,667,284
+NAM-000728,Northeast of Eagle,North America,Neutral,Mountains,Tundra,658,179
+NAM-000736,Ennadai - 62N 99W,North America,Neutral,Plains,Tundra,1418,277
+NAM-000689,Winnipeg,North America,Neutral,Plains,Grassland,1470,575
+NAM-000700,Kangiqsualujjuaq,North America,Neutral,Hills,Forest,2062,437
+NAM-000755,Churchill,North America,Neutral,Plains,Forest,1408,373
+NAM-000737,Shamattawa,North America,Neutral,Plains,Forest,1570,426
+NAM-000708,Lloydminster,North America,Neutral,Plains,Grassland,1199,511
+NAM-000731,Yorkton,North America,Neutral,Plains,Forest,1341,530
+NAM-000759,Churchill - 58N 95W,North America,Neutral,Plains,Forest,1479,381
+NAM-000695,Fort Good Hope,North America,Neutral,Plains,Forest,847,112
+NAM-000784,Smithers,North America,Neutral,Mountains,Forest,851,409
+NAM-000745,Southwest of Kugluktuk,North America,Neutral,Plains,Forest,1080,179
+NAM-000670,Kangirsuk,North America,Neutral,Plains,Tundra,1885,362
+NAM-000782,West of Upper Liard,North America,Neutral,Mountains,Tundra,759,355
+NAM-000680,Calgary,North America,Neutral,Mountains,Forest,1073,561
+NAM-000664,Dryden,North America,Neutral,Plains,Forest,1541,620
+NAM-000608,Salluit,North America,Neutral,Plains,Tundra,1828,302
+NAM-000793,Mayo,North America,Neutral,Mountains,Forest,738,199
+NAM-000693,Mistissini,North America,Neutral,Plains,Forest,1894,563
+NAM-000669,Clyde River,North America,Neutral,Mountains,Tundra,2000,145
+NAM-000649,Arctic Bay,North America,Neutral,Plains,Tundra,1609,32
+NAM-000351,Pond Inlet,North America,Neutral,Mountains,Tundra,1810,39
+NAM-000676,East of Naujaat,North America,Neutral,Plains,Tundra,1696,123
+NAM-000352,Iqaluit,North America,Neutral,Mountains,Tundra,2051,246
+NAM-000719,Cape Dorset,North America,Neutral,Plains,Tundra,1892,208
+NAM-000653,Pangnirtung,North America,Neutral,Mountains,Tundra,2091,186
+NAM-000756,Arctic Bay - 71N 85W,North America,Neutral,Plains,Tundra,1690,46
+NAM-000735,West of Clyde River,North America,Neutral,Mountains,Tundra,1922,86
+NAM-000747,Kimmirut,North America,Neutral,Mountains,Tundra,1961,250
+NAM-000672,Igloolik,North America,Neutral,Plains,Tundra,1744,34
+NAM-000726,Southwest of Clyde River,North America,Neutral,Mountains,Tundra,1945,137
+NAM-000724,Pangnirtung - 67N 65W,North America,Neutral,Mountains,Tundra,2048,168
+NAM-000815,North of Kugluktuk,North America,Neutral,Plains,Tundra,1095,110
+NAM-000609,Cambridge Bay,North America,Neutral,Plains,Tundra,1315,100
+NAM-000817,Holman,North America,Neutral,Plains,Tundra,1042,50
+NAM-000662,Northwest of Cambridge Bay,North America,Neutral,Plains,Tundra,1250,35
+NAM-000727,Cambridge Bay - 70N 108W,North America,Neutral,Plains,Tundra,1218,91
+NAM-000812,North of Paulatuk,North America,Neutral,Plains,Tundra,948,29
+NAM-000697,St. John's,North America,Neutral,Plains,Forest,2200,612
+NAM-000336,Resolute,North America,Neutral,Hills,Tundra,1389,29
+NAM-000339,Coral Harbour,North America,Neutral,Plains,Tundra,1690,230
+NAM-000803,Anchorage,North America,Neutral,Hills,Forest,347,271
+NAM-000850,Ketchikan,North America,Neutral,Mountains,Tundra,769,431
+NAM-000851,Shishmaref,North America,Neutral,Plains,Tundra,132,211
+NAM-000804,Fort Yukon,North America,Neutral,Plains,Forest,541,162
+NAM-000779,Tok,North America,Neutral,Mountains,Forest,566,329
+NAM-000428,Ambler,North America,Neutral,Plains,Tundra,350,145
+NAM-000426,Kotlit,North America,Neutral,Plains,Tundra,189,284
+NAM-000852,Wiseman,North America,Neutral,Plains,Forest,436,138
+NAM-000853,Fairbanks,North America,Neutral,Plains,Forest,528,237
+NAM-000799,Kotzebue,North America,Neutral,Plains,Tundra,194,153
+NAM-000790,New Stuyahok,North America,Neutral,Hills,Forest,271,333
+NAM-000343,Aniak,North America,Neutral,Plains,Tundra,274,245
+NAM-000762,Juneau,North America,Neutral,Mountains,Tundra,702,394

@@ -1,0 +1,75 @@
+WORLD CONQUEST v232 - trade_type_1 VALIDATION
+2026-12-08
+
+Preservation and compatibility
+Complete original v231 / save79 preserved before integration in
+C:/Riski/trade_type_0/ and World_Conquest_trade_type_0.zip.
+Original archive: 7,925 files; 415,086,362 bytes; every entry verified.
+SHA256: 91d638c6e89d262fa3b8ce42c2acd3a828705cc4d16945bc7e87ab2263127b49
+Current main application: v232 / trade_type_1 / save80. NEW CAMPAIGN REQUIRED.
+Explicit trade-type marker and payload validation reject older saves before live
+mutation. Use the complete old application for format79 campaigns; no migration.
+Population/levels, pending construction workforce, fractional money, route policy,
+frozen monthly settlements, paid receipts and daily provisions roundtrip.
+
+Compilation and focused tests
+16 changed Python sources compiled successfully with native renderer Python.
+Evidence: validation_current/compilation_v232.json.
+19 focused unittest tests passed, zero failures/errors; no full unrelated suite.
+Evidence: validation_current/focused_tests_v232.txt.
+12 value-economy cases cover seeding, fractional accounting, duplicate receipts,
+frozen staggered settlements/month rollover, occupation, army capacity and queue
+reservations, workforce reservation/pausing/completion, transferred projects,
+repeated levels, shared daily provisions, wartime export blocking, estate callback,
+and malformed save rejection.
+Two save-boundary cases; two exact preserved-renderer/map checks; three shared
+legacy-default estate/leader/replenishment checks also passed.
+
+Native automated acceptance
+Actual Windows Tk + embedded ModernGL campaigns, seed232, all three maintained
+maps: world_1400, north_america, japan_1400. Zero reported errors.
+Checked embedded startup, live scene, Areas/Markets/Terrain scene modes, Location
+population details, Finance controls, absent physical commodity stocks/listings,
+no reference-prototype import, duplicate monthly collection prevention,
+1000.125 -> 920.125 after an80-ducat Smithy project, actual save/load accounting,
+construction advancement for one day, demolition and freed-workforce reallocation.
+Evidence: validation_current/native_areas_markets_v232_<map>.json and
+validation_current/native_trade_type1_<world|north_america|japan>.txt.
+These are automated native interaction probes, not manual gameplay or balance
+acceptance, multi-year simulation, GT510 certification or turn-speed acceptance.
+
+Performance scope
+Renderer Python modules match the preserved trade_type_0 byte-for-byte; all
+maintained map files match the prior baseline. No background/asset replacement,
+geometry rebuild, graphics-budget increase or renderer fallback was introduced.
+One uncached value-economy calculation sample in each native campaign:
+world_1400: 44.1201 ms
+north_america: 5.9224 ms
+japan_1400: 10.3001 ms
+These isolated CPU snapshot times are not whole-day, UI-frame or zoom/pan timings,
+not a controlled before/after comparison and not evidence of a speed improvement.
+The adapter adds calculation work; no claim that its cost is free. Repeated reads
+reuse a revision/day view; monthly settlements freeze once before staggered payouts.
+Existing graphics budgets remain unchanged. No unrelated graphics benchmark run.
+
+Failure attribution
+New integration/harness issues found and corrected during this work: locating the
+nested Finance Text widget, suppressing injected-test objective rewards without
+restoring the entire campaign globals dictionary, and reselecting a province after
+load before testing demolition. Earlier harness callback naming was also corrected.
+The obsolete whole-main AST identity test was replaced by exact renderer-file
+preservation: the economy is intentionally changed. No unresolved failures in the
+focused/native checks above; no assertion that unexecuted tests pass or that
+unrelated pre-existing defects have been repaired.
+
+Experimental limitations
+Population seeds and balancing coefficients are test assumptions, not researched
+historical population. Main craft bonus0.02% per level is rescaled from the standalone
+prototype1% to avoid immediate cap saturation in full-map regions. Trade is abstract
+value sales, not physical stocks or a closed buyer-funded exchange. The centre owner
+sets direct routes; national contributors share results proportionally. Other
+mechanics stay behind explicit optional adapter bridges. TRADE_TYPES.txt documents
+rules, removal boundaries and restoring the complete trade_type_0 snapshot.
+Full current release: World_Conquest_trade_type_1.zip (Legacy/candidate jobs excluded).
+Archive verification evidence: validation_current/package_trade_type_1.json beside
+release ZIP SHA256 sidecar. Main launcher: Run_World_Conquest_trade_type_1.bat.

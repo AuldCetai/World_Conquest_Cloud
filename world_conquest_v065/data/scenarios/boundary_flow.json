@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "grid_step": 8.0,
+  "land_amplitude": 8.0,
+  "water_amplitude": 16.0,
+  "coast_anchor": 8.0,
+  "coast_transition": 48.0,
+  "frame_anchor": 16.0,
+  "max_gradient": 0.28,
+  "field_smoothing": 2.0,
+  "description": "v158 shared refinement of merged checkpoint. Protect coasts; avoid broad centre-freeze zones; keep land centres integral. Stylized geography, not measured ocean currents."
+}

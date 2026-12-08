@@ -1,0 +1,63 @@
+{
+  "release": "v111",
+  "scenario": "world_1401_1350",
+  "removed_provinces": [
+    "Province 1401-1172",
+    "Province 1401-1178",
+    "Province 1401-1184",
+    "Province 1401-1187",
+    "Province 1401-1189",
+    "Province 1401-1204",
+    "Province 1401-1211",
+    "Province 1401-1221",
+    "Province 1401-1226",
+    "Province 1401-1232",
+    "Province 1401-1235",
+    "Province 1401-1239",
+    "Province 1401-1249",
+    "Province 1401-1255",
+    "Province 1401-1256",
+    "Province 1401-1259",
+    "Province 1401-1261",
+    "Province 1401-1263",
+    "Province 1401-1264",
+    "Province 1401-1267",
+    "Province 1401-1270",
+    "Province 1401-1271",
+    "Province 1401-1272",
+    "Province 1401-1282",
+    "Province 1401-1286",
+    "Province 1401-1287",
+    "Province 1401-1289",
+    "Province 1401-1290",
+    "Province 1401-1291",
+    "Province 1401-1292",
+    "Province 1401-1293",
+    "Province 1401-1295",
+    "Province 1401-1296",
+    "Province 1401-1297",
+    "Province 1401-1299",
+    "Province 1401-1306",
+    "Province 1401-1307",
+    "Province 1401-1309",
+    "Province 1401-1311",
+    "Province 1401-1314",
+    "Province 1401-1325",
+    "Province 1401-1326",
+    "Province 1401-1347",
+    "Province 1401-1348",
+    "Province 1401-1349",
+    "Province 1401-1358"
+  ],
+  "clipped_provinces": [
+    "Province 1401-1127",
+    "Province 1401-1345"
+  ],
+  "scope": "Australia geographic outline including Tasmania; neighboring countries and frozen campaigns preserved",
+  "replacement_crossings": [
+    [
+      "Province 1401-1414",
+      "Province 1401-1210"
+    ]
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "notes": "Map event image shortcut keys to image file paths relative to the game folder. Event entries may set an 'image' value such as 'img_event_001'. JPEG files should be 600x400. Missing event image keys fall back to img_event_001.",
+  "images": {
+    "img_event_001": "event_images/img_event_001.jpeg",
+    "img_event_002": "event_images/img_event_002.jpeg"
+  }
+}

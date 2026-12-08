@@ -1,0 +1,2067 @@
+v235 - dormant World population reference (2026-12-08)
+Imported user-supplied world_1444_population.csv into the existing province JSON
+properties in maps/world_1400/wc_world_map.txt as population_1444. All3082 land IDs
+match exactly, with no supplied name/owner/environment/coordinate differences.
+Total412840000 people. Source retained in data/reference/world_1444_population.csv.
+Reference year1444 is retained explicitly; estimates are not independently verified.
+For later use only: no urban/rural split, economy, manpower or development changes.
+Existing map fields and all516 water locations unchanged; trade_type_0 untouched.
+Save format80 retained, existing campaigns supported, no new campaign required.
+Four focused tests passed; compilation passed. No graphics/turn-speed claim or
+GUI verification. Evidence: VALIDATION_V235.txt / validation_current/population_v235.json.
+Complete current release: World_Conquest_v235.zip; Legacy excluded.
+
+Current release: v234 / trade_type_1, save format 80. Naming-only patch.
+v234 - unique English-character geographic names (2026-12-08)
+Updated both trade_type versions. Province/sea/ocean names and Area names are now
+ASCII and unique within each map, including case/spacing/transliteration collisions.
+Duplicate names use local GeoNames/Natural Earth settlements or geographic sector
+qualifiers; modern references describe geography, not historical ownership.
+Country/short/capital names also use ASCII. Fixed the corrupted Honshu label.
+World:550 province +12 Area names; Japan:200 +6; North America:317 +2;
+10 country/capital fields transliterated. See NAMING_V234.txt for scope/evidence.
+No IDs, borders, ownership, links, Areas membership, markets or gameplay changed.
+Existing campaigns remain compatible within their own trade_type version.
+
+v233 - trade_type_1 peace crash and two-decimal money (2026-12-08)
+Fixed the logged day214 AI peace crash: fractional treasury balances now produce
+integer treaty gold. Partial reparations also keep integer paid/arrears receipts,
+leaving fractional balances untouched, so the existing save validator accepts them.
+Monetary production/upkeep/results, route reports, national income and payments
+round to two decimals. Percentages, capacity and population retain their precision.
+Treasury/Finance tooltips and route amounts display two decimals. Standard rounding
+is used; amounts are not always rounded upward. Existing format80 campaigns load;
+no new campaign required from v232. Older trade_type_0 stays isolated and unchanged.
+34 focused tests passed plus a native World campaign accounting/save/load probe.
+See VALIDATION_V233.txt and BASELINE_V233.json. Full release: World_Conquest_v233.zip.
+
+v232 - trade_type_1 main-game integration (2026-12-08)
+The complete previous game is preserved as C:/Riski/trade_type_0/ and the verified
+World_Conquest_trade_type_0.zip. Current main game now runs trade_type_1: monthly
+ducat production/trade, urban/rural workforce, level construction, household upkeep,
+market demand/capacity, and armory support limits. Finance has the new controls;
+Location Details shows population/jobs. Right-click buildings to remove a level.
+Launch Run_World_Conquest_trade_type_1.bat or Run_World_Conquest_GL.bat.
+NEW CAMPAIGN REQUIRED: save format 80; format-79 campaigns stay with trade_type_0.
+Implementation is isolated in core/trade_type1/ plus explicit adapter/save bridges.
+Rules: data/content/trade_type_1.json. Read TRADE_TYPES.txt before editing/removing.
+Maps, assets and renderer modules are unchanged. Prototype p001 remains separate.
+Full release: World_Conquest_trade_type_1.zip (Legacy/candidate jobs excluded).
+Validation/evidence: VALIDATION_V232.txt, BASELINE_V232.json.
+
+Population & Trade prototype p001 (2026-12-08) - separate test version
+Launch Run_Trade_Population_Prototype.bat. Population-limited rural/urban buildings,
+abstract household upkeep, supported army capacity, regional centres and ducat
+trade with craft competition, risk, transport capacity and population demand.
+Includes manual/AI route allocation, monthly ledger, editable scenario and separate
+.wctrade saves. Read prototypes/trade_population/ANALYSIS.txt for design decisions.
+Main game remains v231 / format 79; its goods, economy and maps are unchanged.
+Compilation, 15 focused model tests and native Tk interaction checks passed.
+Snapshot: World_Conquest_Trade_Prototype_p001.zip (prototype only; main game omitted).
+
+Regional rebuild pipeline - tooling revision 1 (2026-12-08)
+Future World/North America rebuilds use Run_Regional_Rebuild.bat or
+python tools/regional_pipeline.py with a JSON job definition. One ordered workflow
+handles authoring, repair, metadata, conserved baking, previews and validation.
+Completed stages resume with matching source/code/checkpoint hashes. GPU checks
+are explicit and last; failed read-only checks can retry without redoing geometry.
+Compilation, 20 focused tests and an isolated four-province end-to-end job passed.
+No live map, renderer or simulation changes; gameplay remains v231 / format 79.
+See REGIONAL_REBUILD_PIPELINE.txt for commands, failure recovery and release gates.
+
+v231 - Regional rebuild and conservative cleanup
+Siberia: 303 -> 197 land provinces; World Canada: 177 -> 142;
+North America Canada: 171 -> 137. Alaska remains 13 and Persia 35.
+Organic shared geometry includes national fronts; modern boundaries are retained
+where applicable. Retired IDs/catalogue entries are removed together; whole
+eligible neutral mountain provinces become impassable. Japan and water unchanged.
+Removed unused sidebar calculations and obsolete editor version labels; fixed
+shared offline import/link/cache grouping guards. Standard WLD-/NAM- IDs retained.
+NEW CAMPAIGN REQUIRED: save format 79 rejects format 78 and older before loading.
+Complete previous snapshot: World_Conquest_v230_9.zip. Current: World_Conquest_v231.zip.
+Validation: 19 Python files compiled, 13 focused unit tests, 12 geography checks,
+24 GPU views and four native editor/embedded-game probes passed. One Alaska coast
+pixel has independently verified raster rounding; no changed support/interior gap.
+WARNING: isolated warm draw median +4.3% World / +8.7% North America; geometry
+arrays +1.8% / +8.5%. More detailed curves cost more despite fewer provinces.
+No graphics budgets raised; no manual gameplay, turn-speed or whole-game claim.
+See REGIONAL_REBUILD_V231.txt, VALIDATION_V231.txt and PERFORMANCE_BASELINE.txt.
+Before/after previews: validation_current/v231_world_comparison.png and
+validation_current/v231_north_america_comparison.png (offline geometry previews).
+
+v230.9 - Expanded environment icon tooltips
+Removed the duplicate Terrain / Vegetation line from Location Details. Hover the
+province image icons for these values and expandable descriptions. Continent,
+Region, Area, development and other unrelated details remain in the text panel.
+Edit data/content/location_icon_tooltips.json to change each role's description
+or add value-specific flavor under values (keys match data names, e.g. Plains).
+Paragraphs are separated with blank lines; the existing tooltip wraps long text.
+Definitions load once per panel; restart after editing. Weather and Climate stay
+TODO, with explanatory flavor rather than invented province values or mechanics.
+No daily file reads, new image uploads, map or save-schema changes introduced.
+Validation: compilation, five focused native Tk/unit integration tests and the
+simulation source-preservation check passed. No manual GUI/performance claim.
+Snapshot: World_Conquest_v230_9.zip, complete maintained application and assets;
+Legacy, candidate work directories, interpreter/test caches and logs excluded.
+
+v230.8 - Province image environment badges
+Added a retained top-left row of four 24px icons: Terrain, Vegetation, Weather,
+and Climate. Terrain/Vegetation tooltips show current province data; Weather and
+Climate explicitly show TODO. No weather/climate mechanics or values introduced.
+Replace independently in assets/ui/location_icons/{terrain,vegetation,weather,climate}.png.
+Files are loaded once per panel and resized to 24px; restart after replacing art.
+Icons remain above missing-image blank space and reuse IDs/photos across days.
+Compilation, four focused native Tk tests and simulation source-preservation
+check passed. Native screen capture failed (screen grab unavailable); the preview
+in validation_current/location_icons_v230_8.png is a synthetic asset composition,
+not an in-game screenshot. No manual/full-game GUI or performance acceptance.
+
+v230.7 - Terrain/vegetation location illustrations
+Location Details selects assets/ui/terrain/<terrain>-<vegetation>.png using
+lowercase data names (e.g. desert-sparse.png). Missing combinations, unexplored
+locations and empty selection show a blank space; no substitute terrain image.
+Images fit panel width with their source aspect ratio; blank space uses 700:400.
+Daily refreshes of an unchanged combination perform no file reads or uploads.
+Decoded images/missing results use an eight-entry cache; restart after adding art.
+Map renderer, simulation, geography and save format are unchanged.
+Validation: compilation, three focused illustration/integration tests and scoped
+source-preservation check passed. No full-game speed or manual GUI claim.
+Higher-speed responsiveness was reported by user; not diagnosed in this patch.
+
+v230.6 - Retained sidebar presentation
+Daily location flags retain widgets while ownership/core/claim structure is unchanged;
+tooltip durations update in place. Unchanged Text contents and demographic pies
+are not replayed; changed Text preserves scroll position. Regiment rows reconcile
+by ID instead of clearing the table. Sidebar labels/buttons avoid unchanged options.
+Location development now stays in Location Details, avoiding a temporary overwrite
+of the national summary. Economy and fog intelligence text are written once.
+Hidden history/statistics views defer display work until Game > Logs opens them.
+Existing day coalescing, terrain image width cache and immediate selection remain.
+Map renderer, simulation, geography and save format are unchanged.
+Validation: three focused native Tk retention tests and native startup/log checks
+passed; compilation passed. The source-preservation test had an existing KeyError
+for removed make_button; comparison now uses shared function names, with removed
+functions still checked separately. No manual visual acceptance or speed claim.
+
+v230.5 - Menu log viewer
+Removed the Logs control/notebook from the sidebar. Game > Logs... opens a
+separate retained log viewer with Battle Log, Turn History and Statistics.
+Closing hides it; records continue updating and reopening retains widgets/data.
+Day refresh behavior unchanged: realtime day completion invokes update_ui;
+paint requests are coalesced and unchanged map state uses retained graphics.
+Validation: compilation and native startup/menu-log retention checks passed.
+No rendering benchmark or manual gameplay acceptance claimed.
+
+v230.4 - Army plaque relationship backgrounds
+Friendly (own/allied/subject) strength fields are light green; hostile fields
+light red; neutral fields white. Stationary and moving plaques use the same
+background. Selection outlines, national flags, text visibility, morale bars,
+marker dimensions and hit bounds remain unchanged. Background is separate from
+morale/selector colors and included in retained sprite cache identity.
+Compilation and three focused pixel/serialization/cache tests passed. No manual
+GUI acceptance or performance speedup claimed. No new map layers or larger atlases.
+
+v230.3 - Location Details illustration
+The supplied assets/ui/terrain/desert-none.png is used for every location as a
+placeholder. It appears above the Location Details text, fills the available
+width and preserves its aspect ratio. Source image is decoded once; the current
+Tk image is retained, and resized/uploaded only when panel width changes.
+No terrain selection logic or map rendering/simulation changes introduced.
+Validation: compilation, native width/aspect/cache check and setup UI construction
+check passed. No map performance benchmark or manual gameplay acceptance claimed.
+
+v230.2 - Startup presentation and sidebar cleanup (2026-12-04)
+Secret objectives are assigned silently during setup. Their notice and initial
+turn events run from one idle callback after setup is destroyed and the main
+window is visible. Popup Toplevels have a clean 2px themed border.
+Removed Actions and Turn Status from the sidebar, including their obsolete
+widget updates. Advance One Day and Retreat are available in the Game menu.
+Logs toggle collapses the existing notebook without destroying records/widgets;
+logs continue recording while hidden and start expanded.
+
+v230.1 - New Game setup layout
+Removed Game Rules and Starting Military State information boxes. Country color
+and selected flag sit beside the country selector; flag/color update on country
+or map change. Color swatch preserves its semantic color across theme changes.
+Start, editor, developer-start and cancel actions form a right-hand column.
+No mechanics, map data, starting armies or renderer changes.
+Validation: compilation and native Tk setup-only regression passed; flag/color
+updates, theme changes, removed sections and action positions checked. No
+rendering benchmark needed; no manual gameplay acceptance claimed.
+
+WORLD CONQUEST - v230 (2026-12-03); promoted retained-map graphics
+
+The accepted Japan graphics work is now in the main game on World1400,
+North America and Japan1400. Run Run_World_Conquest_GL.bat as before.
+The isolated Japan laboratory remains separate; its latest fix is v229.5.
+The pre-promotion v228 snapshot is retained in World_Conquest_v228_PreGraphics.zip.
+
+Game > Interface theme selects Brown-Silver or Dark and remembers the choice.
+Game > Graphics settings selects Office, Detail or Flat. Office targets 30 FPS
+presentation with a 32 MiB tile limit; simulation pacing is unchanged.
+Internal Tcl widget path strings are ignored by the theme handler, fixing the
+reported dropdown/menu callback recursion. Normal widgets remain themed.
+
+Promoted: Sekuya tag/province/Area labels, static marker artwork, stable glyph
+atlases, zoom-based label fading, shared-border LOD, stronger selection feedback,
+custom event panels, collapsible Legendarium (closed initially), war banners and
+vertical summaries. Own exhaustion/manpower/army figures are known; foreign
+figures remain ?? pending espionage. Left-click war banner for summary;
+right-click for the existing enemy-bound peace builder. Casualties use exact
+recorded combat losses, not warscore-derived estimates.
+
+Natural water/terrain artwork is baked for all maintained maps. No roads or
+new human-made scenery. Natural Earth rivers and natural lakes are filtered
+from public-domain physical datasets; canals and reservoirs excluded. Existing
+elevation and environment data drive relief, forest marks, desert/savanna,
+tundra/wetland/jungle tint and subtle land grain. Modern generalized natural
+features are approximate, not a reconstruction of every 1400 watercourse.
+These are visual features only; movement and provinces are unchanged.
+
+Art uses 2 source texels per logical map unit and four tiled mip levels.
+It is not a new high-detail DEM; labels/borders retain vector precision.
+LOD adds GPU buffers: World 9.46 MiB, North America 1.53 MiB, Japan 0.68 MiB.
+Office/Detail limits stay bounded; GT510 compatibility/performance still needs
+measurement on that actual machine. See VALIDATION_V230.txt and
+validation_current/graphics_resources_v230.json for measured limits/data.
+Before/after images are in validation_current/*_before_after_v230.png.
+See NATURAL_FEATURE_SOURCES_V230.txt for sources and reproducible build commands.
+All map geometry, IDs, ownership and connections match the pre-promotion files.
+
+v228 -2026-12-03
+- Rebuild Kazakhstan, Mongolia, Korea and Russian Far East:28 new standardized IDs.
+- Include national fronts; preserve modern-country guides, coasts/water and capitals.
+-14 geographic/admin fits and97 reconstructed shared fronts; no tag-border exemption.
+- Add 8 dormant Goryeo cores and 2 high-massif impassable provinces with alternate routes.
+- Update local catalogues and connections; other maintained maps unchanged.
+- GPU comparison:58 views/picks, no new gaps/water omissions,4 independently allowed
+  subpixel boundary differences. Buffers+2.94%; isolated median frame cost+3.60%.
+- See EASTERN_REBUILD_V228.txt and VALIDATION_V228.txt. New campaign required.
+
+v227 - 2026-12-03
+- Monthly war-goal score (+2/month, cap25), persisted month deduplication.
+- Add80-point liberation bundle and50-point targeted living-nation core returns.
+- Validate all terms before mutation; preview overlapping-core blocked releases.
+- Revive capitals/independence and730-day liberation truce; preserve third-party occupations.
+-42 focused tests, compilation, native Tk and actual embedded-game settlement checks pass.
+- Map geometry/assets unchanged. See CORE_PEACE_V227.txt and VALIDATION_V227.txt.
+
+v226 - 2026-12-02
+- Reproduce Castile's tiny-slice full-circle rendering failure on native Tk.
+  Replace arcs with polygon sectors; prevent trace minorities covering the chart.
+- Reduce army marker/flag/selection dimensions by 25% and scale group spacing;
+  use the same smaller bounds for picking. Movement arrows stay unchanged.
+- Add core-only tags YARO, ROST, SUZD, BELO, UGLI and GALI at existing historical
+  seat provinces. Preserve owners, prior cores, geometry, other maps and caches.
+- Ten targeted tests, compilation and native GUI/GPU checks passed. Exact
+  before/after Castile failure and marker screenshots included. New campaign
+  required for scenario cores; older country-indexed saves unsupported.
+
+v225 - 2026-12-02
+- Add dormant FINL/BULG core tags: 29 Finland cores and 19 Bulgaria cores on
+  World 1400. Preserve ownership and all existing titles; placeholder banners.
+- Primary Culture becomes your country's local-culture acceptance map: six
+  green-to-red levels, muted foreign provinces, immediate acceptance refresh.
+- Synchronize Culture pie weights with the percentage table; fill a base disc
+  to prevent near-100% native arc endpoint rounding from losing the main slice.
+- Remove the obsolete owner-primary-color redraw cache. Preserve all geometry,
+  background/raster caches and other maps. No simulation mechanics changed.
+- Focused tests and native chart pixel/snapshot/GPU integration passed.
+- New campaign required for scenario cores; older indexed saves unsupported.
+
+v224 - 2026-12-02
+- Rebuild six oversized provinces into 23; retain their original IDs.
+- Baltics 13 -> 14; Greater Finland 61 -> 70; Ruthenia 37 -> 42 after repairs;
+  northern Russia 35 -> 40. Add 37 sequential WLD IDs; no retired-ID reuse.
+- Include shared national borders; 79 irregular chain fits plus 14 geographic
+  fits. Modern mapped edges and source coasts remain constraints.
+- Preserve capital anchors, water and impassable terrain; update local links,
+  Areas, Regions, names, markets and demographics. Other maps unchanged.
+- World 3,195 land / 3,711 locations. New campaign required.
+- Focused compilation/geometry/GPU/native game/editor checks passed.
+  Graphics arrays +0.84%; paired median frame time +2.0% versus v223.
+- See NORTHERN_REBUILD_V224.txt and VALIDATION_V224.txt; ten comparison images.
+
+v223 - 2026-12-02
+- Organic regional rebuild:Poland40 ->40, Balkans81 ->98, Italy37 ->43.
+  Include66 adjoining provinces at unchanged count;23 new standardized IDs.
+- Constrain provinces to modern country edges while rebuilding historical tag
+  boundaries. Reconcile border fragments instead of creating microprovinces.
+- Preserve coast/water, impassable terrain, capital IDs and historical tags;
+  update connections, local names, demographics, Areas and market memberships.
+- World3158 land /3674 total. Other maps and runtime algorithms unchanged.
+- New campaign required. See EUROPE_REBUILD_V223.txt, VALIDATION_V223.txt.
+
+v222 - 2026-12-02
+- Organic regional Germany rebuild:68 ->89 provinces (+30.9%); retain all
+  original IDs and allocate21 standardized WLD IDs. Low Countries retain11.
+- Include national boundaries on both sides; geographic guides take precedence.
+- Update affected Areas, names, demographics, market memberships and links.
+  Preserve coasts, water, islands, impassable terrain, tags and capitals.
+- World3135 land /3651 locations. Other maps and runtime algorithms unchanged.
+- New campaign required. See GERMAN_FRONTS_V222.txt and VALIDATION_V222.txt.
+
+v221 - 2026-12-01
+- Audit all maintained maps; preserve genuine islands and impassable terrain.
+- Transfer15 World /9 North American same-owner mainland fragments; merge26
+  World microprovinces. No added provinces; capitals and ownership preserved.
+- Rebuild23 French/Breton/Burgundian national fronts, including three Breton
+  contacts reconciled at numerical precision. Water and coasts retained.
+- Reject hole-filling encodings; preserve authored Area names and update merge
+  references, markets and links. No simulation or renderer algorithm changes.
+- See MAP_CLEANUP_V221.txt and VALIDATION_V221.txt; new campaign required.
+
+v220 - 2026-12-01
+- Reconstruct national shared chains only, removing inherited staircase corners
+  before bounded irregularity instead of adding small offsets to the old path.
+- Preserve internal same-owner borders, province records, ownership, IDs, links,
+  coastlines, water and assets. No runtime renderer/simulation changes.
+- Reject unsafe topology/cache changes; retain their source geometry. Add focused
+  independent internal-border checks, paired GPU checks and before/after images.
+- See NATIONAL_FRONTS_V220.txt and VALIDATION_V220.txt. New campaign required.
+
+v219 - 2026-12-01
+- Regional organic rebuild: World Russia434/Mongolia49/Japan38 provinces and
+  standalone Japan460; retain one Russian and33 Japanese coastal topology cases. Preserve standardized IDs, owners and province counts.
+- Fit geographic/administrative guides and national fronts jointly; preserve
+  inherited island pieces, coastlines, water and protected impassable terrain.
+- Reject overlapping partitions and detached peninsulas without a shared-edge
+  recipient. Independent geometry, links, cache, GPU and native checks required.
+- Update local Areas/names/profiles/market hosts/valid connections. North America
+  and gameplay algorithms unchanged. Provide matching before/after images.
+- See REGIONAL_REBUILD_V219.txt and VALIDATION_V219.txt; new campaign required.
+
+v218 - 2026-12-01
+- Regional organic rebuild: East Africa85, India189, Persia52 existing provinces;
+  include eight counterpart provinces when jointly editing national borders.
+- Fit12 internal and53 national shared edges with geographic/cartographic guides.
+  Keep coastlines, water, IDs, owners, capitals and protected impassable terrain.
+- Update local Areas, names, profiles, market hosts and valid connections; retain
+  other campaigns. No new provinces or runtime simulation/rendering algorithms.
+- Bake affected retained fills offline; independently validate geometry, cache,
+  current GPU pixels and native game/editor integration. See VALIDATION_V218.txt.
+
+v217 - 2026-12-01
+- Remove owner-boundary exemption: regional authoring now jointly rebuilds
+  national fronts by default, including counterpart provinces outside selection.
+- Revisit the World map:36 geographic and420 cartographic shared-front fits,
+  changing623 shapes. Inherited islands remain intact; unsafe edits are rejected.
+- Preserve every province row and ID, count, capital, coast, water zone, link,
+  scenario catalogue and other campaign. World remains3,140 land/3,656 locations.
+- Bake retained fills by connected edit component and rebuild national/province
+  border data offline. No runtime simulation or rendering algorithm changes.
+- Focused checks/native measurements: VALIDATION_V217.txt; limitations and
+  before/after images: NATIONAL_FRONTS_V217.txt.
+
+v216 - 2026-12-01
+- Rebuild Anatolia/Caucasus58->66, Levant28->32, Arabia50->56, Horn32->35;
+  all regional increases include crests and remain below 15%. World3,140 land.
+- Preserve all IDs; add WLD-003636..WLD-003656. Separate geographic display names.
+- Bound the offline shared-edge construction near land, fixing almost straight
+  coastal stems caused by oversized Voronoi rays. Keep original default style.
+- Add eight geographic and twelve bounded cartographic shared-front fits.
+- Add narrow Kackar/Bolkar/Caucasus/Hajar/Simien crest pockets; make two central
+  sand-sea locations impassable. Preserve connectivity, capitals and coastline;
+  reject a Bale pocket that would harm the inhabited layout.
+- Update local Areas/names/profiles/market hosts and special-link metadata; retain
+  sea zones, all other campaigns and background assets. Retained meshes prepared
+  offline. Focused/native validation and graphics cost: VALIDATION_V216.txt.
+
+v215 - 2026-12-01
+- Rebuild44 Anatolian mainland provinces into50, adding exactly six stable WLD
+  IDs through whole-region organic remeshing, rather than rectangular splits.
+- Add fine shared irregularity to internal boundaries; node the network once to
+  resolve subpixel seams. Preserve historical ownership fronts and coastline.
+- Retain all original IDs, surrounding land, water, impassable geography and
+  other campaigns. Update local Areas/names/demographics and market seed hosting.
+- Regenerate affected retained fill meshes and globally classified border data
+  offline; no per-frame/per-pan geometry generation. See VALIDATION_V215.txt.
+
+v214 - 2026-11-30
+- Restore Shift+right-click map diplomacy: preserve Windows mouse-message modifier
+  bits in embedded Pyglet, retain press-time modifiers through mouse release, and
+  suppress diplomacy-drag panning. Use observed province owner for contact.
+- Add Shift+right-click nation flag navigation in province details, diplomatic
+  overview, war menus and contact popup. Preserve target identity/ordinary flag
+  actions; release modal menu grabs when opening management.
+- Remove Turn/Phase/Your territories/Your armies dashboard widgets and updates.
+-12 focused tests and compilation pass; actual native mouse-message and Tk flag
+  checks pass. No map/assets/simulation/save-format changes or speedup claim.
+
+v213 - 2026-11-30
+- Shrink army plaques/flags and selection frames20%, including pick bounds and
+  relative stack spacing. Keep source-image quality, relationship/morale styling.
+- Thicken movement routes20% (5.5 ->6.6px). Restore one terminal arrow aligned to
+  the final curved segment; no per-waypoint arrows or TI-cutoff false destination.
+- Fill seven neutral World1400 European provinces: five new tags ALBA/CROA/AQUI/
+  CAMM/LIVO plus existing OTTO/MOLD. Preserve all existing owners, map geometry,
+  IDs, nonselected rows, existing country records and claims. Explicit Albanian/
+  Croatian regional-aggregate limitations; no unified1400 Albania asserted.
+- Add source-backed capital records and labelled identification-banner assets;
+  apply existing3-infantry starting armies, scope new tags to World1400.
+-27 focused tests, compilation, native startup/order checks and isolated overlay
+  comparison documented in VALIDATION_V213.txt. New terminal heads add about
+  0.009ms/frame in one100-army isolated comparison; no whole-game speed claim.
+
+v212 - 2026-11-30
+- Assign geographic display names to all 5,152 locations and 1,094 Areas using
+  nearby/contained important towns and physical/marine features. Preserve IDs,
+  Area membership, ownership, geometry and assets. Include per-choice provenance
+  and GeoNames CC BY4 attribution plus public-domain Natural Earth references.
+- Add Provinces mapmode and curved Area names in Areas mode. Independent bounded
+  background layout and retained GPU glyphs; fogged explored geography remains
+  named, TI excluded. Tiny/unplaceable text fades/omits without losing its name.
+- Add province/Area text in editor modes. Keep mod configuration catalogs separate.
+- Include geographic/name/label-size changes in scene publication equality.
+- Focused compilation/regressions and native rendering/editor checks documented
+  in VALIDATION_V212.txt. Isolated label-layer cold/retained costs reported for
+  all campaigns; no whole-map speedup or manual visual acceptance claimed.
+
+v211 - Army controls, presentation and timed construction - 2026-11-30
+- Move country-name control beside other overlays; exclude Neutral country labels.
+- Keep strength plaques on moving armies at their province anchor; show ?? and
+  Unknown details for non-allied armies, including their picker/regiment views.
+- Render one thicker, slightly curved path for a multi-leg journey. Preserve
+  camera-independent retention and separate moving/static batches.
+- Allow valid rerouting before50% of the current leg; reset duration and waypoints.
+  Reject locked/invalid orders without losing the old route. Province clicks
+  deselect armies. Exact-half movement is now locked for Stop/reroute alike.
+- Remove duplicate enqueue buttons; cap new recruitment requests at five pending
+  units total. Preserve older over-limit saved queues until they complete.
+- Add shared player/AI building construction: Farm30days; Mine/Market60; workshops90;
+  Fort120. Charge once, pause under occupation, cancel on ownership loss, activate
+  effects on completion. Save pending projects and show active-day progress.
+- Focused tests/compilation and actual native Windows controls/day/save smoke.
+  Isolated curved-overlay median draw0.287->0.329ms for100 moving armies; no pan
+  buffer uploads. See VALIDATION_V211.txt for scope and limits.
+
+v210 - Calculation efficiency and bounded daily work - 2026-11-30
+- Separate market layout invalidation from daily stock activity; retain unchanged
+  geometry/assignments and update capacity at the original publication boundaries.
+- Journal relevant nested economy and map inputs. Batch AI offer posting, reuse
+  existing ownership indexes and local army presence, and memoize read-only AI
+  decisions only within one review. Remove duplicate empty-ally previews.
+- Yield between national unrest/maintenance and market construction batches;
+  publish rebuilt market ledgers together. Add bounded arrival deadline index.
+- Preserve daily rules, RNG ordering, save78, preset pacing, maps and assets.
+- World35days: mean622.81->462.41ms (25.75% less); longest callback214.93->92.28ms
+  (57.07% less). Japan14war days:19.82% less mean. All49 daily states match v209.
+  Paint/loading/preset waits excluded; not a universal50% or graphics speed claim.
+- Focused tests, compilation and separate native Windows save/day/peace smoke;
+  see VALIDATION_V210.txt for scope and existing fixture limitations.
+
+v209 - Province identities and coalition war declarations - 2026-11-29
+- Separate geographic display names from standardized campaign IDs; migrate all
+  active references without changing geometry, raster arrays or province content.
+  Add editor display-name rename, dual search and exported naming catalog.
+- Add paused declaration builder, five moddable CBs, war goals, ally calls,
+  mandatory vassals and defensive allies; revalidate participants and truces.
+- Add AI coalition/front/stability/exhaustion/development weights and staggered
+  reviews. Shared declaration metadata supports coalition-leader peace.
+- Aggregate province control/development once per war-score update. Synthetic
+  same-state component benchmark346.1->18.0ms median;94.8% less, not whole-day speed.
+- Fix preexisting load order that reset loaded war and peace-AI state.
+- Focused59tests, native Windows declaration/day/save/peace checks and independent
+  inverse audit of all three maps pass. See VALIDATION_V209.txt for limitations.
+
+v208 - Engine and historical-file cleanup - 2026-11-29
+- Remove unused pre-real-time run_end_turn/iter_end_turn and main ai_turn wrapper,
+  including its duplicate secret-objective check. Keep live stages and startup;
+  instrument actual AI maintenance/planning entry points.
+- Rebuild markets without deep-copying the read-only old ledger; skip zero-stock
+  redistribution while preserving throughput month propagation and fresh records.
+- Move709 history entries through v190 into Legacy: audits, checkpoints, obsolete
+  tests/authoring tools, old candidate/editor directories and workspace archives.
+  Preserve current runtime/data/assets and the shared editor/authoring dependency
+  closure. Retire five obsolete unversioned v144-v147 diagnostic utilities too.
+- Seven-day serial World comparison vs v207: mean scheduled work2202->1916ms,
+  13.01% less; all7 daily canonical states match. Synthetic sparse-stock rebuild
+  median575->183ms,68.15% less;30 randomized repartition payloads match reference.
+  Paint/waits excluded; short paired trial, no universal/graphics speedup claim.
+- Focused market/clock/startup/editor dependency tests and compilation documented
+  in VALIDATION_V208.txt. No gameplay, content, preset pacing or save78 change.
+  Complete ZIP excludes Legacy; verified v207 and preserved v203 remain available.
+
+v207 - Real-time calculation efficiency - 2026-11-29
+- Keep speed preset pacing, save78, mechanics, maps, content and assets unchanged.
+- Reconcile regional market stocks with invocation-local owner grouping/totals;
+  retain exact allocation, depletion and offer trimming, including direct edits.
+- Use the existing ownership index for manpower. Filter battle presence before
+  unit scans; avoid peaceful AI presence work after preserving local merges.
+- Reuse national estate disloyalty only inside the current provincial unrest pass.
+- Replace the stepper's four-stage throttle with its existing8ms work budget and
+  a1024-stage defensive guard. Tk scheduling and pause/command semantics retained.
+- Controlled serial v206 comparison: World35 days51.10% less scheduled time and
+  50.41% less callback work; Japan14 wartime days19.11% /16.36% less respectively.
+  All49 daily save-state hashes match. Paint/wait excluded; one pair per scenario,
+  no universal or graphical speedup claim. Worst World callback still569ms.
+- Focused regressions/compilation and automated native checks documented in
+  VALIDATION_V207.txt. Repair stale fixtures; remove four obsolete Japan scenario
+  assertions. Complete release excludes Legacy; v206/v203 archives retained.
+
+v206 - Europe and Middle East historical neutral ownership - 2026-11-29
+- Assign9 existing neutral habitable provinces; add World-only NELL, DOGR, JARW
+  with owned capitals, short names, flags and capital references.
+- Fill Baden/Aargau, Antwerp, Sedan/Mouzon, western Hungarian crown districts and
+  Livno/Glamoc gaps using period ownership instead of modern national borders.
+- Represent local Doger Urfa and Jarwanid Qatif/al-Ahsa authority; document disputed
+  chronology and external suzerainty without inventing subject mechanics.
+- Keep all existing owners, Siberia, geometry, water, impassable/uninhabited land,
+  other campaigns and real-time simulation unchanged. Save78; new campaign needed.
+- Reuse guarded offline ownership writer; replace obsolete v205 snapshot tests
+  with9 focused current-data checks. Compilation/preservation checks; no GUI or
+  speed claim. Active World nations215->218 add unmeasured AI workload.
+
+v205 - Historical neutral ownership, Asia - 2026-11-29
+- Assign20 existing neutral habitable World1400 provinces to researched local
+  polities and core territories. Add5 scenario-only tags: Phagmodrupa, Garha-Mandla,
+  Chutia, Kumaon and Minangkabau; complete flags/capital records included.
+- Extend Ming in central Yunnan, Hainan and the Hexi garrison corridor; extend
+  Gampola in the south. Keep uncertain frontiers neutral; no maximal tribute maps.
+- Freeze Siberia/North Asia, all existing owners, impassable/uninhabited land,
+  geometry, connections, other campaigns and real-time mechanics. Save78 retained;
+  new campaign required for starting-data changes. Placeholder heraldry labelled.
+- Explicit per-province sources, caveats, replaced rows and preservation hashes.
+  Focused content/indexing checks and compilation; no graphical speed claim.
+  Five extra AI actors add unbenchmarked work; accepted budgets unchanged.
+
+v204 - Pausable real-time simulation - 2026-11-29
+- Preserve complete runnable v203 separately; original verified ZIP retained.
+- Replace live player-turn sequencing with a monotonic pausable daily clock;
+  retain fractional progress on speed/pause/load, one resolving day at a time.
+- Separate national maintenance/planning and shared movement resolution, with
+  deterministic rotating national order. Keep calendar/monthly mechanics.
+- Queue/revalidate player orders and management buttons during calculations;
+  retain inspection/selection, discard old-session commands on load/new game.
+- Moving flags/entities remain at their source until arrival commits. Keep route
+  arrows and v203 retained batches; remove interpolation/animation-only redraws.
+- Combat: Morning/Noon/Dusk only; simultaneous exchanges retain unit specialties,
+  morale, fortitude, terrain and Dusk retreat. Save78, combat schema2.
+-89 focused tests, compilation, native World/Japan clock/order/marker checks and
+  Japan temporary save/load pass. Repair a pre-existing test-fixture omission.
+  No controlled turn-speed improvement or manual gameplay claim; long callbacks
+  remain. All map/asset data retained; Legacy excluded from complete release ZIP.
+
+v203 - Moving overlay batches and 12x zoom - 2026-11-29
+- Retain static overlay buffers across moving army updates; split routes/arrows,
+  moving flags/frames and selection by numeric layer using one shared atlas.
+- Repack invalidates all UVs; removed roles release their batches. Moving roles
+  draw above stationary roles within the same numeric layer.
+- Increase route thickness2->3.5, arrow size11->15 and moving frame stroke6->9.
+- Append12x zoom; format77/geography/simulation unchanged.
+- Five focused native regressions,15 renderer tests, existing native scene pixel
+  checks and compilation pass. Scoped timings documented; no total-turn claim.
+
+v202 - France/Germany map-guided density - 2026-11-29
+- France75->90 and Germany61->74 within metropolitan majority-overlap scope.
+- Rebuild larger local same-owner districts using mapped river/admin boundaries
+  and organic shared-edge curves;28 net additions. Two old thin provinces merge
+  into same-owner neighbours; add two roomier replacements to retain targets.
+- Final52 source cells ->80 resulting cells;30 new IDs, two removed IDs.
+  Keep historical owner/controller footprints, coasts and all sea zones. Retain
+  the pre-existing offshore island as part of an enlarged Saxon province.
+- Reconcile location centres, cores/claims, weighted culture/religion profiles,
+  regions, Areas, markets, graph contacts, cached fills and shared border data.
+- World3113 land/3629 total; North America530/860 and Japan496/663 unchanged.
+  No renderer mechanics changed. Save77; new campaign required.
+- Four focused tests and compilation pass;162 native views/picks, FoW/TI/selection,
+  native editor and embedded game checks pass. Four independently verified coastal
+  rounding pixels remain within the existing tolerance; no new interior gaps.
+- Paired draw median/p95 -3.8%/-3.0%; geometry arrays slightly smaller despite extra
+  provinces. No end-to-end/turn-speed claim or accepted graphics budget increase.
+- Complete game/assets archive excludes Legacy and candidate directories.
+
+v201 - Stable labels, Austria and historical seats - 2026-11-28
+- Lock drawn country-label positions across fog, discovery, capitals and camera
+  changes; observed ownership/colonization reflows only affected owners. Explicit
+  name/size changes reuse anchors. Enable accepted names by default.
+- Remove capital text from live snapshots; keep capital marker visibility/layer.
+- Replace two largest Austrian provinces by eight connected map-guided cells:
+  six net additions, same ownership, exact external footprint and coast/water.
+- World3085 land/3601 total. Other maintained map geometry/locations unchanged.
+- Add20 starting World polities and20 core-only medieval revival tags with source
+  records and historical ownership dates. Preserve existing cores. Add40 explicitly
+  placeholder flags and seat references. Scenario filtering excludes other maps.
+- Add bulk culture selector in editor; retain percentage editing, religion,
+  Undo and configuration export/reload. Save76; new campaign required.
+-26 focused tests, compilation, native editor/game on all3 maps, World GPU pixel,
+  picking/FoW/TI/selection and retained-label probes pass. No manual GUI acceptance
+  claimed. Full unrelated historical test suite not run.
+- Warn: paired Austrian GPU median+9.9%, p95-3.3%;20 additional starting AI
+  polities. No accepted performance budget raised or turn-speed claim.
+- Complete game/assets release excludes Legacy and authoring candidates.
+
+v200 - Alaska14 and curved country names - 2026-11-28
+- Rebuild Alaska10->14 on World/NA with the same organic regional method;
+  retain previous IDs, exact footprint, Canadian frontier and every sea zone.
+- World3079 land/3595 total; NA530/860; Japan496/663 unchanged. Save75.
+- Add explicit country short_name fields; preserve all other country metadata.
+- Implement opt-in country names in Political/Connections/Ownership: interior
+  shallow curves, disconnected components, last-seen ownership and TI filtering.
+- Separate shared glyph atlas/retained batch, single bounded background worker,
+  per-owner invalidation, cached shapes/unions/paths and stale-result rejection.
+  Pan/zoom causes no label work/uploads; tactical/capital roles remain above text.
+- Add checkbox and size control; persist options; keep off for user visual review.
+- Sixteen focused tests, compilation, paired Alaska GPU checks, native label and
+  embedded game/editor checks pass. No manual gameplay verification claimed.
+- Preserve3462 asset/background hashes; Japan map/locations exactly unchanged.
+- Warn: Alaska World median/p95 +5.3%/+3.3%; NA +1.3%/+0.8%. Label-on World
+  +2.1%/+1.9%, about39-44MiB extra working memory across all-revealed probes.
+  No accepted graphics ceiling raised. Complete ZIP excludes Legacy/candidates.
+
+v199 - Alaska, topology repair and Inner Austria - 2026-11-28
+- Rebuild Alaska to ten provinces on both World and North America; preserve
+  modern state frontier, physical coast and existing water polygons.
+- Transfer451/90/50 detached mainland components (World/NA/Japan); merge25/6/0
+  whole thin/tiny same-owner cells. Protect capitals, centres and Alaska cells.
+- Retain real islands and147/38/10 inherited abstract/strait routes; independent
+  exploration graph checks prevent splitting formerly connected components.
+- Extend approximate Inner Austria through Carniola to Trieste; keep Hungarian
+  Prekmurje and Venetian south-west Istria. Reconcile profiles/Areas/Markets.
+- World3075 land/3591 total; NA526/856; Japan496/663. Save74, new campaign.
+- Save country-label design in COUNTRY_LABELS_STEPS.txt; no label feature yet.
+- Nine focused regressions,92 paired GPU views/picks, native game/editor probes.
+  Twelve independently geometry-identical subpixel coastal pixel differences;
+  no new interior gaps/missing sea strokes. No manual gameplay acceptance claim.
+- Draw median -3.1%/-3.4%/-3.4%; p95 +3.3%/+0.6%/-6.2% (World/NA/Japan).
+  World border instances +0.7%; array memory falls on all maps. Warn on increases;
+  no accepted graphics ceiling raised. Not a turn/input-latency benchmark.
+- Preserve3462 tracked asset/background files. ZIP excludes Legacy/candidates.
+
+v198 - Editor membership controls and regional rebuild - 2026-11-28
+- Add Area/Market assignment controls and single Market-centre relocation.
+- Preserve overrides in exported worlds, undo, divisions and merges.
+- Reject duplicate centres, invalid centre terrain and conflicting assignments.
+- Rebuild Alaska interiors; keep coastal/international-border cells unchanged.
+- Consolidate World Iceland14->4; Germany54->67, Balkans53->66,
+  Eastern Europe329->329, Central America51->76 (World),65->97 (NA).
+  Counts are selected edit envelopes, including border-side faces.
+- Correct Austrian Alpine core, Salzburg/Burgenland/South Tyrol and Straubing seat.
+- Organic shared cells follow modern country guides and existing historical fronts;
+ 22 World /9 NA river/geographic pair fits. Registration slivers documented.
+- Retain all water, impassable footprints, backgrounds and Japan setup.
+- World3124 land /3640 total; NA568 /898; save73 requires a new campaign.
+- Performance warning: regional paired GPU median +7.0% World, +2.5% NA;
+  p95 +9.6%/+3.1%; array memory +1.7%/+3.4%. No accepted ceiling raised.
+- 28 focused tests; GPU masks/picks/FoW/TI and native UI checks documented.
+- Seven independently verified subpixel coast-rounding pixels across92 views;
+  no new interior gaps or missing water strokes. No manual GUI claim.
+- Complete ZIP excludes Legacy and candidate working directories.
+
+v197 - Environment, Areas and shared markets - 2026-11-28
+- Add Marshland and Savanna terrain, Farmlands vegetation;208 location corrections.
+- Add moddable Areas under Regions, game/editor mapmode and province detail names.
+- 806 World,143 North America,126 Japan Areas;27 explicit undersized exceptions.
+- Replace national-capital catchments with55/5/3 historical centre catchments.
+- Share hub prices and offers across borders; retain national stock and treasury.
+- Preserve uninhabited trade passages, reject ocean shortcuts/impassable routes.
+- Cache hub geography; retain Canvas items; reuse all geometry/background assets.
+- Update Market building throughput/control, save schema72 and configuration catalogs.
+- Focused market/environment tests and native game/editor checks; no manual gameplay.
+- Fix scarce-good test expectation; remove2 obsolete environment audit tests.
+- Release ZIP excludes Legacy.
+
+v196 - Editor environment/markets views and ocean links - 2026-11-28
+- Add Terrain, Vegetation and Markets to all editor configurations.
+- Use runtime starting-market grouping; preview reflects unsaved owner/link edits.
+- Retain province Canvas items on mode switches.
+- Remove4 World and24 Japan redundant non-touching Ocean links; preserve reachability.
+- Publish counts for every configured region and environment-type inventories.
+- 3 focused regressions, compilation and automated native Tk checks pass.
+- No geometry/asset changes; save71 unchanged. Legacy excluded from release ZIP.
+
+v195 - European shared border rebuild - 2026-11-27
+- Germany/Central Europe, then Balkans, then remaining Europe.
+- Fresh partition pass over 782 provinces, including 62 German seat jurisdictions.
+- Smaller shared curves, 62 final geographic fits and softened artificial junctions.
+- 798 European provinces retained; +/-15% budget respected.
+- Keep capital/tag identities, physical coasts and impassable areas.
+- Focused topology/GPU/native checks; original assets and other maps preserved.
+- Fresh campaign/save 71; Legacy excluded from release archive.
+
+v194 - Europe/Greenland, Australia curves and Arctic crop -2026-11-27
+- Europe 783->798; 64 geographic fits; retain historical fronts/coasts.
+- Australia 20 coastal cells + arid interior, fixed modern state fronts.
+- Greenland reduced to six total per map (five coastal + one ice interior); European crests.
+- North World crop/coordinate and background alignment; remove 3 northern sea zones.
+- Focused data/GPU/native checks; original assets/Japan retained; save 70.
+
+v193 - Australia/Japan/Americas -2026-11-27
+world_1400 / Andes and Pacific: 49->49 playable provinces
+world_1400 / Brazil and Southern Cone: 123->123 playable provinces
+world_1400 / Canada: 217->152 playable provinces
+world_1400 / Central America and Caribbean: 17->17 playable provinces
+world_1400 / Japan: 46->37 playable provinces
+world_1400 / Mexico: 37->37 playable provinces
+world_1400 / Northern South America: 13->13 playable provinces
+World Australia:8->20 coastal provinces +1 impassable arid interior; state counts {'WA': 4, 'NT': 2, 'QLD': 4, 'NSW': 4, 'VIC': 2, 'SA': 2, 'TAS': 2}
+north_america / Canada: 224->157 playable provinces
+north_america / Central America and Caribbean: 14->14 playable provinces
+north_america / Mexico: 55->55 playable provinces
+japan_1400 / Japan: 617->494 playable provinces
+- Curved shared Japan political graph; preserved physical coasts and all water.
+- Supported isolated crests/pass gaps; scrub removed references and update capitals.
+- Focused geometry/data/GPU/native checks; save 69; exclude Legacy/candidates.
+
+v192 - Canada/Australia organic rebuild -2026-11-27
+world_1400 / Canada: 205->217
+world_1400 / Australia: 8->8
+north_america / Canada: 212->224
+- Retain original IDs, historical fronts, protected terrain, US states and water.
+- Eleven focused regressions, paired GPU/native checks; save68; Legacy excluded.
+
+v191 - Remaining Africa organic rebuild -2026-11-27
+- Rebuild 145->153 playable cells; retain all original IDs and capitals.
+- Include Madagascar/Indian Ocean and unreworked coastal fringes; protect v190
+  northern remesh, impassable land and schematic corridors.
+- Add opt-in integer-safe organic seeds; preserve tiny islands in larger cells.
+- Preserve historical fronts, complete water caches, backgrounds and other maps.
+- Six focused regressions, paired GPU/native validation; save67. Exclude Legacy.
+
+v190 - Japan/North Africa and terrain continuity -2026-11-27
+- Rebuild both Japan maps and northern Africa to the equator.
+- Rework Asian impassable edges; add supported narrow crests with pass gaps.
+- Repair minor disconnected land fragments; preserve primary capitals/water.
+- Transfer final overlap demographics/titles and restore schematic corridors.
+- Bound offline fill overlays/audits; focused GPU/native checks; save66.
+- See VALIDATION_V190.txt for measured costs; Legacy excluded from ZIP.
+
+v189 - Remaining Asia rebuild and release cleanup -2026-11-26
+- Rebuild six remaining Asian regions624->671;retain624 IDs,+47.
+- Preserve recent regions,historical fronts,protected terrain,coasts/water.
+- Respect disconnected source island sizes in offline authoring.
+- Remove obsolete audits/info through v180;keep live source dependencies.
+- Exclude Legacy from all future ZIPs through shared inclusion policy.
+- Focused compile/GPU/native checks;see VALIDATION_V189.txt. Save65.
+
+v189 - Asian regional rebuilds and denser India -2026-11-26
+- Remesh Indochina including Burma,Tibet,Persia and Mongolia with less than10%
+  increase each. Remesh India107->152;all313 existing IDs retained,+59 total.
+- Preserve historical fronts,protected terrain,coasts and sea/ocean geometry.
+- Add explicit regional budgets and source memberships to shared authoring code;
+  reject numerical phantom fronts and prohibit recursive regional fallback cuts.
+- Reuse regression checks;archive the obsolete v187 installed-map snapshot test.
+- Focused compilation/GPU/native validation;see VALIDATION_V189.txt. Save64.
+
+v187 - Regional organic rebuild -2026-11-26
+- Rebuild China285->228,India133->107,coastal Brazil20->16 provinces using a shared
+  irregular network, preserving historical fronts,coasts and all water geometry.
+- Use the authorized20% reduction;retain surviving IDs and clean retired references.
+- Transfer demographics,titles,links and caches.
+- Reuse offline authoring code;fix mixed polygon/line intersection handling.
+- Focused regressions,paired GPU/native checks;see VALIDATION_V187.txt.
+- Archive obsolete v186 installed-map snapshot test. Fresh campaign:save63.
+
+v186 - Approved southern promotion and modern US state-guided provinces -2026-11-26
+- Promote the user-approved southern45-province configuration to the main World.
+- Remesh US areas against Census modern state guides on World and NorthAmerica,
+  preserving historical owner/controller fronts,original shore and all sea zones.
+- Retain all original IDs;add6World/7NAIDs beyond the15approved southern additions.
+  Update profiles,regions,links and baked/shared fill/border meshes offline.
+- Four focused regressions,source compilation,paired GPU and native Tk/GL probes.
+  Archive obsolete installed-map snapshot tests. No renderer/simulation changes.
+- Save62,fresh campaign. See validation and performance limits in v186 notes.
+
+v185 -2026-11-26 -Isolated organic southern world configuration
+- Add a separate full-world prototype:30->45southern passable provinces from
+  irregular seeds and shared curved Voronoi edges. Production maps unchanged.
+- Reassign retained IDs by overlap,add15IDs,transfer profiles/titles,remap links
+  and regions. Preserve coasts,impassable land and historical ownership fronts.
+- Add editor configuration discovery,matching selector state and two launchers.
+  Reuse existing runtime configuration loader/assets;no renderer/simulation change.
+- Four focused regressions,407-source compilation,90GPU views and native editor/
+  configured-game probes. Report3bounded subpixel coast differences;interior
+  coverage/picking strict. Scope is visual prototype,not main-map adoption.
+- Map-only alternating GPU median+1.86%,arrays+0.324%;no raised limits.
+
+v184 -2026-11-26 -Southern L bends and uneven three-way joins
+- Curve two L bends and balance eight T-like joins across15 southern provinces;
+  scale joint shifts to existing angle imbalance, rather than overcorrect.
+- Keep historical owner/controller fronts, v183 admin fits, coast/water geometry,
+  centres, connections, records and IDs. Save61 unchanged; other maps untouched.
+- Reuse scoped offline shared-patch/cache routines; no runtime/panning GIS.
+- Four focused regressions,403-source compilation,56 exact GPU views and editor
+  probe. Archive superseded v183 geometry snapshots; retain shared helpers.
+- Alternating map-only GPU median8.507->8.562ms; arrays+0.097%; no raised limits.
+
+v183 - 2026-11-26 - Southern South America shared-border fitting
+- Reshape six existing provinces: two modern Argentina admin-1 fits and one
+  restrained artificial-line curve; keep historical owner/controller fronts.
+- Preserve coasts, centres, neighbours, sea zones, records, IDs and other maps.
+  Repartition existing guard coverage and bake shared outlines offline.
+- No merge/split or mechanics change; save61 retained. Archive only superseded
+  v182 installed-geometry snapshot tests; preserve shared helpers.
+- Four focused regressions, compilation, exact GPU masks/picks and native window
+  probes; no broad old suite or manual acceptance claim.
+- Warn: alternating map-only GPU median +10.03%, arrays +0.034%; no raised limits.
+
+v182 - 2026-11-26 - Non-European density and shared T junctions
+- Reduce the densest half of substantial non-European regions by 20 percent;
+  explicitly include Africa and South America. Smallest adjacent pairs first.
+- Merge only within matching owner/controller; retain European land records,
+  geometry/guard fills, capitals, coasts and impassable/uninhabited classes.
+  No new province IDs.
+- Repartition safe artificial T junctions into locally curved shared Y junctions;
+  list every protected/rejected candidate rather than claim universal removal.
+- Preserve cores/claims, weight demographics and remap merged IDs across links,
+  regions, names, environment audits and connection metadata. Bake caches offline.
+- Save 61/new campaigns; retained renderer, simulation mechanics and assets stay.
+- Archive only superseded v181 installed-geometry snapshot tests. Focused v182
+  regression/GPU/native GUI checks; no broad historic suite or manual acceptance.
+
+v181 - 2026-11-25 - Physical and modern reference borders
+- Reshape 39 existing pairs: 31 World, one North America/Mexico, seven Japan.
+  Nineteen river/lake fits and 20 modern administrative fits; no new IDs.
+- Use retained Natural Earth physical/admin-0/admin-1 guides. Modern paths only
+  reshape same-owner/controller internal pairs; historical ownership stays intact.
+- Require improved mean guide distance, unchanged pair coverage and physical
+  neighbours, valid components, intact capital anchors and no new microprovinces.
+  Reject 17 unsafe or non-improving proposals rather than weaken these checks.
+- Repartition existing raster coverage and rebuild noded borders offline. Preserve
+  all location records, data catalogs, coasts, sea zones, backgrounds and assets.
+- Save format 60 retained. Archive two superseded installed-v180 snapshot probes;
+  extract shared GPU geometry loading into a small reusable test helper.
+- Five focused tests, 400 compiled sources, 78 paired GPU views, native game and
+  read-only editor probes pass. Record mesh/timing costs; no raised ceilings,
+  runtime renderer changes, manual GUI acceptance or speedup claim.
+
+v180 - 2026-11-25 - Worldwide microprovince consolidation
+- Merge 236 World, three North America and one Japan tiny/sliver IDs into nearest
+  suitable adjoining land. Final land/total: 3,493/4,012; 638/968; 647/814.
+- Preserve capital IDs/owners, isolated islands and barrier classes. No eligible
+  microprovinces remain; 27 protected or isolated small locations remain on World.
+- Retain exact source unions, coasts, sea polygons and original fill coverage.
+  Rebuild globally noded borders offline; reconcile connections and live references.
+- Combine core/claim tags and area-weight demographics. Retained owner/controller/
+  trade good prevail: 129 World fragments and one Japan fragment change owner.
+- Save format 60 requires a new campaign. Built-in editor maps are updated; manual
+  configurations are untouched. Archive two superseded installed-v178 probes.
+- Five focused structural tests, 62 paired GPU views, seven each TI/FoW/selection
+  checks, an automated native game probe and native editor probes on all maps.
+  No manual GUI acceptance or whole-turn/native-frame speedup claim.
+
+v179 - 2026-11-25 - Live capitals / Austria white
+- Replace static map capital markers with live owned seats shared by map overlays,
+  country details, diplomacy navigation and capital-dependent simulation callers.
+- Losing a legal capital chooses highest total development among remaining owned,
+  inhabited passable land; deterministic ID tie-break. Occupation alone keeps it.
+- Remove capital and label on elimination; choose an owned seat upon revival.
+  Remember relocation across recapture and saves. Reset on new campaigns.
+- Austria default map colour #ffffff. Existing save palettes remain unchanged.
+- Seven focused regressions, active-source compilation, and automated native
+  Tk/GL capital relocation/elimination snapshot probe. No manual GUI acceptance
+  or speed claim; no broad historical suite or graphics benchmark rerun.
+
+v178 - 2026-11-25 - Regional consolidation / ownership / ten-year cores
+- Remove332World and161NorthAmerica land IDs by connected same-owner/controller,
+  region/good/title-compatible merges, smallest geographic pairs first. Each
+  requested region reaches20% reduction;no capitals/impassable/water merged.
+  World3729land/4248total;NorthAmerica641/971;Japan unchanged648/815.
+- Reconcile references and source-union geometry;area-weight culture/religion
+  shares. Retain source guarded fill coverage (World dissolved,NA original parts
+  for exact pixels) and all sea geometry/assets. No new per-pan generation.
+- Screen source land ownership,clear unsupported remote holdings,connect Mamluk
+  Egypt/Levant while retaining documented Cilician naibliks. Correct misplaced
+  Vienna/Pamplona capitals and1399Milanese Pisa;no backdated1406Florentine rule.
+- AddACOM/HOPI/ZUNI/SPIR/ETOW/CHAC/TAIN localNative tags,12dormant former states,
+  and26coexisting cores for14tags with evidence inside1390-1399. Historical dates
+  in moddable provenance;active runtime titles use existing day1format.
+- Archive2superseded v177 probes;current9focused tests and GPU/native checks in
+  VALIDATION_V178.txt.19newplaceholderflags;allprior assets/manual/Japan retained.
+  Saveformat59:newcampaign;starting balance changes with province count.
+
+v177 - 2026-11-25 - Blocking refresh spikes / ordered world core review
+- Perform successful economy/military repairs once per synchronous presentation
+  transaction; preserve normal repair behaviour elsewhere. Add separate turn
+  work/slice/presentation timing. Controlled alternating UI median -56.43%, worst
+  -62.49%; 35 old-map deterministic daily fingerprints match. Not a whole-turn
+  CPU speedup guarantee. Small helper; no new persistent economy caches/caps.
+- Review all18requested areas in order, reshape324World/36NorthAmerica existing
+  locations. 146/9historical and16/9physical/internal pairs; no extra province IDs.
+  Add19tags, 4safe whole-province mountain barriers. Keep sea-zone/ocean geometry.
+- Unattributed control Neutral; preserve population/culture/religion/goods.
+  Reduce Native-tag holdings World487->21, NA365->22; retain supported local cores.
+  New banners placeholders, mobile/uncertain seats labelled. Japan unchanged.
+- Share offline fixed-ID fitter; replace obsolete v176 installed snapshot tests
+  with current rules/data regressions. Format58/newcampaign; complete assets.
+  Evidence/limits: ENGINE_SPIKES_V177.txt, ORDERED_WORLD_REVIEW_V177.txt,
+  VALIDATION_V177.txt. More active states add work despite fixed location count.
+
+v176 - 2026-11-25 - Fixed-ID historical borders in mainland Asia
+- Keep all4061land/4580total locations and their IDs. Reshape50existing provinces
+  in21historical/4river pairs;no child locations. Preserve source coverage,
+  coastlines,sea geometry,crests,demographics/province properties and other maps.
+- Seven moddable guides: MingYunnan,Ayutthaya/Khmer cores,LanNa,LanXang,DaiViet,
+  Champa. Add4missing tags with existing provinces;correct Ayutthaya/Angkor seats.
+  New banners are placeholders. Update changed land contacts;preserve sea links.
+- Reuse offline geometry/outline helpers;remove obsolete v175 installed snapshot
+  checks while retaining historical-site checks. Focused validation/workload in
+  VALIDATION_V176.txt. Four newstates add AIwork;saveformat57/newcampaign.
+
+v175 - 2026-11-25 - Nordic/Eastern historical frontiers
+- World1400+32land:Norwegian Bohuslen/Jamtland/Harjedalen,Danish eastern lands,
+  Swedish Finland,Novgorodian Karelia,Teutonic Gotland;Lithuanian1400Smolensk kept.
+- Eight moddable historical outlines;Peipus/Onega shared boundaries follow actual
+  lake guides. Coasts/water/crests/other maps/assets and simulation rules retained.
+- Existing shared offline tools reused;obsolete v174 installed-snapshot tests
+  reduced to their still-relevant isolated partition rules. Focused validation
+  and rendering workload evidence:VALIDATION_V175.txt. Saveformat56/new campaign.
+
+v174 - 2026-11-24 - Greek/Aegean,Anatolian and Indian historical cores
+- Add32moddable local-control guides,77land locations,151edited source/result
+  records and93initial owner changes. World1400:4029land/4548total.
+- Add16tags:ACHA,IOAN,ARTA,THEB,CEPH,NAXO,RHOD,CYPR,GATL,CAND,ERZN,DULK,RAMA,
+  JAUN,GUJR,MLWA. Banners are gameplay placeholders,not authenticated heraldry.
+- Separate Byzantine Morea/Achaea,Venetian Athens/Crete/Euboea/Corfu/ports,Thebes,
+  Ioannina/Arta/Tocco,Rhodes,Lesbos,Naxos,Cyprus and Genoese Chios/Famagusta.
+- Add Sinop branch,Erzincan,Dulkadir Elbistan,Ramazan Adana;retain pre1402Ottoman
+  holdings. Review Delhi/Deccan/Jaunpur/Gujarat/Malwa cores;formal1401/1407titles
+  not backdated. Fix Gulbarga/Hampi capital sites and bounded Venice/Treviso data.
+- Exclude11reviewed source-island components from Greek mainland overlays,
+  fixing the new Chalkis fragment assignment without loosening geometry limits.
+  Keep source coasts,sea/ocean fills/guards,impassable crests,old graph ancestry,
+  other campaigns,manual configuration and existing assets. Children inherit
+  environment/goods/regions/society profiles;ownership does not convert people.
+-13focused tests,377compiled sources;50GPUviews/picks,16eachTI/FoW/highlight,
+  136564water transition samples. Native game verifies16newcapital armies600men
+  and actual Game-menu reveal toggle;current editor selections verified separately.
+- Update stale native-test toolbar selector after v173 duplicate removal;initial
+  failed-probe report retained/classified. No new runtime failures. No manual
+  gameplay,complete historical atlas or turn-performance acceptance claimed.
+- Prepared arrays+0.4433%;more provinces/states add simulation work. Short map-only
+  timings are order/warmup sensitive;no speedup claim or raised ceilings. Format55
+  requires a new campaign. See HISTORICAL_AEGEAN_INDIA_V174.txt,VALIDATION_V174.txt.
+
+v173 - 2026-11-24 - Editor zoom and developer neighbour wars
+- Add map-editor Zoom in/out buttons using the wheel zoom path and retained
+  Canvas IDs. Settle initial layout before fitting;bound fit/zoom to0.05..12.
+- Remove duplicate toolbar FoW/TI developer control;retain the Game-menu toggle.
+- Add Game > Developer: neighbours declare war. Deduplicate connected owned land
+  nation pairs;exclude neutral/water/missing/inactive owners. Use existing war
+  declarations,try reverse if an initiator is blocked,skip existing wars. Truces
+  and subject restrictions remain. Busy turn refuses action;UI refreshes once.
+- Existing stability costs,subject war calls,campaigns and player notices apply.
+  This explicit stress-testing action may increase turn times substantially.
+- 11 focused checks passed,373 Python sources compiled. Actual native Tk editor
+  buttons preserve Canvas IDs/source;native menu action/single toggle checked.
+  No GPU speed benchmark or manual gameplay claim. Data/assets/maps unchanged;
+  save format54 retained. Complete versioned release;see VALIDATION_V173.txt.
+
+v172 - 2026-11-24 - North Africa and Middle East historical geometry
+- Add 13 explicit moddable historical-control envelopes;78 new land locations,
+  189 edited records,124 initial owner changes. World1400:3952land/4471total.
+- Add TRIP,TREB,GEOR,SHIR,JALA with owned capital sites and placeholder banners.
+  Correct Algiers,Tripoli,Baghdad,Konya,Sivas,Tabriz,Shiraz and Isfahan sites.
+- Unify World1400 Mamluk Syria with Egypt;set Cairo ruler to an-Nasir Faraj.
+  Move Qara Qoyunlu representative early capital from later Tabriz to Van.
+  Keep start-of1400 control,not later Timurid sacks/post-Ankara settlements.
+- Reuse conserved historical partitioner with explicit namespace/seat parameters;
+  rebuild shared border/land guard caches offline. Source coasts,water/crests,
+  other campaigns,manual configuration and all old assets retained.
+- Remove obsolete v171 installed-map assertions;retain isolated partition rules.
+  13 focused tests/371 compiled sources;34 GPU views+picks,14each TI/FoW/select,
+  71141 sampled water transitions;native game and current World1400 editor passed.
+- Prepared arrays+0.804%;78locations/five tags add simulation work. Warmed72sample
+  interleaved map-only median18.23->18.74ms(+2.78%). Initial24sample pair noisier
+  and slower;both retained. No speedup/turn certification or raised ceilings.
+- Approximate regional frontiers,not exact GIS/all-world acceptance. Format54:
+  start a new campaign. See HISTORICAL_AFRO_ASIA_V172.txt,VALIDATION_V172.txt.
+
+v171 - 2026-11-24 - Historical European frontier geometry
+- Partition World1400 using 28 explicit, moddable historical envelopes instead
+  of nearest-seat ownership. Add 155 land locations; edit 304 location records
+  and correct 186 resulting initial-owner assignments.
+- Separate shared Mainz/Heidelberg, Bamberg/Nuremberg, Anhalt/Wittenberg,
+  Cleves/Guelders and Holstein/Lubeck/Hamburg cells geometrically.
+- Review Bohemian/Polish/Lithuanian and Order frontiers, Mazovian duchies,
+  selected Hungarian/Balkan frontiers, Moldavia and western Russian cores.
+- Add MAIN, BAMB, ANHA, CLEV, HOLR, OTTO, MOLD, RAGU, ZETA, PSKO, TVER,
+  RYAZ, MZPL and MZWA; add explicit placeholder banners and capital references.
+- Use retained Danube/Dniester vectors on Wallachian/Moldavian frontiers. Keep
+  coasts, sea polygons/guards, exploration connectors, impassable crests/passes.
+- Relocate affected capitals into seat-containing polygons; keep provincial
+  population profiles and environments inherited from the source location.
+  Synchronize changed initial owners/controllers/cores and clear setup claims.
+- Bake shared borders and source-validated restricted land guards offline;
+  generic outline tool defaults to active campaigns, excluding retired World1401.
+- Replace five obsolete v170 installed-map assertions with current geometry,
+  data and historical-site checks; retain retirement/archive regressions.
+- Version171/save53, new campaign. See VALIDATION_V171.txt for focused tests,
+  real GPU/native probes, increased-data warning and historical limits.
+
+v170 - 2026-11-24 - Retire World1401; coarse German ownership review
+- Remove World1401 from game/editor selection and active renderer map list; move
+  its map/background to Legacy with reference catalogs. Default to World1400.
+- Archive audit/info files through v140, preserving a complete SHA256 manifest.
+  Keep runtime/modding dependencies and consolidated current documentation.
+- Correct53World1400 starting-owner assignments; synchronize controller/cores.
+- Add11German tags, reactivate existing regional tags, split Bavarian political
+  representation into Munich/Ingolstadt/Landshut/Straubing and distinguish
+  Meissen/Thuringia from Saxony-Wittenberg. Fix representative capital ownership.
+- Transfer Nice's existing coarse cell to Savoy; distinguish Naples from France
+  by color. No new province geometry, locations or per-frame rendering work.
+- Explicitly document coarse nearest-seat/core approximation and unresolved
+  shared-cell jurisdictions. New flags are gameplay placeholders.
+- Saveformat52/newcampaign. Focused tests/compilation and native startup checks
+  documented in VALIDATION_V170.txt; no performance benchmark claim.
+
+v169 - 2026-11-24 - Historical frontiers and impassable mountains
+- Add approximate western European 1400 frontier partitions and Granada (GRND),
+  its capital, demographics and a licensed Nasrid flag. Correct 220 initial-owner
+  assignments across both world maps; synchronize controllers and starting cores.
+- Move Genoa's capital from the misplaced Chambery location to Liguria; separate
+  Genoese Corsica from the old Florentine archipelago/mainland cell.
+- Add 32 disconnected, neutral, uninhabited mountain crest locations; preserve
+  named Alpine, Caucasian, Carpathian and Pyrenean passes and exploration links.
+- Add nine shared geographic border revisions; retain earlier naturalization,
+  source coast/land coverage, water polygons and all 58 exploration connectors.
+- Fix new GPU fill/ID seams with a bounded offline raster guard, limited to
+  changed land and neighbours; invalidate it after source edits. Keep source
+  polygons, CPU picking and movement authoritative. No runtime GIS dependency.
+- Replace obsolete v168 installed-map assertions with current-map checks; retain
+  routing and raster-cache regressions. Version169/save51: new campaign.
+- See VALIDATION_V169.txt for focused automated/native checks and increased-data
+  warnings. No manual GUI acceptance or speedup claim.
+
+v168 - 2026-11-24 - Worldwide geography and island connections
+-247new shared land paths:193modern admin1,41modern country,13river references;
+ keep prior v166/v167 lake/river/coarse-high-ground edits and source coastlines.
+-Add6/7German subdivisions toWorld1400/World1401;40->46 and45->52 province
+ centres within modern Germany. Inherit historical owner/title/demographic data;
+ mark river/modern admin/local district approximations explicitly.
+-Add58connected water-only corridor zones replacing existing Ocean area:
+ World1400 26,World1401 9,Japan7,NorthAmerica16. Nearest coastal-group tree,
+ safe water routing,fine-grid retry,narrow inlet/dead-end fragment rejection.
+-Require every passable land location reachable in combined land/Sea Zone graph;
+ no virtual Ocean jumps,no land cuts,no background-only island locations.
+ Keep physical landlocked basins separate. NorthAtlantic chain and Australia/NZ
+ connected onWorld1400. Existing army sea-entry restriction unchanged.
+-Rebuild source water guards and globally shared border caches offline;no new
+ runtime GIS/render subsystem. Keep assets and manual configuration intact.
+-Replace obsolete immutable-v166/v167 installed-map assertions with current-world
+ geometry/connectivity/catalog checks;retain isolated topology regressions.
+-Versionv168/saveformat50:new campaign. See VALIDATION_V168.txt for checks,
+ actual GPU samples and performance warnings;no manual GUI acceptance claim.
+
+WORLD CONQUEST - CHANGELOG
+
+v167 - Lake shores and geographic barriers (2026-11-24)
+- Add51shared land revisions:13lake-shore sections,31rivers,6coarse mountain
+  axes,1salt-flat margin. Preserve previous pass,location records,IDs,owners,
+  coasts,water guards/fills and connectivity;no movement/mechanics changes.
+- Extend moddable geographic guides with filtered natural/historic lakes and
+  salt flats. Retain source dates/checksums;exclude explicit modern reservoirs.
+- Handle closed shoreline guide seams with shortest directed arcs;retain shared
+  water/land bake. Generalized modern references,not1400surveys.
+-11focused tests/351compile/46GPUviews/70608water transitions/nativegame+editor
+  pass. No new sampled gaps or missing water strokes;no manual acceptance.
+- Prepared arraysWorld+0.073%,World1401+0.009%,Japan/NA smaller. Prior warnings
+  and accepted ceilings retained;no speedup claim. Saveformat49/newcampaign.
+
+v166 - Geographic border guides and connected water strokes (2026-11-24)
+- Adjust41shared land borders against38river sections and3coarse mountain axes.
+  Include moddable Natural Earth/elevation-derived guides and source checksums;
+  conserve paired coverage,centres,IDs,owners,location data and all water fills.
+- Fix v165 water-cache bake regression by globally noding water cells. Preserve
+  short water junction pieces in authoring,uncached GL and editor cache reading.
+-8focused tests/349compile/28GPUviews/62791water transitions/nativegame+editor
+  pass. Missing sampled strokesWorld2448->0/Japan3783->0. No new fill gaps.
+- Prepared bytes+0.051%World;others slightly smaller. No speedup claim,accepted
+  performance ceilings unchanged. Saveformat48/newcampaign;manual source intact.
+
+v165 - Japan district redesign and scale-aware clans (2026-11-24)
+- Consolidate72small same-clan regional Japan districts and5crowded world
+  Japan districts. Keep all34regional clans;omit5tiny world-scale tags.
+- Naturalize shared inland paths with a bounded continuous deformation;
+  keep shores, water, unrelated land, assets and manual source unchanged.
+- Retarget reciprocal graph links, weighted demographics, regions, capitals,
+  registries and baked border caches. Format47 requires a new campaign.
+-11focused tests/344sources compile;12GPUviews/12capital picks and automated
+  native startup on both maps pass. No manual playthrough or speedup claim.
+- WARNING:prepared geometry arrays+15.89%Japan/+0.15%World vs v164. Previous
+  performance warnings/acceptance ceilings remain;no turn benchmark.
+- Replace obsolete v163 exact subdivision assertions with current graph tests.
+
+v164 - Rebuild coastal seas and prevent water raster cracks (2026-11-23)
+- Replace all old water IDs across4maps. Generate connected coastal cells from
+  province-location components only; no decorative island cells/connections or
+  ocean-crossing sea corridors. Repartition Ocean remainder and initial charts.
+- Preserve all land data/geometry/land edges, cached national borders, assets and
+  original manual bundle. Prune stale water references/authoring metadata.
+- Optional fingerprinted render-only water guard uses existing fill/ID passes;
+  exact polygons, source picking/bounds, land and simulation remain unchanged.
+-15focused cases/337compile/16GPUviews/16picks/5cut probes/native startup pass.
+  Geometry arrays smaller;short zoom sample16.7->33.3ms and working RAM+20MB
+  flagged. No new performance ceiling or turn-speed claim. Save format46.
+- Save active religious/commercial peacetime-warfare proposals;not implemented.
+
+v163 - Campaign deadline, World1400 clans and event date windows (2026-11-23)
+- End every campaign31December1603.
+- Integrate all34 Japan catalog tags into World1400 with owned seats/flags/armies.
+  Add13 local subdivisions; preserve land coverage/coastlines, region/profile
+  inheritance and parent graph.3596land/4098locations. Other campaigns unchanged.
+- Add inclusive min_date/past_date event requirements with load-time validation;
+  preserve existing random scheduling and other requirements.
+-14focused tests/334sources compile;27actual GPU coverage views/34picks and
+  automated native startup pass. No manual gameplay or turn-speed claim.
+- Save format45,new campaign. Add explicit historical placement/performance
+  limits and CONFLICT_DESIGN_V163.txt proposal; no extra conflict mechanics yet.
+
+v162 - Cleanup, small sea-zone merges and border continuity (2026-11-22)
+- Remove four unreachable Canvas entry points (142 lines), six unused imports,
+  two obsolete pipeline tests and two absent retired-map structural hashes.
+- Merge 143 touching small seas with matching initial charts; preserve 200
+  without a safe neighbour. No new land/Ocean sight connections. Remap links,
+  charts, IDs and names; retain every land/water fill ring and all old assets.
+- Globally node water display borders; heal 499 bounded precision faces while
+  excluding land. Join atomic chains before micro-edge suppression. Preserve
+  cached land/coast rows. 13-49% fewer water strokes, depending on map.
+- 14 targeted tests, 330 sources compile,56 actual GPU views/32 picks pass;
+  endpoint audit has no unresolved newly introduced gaps. Native World1400
+  graphics pass (~16.6 ms warm frame median); no turn-speed claim or benchmark.
+- Save format 44/new campaign; retain v161. Read VALIDATION_V162.txt and
+  CLEANUP_AND_WATER_BORDERS_V162.txt for coverage, counts and limitations.
+
+v161 - Historical ownership review, editor divisions/tags and army flags (2026-11-22)
+- Review all230land districts added in v159/v160; correct136assignments and add
+  22polities on the maintained world maps. Benin core represented on Guinea02.
+  Coarse historical/frontier and nearest-owned capital approximations explicitly
+  documented. New banners are distinct gameplay placeholders, not real flags.
+- Editor Provinces menu:automatic division and click-drawn polyline cuts with
+  Enter/Escape. Transactional geometry/graph/region/chart/profile updates, Undo,
+  original capital retained, inherited details, export/reload. No runtime cuts.
+- Editor Tags menu:validated four-character IDs, owner/core/controller/capital
+  assignment, Undo/config export and Japan-only custom clan support.
+- Army marker heights reduced25%; matching selection/hit bounds. Retain96x64
+  flag glyphs instead of24x16; avoid low-resolution intermediate plaque flags.
+- Save format43/new campaign; geometry/background/manual source unchanged.
+- Read OWNERSHIP_AND_EDITOR_V161.txt / VALIDATION_V161.txt for targeted tests,
+  actual native editor/GPU/game checks and measured performance limitations.
+
+v160 - All small-island waters and three Gulf of Guinea coastal districts (2026-11-21)
+- Reconstruct small physical-island coasts on all four maintained maps, including
+  detached island pieces with mainland IDs. Round catchments/rebuild routes,
+  dissolve ocean boxes, absorb numerical slivers, retain compact cached borders.
+- Add three passable neutral provinces per world map:Lagos Coast,Western Niger
+  Delta,Cross River Coast. Connect SONG/KONG and preserve two Sahara gates.
+  Preserve shore/old owner/capital geometry, approximate local profiles.
+- Correct coastal graph offsets and removed regional sea references; known
+  islands chart new seas without charting large oceans. Save format42/new game.
+-17focused tests,320sources compile,4native campaigns,18GPU views/22picks pass.
+  Two coastal precision samples documented. World1401mesh+6.1%,other maps lower;
+  short warm camera medians16.5-16.8ms. No manual gameplay acceptance claimed.
+  Read ISLANDS_AND_GUINEA_V160.txt / VALIDATION_V160.txt.
+
+v159 - Neutral editing, European density and island water reconstruction (2026-11-21)
+- Editor batch Make selected uncolonized (Neutral), atomic capital/water checks,
+  title clearing, retained geography/resources/links, Undo/configuration export.
+- World1400 European focus190->241;World1401 41->206. Add224curved districts;
+  absorb17small compatible dense districts elsewhere. Keep capitals/coasts.
+- Rebuild19boxed island routes per world map; dissolve107ocean cells after
+  route replacement, preserving initial chart membership. Refresh graph/cache.
+- Pixel-safe generated marker centres; save format41 requires new campaigns.
+  Original manual configuration/assets and Japan/NA map files unchanged.
+-12focused regressions,314source compilation,native editor/two embedded maps
+  and12GPU comparison views pass within documented boundary precision limits.
+  Two new float32 boundary sample differences remain; no interior changes in
+  those views. Warm camera~16.7ms,retained arrays~1%lower. Read VALIDATION_V159.txt.
+
+v158 - Consolidated natural boundaries, Fruit/Wine and Livestock (2026-11-21)
+- Absorb694land provinces across4maps (about10%) and418water locations, capped
+  at25%per water type/map. Match country/controller/region/terrain, retain
+  capitals/rare sites/corridors/chart boundaries. Rewire links and clean live IDs.
+- Refine shared curves without broad centre-freeze zones; keep integral land
+  centres and coasts. Round361safe degree-two turns without coverage loss;
+  use shared cached borders/highlights in editor. Original source/assets retained.
+- Rename Horses to Livestock; add Fruit, Wine and Wineyard. Redistribute suitable
+  primaries, new icons/tooltips and existing market/estate/production integration.
+- Save format40 requires new campaigns after ID consolidation; older files
+  reject before live state changes. Keep v157 for continuing old layouts.
+-26focused tests, compilation,4native maps/editor and12viewGPU mask/picking
+  checks pass. Mesh buffers increase7-26%; short warm camera medians~16.7ms.
+  See BORDER_CONSOLIDATION_V158.txt / VALIDATION_V158.txt for scope and limits.
+
+v157 - Expanded commodities, estate supply and protected border refinement (2026-11-21)
+- Add10raw/6created goods,6monthly workshops and32shared commodity/building
+  PNGs. Redistribute approximate primary goods on4maps; keep Gold/Gems rare.
+- Add Trade goods mode/icons/legend, all24Finance inventory icons/tooltips and
+  created-good offers. AI buys estate demands and retains reserves; group board
+  reads per market. Existing market access/war/throughput rules remain.
+- Add monthly non-consuming estate availability penalties and visible requirements.
+  Opt-in nomadic Clansmen replace other active/native/foreign estates; tag
+  assignments TODO, default disabled. Keep privileges and suspended estate state.
+- Refine shared land/water curves from verified original geometry, anchoring
+  coasts/straits/frame/centres; rebuild compact borders. IDs/links/titles/assets
+  and original manual source retained. Currentformat39 catalog additions migrate.
+-18focused tests, compilation, native4map+editor and independent GPU checks pass.
+  Mesh memory slightly lower; short camera medians near16.7ms, no certification.
+  See TRADE_AND_BORDERS_V157.txt / VALIDATION_V157.txt. Restart after update.
+
+v156 - Coherent coast-guided land and water naturalization (2026-11-21)
+- Apply a shared offline triangular deformation field to all4maintained maps.
+  Water curves follow broad coast-parallel/open-water flow; land gets subtler
+  irregularity. Stylized geometry, not a measured current simulation.
+- Anchor coastline, straits, map frame and at-risk location centres. Keep IDs,
+  owners, links and all assets. Filled/picking geometry stays aligned. Validate
+  no new invalid/displaced/disconnected provinces or new material overlaps;
+  microscopic precision repair only, then rebuild globally noded border caches.
+- Add moddable flow settings, dry-run/commit, repeat-application protection and
+  manual-import integration. No runtime geometry dependency or redraw changes.
+-7focused tests, full compilation, native4map GL and independent GPU before/after
+  coastline/strait masks pass. Mesh arrays add2.6-3.5MB/map; short native samples
+  near refresh cadence, no statistical performance certification. Restart game.
+
+
+v155 - Shared original/subdivision junction topology
+- Fix remaining thick broken inland seams at original1350-province/new-district
+  junctions. Per-province cleanup left near-coincident long/subdivided edges.
+  Node the whole land network once and assign planar faces, so all neighbours
+  share identical atomic borders. Preserve actual lakes and larger empty areas.
+- Keep compact precomputed borders, original fills/picking, location data and
+  assets. No new runtime geometry dependency, province changes or new-game need.
+-2targeted tests, compilation, synthetic and real10x GPU before/after comparisons
+  and four-map native checks pass. No statistical speedup claim.
+
+
+v154 - Southern map trim, moving flag frames and precision-border cleanup
+- World1400 removes southernmost District1689, crops at next land pixel1314,
+  removes8out-of-frame water locations, clips crossing water and cleans links/
+  profiles/regions.3930land+777water; background/pyramid cropped, not stretched.
+  Original manual source and remaining land geometry retained. New game required.
+- Replace moving circular bubbles/selection rings with relationship-colored
+  rectangular flag frames. Untinted flags, hit areas and stationary plaques kept.
+- Dissolve microscopic fill-part seams into offline display outlines, suppress
+  subpixel round-cap dots, ship compact border rows. Fills/picking unchanged;
+  merges invalidate caches, offline imports rebuild them. No runtime Shapely.
+-10focused checks, all-source compile, native Tk/four-map GL and independent
+  GPU flag/border pixel tests pass. No new statistical speed certification.
+
+
+v153 - Authored World1400 baseline, editor profiles and safer shared borders
+- Promote europe_1400_m unchanged as source:3931land/785water, manual merges,
+  ownership, land geometry and profiles. Builder respects the manual override.
+- Clip water overlaps against land/other water; naturalize safe shared water
+  chains and land chains on the other maintained maps. Retain fragile edges.
+- Clear ownership/titles/links when Properties marks land impassable, matching
+  batch controls; protect capitals. Highlight merged exterior only. Fit map/
+  Fit height retain Canvas items; geographic dimensions stay3000x1620.
+- Add validated culture/religion percentages, working Religious mode, Undo and
+  configuration persistence.21focused checks, compilation, native Tk and four-map
+  native GL checks pass. Runtime assets unchanged; new edited-world game required.
+
+
+v152 - Editor map modes and primary trade-good pictograms
+- Add Political, Religious, Connections and Trade editor modes from the current
+  working configuration. Show actual undirected connections once, land/water
+  styling, country colors, dominant faith and primary-good colors.
+- Add six small code-native trade icons (food,iron,wood,spices,wool,salt) at local
+  production coordinates. Fixed18pixel size when zooming; nearest-center click
+  selection handles overlap. Suppress icons on water/empty land and other modes.
+- Retain province Canvas IDs/camera/selection across mode switches, cache fills,
+  update goods after edits and rebuild connection items only when necessary.
+-9 focused checks, all-source compilation and native four-mode/800-icon editor
+  checks pass. Built-in assets/geography and game rendering/simulation unchanged;
+  no unrelated game camera or turn benchmark. Startup/save labels advance to152.
+
+
+v151 - Embedded GPU map, distinct religions and playable world configurations
+- Embed the retained native GL window inside the main Windows map panel. Keep
+  isolated rendering, retained meshes/backgrounds and current input handling;
+  follow panel resize and preserve pause/restart on renderer exit/failure.
+- Replace colliding5-color religion hashing with32 explicit unique colors;
+  Sunni Islam green, Shia teal; named legend. Audit complete authored religion set.
+- Replace obsolete setup editor with one current four-template configuration
+  editor: basic fields, canvas/list multi-select, rectangle selection, batch
+  impassable, adjacent compatible merges, Undo and source-protected exports.
+- Merge rewires graph, regions/charts, titles and area-weighted demographics.
+  Capitals protected. Play exported configurations with separate data/geography
+  and installed assets; builtin geography/data stay unchanged. Start new campaigns
+  after structural edits. Retain geometry for detail edits and Undo snapshots.
+- Fix Japan-configuration startup country initialization and resized GL capture
+  viewport. Remove the superseded in-game editor implementation.
+-10 focused tests, compilation, native editor and3embedded scenarios (one merged
+  Japan config) pass. Normal submission samples~16.7ms; serial GPU-finish/DWM
+  diagnostics can~33ms. Keep workload warning policy; no speed/balance promise.
+
+
+v150 - Developer visibility and quieter naturalized shared boundaries
+- Add toolbar/Game-menu FoW/TI override, off by default and session-only. Restore
+  real sight without leaking developer exploration into saves; normal sight
+  calculations continue behind the override. Foreign command permissions remain.
+- Author conservative shared curves for land/water, keeping coasts/junctions,
+  IDs, counts and background assets. Freeze fragile existing polygons; validate
+  overlaps, components, marker containment, coastline and raster coverage.
+- Show subdued interior/sea borders beneath stronger national land boundaries;
+  antialias strokes, suppress water construction cuts/outside edges. Retain GPU
+  geometry buffers on camera changes; no runtime naturalization dependency.
+- Update both world maps, Japan and North America. World1400 remains testing,
+  4000land/4900total; regeneration keeps IDs but changes some location fields.
+- 17 focused checks, compilation, native four-map checks and actual GPU pixels
+  pass. Short pan medians near16.6ms; testing-world39ms outlier recorded, no
+  statistical performance guarantee or full manual campaign verification.
+
+
+v149 - Restore sparse Australia only to the World1400 testing campaign
+- Follow the user's Australia choice: eight large neutral provinces, seven
+  mainland plus Tasmania; reallocate eight other subdivisions to keep4000 land.
+- Use the retained exact Australia coastline, omitting detached fragments below
+  one square map unit. Broad existing Indigenous culture/religion profiles,
+  explicit location fields, environment, production and region data included.
+- Add21 coastal sea locations, clip overlapping water, remove one fully replaced
+  ocean cell;900 water/4900 total locations. Australia/coasts start under TI.
+- Bake a separate Australia-restored background from the source world image and
+  existing local elevation sample. Source world/maps/backgrounds remain unchanged.
+- Preserve reproducible supplement and baseline hashes; background-source/coast
+  staleness checks and automatic generated registry counts support maintenance.
+- Ten focused checks, compilation, native testing-world startup/three turns/ten
+  zooms and inspected actual GL Australia render pass. No new speed/balance claim.
+- GL baseline/old-renderer retirement remains; start a new testing-world campaign.
+
+
+v148 - GPU baseline, relationship selection, declarations and maintained campaigns
+- User-authorized retirement: normal/direct startup uses GL for all four maps;
+  no Canvas fallback/preload. Closing pauses; management/save/reopen remains.
+- Green own/allied, red hostile, grey neutral selection borders; foreign army
+  inspection included. Replace yellow army ring; preserve province highlights.
+- Queue new player-involved war transitions; paused in-game popup after the day
+  commits, including subject wars; repeated relation checks do not notify again.
+- Remove Europe1400 from active registry; archive its files in Legacy/retired_v148.
+- Maintain North America:891 land,147 seas,151 oceans; dated titles,13-field
+  locations, legacy trade tokens normalized to spices, existing demographic/region
+  data, TI/FoW, baked GL background tiles.
+- Replace frozen World1400 with a testing4000-land/890-water World1401 derivative.
+  Approximate regional density weights;69 sparse-region merges; preserve area,
+  coasts, capitals, impassable reserves/corridors. Australia remains absent.
+- Add reproducible generation/provenance and a stale-source/profile regression
+  check so future changes maintain both world maps. Accepted source maps unchanged.
+- Save baseline inventory/hashes; retain performance warnings.23 focused checks,
+  actual GL pixels, four native scenarios with three turns and compilation pass.
+
+
+v147 - Deduplicate elimination notices; measure4000-land scaling
+- Announce each elimination once; allow new notices after revival. Persist optional
+  notice metadata, seed older saves, reset on new game; avoid repeated end dialogs.
+- Retain old renderer explicitly; no retirement or playable geography changes.
+- Build disposable4000-land/890-water subdivision fixture; preserve coast/assets,
+  inherited metadata and country/starting-army counts. Not a historical map update.
+- Measure native GL pan/zoom in matched fog/all-revealed ABBA trials and three
+  paired35-day actual simulation trials. Current data baseline remains accepted.
+- Typical camera cadence remains around16.6ms; median CPU turns116->212ms (+82%);
+  snapshot capture12->28ms. Scope/tail/geometry-complexity limits documented.
+- Five relevant elimination/save checks and compilation pass. Complete release,
+  save39, mechanics/assets and experimental renderer/fallback preserved.
+
+v146 - Incremental army synchronization and cooperative fast turns
+- Remove repeated world repair from daily recruitment/manpower/economy/event/
+  movement paths; retain setup/load/explicit command repair and local normalization.
+- Journal nested army aggregate changes; reconcile/project touched provinces,
+  keeping authoritative IDs/regiments/visitors and full validation/migration.
+- Batch history presentation once/day without dropping stored log entries.
+- Reprofile; market sync now leads remaining sampled work. No new revision caches.
+- Share deterministic turn generators between CPU checks and GUI slices. Protect
+  partial days, finish current day on Pause, defer surrender UI, stop safely on
+  error/shutdown. Keep Uncapped and paced interval scheduling.
+- Beat50% simulation-time target in recorded paired comparisons with matching
+  outcomes; no whole-GUI/graphics performance claim. Preserve maps/assets/save39.
+-115 focused checks, compilation, month-boundary/war/state-equivalence and native
+  cooperative/automatic scheduling checks pass. Renderer remains experimental.
+
+v145 - Immediate GL selection, normal project durations and turn diagnosis
+- Publish selection-only UI changes through the existing GL map path immediately.
+- Restore claim90/coring180 active days; migrate older3-day save clocks while
+  keeping progress. User confirms Coring/Claims tested; Market remains TODO.
+- Add Uncapped automatic speed, remove250ms minimum wait, account for completed
+  work/final refresh in paced intervals. Keep sequential/cancellation safety.
+- Profile World35 days plus lightweight World/Japan passes; identify repeated
+  whole-map economy/army repair as dominant cost. Record options for50% target;
+  no achieved50% speedup claim or unmeasured mechanic rewrite.
+- Record accepted graphics baseline/future warning policy. Review additional
+  island/coastline overlays without changing geometry/assets; user confirms
+  England/Iceland fixed. Targeted selection GUI check only; no graphics benchmark.
+
+v144 - Experimental controls, original army plaques and polygon highlights
+- Add inspected/hovered province-ID highlights without rebuilding geometry;
+  unknown/TI provinces remain hidden. Restore flag/strength/morale army plaques.
+- Require Shift-right-click diplomacy by default in every diplomatic state;
+  add a small Game-menu key bindings editor shared by Tk and GL.
+- Add session-only testing checkbox for AI acceptance of valid player peace
+  offers; retain legal/resource checks and ordinary AI-to-AI behavior.
+- Stop selected movement with S/sidebar through exactly half the current leg;
+  preserve army/regiment identity, personnel and movement fatigue, reject combat.
+- Show visible foreign army details in the existing province army panel.
+- Extend configured zoom steps to10x; preserve original six-level preloading.
+- Audit both maintained maps and targeted England/Iceland source/background
+  overlays; no triangle-area loss. Residual coastal raster alignment remains open.
+- 41 focused tests, compilation, independent GPU pixels and actual World/Japan
+  native GUI probes pass. Keep testing phase, fallback and assets; save39 retained.
+
+v143 - Live experimental GPU map, visibility, tactical layers and controls
+- Reuse existing Intelligence current sight/exploration/last-seen ownership.
+  Retain all land/water triangles; fog uses a camera ID framebuffer and palette.
+- Add stable-ID instanced location/capital/label/army/flag/route/battle/contact/
+  siege/fort/selection layers. Hide tactical details outside current sight;
+  put known connections below fog and visible capital names foremost.
+- Add authoritative picking and existing inspect/select/move/diplomacy callbacks.
+- Add observer-filtered, revisioned scene deltas over bounded subprocess pipes;
+  retain existing Tk management panels, simulation, save39 and fallback renderer.
+- Synchronize camera controls; restore Tk on GL exit, failure or map data change.
+- Add opt-in Run_World_Conquest_GL.bat and map-toolbar selection. Preserve normal
+  startup; GL startup skips the old Tk pregame cache workload.
+- Add focused regression/pixel checks and real World/Japan live-window probes.
+  Native pan observations are much faster; full visual/gameplay acceptance and
+  profiling-disabled controlled acceptance trials are not complete.
+- Keep all core mechanics, map/data/asset files, old renderer and caches.
+- See VALIDATION_V143.txt, ENGINE_DIAGNOSTIC_V143.txt and RENDERER_STEPS.txt.
+
+v142 - Independent replacement map renderer, foundation through step 8
+- Save the 14-step RENDERER_STEPS plan and recall pointer in project memory.
+- Add immutable snapshots, actual World/Japan loading and standalone viewer.
+- Prepare authoritative land geometry/shared edges once; retain GPU buffers.
+- Add six camera scales, anchor zoom/reset, existing tiled backgrounds and
+  bounded image working sets. No changes to existing map data or assets.
+- Update owner/controller colors and occupation stripes through a small palette;
+  shared province/coast/country borders remain globally owned.
+- Add provisional ModernGL/pyglet backend, CPU reference and opt-in benchmarks.
+- Keep the v141 game source/default renderer and all gameplay unchanged.
+- Focused/offscreen checks only; GUI testing, backend selection, fog/overlays,
+  live integration and full-feature performance acceptance remain pending.
+
+v141 - Audit canonical mask duplication before sharing retention
+- Add an opt-in, bounded, thread-safe metadata audit of full/regional mask calls.
+- Attribute exact geometry/bounds/zoom/region requests to fog/province/worker;
+  measure duplicate builds and candidate8-bit pixel footprint without images.
+- Preserve canonical pixels, all caches, full-map coverage and save39 mechanics.
+- Three-day claim/core testing rules remain active.
+- See ENGINE_DIAGNOSTIC_V141.txt and VALIDATION_V141.txt for measured scope.
+
+v140 - Three-day project testing and deeper fog CPU diagnostics
+- Cancel invalid claim/core projects immediately on ownership notifications;
+  retain daily reconciliation without advancing clocks twice on repeated days.
+- Own-land claims remain blocked. Occupied cores retain progress and resume;
+  loss of ownership cancels coring. Sidebar marks paused occupied cores.
+- Use3 active days for both projects during testing; normalize older90/180-day
+  saved jobs safely. Keep costs, expiry and save39 structure unchanged.
+- Add opt-in fog raster/resample/alpha/composite/compression/decode timings;
+  retain canonical pixels, all cache budgets and whole-map coverage.
+- See ENGINE_DIAGNOSTIC_V140.txt and VALIDATION_V140.txt for focused results.
+
+v139 - Faster exact Terra Incognita alpha expansion
+- Replace the general3x3 rank filter with a separable maximum on8-bit alpha.
+- Preserve replicated edges, canonical raster pixels, coverage and cache budgets.
+- Add independent scalar/PIL references, real-map CPU comparisons and actual
+  application fog phase measurements with real starting visibility.
+- Reject the ring-filter experiment: fewer calls did not establish consistent gains.
+- No simulation, source geometry, asset or save39 changes.
+- See ENGINE_DIAGNOSTIC_V139.txt and VALIDATION_V139.txt for measured limitations.
+
+v138 - Isolate remaining fog rendering costs
+- Add cumulative bitmap CPU and Canvas command timings alongside Tk uploads.
+- Keep pixels, whole-map coverage, cache budgets, visibility and save39 unchanged.
+- Add focused phase-accounting regressions and a native fog timing probe.
+- See ENGINE_DIAGNOSTIC_V138.txt and VALIDATION_V138.txt for measured scope.
+
+v137 - Lossless CPU border pixels after Tk-photo eviction
+- Cache exact canonical RGBA border chunks independently of uploaded Tk images.
+  Revisit retained CPU pixels without repeating geometry sampling, including
+  nonadjacent zooms and upload-split changes.
+- Bound compressed payload to16MiB/2048 entries per border renderer; compact8MiB/1024.
+  Preserve source/exploration invalidation and keep cumulative diagnostics on clear.
+- Preserve full geometry/antialiasing, source assets, border visibility and save39.
+  Cold samples add compression cost; no blanket startup/frame speedup is claimed.
+- Add six-scale byte-exact, source/size/eviction/mutation-isolation tests, a native
+  CPU-cache on/off probe and actual application zoom/pan checks for both maps.
+- See ENGINE_DIAGNOSTIC_V137.txt and VALIDATION_V137.txt for focused scope/results.
+
+v136 - Stable explored-border sources and retained finished border chunks
+- Reuse the filtered border source when geometry/exploration/settings are unchanged,
+  preventing zoom changes from invalidating otherwise reusable image-cache keys.
+- Keep exact finished border chunks at adjacent zooms with a separate estimated
+ 32MiB/128-chunk budget; compact16MiB/64. Skip transparent-only chunk admission.
+- Preserve canonical geometry sampling, antialiasing, cropped uploads and country
+  ownership borders. Invalidate on source/exploration/toggle/size changes.
+- Record source/filter, sample, split, Tk-upload and total probe timing separately.
+- Add independent six-scale pixels, source identity, failure/eviction/invalidation
+  tests and the actual main border path; run focused native real-map on/off probes.
+- Two pre-existing isolated camera-fixture NameErrors were reproduced in v135;
+  see VALIDATION_V136.txt. No unrelated game mechanics/tests were changed.
+
+v135 - Retain mixed fog images across adjacent zooms
+- Reuse bounded mixed-mask fog/TI PhotoImages across adjacent zooms to skip
+  repeated bitmap decompression and Tk upload for retained signatures.
+- Match geometry, scale, chunk and complete visibility/exploration dependencies;
+  never reuse a different sight state. Preserve solid-photo sharing, whole-map
+  coverage, CPU bitmap/mask caches and simulation/save39.
+- Add32MiB/64-entry extra estimated retention budget; compact16MiB/32 entries.
+- Add independent cold-reference, sight/exploration/geometry/pan/budget tests and
+  a focused native on/off comparison using real World/Japan polygons.
+- Fix an old-colour assertion confirmed failing in v134; replace obsolete13-level
+  fog test loops with the six configured zoom levels.
+- See FOG_IMAGE_RETENTION_V135.txt and VALIDATION_V135.txt. Icons/buttons remain
+  unchanged: recorded marker work is tiny relative to raster/fog stages.
+
+v134 - Adjacent-zoom photo retention and requested-zoom CPU priority
+- Retain exact province/occupation PhotoImages across current/adjacent zooms,
+  avoiding repeated Tk uploads for retained entries on return.
+- Bound extra retention by estimated RGBA bytes and entry count; compact profile
+  halves the default32MiB/384-entry working set.
+- Protect later warm hits from early cold scan entries; reserve space for the
+  neighbouring zoom so large province lists do not erase the return working set.
+- Invalidate all retained scales on observed province revision changes; clear on
+  context changes and prune newly unknown locations. Preserve last-seen fog rules.
+- Preserve CPU bitmap pixels, geometry, backgrounds, fog, simulation and save39.
+  Implement the first two proposed speed options: bounded photo retention and
+  CPU queue priority for the latest requested zoom. Overlay replay stays separate.
+- Add focused identity/upload, invalidation, memory and large-scan regressions;
+  see VALIDATION_V134.txt for native pixel and timing checks.
+
+v133 - Six zoom levels, timed recruitment and daily military logistics
+- Prepare six zoom scales and retain bounded lossless CPU province/fog caches.
+  Province changes invalidate all six revisions; stale worker results are discarded.
+  Tk image creation stays on the GUI thread. Exact cold rendering remains fallback.
+- Train infantry/cavalry/artillery in10/60/120 days for both player and AI;
+  preserve training progress in save39 and charge recruitment on completion.
+- Require three daily siege ticks to occupy unfortified hostile provinces;
+  retain fortified siege progress and minimum1,000 men. Neutral land stays neutral.
+- Suspend attrition in legally owned provinces, retain daily food costs, derive
+  supply capacity from market food and charge personnel/type-based monthly upkeep.
+  Existing monthly income schedule is unchanged.
+- Record outstanding Coring/Claims and Market test priorities in MEMORY.md.
+- See ZOOM_AND_LOGISTICS_V133.txt and VALIDATION_V133.txt for limits and checks.
+
+v132 - Conservative code cleanup with current dependencies preserved
+- Keep all pre-existing files in place after clarifying dependency preservation.
+- Remove the uncalled board-style polygon helper, unused renderer locals and
+  viewport index/registry state that no current renderer consumes.
+- Use the already imported raw-goods catalog in AI offers and the Finance picker;
+  remove the unused main-program recipe import. Production rules stay in core.
+- Sort border edges once per chunk while preserving both stroke passes and pixels.
+- Reject the experimental edge index after slower measured samples; no extra
+  geometry cache, image layer or game-frame speedup is claimed.
+- Add a reusable focused verification command and optional previous-release border
+  sampling comparison. Preserve save39, all scenarios/assets and simulation rules.
+
+v131 - Smaller foremost capital names and incremental atlas visuals
+- Reduce capital names to7-9pt; raise only currently visible capital text above
+  map/tactical/selection overlays, retaining normal fog visibility and Canvas IDs.
+- Add separately baked terrain/vegetation hachures and coastal-depth accents for
+  World1401/Japan. Reuse existing image uploads; preserve original map/background
+  assets and disable stale derived accents when their source hashes change.
+- Align accent sampling to rational zoom periods for exact chunk/full pixels.
+- Use a neutral slate explored-fog tint, with unchanged alpha/masks and opaque TI.
+- Add persistent vector castles/contact badges and matched bronze flag frames.
+- Prototype the atlas UI palette in Finance without changing commands/layout.
+- Continue options3-6 incrementally; full relief/fog textures/animation/reskin
+  remain future work. Keep save39, exploration schema2 and all simulation rules.
+
+v130 - Border/coast hierarchy and stable, collision-aware labels
+- Classify derived coast/shared land strokes from full topology; cancel polygon
+  decomposition cuts, split collinear shared edges, exclude sea/ocean outlines.
+- Add dark coastal under-strokes and restrained zoom-aware province strokes;
+  reuse the same corrected shared topology for retained national outlines.
+- Increase capital name legibility, add subtle text shadows and first placement
+  priority. Reveal optional settlement labels at closer detail-specific zooms.
+- Measure fonts and cull collisions with deterministic alternative placements;
+  cache global explored layouts independently of camera pan. Keep fog/TI rules.
+- Repack labels on text/layout changes; preserve simulation, save39, all map/data/
+  assets and the full fallback. Validate only focused rendering-related scopes.
+
+v129 - Retained explored borders/locations and last-seen ownership
+- Prepare province border chunks across explored land at the active zoom; retain
+  their images and Canvas IDs through pans. Retain global national border paths
+  without recreating or double-translating them. TI geometry remains omitted.
+- Retain explored location marker/ring/label/capital roles offscreen; current fog
+  controls their visibility. Army-layout dirt no longer invalidates static roles.
+- Store observed owners/controllers separately from model truth. Hidden changes
+  keep old political fills/occupation/national boundaries until current sight
+  updates them. Explicit exploration changes rebuild required coverage.
+- Save observations in exploration schema2, with validated owner indexes and
+  schema1 fallback; save format39 and all simulation mechanics remain unchanged.
+- Validate64 focused tests,179 compiled sources and native World/Japan retained
+  IDs, zero province/border uploads, pan/full pixels, reveal and full daily turns.
+- Preserve all map/data/assets from v128. List ranked visual-fidelity options in
+  DEVELOPMENT_OPTIONS.txt; no proposed art/style changes are claimed implemented.
+
+v128 - Explored-map fills, Sahara routes, Gold Coast and GUI editor
+- Prepare and retain all explored province fill/occupation tiles, including fogged
+  locations, at the active zoom. Omit TI tiles. Retain offscreen fills during pans;
+  separate marker/army dirt from owner/controller/fill invalidation. Simulation
+  remains independent of visibility and still processes every location.
+- Split Sahara into three distinct Neutral/uninhabited passages. Each has exactly
+  two land links: one north and one south. Preserve reserve area and capital IDs.
+- Add three Gold Coast coastal subdivisions without changing the coastline.
+- Curve shared water-grid edges on maintained maps, fixing source vertices,
+  coastlines and narrow island/route junctions. Preserve connected water locations,
+  IDs, topology, area and background assets. Frozen campaigns stay unchanged.
+- Add current-format standalone GUI editor, launcher, validated bilateral links,
+  all location fields/custom properties and copy-only exports with geometry/data.
+- Use58 focused tests plus native map/editor and independent GIS checks; compile
+  all178 sources. Do not rerun unrelated legacy suites for this release.
+
+v127 - Integer camera alignment and Sahara/Asian desert edits
+- Reproduce native Tk tiled-image mismatches at negative half-pixel pan origins.
+  Snap all rendered/drag camera offsets to integer pixels; verify tiled images
+  against one independently composited image and add fractional/vertical pans.
+- Keep zero camera padding. Retain overlapping province fill/occupation IDs at
+  viewport edges independently of marker visibility. Preserve all source caches.
+- Guard one-pixel draft layouts and coalesce deferred viewport resize redraws;
+  preserve dirty entries until a real frame succeeds.
+- Extend Sahara two province layers south and one west, merging27 districts,
+  including1401-0899 (requested1410-0899) and1401-0917. Preserve/connect Kanem's
+  capital enclave. Extend the neutral, uninhabited route to the new south border.
+- Remove six Asian desert/Himalayan corridors into impassable reserves, prune
+  all affected links and two abstract bypasses; refresh active metadata/counts.
+- Add explicit uninhabited location properties, no production/income/supply/
+  manpower/market/titles, open transit and AI claim exclusion. Land area preserved.
+- Restore90/180-day claim/coring clocks as scheduled after v126 testing.
+- Regression, independent GIS, native UI/seam/pixel and complete release checks.
+  Backgrounds, Japan map files and frozen campaigns unchanged; new World game needed.
+
+v126 - Restrained v124 geography and post-peace repatriation
+- Rebuild maintained geometry from v124, replacing about15% of central desert/
+  high-mountain districts instead of the v125 reduction. Regional whole-district
+  rounding retires26/163 desert and7/47 mountain IDs, with10 connecting corridors
+  and10 impassable regions. Keep all national capital province IDs unchanged.
+- Retain explicit impassable properties/no connections; remove Arctic islands
+  except Greenland and associated active metadata. Rebuild coastal water/routes,
+  charts and background exclusions. Naturalize all maintained shared interiors
+  with fixed coast/capital guard bands. Frozen campaigns remain unchanged.
+- Player and AI peace repatriates inaccessible armies to the nearest controlled
+  home without merging, healing or losing IDs. Cancel illegal pending departures;
+  preserve access visitors and unrelated combat. Log actual physical relocations.
+- Claims/coring take3 active days for v126 testing. Record90/180-day restoration
+  for v127; make action labels use configured durations.
+- Add/update regression tests, independent topology/capital checks and native
+  rendering/UI verification. New World1401 campaign required; format39 retained.
+
+v125 - Unpadded camera and geographic corridor redesign
+- Disable camera padding/safety in all graphics profiles; retain Canvas overlap
+  reconciliation, geometry/raster/background caches and whole-map fog coverage.
+- Add optional field13 JSON location properties. Impassable land has no graph
+  links, ownership/titles, production/supply/markets, claims/coring or army entry.
+- World1401: remove327 detached Arctic components except Greenland, retire225
+  province IDs, retain15/163 desert and12/47 high-mountain districts as27 connected
+  hubs/corridors; consolidate the remainder into11 impassable land locations.
+- Retain70 World national capitals, remapping five seats to appropriate hubs.
+  Regenerate coastal/ocean geometry,48 narrow sea-route locations and initial
+  sea charts. Remove Arctic islands from the master background and render tiles.
+- Naturalize shared interior boundaries on World/Japan with fixed coastal guard
+  bands, noded junctions, valid anchors and explicit subpixel repair tolerances.
+- Clean current location/region/demographic/environment/connection/capital metadata
+  and refresh structural hashes. Preserve frozen campaign files and Japan assets.
+- Update retired-ID/count tests and add impassable schema, movement, economic and
+  topology regressions. Old World1401 saves require a new campaign; format39 stays.
+
+v124 - Wider retained camera and diplomatic country flags
+- Double camera padding in all profiles and clip retained/guard bounds to map edges.
+- Add owner flag to province diplomacy; bind its Management/Diplomacy destination
+  after opening the window so the clicked nation remains selected.
+- Add a scrollable target-relative overview with relationship flags, subject
+  status, treaties and fog-aware army strength/composition counts.
+- Make diplomatic and province-title flags navigate to known capitals; never reveal
+  unexplored provinces. Keep rivalry mechanics unchanged (none declared).
+- Preserve save format39, mechanics, geometry/background assets and fog coverage.
+
+v123 - Bounded fog revision reuse and cancellable CPU preparation
+- Retain exact completed fog pixels across zooms in a32MiB/1024-entry compressed
+  cache. Keep active Tk photos and complete map coverage independent of eviction.
+- Add conservative CPU-only adjacent-zoom preparation: four cancellable callbacks,
+  geometry/visibility checks, dependency/pixel limits and delayed first work.
+- Preserve source masks, geometry/assets, simulation and save format39.
+- Measure cold/revisited zooms, compressed cache use and preparation costs. Add a
+  native diagnostic-only static-layer paint experiment with exact frame restore.
+- Add lossless all-zoom, invalidation, bounds, side-effect and cancellation tests.
+
+v122 - Whole-map fog and multi-nation province titles
+- Combine ownership/occupation flags; remove redundant controller and status lines.
+- Wrap core/claim flags; preserve other nations when adding or completing titles.
+- Cover complete map geometry with fog/TI regardless of camera; remove fog padding.
+- Retain active photos beyond reusable-cache eviction, share uniform fog tiles,
+  and avoid uploading empty chunks. Preserve geometry/assets and save format39.
+- Add whole-map coverage, exact pixel, title persistence and native UI regressions.
+
+v121 - Water highlight seams and measured frame presentation
+- Outline true water boundary rings rather than hole-cut fill pieces. Preserve
+  tiny-island rings, fill/hit-test geometry, cached rasters and source assets.
+- Cache water metadata by the polygon file revision and restore it on cache hits.
+  Keep land highlights and persistent selection IDs on unchanged/panned outlines.
+- Split native pan timing into synchronous draw, Tk idle and DWM synchronization;
+  attribute uploads/prefetch time by stage and record Canvas item counts.
+- Add opt-in upload-alpha coverage with separately recorded scan overhead; scans
+  stay disabled in ordinary play. Preserve idle limits, cancellation and padding.
+- Preserve user camera-prefetch/location-title fixes and save format39.
+
+v120 - Measured uploads, active chunk retention and tight border images
+- Declare NATION_SYSTEMS explicitly before dynamic campaign initialization,
+  resolving the undefined-name diagnostic without changing nation-system rules.
+- Measure upload counts, pixels, modes, failures and inclusive time by role;
+  report per-pan deltas in native benchmarks and role totals in F12 diagnostics.
+  Make the diagnostics operation-name column visible.
+- Retain overlapping active background/border photos despite LRU eviction; idle
+  warming cannot replace active-frame references. Keep existing cache limits.
+- Keep256px canonical border geometry; split its finished bitmap into128px upload
+  tiles after independent exact pixel checks at all13 supported zooms. A native
+  experiment rejected changing geometry chunk size because it changed pixels.
+- Crop transparent padding from border uploads and share an empty1px photo across
+  empty tiles. Preserve chunk ownership, exact visible pixels and Canvas roles.
+- Keep canonical chunk sizes, padding, scheduling and save format39 unchanged;
+  add a separate moddable border_upload_size setting (128px).
+
+v119 - Padded fog, bounded ocean masks and measured rendering costs
+- Add256 screen pixels of fog/TI coverage beyond the retained map frame.
+- Clip large fog masks to chunk regions; retain the full-source supersampling
+  grid, Lanczos support, transparent source edges and existing TI dilation.
+- Unify Diplomacy actions with the existing flat, bold styling and subject row.
+- Record canonical replay by Canvas kind/time, fog upload pixels/time and native
+  benchmark-wide Tk uploads. Profile income, production and AI markets by owner,
+  plus global market-state preparation, before considering more revision caches.
+- Preserve save format39, simulation, geography and all background source assets.
+
+v118 - Coastal alignment, bounded graphics and indexed rendering
+- Fix foreign-estate card width with equal columns and wrapped names; validate
+  eight accepted estates, including long names, and vertical scrolling in real Tk.
+- Replace enlarged base-mask display pixels with coordinate-derived antialiased
+  fill/occupation/fog/TI masks. Preserve original geometry and raster packages.
+- Implement background mip tiles for maintained maps, native fractional sampling,
+  source-hash invalidation and bounded decoded-tile LRU; preserve all masters.
+- Join national edges across province pairs within each country pair, preserving
+  every vertex/edge. Refresh ownership topology globally while retaining unchanged
+  paths; keep no sea strokes and border visibility above fog/below TI.
+- Index province and geographic-border coverage; remove linear canonical-order
+  searches during camera replay. Keep existing mode/fallback coverage.
+- Render geographic outlines in globally aligned2x antialiased chunks, avoiding
+  clipping-rounding seams. Do not simplify authoritative geography or hit tests.
+- Cache ownership groups by mutation revisions, and record turn/domain/nation
+  timings without altering simulation order, daily work or monthly schedules.
+- Share transparent neutral/empty role images; bound photo/mask caches. Correct
+  byte-versus-bit fog mask accounting; add compact/balanced/wide graphics budgets.
+- Add independent pixel/topology/cache regressions, native profile comparisons,
+  asset preservation audits and seeded saved-model comparisons with v117.
+  All prior assets, map files and data are unchanged. Save format remains39.
+
+v117 - Neutral transit, estate privilege selectors and tighter borders
+- Allow neutral-land transit in both arrival services and routes, including the
+  rebel-tag edge case. Prevent occupation/siege/rewards there; retain actual combat.
+- Remove unsupported instant claiming by player and AI; colonisation/exploration TODO.
+- Arrange building slots in four columns/five rows, with reserved spaces.
+- Restore four estate privilege icon slots and a detailed grant/revoke selector.
+  Separate basic and foreign estates; preserve Crown order and existing effects.
+- Share demographic pie rendering; use an oval for a single category, handling
+  zero/nonfinite/malformed weights without an empty 360-degree Tk arc.
+- Tighten national strokes to3.6/1.6px, retain six-decimal shared-edge precision,
+  include stroke width in view culling, and raise above fog but below TI.
+  Continue excluding sea borders. Preserve all campaign data/background assets.
+- Remove unused legacy phase/diplomacy/threat/terrain callbacks and the abandoned AI
+  candidate cache/signature/clear operations. Retain dynamically referenced helpers.
+- Add domain, native widget, independent geometry and pixel regressions; document
+  remaining graphics and simulation performance options. Save format remains39.
+
+v116 - Physical backgrounds, sea charts and cultural society
+- Generate native4.5x World1401/Japan relief/biome backgrounds with precise clean
+  coasts. Preserve native detail in bounded camera chunks; avoid full-map upscales.
+- Remove2178 World1401 and1 Japan subpixel land fragments, protecting all capital
+  islands and every province. Rebuild sea partitions/corridors; preserve land links.
+- Add moddable initial sea charts for known coasts/islands, including the Iceland
+  path from Western Europe, without revealing Ocean, unknown land or military units.
+- Replace randomized fantasy culture/religion data with explicit per-province1400
+  approximations and source notes. Frozen campaign map/background files stay intact.
+- Add Society & Cultures pages with development-weighted culture/religion pies and
+  rows, six acceptance levels, one Primary,3-day testing cooldown and unrest effects.
+- Add accepted-culture foreign estates and shared native/foreign privileges; keep
+  Crown first, with household-loyalty meaning documented for future expansion.
+- Use save format39, preserving new policy/estate state and rejecting older saves.
+  See SOCIETIES_AND_MAPS_V116.txt and VALIDATION_V116.txt.
+
+v115 - Connected water, selective camera roles and nation systems
+- Rebuild maintained coastal waters with0.5-unit tolerance, tiny-island holes and
+  narrow connected open-sea corridors. Independently audit geometry/area/routes;
+  preserve land polygons, frozen campaigns and every asset.
+- Keep unchanged interior province roles out of Python emitters/Tk replay; tune
+  camera padding160px and border chunks256px/48. Add Regions only after independent
+  color/invalidation and native incremental/full pixel checks.
+- Store dated cores/controller/claims in location fields10-12; show flag rows and
+  tag/date/occupation tooltips. Remove technical location-reference text.
+- Replace Trade commodity with spices; Smithy/Weavery provide finite monthly
+  tools/cloth production. Remove market crafting buttons and free AI crafting.
+- Show0-100% exhaustion; add vassal/tributary contracts, monthly payments, vassal
+  war calls, timed espionage claims, unjustified-war penalties and timed coring.
+- Add gradual unrest and actual rebel armies using shared combat, with defeat and
+  prolonged-occupation breakaway. Keep legal ownership through ordinary occupation.
+- Add generals, Military rosters/tradition, Estates power/loyalty and privilege
+  placeholders. Foreign estates/privilege actions remain TODO.
+- Use save format38; reject old formats. Add domain, integration, native UI and
+  actual save/load checks. See ENGINE_AND_NATIONS_V115.txt / VALIDATION_V115.txt.
+
+v114 - Retained camera frames and bounded camera work
+- Retain a192-pixel guard frame in Political, Ownership and Markets modes. Short
+  pans translate existing items and still run ordinary dirty-state updates.
+- Reconcile camera-only frame-boundary rebuilds by logical Canvas roles, retaining
+  overlapping province, background, fog, border, army and tactical item IDs.
+- Reuse chunk-aligned padded border crops with a24-photo budget. Preserve the
+  original global border raster and avoid large transparent Tk image uploads.
+- Warm up to4 adjacent background/fog chunks through cancellable idle callbacks;
+  one job per callback, with limits on speculative fog mask/dependency work.
+- Record camera time, per-stage work, tile misses, image uploads and item churn.
+- Base metadata visibility invalidation on logical rebuild generation, independent
+  of physical Canvas clears. Add explicit failure/cancellation/visibility tests.
+- Compare native pixels, panning latency and complete daily simulation state to
+  the released v113 program. Preserve map/data/assets and existing game rules.
+  Details: CAMERA_RETENTION_V114.txt and VALIDATION_V114.txt.
+
+v113 - Water seams, camera reset and clearer province rendering
+- Stop outlining water partition/fill rings in raster and vector modes. Land
+  coastline outlines remain; all water locations, adjacency and sight remain.
+- Change supported zooms to1.5-4.5 in.25 steps. Reset view restores the3x
+  player-capital camera instead of jumping to the top-left map origin.
+- Filter derived province display tiles with Lanczos scaling in both full and
+  incremental paths. Preserve original geometry, masks, cached sources and assets.
+- Increase international land border widths to4.8/2.6 pixels with rounded ends;
+  sea/coastal edges remain excluded from this national-border layer.
+- Document pan-redraw costs and incremental follow-up options. See
+  CAMERA_AND_BORDERS_V113.txt and VALIDATION_V113.txt.
+
+v112 - Chunked rendering and coalesced paint updates
+- Replace full zoomed backgrounds with bounded512-pixel screen chunks; overlapping
+  camera frames reuse photos. Keep decoded assets and live Canvas references.
+- Composite fog/TI into cached chunks with local dependency signatures and retained
+  Canvas items. Preserve original masks, opacity, visibility and vector fallback.
+- Coalesce UI/map paints during complete UI updates and daily turns; keep every
+  simulation operation synchronous and preserve existing automatic turn batching.
+- Add error-bounded drawing geometry for Low detail vector modes only. Shared land
+  vertices, water paths, tiny islands, raster/hit-test/source geometry stay intact.
+  Standard/High avoid the optional first-use simplification preparation cost.
+- Add independent all-zoom bitmap references, cache/transaction/geometry regressions,
+  offline topology and asset-preservation audit, native pixel comparisons and a
+  reproducible v111/v112 camera/turn/memory benchmark with saved-model equivalence.
+- Preserve every map/data/asset file and existing mechanics/save format. Details:
+  RENDERING_CHUNKS_V112.txt and VALIDATION_V112.txt.
+
+v111 - Connected waters, ocean locations and rendering rollback
+- Freeze Europe1400, North America and World1400 map data. Shared engine fixes
+  remain available; only World1401/Japan water data are regenerated.
+- Split disconnected coastal fragments into connected locations; export true
+  boundary paths separately from fill cuts to remove island seam lines.
+- Fill remaining non-land map extent with neutral impassable Ocean locations,
+  initially unknown on World1401 and Japan under existing one-hop sight rules.
+- Restore base tiles/thematic geography and shared borders beneath fog/TI;
+  remove exploration-based suppression, lazy discovery and obsolete border keys.
+- Remove Australia's46 World1401 locations and clip2 neighboring polygons; omit
+  its decorative background via geographic data, preserving original asset files.
+  Replace the broken abstract New Zealand crossing to retain land connectivity.
+- Remove continent bonuses, UI/save settings, text and unused AI/cache helpers.
+- Set zoom2x?6x in.25 increments; retain3x capital startup. Warm only the starting
+  camera; keep one scaled background cache entry and prepare other zooms on demand.
+- Add current regressions, offline topology/preservation audit and native camera
+  checks. Details: WATER_AND_RENDERING_V111.txt and VALIDATION_V111.txt.
+
+v110 - Fog marker visibility, coastal sea zones and rendering culling
+- Location dots, rings, labels, capitals, fort and market glyphs now require current
+  sight; stippled fog no longer leaks explored location markers. Retained IDs hide
+  and reappear locally. Friendly units retain existing visibility rules.
+- All five maps gain neutral impassable coastal sea zones with regional exploration
+  and one-hop sight. Old isolated sea nodes are replaced. Land geometry, land links,
+  owners, goods, environments, capitals and background assets are preserved.
+- Sea entry/routing, recruitment and claiming are blocked regardless of ownership
+  or diplomatic access. Existing land-to-land island crossings remain available.
+- Raster tiles skip unexplored/offscreen provinces; discovery materializes missing
+  tiles without clearing the Canvas. Fog masks, tactical glyphs and movement routes
+  are viewport culled. Shared international borders skip unexplored edges and
+  remain globally owned. Cached geometry, masks, rasters and backgrounds persist.
+- Shared-border Tk images upload only a padded viewport crop, with a bounded
+  crop cache and explicit image origin; global PIL border rasters are preserved.
+- Cached per-province fog images replace thousands of island-fragment Canvas
+  polygons with soft dimming; photos survive unchanged-camera full redraws.
+  Canonical raster/border order fixes local-reveal edge differences. Unexplored
+  border pixels are excluded, fog edges seal rounding gaps, and local discovery
+  updates the retained global border image. Tile-cache zoom contexts are repaired
+  after preload before storing partial owner/controller updates. The vector
+  fallback remains available. Provisional painting is suppressed during preload,
+  restoring individual hidden states; per-zoom logs identify loading costs.
+- Visibility draw timings/counters supplement existing loading/stage logs. Details
+  and limitations: FOG_AND_COASTS_V110.txt; verification: VALIDATION_V110.txt.
+
+v109 - Terra Incognita, Fog of War, regions and expanded maps
+- World1401 only: permanent exploration seeded by capital-region visibility rules
+  in a separate moddable regions catalog. West Europe knows North Africa but not
+  Central Africa. Unexplored land, names/markers, browser/route choices stay hidden.
+- All maps: occupation/army reconnaissance extends one adjacency step; allies and
+  subject hierarchies share sight. Nonfriendly units outside sight are filtered from
+  markers, movement paths, pickers/details and battle/status reports. Simulation
+  retains every army; explored land persists while current sight recalculates.
+- World1401 expanded from1344 to1427 locations, filling83 detected land gaps;
+  Japan expanded from82 to800 coast-clipped gameplay districts with34 clan capitals.
+  Shared junctions are noded, anchors checked, and detached-island links audited.
+  Export rounding that created invalid rings was corrected. Districts are explicit
+  geographic approximations; other map geometry and all background assets remain.
+- Added Regions mapmode and moddable memberships; Japan uses8 broad regions.
+  Government now contains country/tag/culture/ruler/capital information instead of
+  the province Details panel. Markets combines former Trade network routes with
+  catchments; centre markers appear only in this mode.
+- Retained fog/unknown masks and metadata visibility update locally; Political and
+  Markets base tile IDs survive sight changes. Offset capital-label leakage fixed.
+- New campaigns required for expanded maps. Save exploration, regressions, native
+  GUI/pixel checks and GIS audit are documented in VALIDATION_V109.txt.
+
+v108 - Engine diagnosis, obsolete-code cleanup and market efficiency
+- Removed four unused trade adapters, their stale constants, six unused imports,
+  an empty reinforcement section, an obsolete v102 result and the inactive future
+  movement-cost configuration/loader/helper. Current offer/workshop UI is retained;
+  regression tests now call the real posted-offer adapters directly.
+- Allocation sums weights once; stock projection aggregates markets in one pass;
+  rebuilds group by owner and reuse province sets; purchases validate the selected
+  offer directly instead of copying every visible offer. Saved ledgers match v107.
+- F10 checks the active country catalog, including Japan; F12 uses actual slowest-
+  unit/terrain/vegetation travel rather than an unrelated disabled cost model.
+- Added repeatable source/performance audit and nine regressions. Baseline and final
+  checks, native GUI scope, measurements and remaining warnings are documented in
+  ENGINE_DIAGNOSTIC_V108.txt and VALIDATION_V108.txt.
+
+v107 - More visible Relations map
+- Relations now shades whole land provinces, with distinct blue player, green
+  ally, red enemy, light-grey neutral and dark-grey unclaimed colours.
+- Replaced the unrelated nation-colour selector with a matching diplomatic legend
+  and clearer hint. Sea zones remain unshaded; existing country borders remain.
+- Reuses cached geometry and the existing thematic vector path. Political/Markets
+  raster caches, background assets, mechanics and save format are unchanged.
+- Four new regressions, full compilation/suite and native application validation:
+  see VALIDATION_V107.txt.
+
+v106 - Open markets, campaign peace and growth/battle information
+- Unified Finance into one scrollable summary/market/workshops page. Added saved
+  finite raw-good sell offers, explicit asking prices, purchase/cancel controls and
+  local inventory/listed-stock ledger. Only neighbouring peaceful market catchments
+  supply offers. AI posts reserved surplus and buys needed goods through this board.
+- All land provinces produce0.10 of each secondary raw good/month alongside their
+  primary yield. Saved fractional carries prevent rounding loss; tools/cloth remain
+  manufactured. Goods/gold/throughput conservation and current saves are tested.
+- Added Markets mapmode with stable catchment colours and existing M centre glyphs.
+  Membership changes dirty only affected province tiles; tile revisions include
+  rendered colours. Posting/buying does not invalidate geometry/background assets.
+- Added weighted AI-to-AI peace, higher rich/developed province values and fixed
+ 730-day truces for every settlement. An AI without surviving field/garrison men
+  and with enemy-held capital for3 elapsed days surrenders: a player victor receives
+  a paused peace builder, AI victors settle automatically. Clocks persist in saves.
+- Buildings development buttons project growth using the actual monthly rules.
+  Improved battle log dice/loss/readiness/result summaries and persistent outcome,
+  casualty/army/regiment/retreat statistics without changing combat rolls or damage.
+- Validation scope and regression results: VALIDATION_V106.txt.
+
+v105 - Province diplomacy, physical departures, regional markets and Japan1400
+- Province diplomacy now binds every callback to the clicked owner; actions no
+  longer silently target the first tag before management creates its selector.
+- Pending armies remain at origin until arrival. Combat and AI include departing
+  defenders; contact cancels ordinary departures without lost/duplicated men.
+  After-Dusk withdrawal keeps its countdown under contact. Route continuation
+  considers only due arrivals, so interrupted legs cannot restart automatically.
+- Added centres/separate markets per owned-and-controlled connected region, local
+  production/stocks/prices, finite AI exchange, local workshops, explicit domestic
+  shipments, monthly throughput and designation of built Market centres. National
+  military/event spending retains existing mechanics through conserved aggregates.
+  Added persistent M glyphs in all map modes and saved/validated regional ledgers.
+- Added Japan1400:82 coast-clipped historical region catchments,34 scenario-only
+  clans/branches/communities, owned representative seats,3 infantry per capital,
+  new flags/background/geometry, deliberate strait links and location environments.
+  Researched early Muromachi chronology; uncertain leaders/seats and banner/border
+  approximations are documented. Existing world maps/assets remain unchanged.
+- Fixed new multi-market save clock propagation and stale centre membership on
+  incremental drawing; glyph stacking is deterministic when membership changes.
+  Japan partial/full pixels match and province raster IDs survive local changes.
+-360 automated tests pass;89 Python sources compile. Native world/Japan smokes and
+  renderer comparisons pass. Scope, new failures/fixes and data limits are in
+  VALIDATION_V105.txt, MARKETS_V105.txt and JAPAN_SCENARIO_V105.txt.
+
+v104 - Bilateral peace, Finance trade tab and geographic environments
+- Added two-column peace editing, itemized preview/AI acceptance and confirmation.
+  Gold/goods, occupied provinces, monthly reparations and truce duration are explicit;
+  cancel is read-only. Settlement prepares all changes before committing. Unselected
+  occupations return; foreign troops/garrisons retain identities/personnel; unrelated
+  wars continue. Negotiation remains paused. Saved installments/truces are enforced.
+- Fixed existing peace defects that transferred every occupation regardless of the
+  chosen demand, manufactured payment gold and could create phantom province troops.
+- Finance now defaults to Financial summary with vertical Trade & workshops tab.
+  Added an inventory/availability/quote ledger, workshop recipe help and refreshed
+  partner lists. Further centres/markets/access/merchant options are documented.
+- Replaced ID-cycled terrain with a source-backed diagnosis of all5755 map records.
+  Location fields8/9 store landform/vegetation; GIS provenance and uncertain samples
+  are audited. Regional backgrounds are georeferenced against the world background.
+  No polygon, anchor, owner, adjacency, produced good or background asset changed.
+- Movement averages both endpoints' terrain/vegetation and slowest unit time;
+  flat grassland is20% faster. Route ETAs sum individual edges; returns/retreats
+  share the rules. Existing in-flight deadlines stay fixed.
+- Map editor preserves/edits environment fields. Fixed its existing owner-clearing
+  bug; removed a stale capital-rebuild reference to deleted legacy metadata.
+-330 automated tests pass;84 Python files compile. Actual native application smoke
+  and32 incremental/full-render pixel comparisons pass. See VALIDATION_V104.txt.
+
+v103 - Finance forecasts, physical trade goods, flags and campaign losses
+- Live Stability/Treasury/Manpower tooltips show projected monthly changes; daily
+  manpower recovery moved off the infobar into its tooltip.
+- Trade moved to Nation Management > Finance. AI buy/sell transfers conserve gold
+  and stocks, block wartime exchange and retain seller reserves. Added workshops
+  for Tools/Cloth, shared AI food purchasing/manufacturing and a goods catalog.
+- Every land location now stores one natural produced good in its map-file seventh
+  field; manufactured goods are excluded. Editor saves/renames preserve goods.
+- Moving armies show owner flags without text. Own/allied bubbles/routes are green,
+  hostile red, neutral grey; retained movement IDs avoid extra base redraws.
+- Select all here selects local owned armies. Recruits join a locally stationed
+  army while preserving ArmyID, existing wounds and exact recruitment costs.
+- Added bounded bilateral war-score breakdowns, objective ticking, exhaustion,
+  contribution/loss records and separate-pair peace isolation. Negotiations pause.
+- Shared daily attrition now removes actual regiment men, with capacity, supply
+  paths, grace, terrain/season, food, retreat/siege exposure and fractional carries.
+  Added read-only arrival forecasts and paid surviving-regiment replenishment.
+- Current-format saves retain new campaign state. Bilateral designer choices are
+  in DEVELOPMENT_OPTIONS.txt; the new designer itself is not yet implemented.
+- Fixed an existing production bug: float yields were reset during integer stock
+  normalization. Monthly collection now preserves integer commodity inventory.
+- 302 automated tests pass; all76 Python files compile. Actual finance/army GUI
+  smokes and32 incremental/full pixel comparisons pass. Scope: VALIDATION_V103.txt.
+
+v102 - Developer startup cache bypass and capital camera
+- Setup has a Developer: skip map cache start button. Regular Start Game retains
+  cache preloading; the developer path builds needed images on demand.
+- New campaigns start at3x zoom with the player's capital at the viewport center.
+  A deferred correction handles the final Tk layout; an already-centered camera
+  avoids a redundant redraw. Saved-camera loading remains unchanged.
+- 281 tests pass; all70 Python files compile. Both actual setup buttons passed
+  native GUI checks with3x zoom and exact capital centering. Results and
+  scope: VALIDATION_V102.txt and validation_current/startup_*.json.
+
+v101 - Army planning, tactical overlays, routes and national manpower
+- All active armies have inspectable regiment details. Foreign army inspection
+  preserves the player's selection and cannot command foreign units. Added an
+  all-armies roster and expandable stack picker; crowded army plaques are displaced.
+- Hostile movements/route arrows are red; nonhostile transit markers are grey.
+  Persistent X/! markers show active and predicted army contacts. Built Forts
+  have persistent markers, including in Infrastructure mode. Battle phases/losses
+  are reported in the in-game log instead of a separate battle-report window.
+- Player and AI share multi-edge routes, waypoint arrows and total ETA. Each leg
+  rechecks permission and applies fatigue. Stop after leg preserves physical travel.
+- AI merges recruits, rallies before attacking, considers defender strength,
+  reinforces sieges and respects the1000-man fort threshold and order budget.
+- Manpower now counts people. Each controlled owned province supplies600 capacity
+  and5 recruits/day; each Infrastructure level adds200 capacity and5 daily recruits.
+  Government bonuses apply. Regiments cost200 people. All nations regenerate daily.
+  Added current/max manpower to the national info bar; converted event/reward values.
+- Current-only format36 saves retain routes, manpower, regiments, battles/garrisons.
+  Removed old save migration/calendar paths, topology copies, historical fixtures,
+  obsolete manual combat/AI entry points, unused reinforcement settings and9 obsolete
+  tests. Current source/capital notes and complete maps/assets remain bundled.
+- Fixed displacement-only army refresh to retain Canvas IDs, a manpower sidebar
+  variable error and a movement/Merge/Split loophole bypassing battle retreat rules.
+- 279 tests pass; all68 Python files compile. Actual complete-game/focused Tk smokes
+  and32 incremental/full pixel comparisons pass. Full-world medians41.51ms partial /
+  189.46ms full in this run. Scope/limits: VALIDATION_V101.txt and validation_current/.
+
+v100 - Starting armies and map readability baseline
+- Three starting infantry regiments per mapped national capital; larger army
+  markers, half-size capital diamonds and unboxed country-name labels.
+- Baseline269 tests passed. Prior release archives remain outside the game folder.
+
+Capital preservation: GOLD, INCA and CHIM hubs include their historical reference points; narrow extensions transfer only impassable reserve area. Independent v124/current coordinate audit reports no new mismatches. Sixteen pre-existing exact-point mismatches remain, including a subpixel SAXO boundary case.
+
+Religious Warfare p001 - separate prototype (2026-11-23)
+- Add a removable three-centre/two-envoy sandbox, independent of main v164.
+- Timed preaching/defence/debate/investment/withdrawal, shared AI rules and
+  gradual conserved shares. Fictional movements; read-only capital snapshot.
+- Eight focused rule tests and automated native Tk smoke pass; not manually
+  playtested. No main renderer, simulation, data, assets or save changes.

@@ -1,0 +1,3317 @@
+{
+  "schema": 1,
+  "year": 1400,
+  "scope": "Ordered World1400 review with same-ID borders;NorthAmerica ownership follows same source policy.",
+  "notes": "Supported local-control cores versus unattributed political control. Neutral is a scenario abstraction,not emptyland,absenceofpeople or denialofIndigenous landuse. Authored approximate outlines;modern boundaries only guide internal edges of same-owner provinces. No newmicroprovinces.",
+  "sources": [
+    "https://www.metmuseum.org/ko/toah/ht/07/wap.html",
+    "https://whc.unesco.org/en/list/433/",
+    "https://www.iranicaonline.org/articles/chronology-of-iranian-history-part-1/",
+    "https://www.metmuseum.org/ko/toah/ht/07/nc",
+    "https://www.metmuseum.org/zh/toah/ht/07/eac",
+    "https://www.metmuseum.org/ja/essays/art-of-the-korean-renaissance-1400-1600",
+    "https://whc.unesco.org/en/tentativelists/5466/",
+    "https://ejournal.brin.go.id/berkalaarkeologi/article/view/5241",
+    "https://en.unesco.org/silkroad/sites/default/files/knowledge-bank-article/the_establisment_of_islamic_rule_in_eastern_coast_of_sumatra.pdf",
+    "https://myanmar.gov.mm/history",
+    "https://www.burmalibrary.org/docs4/4.2Fernquest.pdf",
+    "https://whc.unesco.org/en/tentativelists/826/",
+    "https://whc.unesco.org/en/list/241",
+    "https://whc.unesco.org/document/116681",
+    "https://islamicstudies.uok.edu.in/Files/36892408-1fed-4431-9848-0761b9e02587/Journal/c11d05ef-9655-4da6-afe1-1fc55ddc01f4.pdf",
+    "https://magazines.odisha.gov.in/orissaannualreference/ORA-2017/pdf/Entire_ORA_2017.pdf",
+    "https://whc.unesco.org/uploads/nominations/1189rev.pdf",
+    "https://whc.unesco.org/en/list/144/",
+    "https://whc.unesco.org/en/list/364",
+    "https://www.metmuseum.org/ru/toah/ht/07/afu",
+    "https://artistproject.metmuseum.org/toah/ht/08/afc.html",
+    "https://open.bu.edu/bitstream/2144/34780/5/Westwood_bu_0017E_13940.pdf",
+    "https://whc.unesco.org/en/list/273/",
+    "https://whc.unesco.org/en/list/366/",
+    "https://www.metmuseum.org/zh/toah/ht/07/cam.html",
+    "https://www.asociaciontikal.com/simposio-22-ano-2008/080-macario-08-doc/",
+    "https://www.inah.gob.mx/zonas/zona-arqueologica-de-zaachila",
+    "https://moundville.museums.ua.edu/ancient-site/",
+    "https://www.si.edu/object/cahokia-ancient-americas-great-city-mississippi-timothy-r-pauketat:siris_sil_927829",
+    "https://www.naturalearthdata.com/downloads/10m-cultural-vectors/",
+    "https://www.naturalearthdata.com/downloads/10m-physical-vectors/"
+  ],
+  "regions": [
+    {
+      "name": "Middle East including Arabia",
+      "bounds": [
+        34,
+        12,
+        60,
+        43
+      ]
+    },
+    {
+      "name": "Persia",
+      "bounds": [
+        44,
+        24,
+        65,
+        41
+      ]
+    },
+    {
+      "name": "Mongolia",
+      "bounds": [
+        85,
+        40,
+        122,
+        53
+      ]
+    },
+    {
+      "name": "China",
+      "bounds": [
+        90,
+        18,
+        140,
+        55
+      ]
+    },
+    {
+      "name": "Korea",
+      "bounds": [
+        120,
+        33,
+        180,
+        74
+      ]
+    },
+    {
+      "name": "Indochina and Indonesian islands",
+      "bounds": [
+        97,
+        -11,
+        142,
+        24
+      ]
+    },
+    {
+      "name": "Burma",
+      "bounds": [
+        92,
+        9,
+        101,
+        29
+      ]
+    },
+    {
+      "name": "India",
+      "bounds": [
+        67,
+        5,
+        94,
+        36
+      ]
+    },
+    {
+      "name": "Egypt",
+      "bounds": [
+        24,
+        21,
+        36,
+        33
+      ]
+    },
+    {
+      "name": "Aden",
+      "bounds": [
+        42,
+        11,
+        54,
+        17.5
+      ]
+    },
+    {
+      "name": "Ethiopia",
+      "bounds": [
+        32,
+        3,
+        49,
+        18
+      ]
+    },
+    {
+      "name": "East Africa including Madagascar",
+      "bounds": [
+        30,
+        -26,
+        51,
+        3
+      ]
+    },
+    {
+      "name": "West Africa",
+      "bounds": [
+        -18,
+        2,
+        25,
+        20
+      ]
+    },
+    {
+      "name": "Kongo",
+      "bounds": [
+        10,
+        -13,
+        32,
+        5
+      ]
+    },
+    {
+      "name": "South Africa",
+      "bounds": [
+        10,
+        -35,
+        41,
+        -12
+      ]
+    },
+    {
+      "name": "South America",
+      "bounds": [
+        -83,
+        -56,
+        -34,
+        12
+      ]
+    },
+    {
+      "name": "Latin America",
+      "bounds": [
+        -117,
+        6,
+        -60,
+        33
+      ]
+    },
+    {
+      "name": "North America",
+      "bounds": [
+        -170,
+        24,
+        -52,
+        78
+      ]
+    }
+  ],
+  "physical_regions": [
+    {
+      "name": "Middle East including Arabia",
+      "bounds": [
+        34,
+        12,
+        60,
+        43
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Persia",
+      "bounds": [
+        44,
+        24,
+        65,
+        41
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Mongolia",
+      "bounds": [
+        85,
+        40,
+        122,
+        53
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "China",
+      "bounds": [
+        90,
+        18,
+        140,
+        55
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Korea",
+      "bounds": [
+        120,
+        33,
+        180,
+        74
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Indochina and Indonesian islands",
+      "bounds": [
+        97,
+        -11,
+        142,
+        24
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Burma",
+      "bounds": [
+        92,
+        9,
+        101,
+        29
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "India",
+      "bounds": [
+        67,
+        5,
+        94,
+        36
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Egypt",
+      "bounds": [
+        24,
+        21,
+        36,
+        33
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Aden",
+      "bounds": [
+        42,
+        11,
+        54,
+        17.5
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Ethiopia",
+      "bounds": [
+        32,
+        3,
+        49,
+        18
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "East Africa including Madagascar",
+      "bounds": [
+        30,
+        -26,
+        51,
+        3
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "West Africa",
+      "bounds": [
+        -18,
+        2,
+        25,
+        20
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Kongo",
+      "bounds": [
+        10,
+        -13,
+        32,
+        5
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "South Africa",
+      "bounds": [
+        10,
+        -35,
+        41,
+        -12
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "South America",
+      "bounds": [
+        -83,
+        -56,
+        -34,
+        12
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "Latin America",
+      "bounds": [
+        -117,
+        6,
+        -60,
+        33
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    },
+    {
+      "name": "North America",
+      "bounds": [
+        -170,
+        24,
+        -52,
+        78
+      ],
+      "limit": 6,
+      "modern_internal": true,
+      "modern_limit": 2
+    }
+  ],
+  "zones": [
+    {
+      "name": "Middle East including Arabia unsupported broad claims",
+      "region": "Middle East including Arabia",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              35,
+              12
+            ],
+            [
+              60,
+              12
+            ],
+            [
+              60,
+              29
+            ],
+            [
+              35,
+              29
+            ],
+            [
+              35,
+              12
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "HORM",
+        "EGYP",
+        "ETHI"
+      ]
+    },
+    {
+      "name": "Mamluk Levant",
+      "region": "Middle East including Arabia",
+      "tag": "EGYP",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              33,
+              29
+            ],
+            [
+              35,
+              28.5
+            ],
+            [
+              37,
+              30
+            ],
+            [
+              39,
+              34
+            ],
+            [
+              38,
+              37
+            ],
+            [
+              35,
+              37
+            ],
+            [
+              34,
+              33
+            ],
+            [
+              33,
+              29
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Sharifate Hijaz core",
+      "region": "Middle East including Arabia",
+      "tag": "MECC",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              38,
+              19
+            ],
+            [
+              40.5,
+              18.5
+            ],
+            [
+              41.3,
+              22
+            ],
+            [
+              40.5,
+              26
+            ],
+            [
+              37,
+              28
+            ],
+            [
+              36,
+              25
+            ],
+            [
+              38,
+              19
+            ]
+          ]
+        ]
+      },
+      "notes": "Local Sharifate control;Mamluk suzerainty documented,not a new subject mechanic.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Nabhani Oman oases",
+      "region": "Middle East including Arabia",
+      "tag": "OMAN",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              55,
+              20
+            ],
+            [
+              59.8,
+              20
+            ],
+            [
+              60,
+              25.2
+            ],
+            [
+              56,
+              25.5
+            ],
+            [
+              54.5,
+              23
+            ],
+            [
+              55,
+              20
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Hormuz Gulf ports core",
+      "region": "Middle East including Arabia",
+      "tag": "HORM",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              55.5,
+              25.6
+            ],
+            [
+              58.7,
+              25.6
+            ],
+            [
+              58.7,
+              28.4
+            ],
+            [
+              55.5,
+              28.4
+            ],
+            [
+              55.5,
+              25.6
+            ]
+          ]
+        ]
+      },
+      "notes": "Coarse Gulf/Strait core;not ownership of allArabia.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Rasulid Yemen core",
+      "region": "Middle East including Arabia",
+      "tag": "RASY",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              42,
+              12.5
+            ],
+            [
+              46.7,
+              12.5
+            ],
+            [
+              46.7,
+              16.7
+            ],
+            [
+              42,
+              16.7
+            ],
+            [
+              42,
+              12.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Timurid Iranian plateau",
+      "region": "Persia",
+      "tag": "TIMU",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              45,
+              29
+            ],
+            [
+              49,
+              26
+            ],
+            [
+              57,
+              25
+            ],
+            [
+              64,
+              29
+            ],
+            [
+              64,
+              38
+            ],
+            [
+              55,
+              40
+            ],
+            [
+              48,
+              39
+            ],
+            [
+              45,
+              36
+            ],
+            [
+              45,
+              29
+            ]
+          ]
+        ]
+      },
+      "notes": "Start1400provincial control,not laterSafavid borders.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Jalayirid Iraqi lowlands",
+      "region": "Persia",
+      "tag": "JALA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              42.5,
+              30
+            ],
+            [
+              46.4,
+              30
+            ],
+            [
+              46.4,
+              35.6
+            ],
+            [
+              42.5,
+              35.6
+            ],
+            [
+              42.5,
+              30
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Qara Qoyunlu Van core",
+      "region": "Persia",
+      "tag": "QARA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              42,
+              37.3
+            ],
+            [
+              45.4,
+              37.3
+            ],
+            [
+              45.4,
+              40.3
+            ],
+            [
+              42,
+              40.3
+            ],
+            [
+              42,
+              37.3
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Mongolia unsupported broad claims",
+      "region": "Mongolia",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85,
+              40
+            ],
+            [
+              122,
+              40
+            ],
+            [
+              122,
+              53
+            ],
+            [
+              85,
+              53
+            ],
+            [
+              85,
+              40
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MING",
+        "KORE",
+        "GOLD",
+        "MOSC"
+      ]
+    },
+    {
+      "name": "Northern Yuan eastern steppe core",
+      "region": "Mongolia",
+      "tag": "NYUA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              98,
+              43.5
+            ],
+            [
+              109,
+              43.5
+            ],
+            [
+              119,
+              46
+            ],
+            [
+              119,
+              51
+            ],
+            [
+              111,
+              53
+            ],
+            [
+              101,
+              52
+            ],
+            [
+              98,
+              43.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Mobile royal camp represented in Orkhon valley;no fixed walled1400capital claimed.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Western Oirat core",
+      "region": "Mongolia",
+      "tag": "OIRA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              89,
+              45
+            ],
+            [
+              96,
+              44
+            ],
+            [
+              100,
+              45
+            ],
+            [
+              100,
+              50.5
+            ],
+            [
+              95,
+              52
+            ],
+            [
+              89,
+              50
+            ],
+            [
+              89,
+              45
+            ]
+          ]
+        ]
+      },
+      "notes": "Confederated pastoral authority;not a claim that nomadic land lacked control.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "China unsupported broad claims",
+      "region": "China",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              90,
+              18
+            ],
+            [
+              140,
+              18
+            ],
+            [
+              140,
+              55
+            ],
+            [
+              90,
+              55
+            ],
+            [
+              90,
+              18
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MING",
+        "KORE",
+        "GOLD",
+        "MOSC"
+      ]
+    },
+    {
+      "name": "Ming settled provincial core",
+      "region": "China",
+      "tag": "MING",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              101,
+              22
+            ],
+            [
+              108,
+              20
+            ],
+            [
+              122,
+              20
+            ],
+            [
+              125,
+              40
+            ],
+            [
+              121,
+              42
+            ],
+            [
+              115,
+              41
+            ],
+            [
+              110,
+              40
+            ],
+            [
+              105,
+              39
+            ],
+            [
+              102,
+              35
+            ],
+            [
+              101,
+              22
+            ]
+          ]
+        ]
+      },
+      "notes": "Direct provincial core;Tibetan,Jurchen and frontier tributary claims not converted to uniform direct ownership.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Ming Liaodong garrison core",
+      "region": "China",
+      "tag": "MING",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120,
+              38
+            ],
+            [
+              124.5,
+              38.5
+            ],
+            [
+              125.1,
+              40.1
+            ],
+            [
+              124,
+              41.5
+            ],
+            [
+              121,
+              42
+            ],
+            [
+              120,
+              38
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Korea unsupported broad claims",
+      "region": "Korea",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120,
+              33
+            ],
+            [
+              180,
+              33
+            ],
+            [
+              180,
+              74
+            ],
+            [
+              120,
+              74
+            ],
+            [
+              120,
+              33
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "KORE",
+        "MING"
+      ]
+    },
+    {
+      "name": "Joseon peninsula core",
+      "region": "Korea",
+      "tag": "KORE",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              124,
+              33
+            ],
+            [
+              131,
+              33
+            ],
+            [
+              131,
+              40.4
+            ],
+            [
+              129.8,
+              41.3
+            ],
+            [
+              127.5,
+              41.5
+            ],
+            [
+              126.5,
+              41.1
+            ],
+            [
+              124.3,
+              40.1
+            ],
+            [
+              124,
+              33
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized earlyJoseon core;do not backdate full later15thcentury northeast expansion.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Indochina and Indonesian islands unsupported broad claims",
+      "region": "Indochina and Indonesian islands",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              97,
+              -11
+            ],
+            [
+              142,
+              -11
+            ],
+            [
+              142,
+              24
+            ],
+            [
+              97,
+              24
+            ],
+            [
+              97,
+              -11
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MAJA",
+        "AYUT",
+        "KHMR"
+      ]
+    },
+    {
+      "name": "Ayutthaya lower Chao Phraya core",
+      "tag": "AYUT",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              97.8,
+              14
+            ],
+            [
+              98,
+              11
+            ],
+            [
+              101.5,
+              11
+            ],
+            [
+              102.8,
+              13.5
+            ],
+            [
+              101.5,
+              16
+            ],
+            [
+              99,
+              16.5
+            ],
+            [
+              97.8,
+              14
+            ]
+          ]
+        ]
+      },
+      "notes": "Bounded river-basin control,not post1431Angkor conquest;Sukhothai and peninsula dependencies not fully reviewed.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Khmer Angkor and lower Mekong core",
+      "tag": "KHMR",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              101.8,
+              14.5
+            ],
+            [
+              102,
+              10
+            ],
+            [
+              106.5,
+              9
+            ],
+            [
+              107.5,
+              11
+            ],
+            [
+              107,
+              14.5
+            ],
+            [
+              105.5,
+              15
+            ],
+            [
+              103,
+              15.5
+            ],
+            [
+              101.8,
+              14.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Angkor retained as Khmer in1400;coarse core,not maximal medieval empire.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Lan Na northern valleys",
+      "tag": "LANN",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              97.5,
+              20.3
+            ],
+            [
+              97.5,
+              17.5
+            ],
+            [
+              99.4,
+              17.1
+            ],
+            [
+              100.7,
+              17.6
+            ],
+            [
+              101.4,
+              19
+            ],
+            [
+              101,
+              21
+            ],
+            [
+              99,
+              21.6
+            ],
+            [
+              97.5,
+              20.3
+            ]
+          ]
+        ]
+      },
+      "notes": "Chiang Mai/Chiang Rai valley core;Shan dependencies and overlapping tributary claims simplified.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Lan Xang middle Mekong core",
+      "tag": "LANS",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              101.4,
+              19
+            ],
+            [
+              100.6,
+              16.5
+            ],
+            [
+              103,
+              16
+            ],
+            [
+              105.6,
+              16.8
+            ],
+            [
+              106,
+              18.5
+            ],
+            [
+              104.5,
+              21.5
+            ],
+            [
+              102.5,
+              22
+            ],
+            [
+              100.8,
+              20.6
+            ],
+            [
+              101.4,
+              19
+            ]
+          ]
+        ]
+      },
+      "notes": "Luang Prabang capital,not later Vientiane;not all later Lao dependencies.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Dai Viet late Tran core",
+      "tag": "DAVI",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              103.5,
+              20.5
+            ],
+            [
+              102.5,
+              22
+            ],
+            [
+              104.5,
+              23
+            ],
+            [
+              107,
+              22.7
+            ],
+            [
+              108.3,
+              21
+            ],
+            [
+              107.6,
+              18
+            ],
+            [
+              107.2,
+              16.2
+            ],
+            [
+              106,
+              16.3
+            ],
+            [
+              105,
+              18.5
+            ],
+            [
+              104.4,
+              19
+            ],
+            [
+              103.5,
+              20.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Start1400lateTran/HoQuyLyregency;TayDo capital1398. Do not backdate1407Ming occupation.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Champa coastal principalities",
+      "tag": "CHAM",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              106.2,
+              14.7
+            ],
+            [
+              106.3,
+              10
+            ],
+            [
+              109.5,
+              10
+            ],
+            [
+              110,
+              16.2
+            ],
+            [
+              107.2,
+              16.2
+            ],
+            [
+              106.2,
+              14.7
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized Vijaya-led coastal core south of HaiVan;not modern unified Vietnam.",
+      "region": "Indochina and Indonesian islands"
+    },
+    {
+      "name": "Majapahit eastern Java core",
+      "region": "Indochina and Indonesian islands",
+      "tag": "MAJA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              110.2,
+              -9
+            ],
+            [
+              115.3,
+              -9
+            ],
+            [
+              115.3,
+              -6
+            ],
+            [
+              110.5,
+              -6
+            ],
+            [
+              110.2,
+              -9
+            ]
+          ]
+        ]
+      },
+      "notes": "Tributary/influence lists do not imply direct ownership of the whole archipelago.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Sunda Galuh western Java",
+      "region": "Indochina and Indonesian islands",
+      "tag": "SUND",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              105,
+              -8.7
+            ],
+            [
+              110.1,
+              -8.7
+            ],
+            [
+              110.1,
+              -5.5
+            ],
+            [
+              105,
+              -5.5
+            ],
+            [
+              105,
+              -8.7
+            ]
+          ]
+        ]
+      },
+      "notes": "Kawali representative historical seat;no modern Indonesian ownership.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Samudra Pasai coast",
+      "region": "Indochina and Indonesian islands",
+      "tag": "PASA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              96,
+              3.8
+            ],
+            [
+              98.8,
+              3.8
+            ],
+            [
+              98.8,
+              6
+            ],
+            [
+              96,
+              6
+            ],
+            [
+              96,
+              3.8
+            ]
+          ]
+        ]
+      },
+      "notes": "Late13th/14thcentury trading state;not entireSumatra.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Burma unsupported broad claims",
+      "region": "Burma",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              92,
+              10
+            ],
+            [
+              98.5,
+              10
+            ],
+            [
+              98.5,
+              27
+            ],
+            [
+              92,
+              27
+            ],
+            [
+              92,
+              10
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "AYUT",
+        "KHMR",
+        "MAJA",
+        "MING"
+      ]
+    },
+    {
+      "name": "Ava Irrawaddy dry zone",
+      "region": "Burma",
+      "tag": "AVAA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              93.5,
+              19.5
+            ],
+            [
+              97.5,
+              19
+            ],
+            [
+              98.2,
+              24
+            ],
+            [
+              97,
+              26
+            ],
+            [
+              94.5,
+              25
+            ],
+            [
+              93.5,
+              19.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Hanthawaddy lower Burma",
+      "region": "Burma",
+      "tag": "HANT",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              94,
+              14.5
+            ],
+            [
+              98.5,
+              14
+            ],
+            [
+              98.5,
+              18.6
+            ],
+            [
+              95,
+              19.3
+            ],
+            [
+              93.5,
+              17
+            ],
+            [
+              94,
+              14.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Pegu/Bago core;do not backdate Taungoo imperial conquest.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "India unsupported broad claims",
+      "region": "India",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              67,
+              5
+            ],
+            [
+              94,
+              5
+            ],
+            [
+              94,
+              36
+            ],
+            [
+              67,
+              36
+            ],
+            [
+              67,
+              5
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "DELH",
+        "BENG",
+        "VIJA",
+        "BAHM",
+        "JAUN",
+        "GUJR",
+        "MLWA"
+      ]
+    },
+    {
+      "name": "Delhi postTimur core",
+      "region": "India",
+      "tag": "DELH",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              75.5,
+              27
+            ],
+            [
+              80,
+              26.5
+            ],
+            [
+              80,
+              30.5
+            ],
+            [
+              76,
+              31.5
+            ],
+            [
+              74.5,
+              30
+            ],
+            [
+              75.5,
+              27
+            ]
+          ]
+        ]
+      },
+      "notes": "Reduced Tughluq core after1398sack;not the earliermaximalDelhi empire.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Bengal riverine core",
+      "region": "India",
+      "tag": "BENG",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              86,
+              21
+            ],
+            [
+              92.5,
+              21
+            ],
+            [
+              93,
+              25
+            ],
+            [
+              90,
+              27
+            ],
+            [
+              86,
+              26
+            ],
+            [
+              86,
+              21
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Jaunpur Gangetic core",
+      "region": "India",
+      "tag": "JAUN",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              80,
+              24
+            ],
+            [
+              85.7,
+              24
+            ],
+            [
+              85.7,
+              28.2
+            ],
+            [
+              80,
+              28.2
+            ],
+            [
+              80,
+              24
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Gujarat provincial core",
+      "region": "India",
+      "tag": "GUJR",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              68,
+              20
+            ],
+            [
+              73.8,
+              20
+            ],
+            [
+              74.5,
+              24
+            ],
+            [
+              72,
+              25
+            ],
+            [
+              68,
+              24.5
+            ],
+            [
+              68,
+              20
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Malwa plateau core",
+      "region": "India",
+      "tag": "MLWA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              74.2,
+              21
+            ],
+            [
+              78.5,
+              21
+            ],
+            [
+              78.5,
+              25
+            ],
+            [
+              74.2,
+              25
+            ],
+            [
+              74.2,
+              21
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Bahmani Deccan core",
+      "region": "India",
+      "tag": "BAHM",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73,
+              15.5
+            ],
+            [
+              80.5,
+              15.5
+            ],
+            [
+              81.5,
+              19
+            ],
+            [
+              79,
+              22
+            ],
+            [
+              74,
+              21
+            ],
+            [
+              73,
+              15.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Vijayanagara southern core",
+      "region": "India",
+      "tag": "VIJA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.5,
+              8
+            ],
+            [
+              80.5,
+              8
+            ],
+            [
+              81,
+              15
+            ],
+            [
+              78,
+              17
+            ],
+            [
+              74,
+              16
+            ],
+            [
+              73.5,
+              8
+            ]
+          ]
+        ]
+      },
+      "notes": "Southernregional core;not every laterTamil dependency reviewed.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Kashmir valley Sultanate",
+      "region": "India",
+      "tag": "KASH",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.5,
+              33
+            ],
+            [
+              76.1,
+              33
+            ],
+            [
+              76.1,
+              35.5
+            ],
+            [
+              73.5,
+              35.5
+            ],
+            [
+              73.5,
+              33
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Mewar Chittor core",
+      "region": "India",
+      "tag": "MEWA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              73.3,
+              23.8
+            ],
+            [
+              75.8,
+              23.8
+            ],
+            [
+              75.8,
+              26.1
+            ],
+            [
+              73.3,
+              26.1
+            ],
+            [
+              73.3,
+              23.8
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Eastern Ganga Odisha core",
+      "region": "India",
+      "tag": "GANG",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              83,
+              18
+            ],
+            [
+              86.5,
+              18
+            ],
+            [
+              87.5,
+              22
+            ],
+            [
+              85,
+              23
+            ],
+            [
+              82.5,
+              21
+            ],
+            [
+              83,
+              18
+            ]
+          ]
+        ]
+      },
+      "notes": "EasternGanga before1435Gajapati;not laterimperialOrissa extent.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Egypt unsupported broad claims",
+      "region": "Egypt",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              24,
+              21
+            ],
+            [
+              36,
+              21
+            ],
+            [
+              36,
+              33
+            ],
+            [
+              24,
+              33
+            ],
+            [
+              24,
+              21
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "EGYP"
+      ]
+    },
+    {
+      "name": "Mamluk Nile and Delta",
+      "region": "Egypt",
+      "tag": "EGYP",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              28.5,
+              31.7
+            ],
+            [
+              33.5,
+              31.7
+            ],
+            [
+              34,
+              28
+            ],
+            [
+              33.2,
+              23
+            ],
+            [
+              31.5,
+              21.5
+            ],
+            [
+              30,
+              24
+            ],
+            [
+              29,
+              28
+            ],
+            [
+              28.5,
+              31.7
+            ]
+          ]
+        ]
+      },
+      "notes": "Nile/Delta core;Saharan nominal claims not universal populated ownership.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Aden unsupported broad claims",
+      "region": "Aden",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              42,
+              11
+            ],
+            [
+              54,
+              11
+            ],
+            [
+              54,
+              17.5
+            ],
+            [
+              42,
+              17.5
+            ],
+            [
+              42,
+              11
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "HORM",
+        "EGYP"
+      ]
+    },
+    {
+      "name": "Rasulid Aden Taiz coast",
+      "region": "Aden",
+      "tag": "RASY",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              42,
+              12
+            ],
+            [
+              47,
+              12
+            ],
+            [
+              48.5,
+              14
+            ],
+            [
+              46.5,
+              16.7
+            ],
+            [
+              43,
+              16.5
+            ],
+            [
+              42,
+              12
+            ]
+          ]
+        ]
+      },
+      "notes": "RasulidAden is not a separate invented city-state.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Ethiopia unsupported broad claims",
+      "region": "Ethiopia",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              32,
+              3
+            ],
+            [
+              49,
+              3
+            ],
+            [
+              49,
+              18
+            ],
+            [
+              32,
+              18
+            ],
+            [
+              32,
+              3
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "ETHI",
+        "SWAH",
+        "MUTP"
+      ]
+    },
+    {
+      "name": "Solomonic Ethiopian highlands",
+      "region": "Ethiopia",
+      "tag": "ETHI",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              35,
+              6.5
+            ],
+            [
+              39,
+              6
+            ],
+            [
+              41,
+              8
+            ],
+            [
+              41,
+              11
+            ],
+            [
+              39.5,
+              15.2
+            ],
+            [
+              37,
+              16
+            ],
+            [
+              35,
+              12
+            ],
+            [
+              35,
+              6.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Highland core;not modernEthiopia borders or empire over allEastAfrica.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Ifat Zeila coastal authority",
+      "region": "Ethiopia",
+      "tag": "IFAT",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              41.8,
+              9.5
+            ],
+            [
+              44.4,
+              9.5
+            ],
+            [
+              44.4,
+              12.7
+            ],
+            [
+              41.8,
+              12.7
+            ],
+            [
+              41.8,
+              9.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Zeila representative port;inland royal residence uncertain;not laterAdal empire.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "East Africa including Madagascar unsupported broad claims",
+      "region": "East Africa including Madagascar",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              30,
+              -26
+            ],
+            [
+              51,
+              -26
+            ],
+            [
+              51,
+              3
+            ],
+            [
+              30,
+              3
+            ],
+            [
+              30,
+              -26
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "ETHI",
+        "SWAH",
+        "MUTP"
+      ]
+    },
+    {
+      "name": "Mogadishu Benadir city core",
+      "region": "East Africa including Madagascar",
+      "tag": "MOGD",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              44,
+              0.8
+            ],
+            [
+              46.3,
+              0.8
+            ],
+            [
+              46.3,
+              3
+            ],
+            [
+              44,
+              3
+            ],
+            [
+              44,
+              0.8
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Mombasa coastal city core",
+      "region": "East Africa including Madagascar",
+      "tag": "MOMB",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              38.8,
+              -5.2
+            ],
+            [
+              40.6,
+              -5.2
+            ],
+            [
+              40.6,
+              -2.8
+            ],
+            [
+              38.8,
+              -2.8
+            ],
+            [
+              38.8,
+              -5.2
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Kilwa coastal Sultanate core",
+      "region": "East Africa including Madagascar",
+      "tag": "SWAH",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              38.4,
+              -11.5
+            ],
+            [
+              40.9,
+              -11.5
+            ],
+            [
+              40.9,
+              -7.2
+            ],
+            [
+              38.4,
+              -7.2
+            ],
+            [
+              38.4,
+              -11.5
+            ]
+          ]
+        ]
+      },
+      "notes": "ExistingSWAHtag narrows toKilwa;not a unified allSwahili empire.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "West Africa unsupported broad claims",
+      "region": "West Africa",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -18,
+              2
+            ],
+            [
+              25,
+              2
+            ],
+            [
+              25,
+              20
+            ],
+            [
+              -18,
+              20
+            ],
+            [
+              -18,
+              2
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MALI",
+        "SONG",
+        "KANM",
+        "KONG"
+      ]
+    },
+    {
+      "name": "Mali Manding and upperNiger core",
+      "region": "West Africa",
+      "tag": "MALI",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -12,
+              9
+            ],
+            [
+              -5,
+              9
+            ],
+            [
+              -2,
+              14
+            ],
+            [
+              -4,
+              17
+            ],
+            [
+              -10,
+              17
+            ],
+            [
+              -13,
+              14
+            ],
+            [
+              -12,
+              9
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Songhai Gao regional core",
+      "region": "West Africa",
+      "tag": "SONG",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -2.7,
+              14
+            ],
+            [
+              2,
+              14
+            ],
+            [
+              2,
+              18.2
+            ],
+            [
+              -2.7,
+              18.2
+            ],
+            [
+              -2.7,
+              14
+            ]
+          ]
+        ]
+      },
+      "notes": "LocalSonniGao,not backdated1464imperialexpansion.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Kanem Bornu lake basin core",
+      "region": "West Africa",
+      "tag": "KANM",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10.5,
+              10.5
+            ],
+            [
+              16,
+              10.5
+            ],
+            [
+              16,
+              15.5
+            ],
+            [
+              10.5,
+              15.5
+            ],
+            [
+              10.5,
+              10.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Basin authority simplified;not allmodernChad/Niger.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Benin forest kingdom core",
+      "region": "West Africa",
+      "tag": "BENI",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              4.7,
+              5
+            ],
+            [
+              7.3,
+              5
+            ],
+            [
+              7.3,
+              8
+            ],
+            [
+              4.7,
+              8
+            ],
+            [
+              4.7,
+              5
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Jolof Senegal core",
+      "region": "West Africa",
+      "tag": "JOLF",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -17,
+              14
+            ],
+            [
+              -13,
+              14
+            ],
+            [
+              -12.8,
+              16.7
+            ],
+            [
+              -15.8,
+              17.6
+            ],
+            [
+              -17,
+              16
+            ],
+            [
+              -17,
+              14
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Kongo unsupported broad claims",
+      "region": "Kongo",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10,
+              -13
+            ],
+            [
+              32,
+              -13
+            ],
+            [
+              32,
+              5
+            ],
+            [
+              10,
+              5
+            ],
+            [
+              10,
+              -13
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "KONG",
+        "SWAH",
+        "ETHI",
+        "MUTP"
+      ]
+    },
+    {
+      "name": "Kongo lowerCongo core",
+      "region": "Kongo",
+      "tag": "KONG",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              11.5,
+              -9
+            ],
+            [
+              16,
+              -9.5
+            ],
+            [
+              17.5,
+              -6
+            ],
+            [
+              16,
+              -3
+            ],
+            [
+              12.5,
+              -3
+            ],
+            [
+              11.5,
+              -9
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "South Africa unsupported broad claims",
+      "region": "South Africa",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              10,
+              -35
+            ],
+            [
+              41,
+              -35
+            ],
+            [
+              41,
+              -12
+            ],
+            [
+              10,
+              -12
+            ],
+            [
+              10,
+              -35
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MUTP",
+        "SWAH",
+        "KONG"
+      ]
+    },
+    {
+      "name": "Great Zimbabwe plateau state",
+      "region": "South Africa",
+      "tag": "MUTP",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              27.5,
+              -22.5
+            ],
+            [
+              33.5,
+              -22.5
+            ],
+            [
+              34,
+              -18
+            ],
+            [
+              31.5,
+              -16.5
+            ],
+            [
+              28,
+              -18
+            ],
+            [
+              27.5,
+              -22.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Rename laterMutapa label toGreatZimbabwe;not post1450Mutapa/Torwa dynasties.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "South America unsupported broad claims",
+      "region": "South America",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -83,
+              -56
+            ],
+            [
+              -34,
+              -56
+            ],
+            [
+              -34,
+              12
+            ],
+            [
+              -83,
+              12
+            ],
+            [
+              -83,
+              -56
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "INCA",
+        "CHIM",
+        "MUIS"
+      ]
+    },
+    {
+      "name": "Cusco preimperial kingdom",
+      "region": "South America",
+      "tag": "INCA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -73,
+              -14.8
+            ],
+            [
+              -70.6,
+              -14.8
+            ],
+            [
+              -70.6,
+              -12.2
+            ],
+            [
+              -73,
+              -12.2
+            ],
+            [
+              -73,
+              -14.8
+            ]
+          ]
+        ]
+      },
+      "notes": "Cusco core beforePachacuti1438expansion;not laterTawantinsuyu.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Chimu northern coast",
+      "region": "South America",
+      "tag": "CHIM",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -81.5,
+              -5.5
+            ],
+            [
+              -78.5,
+              -5.5
+            ],
+            [
+              -77.6,
+              -10.5
+            ],
+            [
+              -79.3,
+              -11
+            ],
+            [
+              -81,
+              -8
+            ],
+            [
+              -81.5,
+              -5.5
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Muisca highland polities",
+      "region": "South America",
+      "tag": "MUIS",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.8,
+              4
+            ],
+            [
+              -72.3,
+              4
+            ],
+            [
+              -72.3,
+              6.8
+            ],
+            [
+              -74.8,
+              6.8
+            ],
+            [
+              -74.8,
+              4
+            ]
+          ]
+        ]
+      },
+      "notes": "Regionalhighland confederated polities;not western land-title criterion.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Latin America unsupported broad claims",
+      "region": "Latin America",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -117,
+              6
+            ],
+            [
+              -60,
+              6
+            ],
+            [
+              -60,
+              33
+            ],
+            [
+              -117,
+              33
+            ],
+            [
+              -117,
+              6
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "AZTE",
+        "MAYA",
+        "TARA",
+        "MISS",
+        "HAUD"
+      ]
+    },
+    {
+      "name": "Mexica Tenochtitlan city-state",
+      "region": "Latin America",
+      "tag": "AZTE",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -100.3,
+              18.5
+            ],
+            [
+              -98,
+              18.5
+            ],
+            [
+              -98,
+              20.6
+            ],
+            [
+              -100.3,
+              20.6
+            ],
+            [
+              -100.3,
+              18.5
+            ]
+          ]
+        ]
+      },
+      "notes": "TributaryMexica core;do not backdate1428TripleAlliance.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Purepecha Patzcuaro region",
+      "region": "Latin America",
+      "tag": "TARA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -104,
+              18
+            ],
+            [
+              -100.5,
+              18
+            ],
+            [
+              -100.5,
+              21.5
+            ],
+            [
+              -104,
+              21.5
+            ],
+            [
+              -104,
+              18
+            ]
+          ]
+        ]
+      },
+      "notes": "Generalized supported regional core,not surveyed1400GIS;minor jurisdictions/tributary overlaps aggregated.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Mayapan confederacy northernYucatan",
+      "region": "Latin America",
+      "tag": "MAYA",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -90.7,
+              19.4
+            ],
+            [
+              -87.1,
+              19.4
+            ],
+            [
+              -87.1,
+              21.8
+            ],
+            [
+              -90.7,
+              21.8
+            ],
+            [
+              -90.7,
+              19.4
+            ]
+          ]
+        ]
+      },
+      "notes": "LatePostclassic league;not ownership of everyMaya speakingprovince.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Kiche westernGuatemala core",
+      "region": "Latin America",
+      "tag": "KICH",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -92.1,
+              14
+            ],
+            [
+              -90.2,
+              14
+            ],
+            [
+              -90.2,
+              16.5
+            ],
+            [
+              -92.1,
+              16.5
+            ],
+            [
+              -92.1,
+              14
+            ]
+          ]
+        ]
+      },
+      "notes": "Qumarkaj around1400chronology uncertain;representativehighland seat,not laterIximche.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Zaachila Zapotec valley core",
+      "region": "Latin America",
+      "tag": "ZAPO",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -97.9,
+              15.5
+            ],
+            [
+              -95.2,
+              15.5
+            ],
+            [
+              -95.2,
+              17.8
+            ],
+            [
+              -97.9,
+              17.8
+            ],
+            [
+              -97.9,
+              15.5
+            ]
+          ]
+        ]
+      },
+      "notes": "DocumentedPostclassic polity;not everyOaxaca ethnicgroup merged as one nation.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "North America unsupported broad claims",
+      "region": "North America",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -170,
+              24
+            ],
+            [
+              -52,
+              24
+            ],
+            [
+              -52,
+              78
+            ],
+            [
+              -170,
+              78
+            ],
+            [
+              -170,
+              24
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "MISS",
+        "HAUD",
+        "AZTE",
+        "MAYA",
+        "TARA"
+      ]
+    },
+    {
+      "name": "Moundville BlackWarrior regional centre",
+      "region": "North America",
+      "tag": "MNDV",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -88.9,
+              32
+            ],
+            [
+              -86,
+              32
+            ],
+            [
+              -86,
+              34.5
+            ],
+            [
+              -88.9,
+              34.5
+            ],
+            [
+              -88.9,
+              32
+            ]
+          ]
+        ]
+      },
+      "notes": "Archaeologicalcentreoccupied1000-1450;boundedregionalchiefdom,not a continentwideMississippian state.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately."
+    },
+    {
+      "name": "Unattributed mainland Far East control",
+      "region": "Korea",
+      "tag": "Neutral",
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              120,
+              40
+            ],
+            [
+              135,
+              40
+            ],
+            [
+              135,
+              74
+            ],
+            [
+              120,
+              74
+            ],
+            [
+              120,
+              40
+            ]
+          ]
+        ]
+      },
+      "notes": "Unattributed specific political control outside supported scenario cores;Neutral does not mean uninhabited or erase Indigenous land use.",
+      "evidence": "Historical state/seat chronology in cited references;boundary authored approximately.",
+      "replace_only": [
+        "JAPA"
+      ]
+    }
+  ],
+  "neutral_underlay": true
+}

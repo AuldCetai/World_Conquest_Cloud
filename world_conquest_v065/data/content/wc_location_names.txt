@@ -1,0 +1,1361 @@
+; Editable geographic-style location names for World Conquest
+; Format: Internal map ID | Display name
+Province 0002 | Ethiopian Highlands Sector 01
+Province 0004 | Congo Basin Sector 01
+Province 0005 | Namib Coast Sector 02
+Province 0006 | Senegal Basin Sector 01
+Province 0007 | Kalahari Basin Sector 01
+Province 0009 | Great Lakes Region Sector 01
+Province 0010 | Senegal Basin Sector 02
+Province 0012 | Namib Coast Sector 03
+Province 0013 | Ethiopian Highlands Sector 02
+Province 0014 | Sahara Plateau Sector 02
+Province 0015 | Guinea Coast Sector 02
+Province 0016 | Madagascar Highlands Sector 01
+Province 0017 | East African Rift Sector 01
+Province 0019 | Nile Valley Sector 01
+Province 0020 | Zambezi Valley Sector 01
+Province 0021 | Guinea Coast Sector 03
+Province 0022 | Ethiopian Highlands Sector 03
+Province 0023 | Atlas Mountains Sector 01
+Province 0024 | Somali Coast Sector 02
+Province 0025 | Nile Valley Sector 02
+Province 0027 | Cape Coast Sector 01
+Province 0028 | Congo Basin Sector 02
+Province 0029 | Namib Coast Sector 04
+Province 0031 | Great Lakes Region Sector 02
+Province 0032 | Senegal Basin Sector 04
+Province 0033 | Kalahari Basin Sector 03
+Province 0034 | Congo Basin Sector 03
+Province 0036 | Atlas Mountains Sector 02
+Province 0037 | Somali Coast Sector 03
+Province 0038 | Sahara Plateau Sector 04
+Province 0041 | Guinea Coast Sector 04
+Province 0042 | Madagascar Highlands Sector 02
+Province 0043 | East African Rift Sector 03
+Province 0046 | Great Lakes Region Sector 03
+Province 0047 | Senegal Basin Sector 05
+Province 0048 | Zambezi Valley Sector 02
+Province 0051 | Madagascar Highlands Sector 03
+Province 0052 | East African Rift Sector 04
+Province 0053 | Atlas Mountains Sector 04
+Province 0056 | Sahara Plateau Sector 05
+Province 0057 | Zambezi Valley Sector 03
+Province 0058 | Senegal Basin Sector 06
+Province 0059 | Cape Coast Sector 02
+Province 0062 | Madagascar Highlands Sector 04
+Province 0063 | East African Rift Sector 05
+Province 0064 | Atlas Mountains Sector 05
+Province 0065 | Somali Coast Sector 06
+Province 0069 | Senegal Basin Sector 07
+Province 0070 | Kalahari Basin Sector 06
+Province 0071 | Guinea Coast Sector 07
+Province 0072 | Madagascar Highlands Sector 05
+Province 0073 | Kalahari Basin Sector 07
+Province 0075 | Madagascar Highlands Sector 06
+Province 0076 | Ethiopian Highlands Sector 05
+Province 0077 | Atlas Mountains Sector 06
+Province 0078 | Great Lakes Region Sector 05
+Province 0079 | Ethiopian Highlands Sector 06
+Province 0080 | Sahara Plateau Sector 08
+Province 0081 | Great Lakes Region Sector 06
+Province 0082 | Senegal Basin Sector 08
+Province 0083 | Kalahari Basin Sector 08
+Province 0084 | Congo Basin Sector 06
+Province 0085 | Madagascar Highlands Sector 07
+Province 0086 | Zambezi Valley Sector 04
+Province 0087 | Guinea Coast Sector 08
+Province 0088 | Cape Coast Sector 03
+Province 0089 | East African Rift Sector 06
+Province 0090 | Namib Coast Sector 05
+Province 0091 | Somali Coast Sector 07
+Province 0092 | Sahara Plateau Sector 09
+Province 0093 | Namib Coast Sector 06
+Province 0094 | Ethiopian Highlands Sector 07
+Province 0095 | Sahara Plateau Sector 10
+Province 0096 | Great Lakes Region Sector 07
+Province 0097 | Senegal Basin Sector 09
+Province 0098 | Kalahari Basin Sector 09
+Province 0099 | Congo Basin Sector 07
+Province 0100 | Madagascar Highlands Sector 08
+Province 0101 | Zambezi Valley Sector 05
+Province 0102 | Senegal Basin Sector 10
+Province 0103 | Cape Coast Sector 04
+Province 0104 | Congo Basin Sector 08
+Province 0105 | Namib Coast Sector 07
+Province 0106 | Ethiopian Highlands Sector 08
+Province 0107 | Atlas Mountains Sector 07
+Province 0108 | Madagascar Highlands Sector 09
+Province 0109 | East African Rift Sector 07
+Province 0110 | Atlas Mountains Sector 08
+Province 0111 | Somali Coast Sector 08
+Province 0112 | Nile Valley Sector 04
+Province 0113 | Zambezi Valley Sector 06
+Province 0115 | Cape Coast Sector 05
+Province 0116 | Somali Coast Sector 09
+Province 0117 | Nile Valley Sector 05
+Province 0118 | Zambezi Valley Sector 07
+Province 0119 | Guinea Coast Sector 10
+Province 0120 | Cape Coast Sector 06
+Province 0121 | East African Rift Sector 08
+Province 0122 | Namib Coast Sector 08
+Province 0123 | Cape Coast Sector 07
+Province 0124 | Congo Basin Sector 09
+Province 0125 | Namib Coast Sector 09
+Province 0126 | Ethiopian Highlands Sector 09
+Province 0127 | Sahara Plateau Sector 11
+Province 0128 | Great Lakes Region Sector 08
+Province 0129 | Senegal Basin Sector 11
+Province 0130 | Namib Coast Sector 10
+Province 0131 | Somali Coast Sector 10
+Province 0132 | Sahara Plateau Sector 12
+Province 0133 | Zambezi Valley Sector 08
+Province 0134 | Senegal Basin Sector 12
+Province 0135 | Kalahari Basin Sector 10
+Province 0137 | Madagascar Highlands Sector 10
+Province 0138 | Kalahari Basin Sector 11
+Province 0139 | Congo Basin Sector 11
+Province 0140 | Madagascar Highlands Sector 11
+Province 0141 | Ethiopian Highlands Sector 10
+Province 0142 | Atlas Mountains Sector 09
+Province 0143 | Somali Coast Sector 11
+Province 0144 | Nile Valley Sector 06
+Province 0145 | Namib Coast Sector 11
+Province 0146 | Ethiopian Highlands Sector 11
+Province 0147 | Sahara Plateau Sector 13
+Province 0148 | Zambezi Valley Sector 09
+Province 0149 | Guinea Coast Sector 11
+Province 0150 | Cape Coast Sector 08
+Province 0151 | Guinea Coast Sector 12
+Province 0153 | Kalahari Basin Sector 12
+Province 0154 | Guinea Coast Sector 13
+Province 0155 | Madagascar Highlands Sector 12
+Province 0156 | East African Rift Sector 09
+Province 0157 | Atlas Mountains Sector 10
+Province 0158 | Somali Coast Sector 12
+Province 0160 | Namib Coast Sector 12
+Province 0161 | Ethiopian Highlands Sector 12
+Province 0162 | Sahara Plateau Sector 14
+Province 0165 | Kalahari Basin Sector 13
+Province 0167 | Senegal Basin Sector 13
+Province 0168 | Kalahari Basin Sector 14
+Province 0169 | Congo Basin Sector 12
+Province 0172 | Atlas Mountains Sector 11
+Province 0175 | Siberian Taiga Sector 01
+Province 0176 | Malay Peninsula Sector 01
+Province 0177 | Indus Basin Sector 01
+Province 0178 | Siberian Taiga Sector 02
+Province 0179 | Malay Peninsula Sector 02
+Province 0180 | Indus Basin Sector 02
+Province 0181 | Mongolian Steppe Sector 01
+Province 0182 | Yellow River Plain Sector 01
+Province 0185 | Yellow River Plain Sector 02
+Province 0186 | Arabian Desert Sector 02
+Province 0188 | Yangtze Basin Sector 01
+Province 0190 | Mongolian Steppe Sector 02
+Province 0194 | Yellow River Plain Sector 03
+Province 0204 | Ganges Plain Sector 03
+Province 0211 | Yangtze Basin Sector 02
+Province 0220 | Japanese Alps Sector 03
+Province 0229 | Malay Peninsula Sector 06
+Province 0236 | Persian Highlands Sector 02
+Province 0238 | Caucasus Range Sector 02
+Province 0239 | Taklamakan Basin Sector 02
+Province 0245 | Hindu Kush Sector 04
+Province 0246 | Yangtze Basin Sector 04
+Province 0247 | Mesopotamian Plain Sector 06
+Province 0248 | Mongolian Steppe Sector 06
+Province 0255 | Yellow River Plain Sector 06
+Province 0256 | Arabian Desert Sector 06
+Province 0258 | Anatolian Plateau Sector 04
+Province 0259 | Tibetan Plateau Sector 03
+Province 0266 | Mongolian Steppe Sector 08
+Province 0267 | Anatolian Plateau Sector 05
+Province 0268 | Ganges Plain Sector 07
+Province 0269 | Japanese Alps Sector 05
+Province 0270 | Hindu Kush Sector 06
+Province 0276 | Anatolian Plateau Sector 07
+Province 0277 | Ganges Plain Sector 08
+Province 0278 | Japanese Alps Sector 06
+Province 0279 | Hindu Kush Sector 07
+Province 0280 | Amur Valley Sector 05
+Province 0281 | Mesopotamian Plain Sector 09
+Province 0287 | Yellow River Plain Sector 07
+Province 0288 | Persian Highlands Sector 05
+Province 0289 | Siberian Taiga Sector 09
+Province 0290 | Mesopotamian Plain Sector 10
+Province 0291 | Tibetan Plateau Sector 04
+Province 0292 | Mekong Delta Sector 02
+Province 0293 | Himalayan Foothills Sector 04
+Province 0299 | Malay Peninsula Sector 10
+Province 0300 | Himalayan Foothills Sector 05
+Province 0301 | Korean Peninsula Sector 06
+Province 0302 | Persian Highlands Sector 06
+Province 0303 | Amur Valley Sector 06
+Province 0304 | Caucasus Range Sector 04
+Province 0305 | Tibetan Plateau Sector 05
+Province 0311 | Mesopotamian Plain Sector 11
+Province 0312 | Tibetan Plateau Sector 06
+Province 0313 | Mekong Delta Sector 04
+Province 0314 | Himalayan Foothills Sector 06
+Province 0315 | Korean Peninsula Sector 07
+Province 0316 | Persian Highlands Sector 07
+Province 0317 | Siberian Taiga Sector 11
+Province 0318 | Caucasus Range Sector 05
+Province 0324 | Mongolian Steppe Sector 12
+Province 0325 | Anatolian Plateau Sector 09
+Province 0326 | Ganges Plain Sector 11
+Province 0327 | Japanese Alps Sector 07
+Province 0328 | Hindu Kush Sector 08
+Province 0329 | Yangtze Basin Sector 06
+Province 0330 | Mesopotamian Plain Sector 13
+Province 0331 | Mongolian Steppe Sector 13
+Province 0333 | Himalayan Foothills Sector 07
+Province 0337 | Caucasus Range Sector 06
+Province 0338 | Taklamakan Basin Sector 03
+Province 0339 | Mekong Delta Sector 06
+Province 0340 | Indus Basin Sector 08
+Province 0341 | Yellow River Plain Sector 11
+Province 0342 | Persian Highlands Sector 09
+Province 0343 | Siberian Taiga Sector 12
+Province 0344 | Caucasus Range Sector 07
+Province 0345 | Tibetan Plateau Sector 07
+Province 0347 | Indus Basin Sector 09
+Province 0351 | Mekong Delta Sector 07
+Province 0353 | Yellow River Plain Sector 12
+Province 0354 | Arabian Desert Sector 10
+Province 0355 | Siberian Taiga Sector 13
+Province 0356 | Anatolian Plateau Sector 10
+Province 0357 | Tibetan Plateau Sector 08
+Province 0358 | Japanese Alps Sector 09
+Province 0359 | Hindu Kush Sector 09
+Province 0360 | Yangtze Basin Sector 08
+Province 0367 | Amur Valley Sector 08
+Province 0368 | Caucasus Range Sector 08
+Province 0369 | Taklamakan Basin Sector 04
+Province 0370 | Mekong Delta Sector 08
+Province 0371 | Himalayan Foothills Sector 08
+Province 0372 | Yellow River Plain Sector 13
+Province 0373 | Arabian Desert Sector 11
+Province 0374 | Siberian Taiga Sector 14
+Province 0381 | Taklamakan Basin Sector 05
+Province 0382 | Mekong Delta Sector 09
+Province 0383 | Himalayan Foothills Sector 09
+Province 0384 | Yellow River Plain Sector 14
+Province 0385 | Persian Highlands Sector 11
+Province 0386 | Siberian Taiga Sector 15
+Province 0387 | Anatolian Plateau Sector 12
+Province 0388 | Tibetan Plateau Sector 10
+Province 0389 | Japanese Alps Sector 11
+Province 0390 | Indus Basin Sector 12
+Province 0394 | Anatolian Plateau Sector 13
+Province 0395 | Ganges Plain Sector 13
+Province 0396 | Japanese Alps Sector 12
+Province 0397 | Hindu Kush Sector 10
+Province 0398 | Yangtze Basin Sector 11
+Province 0399 | Mesopotamian Plain Sector 15
+Province 0400 | Taklamakan Basin Sector 06
+Province 0401 | Malay Peninsula Sector 13
+Province 0402 | Himalayan Foothills Sector 10
+Province 0403 | Korean Peninsula Sector 10
+Province 0404 | Persian Highlands Sector 12
+Province 0407 | Tibetan Plateau Sector 11
+Province 0408 | Mekong Delta Sector 10
+Province 0409 | Indus Basin Sector 13
+Province 0410 | Yellow River Plain Sector 15
+Province 0411 | Arabian Desert Sector 13
+Province 0412 | Siberian Taiga Sector 16
+Province 0413 | Anatolian Plateau Sector 14
+Province 0414 | Ganges Plain Sector 14
+Province 0415 | Japanese Alps Sector 13
+Province 0416 | Hindu Kush Sector 11
+Province 0421 | Ganges Plain Sector 15
+Province 0422 | Japanese Alps Sector 14
+Province 0423 | Hindu Kush Sector 12
+Province 0424 | Yangtze Basin Sector 13
+Province 0425 | Mesopotamian Plain Sector 17
+Province 0426 | Mongolian Steppe Sector 18
+Province 0427 | Malay Peninsula Sector 15
+Province 0428 | Himalayan Foothills Sector 11
+Province 0429 | Korean Peninsula Sector 11
+Province 0430 | Persian Highlands Sector 13
+Province 0434 | Mekong Delta Sector 11
+Province 0435 | Indus Basin Sector 14
+Province 0436 | Yellow River Plain Sector 16
+Province 0437 | Arabian Desert Sector 14
+Province 0438 | Siberian Taiga Sector 17
+Province 0439 | Anatolian Plateau Sector 15
+Province 0440 | Ganges Plain Sector 16
+Province 0441 | Japanese Alps Sector 15
+Province 0442 | Hindu Kush Sector 13
+Province 0443 | Yangtze Basin Sector 14
+Province 0448 | Japanese Alps Sector 16
+Province 0449 | Indus Basin Sector 15
+Province 0450 | Yangtze Basin Sector 15
+Province 0451 | Arabian Desert Sector 15
+Province 0452 | Mongolian Steppe Sector 20
+Province 0453 | Malay Peninsula Sector 17
+Province 0454 | Ganges Plain Sector 18
+Province 0455 | Korean Peninsula Sector 12
+Province 0456 | Hindu Kush Sector 14
+Province 0459 | Taklamakan Basin Sector 08
+Province 0461 | Ganges Plain Sector 19
+Province 0462 | Korean Peninsula Sector 13
+Province 0463 | Hindu Kush Sector 15
+Province 0464 | Amur Valley Sector 12
+Province 0465 | Mesopotamian Plain Sector 20
+Province 0466 | Taklamakan Basin Sector 09
+Province 0467 | Mekong Delta Sector 12
+Province 0468 | Himalayan Foothills Sector 12
+Province 0469 | Yellow River Plain Sector 17
+Province 0474 | Mekong Delta Sector 13
+Province 0475 | Himalayan Foothills Sector 13
+Province 0476 | Yellow River Plain Sector 18
+Province 0477 | Persian Highlands Sector 15
+Province 0478 | Siberian Taiga Sector 19
+Province 0479 | Caucasus Range Sector 13
+Province 0480 | Tibetan Plateau Sector 13
+Province 0481 | Japanese Alps Sector 17
+Province 0482 | Indus Basin Sector 16
+Province 0487 | Himalayan Foothills Sector 14
+Province 0488 | Yellow River Plain Sector 19
+Province 0489 | Persian Highlands Sector 16
+Province 0490 | Siberian Taiga Sector 20
+Province 0491 | Caucasus Range Sector 14
+Province 0492 | Tibetan Plateau Sector 14
+Province 0493 | Mekong Delta Sector 14
+Province 0494 | Indus Basin Sector 17
+Province 0495 | Yangtze Basin Sector 17
+Province 0496 | Persian Highlands Sector 17
+Province 0497 | Siberian Taiga Sector 21
+Province 0498 | Anatolian Plateau Sector 17
+Province 0499 | Ganges Plain Sector 20
+Province 0500 | Japanese Alps Sector 18
+Province 0501 | Persian Highlands Sector 18
+Province 0502 | Amur Valley Sector 13
+Province 0503 | Caucasus Range Sector 15
+Province 0504 | Taklamakan Basin Sector 10
+Province 0505 | Mekong Delta Sector 15
+Province 0506 | Himalayan Foothills Sector 15
+Province 0507 | Yellow River Plain Sector 20
+Province 0508 | Arabian Desert Sector 17
+Province 0509 | Siberian Taiga Sector 22
+Province 0510 | Anatolian Plateau Sector 18
+Province 0511 | Tibetan Plateau Sector 15
+Province 0512 | Japanese Alps Sector 19
+Province 0513 | Indus Basin Sector 18
+Province 0514 | Yangtze Basin Sector 18
+Province 0515 | Anatolian Plateau Sector 19
+Province 0516 | Taklamakan Basin Sector 11
+Province 0517 | Japanese Alps Sector 20
+Province 0518 | Himalayan Foothills Sector 16
+Province 0519 | Yangtze Basin Sector 19
+Province 0520 | Persian Highlands Sector 19
+Province 0521 | Mongolian Steppe Sector 22
+Province 0522 | Malay Peninsula Sector 19
+Province 0523 | Tibetan Plateau Sector 16
+Province 0524 | Korean Peninsula Sector 14
+Province 0525 | Indus Basin Sector 19
+Province 0526 | Amur Valley Sector 14
+Province 0527 | Mesopotamian Plain Sector 21
+Province 0528 | Mongolian Steppe Sector 23
+Province 0529 | Malay Peninsula Sector 20
+Province 0530 | Hindu Kush Sector 16
+Province 0531 | Yangtze Basin Sector 20
+Province 0532 | Mesopotamian Plain Sector 22
+Province 0533 | Mongolian Steppe Sector 24
+Province 0534 | Malay Peninsula Sector 21
+Province 0535 | Ganges Plain Sector 21
+Province 0536 | Korean Peninsula Sector 15
+Province 0537 | Hindu Kush Sector 17
+Province 0538 | Amur Valley Sector 15
+Province 0539 | Caucasus Range Sector 16
+Province 0540 | Taklamakan Basin Sector 12
+Province 0541 | Mekong Delta Sector 16
+Province 0542 | Himalayan Foothills Sector 17
+Province 0544 | Persian Highlands Sector 20
+Province 0545 | Amur Valley Sector 16
+Province 0546 | Caucasus Range Sector 17
+Province 0547 | Taklamakan Basin Sector 13
+Province 0548 | Mekong Delta Sector 17
+Province 0549 | Himalayan Foothills Sector 18
+Province 0550 | Yellow River Plain Sector 21
+Province 0558 | Top End Sector 01
+Province 0561 | New Zealand Alps Sector 01
+Province 0562 | Bass Strait Coast Sector 01
+Province 0564 | Great Sandy Desert Sector 01
+Province 0565 | Tasmanian Highlands Sector 01
+Province 0566 | Canterbury Plains Sector 01
+Province 0567 | Murray Basin Sector 01
+Province 0568 | Coral Sea Islands Sector 02
+Province 0569 | Great Sandy Desert Sector 02
+Province 0570 | Tasmanian Highlands Sector 02
+Province 0571 | Nullarbor Plain Sector 01
+Province 0572 | Canterbury Plains Sector 02
+Province 0573 | Coral Sea Islands Sector 03
+Province 0574 | Top End Sector 02
+Province 0575 | Kimberley Plateau Sector 01
+Province 0576 | Queensland Coast Sector 02
+Province 0577 | New Zealand Alps Sector 02
+Province 0578 | Great Dividing Range Sector 02
+Province 0579 | North Island Volcanics Sector 02
+Province 0580 | Top End Sector 03
+Province 0581 | Bass Strait Coast Sector 02
+Province 0582 | Kimberley Plateau Sector 02
+Province 0583 | Queensland Coast Sector 03
+Province 0584 | Pilbara Coast Sector 02
+Province 0585 | New Zealand Alps Sector 03
+Province 0587 | Murray Basin Sector 02
+Province 0588 | Bass Strait Coast Sector 03
+Province 0589 | Gulf Country Sector 02
+Province 0590 | Great Sandy Desert Sector 03
+Province 0592 | New Zealand Alps Sector 04
+Province 0593 | Nullarbor Plain Sector 02
+Province 0594 | North Island Volcanics Sector 04
+Province 0597 | Kimberley Plateau Sector 03
+Province 0598 | Tasmanian Highlands Sector 03
+Province 0599 | Pilbara Coast Sector 03
+Province 0602 | Murray Basin Sector 04
+Province 0603 | Coral Sea Islands Sector 04
+Province 0607 | New Zealand Alps Sector 05
+Province 0618 | Ural Foothills Sector 01
+Province 0619 | Alpine Arc Sector 02
+Province 0622 | Balkan Highlands Sector 01
+Province 0623 | British Isles Sector 01
+Province 0624 | Black Sea Coast Sector 01
+Province 0625 | Ural Foothills Sector 02
+Province 0626 | Iberian Meseta Sector 01
+Province 0627 | Norwegian Fjords Sector 01
+Province 0629 | Baltic Coast Sector 02
+Province 0630 | Scandinavian Shield Sector 02
+Province 0631 | Danube Plain Sector 02
+Province 0632 | British Isles Sector 02
+Province 0633 | Ural Foothills Sector 03
+Province 0634 | Iberian Meseta Sector 02
+Province 0635 | Norwegian Fjords Sector 02
+Province 0636 | Ural Foothills Sector 04
+Province 0637 | Iberian Meseta Sector 03
+Province 0638 | Norwegian Fjords Sector 03
+Province 0639 | Po Valley Sector 02
+Province 0640 | Baltic Coast Sector 03
+Province 0641 | Balkan Highlands Sector 02
+Province 0643 | Scandinavian Shield Sector 03
+Province 0644 | Balkan Highlands Sector 03
+Province 0645 | British Isles Sector 03
+Province 0646 | Black Sea Coast Sector 02
+Province 0647 | Iberian Meseta Sector 04
+Province 0648 | Icelandic Highlands Sector 01
+Province 0649 | Alpine Arc Sector 03
+Province 0651 | Ural Foothills Sector 05
+Province 0652 | Iberian Meseta Sector 05
+Province 0653 | Norwegian Fjords Sector 04
+Province 0654 | Po Valley Sector 04
+Province 0655 | Scandinavian Shield Sector 04
+Province 0656 | Balkan Highlands Sector 04
+Province 0657 | Po Valley Sector 05
+Province 0659 | Balkan Highlands Sector 05
+Province 0660 | North Sea Lowlands Sector 01
+Province 0661 | Black Sea Coast Sector 03
+Province 0662 | French Basin Sector 02
+Province 0663 | Ural Foothills Sector 06
+Province 0664 | Alpine Arc Sector 04
+Province 0665 | North Sea Lowlands Sector 02
+Province 0667 | French Basin Sector 03
+Province 0668 | Icelandic Highlands Sector 02
+Province 0669 | Alpine Arc Sector 05
+Province 0670 | Norwegian Fjords Sector 05
+Province 0671 | Carpathian Basin Sector 03
+Province 0672 | Scandinavian Shield Sector 05
+Province 0673 | Icelandic Highlands Sector 03
+Province 0675 | Baltic Coast Sector 05
+Province 0676 | Balkan Highlands Sector 06
+Province 0677 | North Sea Lowlands Sector 03
+Province 0678 | Danube Plain Sector 03
+Province 0679 | French Basin Sector 04
+Province 0682 | North Sea Lowlands Sector 04
+Province 0683 | Black Sea Coast Sector 05
+Province 0684 | Iberian Meseta Sector 06
+Province 0685 | Ural Foothills Sector 07
+Province 0686 | Alpine Arc Sector 06
+Province 0689 | Alpine Arc Sector 07
+Province 0690 | Baltic Coast Sector 06
+Province 0691 | Carpathian Basin Sector 04
+Province 0692 | North Sea Lowlands Sector 05
+Province 0693 | Danube Plain Sector 04
+Province 0696 | Danube Plain Sector 05
+Province 0697 | French Basin Sector 06
+Province 0698 | Ural Foothills Sector 08
+Province 0699 | Iberian Meseta Sector 07
+Province 0703 | Baltic Coast Sector 07
+Province 0704 | Carpathian Basin Sector 05
+Province 0705 | Scandinavian Shield Sector 08
+Province 0709 | Ural Foothills Sector 09
+Province 0710 | French Basin Sector 08
+Province 0711 | Icelandic Highlands Sector 06
+Province 0716 | Rocky Mountains Sector 01
+Province 0718 | Great Plains Sector 01
+Province 0721 | Caribbean Arc Sector 01
+Province 0722 | Appalachian Ridge Sector 01
+Province 0725 | Sonoran Desert Sector 01
+Province 0726 | Great Lakes Sector 01
+Province 0730 | Yukon Basin Sector 02
+Province 0731 | Sonoran Desert Sector 02
+Province 0733 | Appalachian Ridge Sector 02
+Province 0734 | Labrador Coast Sector 01
+Province 0735 | Mississippi Basin Sector 01
+Province 0736 | Alaskan Range Sector 01
+Province 0738 | Yucatan Peninsula Sector 02
+Province 0739 | Appalachian Ridge Sector 03
+Province 0740 | Labrador Coast Sector 02
+Province 0741 | Baffin Highlands Sector 03
+Province 0742 | Rocky Mountains Sector 03
+Province 0743 | Yukon Basin Sector 03
+Province 0744 | California Coast Sector 02
+Province 0749 | Korean Peninsula Sector 17
+Province 0751 | Sahara Plateau Sector 15
+Province 0753 | Atlas Mountains Sector 12
+Province 0756 | Japanese Alps Sector 21
+Province 0757 | Indus Basin Sector 21
+Province 0769 | Great Plains Sector 03
+Province 0771 | Hudson Bay Sector 02
+Province 0772 | Yucatan Peninsula Sector 03
+Province 0777 | Mackenzie Lowlands Sector 03
+Province 0785 | Sonoran Desert Sector 04
+Province 0790 | Baffin Highlands Sector 07
+Province 0795 | Hudson Bay Sector 04
+Province 0796 | Yucatan Peninsula Sector 05
+Province 0797 | Appalachian Ridge Sector 06
+Province 0798 | Labrador Coast Sector 04
+Province 0801 | Baffin Highlands Sector 08
+Province 0802 | Great Plains Sector 06
+Province 0803 | Yukon Basin Sector 07
+Province 0807 | Sonoran Desert Sector 06
+Province 0808 | Great Lakes Sector 05
+Province 0809 | Caribbean Arc Sector 04
+Province 0811 | Baffin Highlands Sector 09
+Province 0815 | Great Plains Sector 08
+Province 0817 | California Coast Sector 05
+Province 0818 | Hudson Bay Sector 06
+Province 0821 | Mackenzie Lowlands Sector 06
+Province 0822 | Sonoran Desert Sector 07
+Province 0825 | Appalachian Ridge Sector 09
+Province 0826 | Baffin Highlands Sector 11
+Province 0829 | Labrador Coast Sector 05
+Province 0830 | Mississippi Basin Sector 03
+Province 0831 | Alaskan Range Sector 03
+Province 0832 | Rocky Mountains Sector 06
+Province 0837 | Rocky Mountains Sector 07
+Province 0838 | Yukon Basin Sector 11
+Province 0840 | Hudson Bay Sector 08
+Province 0841 | Caribbean Arc Sector 07
+Province 0846 | Caribbean Arc Sector 08
+Province 0847 | Appalachian Ridge Sector 11
+Province 0848 | Baffin Highlands Sector 13
+Province 0849 | Great Plains Sector 11
+Province 0850 | Yukon Basin Sector 12
+Province 0855 | Alaskan Range Sector 04
+Province 0856 | Rocky Mountains Sector 08
+Province 0858 | Sonoran Desert Sector 10
+Province 0859 | Great Lakes Sector 07
+Province 0862 | Mackenzie Lowlands Sector 09
+Province 0863 | Sonoran Desert Sector 11
+Province 0866 | Mississippi Basin Sector 04
+Province 0867 | Baffin Highlands Sector 14
+Province 0868 | Rocky Mountains Sector 10
+Province 0870 | Sonoran Desert Sector 12
+Province 0871 | Great Lakes Sector 09
+Province 0872 | Caribbean Arc Sector 11
+Province 0873 | Appalachian Ridge Sector 12
+Province 0874 | Baffin Highlands Sector 15
+Province 0875 | Great Plains Sector 13
+Province 0876 | Yukon Basin Sector 13
+Province 0877 | California Coast Sector 07
+Province 0881 | Baffin Highlands Sector 16
+Province 0882 | Great Plains Sector 14
+Province 0883 | Yukon Basin Sector 14
+Province 0884 | California Coast Sector 08
+Province 0886 | Yucatan Peninsula Sector 08
+Province 0887 | Appalachian Ridge Sector 13
+Province 0892 | Yukon Basin Sector 15
+Province 0893 | California Coast Sector 09
+Province 0894 | Hudson Bay Sector 12
+Province 0895 | Yucatan Peninsula Sector 09
+Province 0896 | Appalachian Ridge Sector 14
+Province 0899 | Mackenzie Lowlands Sector 11
+Province 0900 | Yucatan Peninsula Sector 10
+Province 0901 | Great Lakes Sector 11
+Province 0903 | Mississippi Basin Sector 07
+Province 0906 | Great Lakes Sector 12
+Province 0908 | Appalachian Ridge Sector 15
+Province 0909 | Baffin Highlands Sector 19
+Province 0910 | Great Plains Sector 15
+Province 0911 | Alaskan Range Sector 06
+Province 0912 | Labrador Coast Sector 07
+Province 0913 | Mississippi Basin Sector 08
+Province 0914 | Alaskan Range Sector 07
+Province 0915 | Rocky Mountains Sector 12
+Province 0918 | Hudson Bay Sector 13
+Province 0919 | Mackenzie Lowlands Sector 12
+Province 0920 | Sonoran Desert Sector 15
+Province 0921 | Great Lakes Sector 13
+Province 0923 | Great Lakes Sector 14
+Province 0924 | Baffin Highlands Sector 20
+Province 0926 | Appalachian Ridge Sector 16
+Province 0927 | Baffin Highlands Sector 21
+Province 0928 | Great Plains Sector 16
+Province 0930 | California Coast Sector 11
+Province 0931 | Rocky Mountains Sector 13
+Province 0932 | Yukon Basin Sector 18
+Province 0934 | Great Lakes Sector 15
+Province 0935 | Caribbean Arc Sector 17
+Province 0936 | Mississippi Basin Sector 09
+Province 0937 | Mississippi Basin Sector 10
+Province 0942 | La Plata Basin Sector 01
+Province 0943 | Atlantic Forest Sector 01
+Province 0945 | Tierra del Fuego Sector 01
+Province 0946 | Guiana Highlands Sector 01
+Province 0947 | Gran Chaco Sector 01
+Province 0948 | Amazon Basin Sector 01
+Province 0949 | Orinoco Plains Sector 01
+Province 0951 | La Plata Basin Sector 02
+Province 0952 | Amazon Basin Sector 02
+Province 0953 | Pantanal Wetlands Sector 01
+Province 0954 | Altiplano Sector 01
+Province 0955 | La Plata Basin Sector 03
+Province 0956 | Gran Chaco Sector 02
+Province 0957 | Atacama Coast Sector 01
+Province 0958 | Atlantic Forest Sector 02
+Province 0959 | Amazon Basin Sector 03
+Province 0960 | Orinoco Plains Sector 02
+Province 0961 | Andean Cordillera Sector 02
+Province 0963 | Altiplano Sector 02
+Province 0964 | Patagonian Steppe Sector 01
+Province 0965 | Amazon Basin Sector 04
+Province 0966 | Atacama Coast Sector 02
+Province 0967 | Atlantic Forest Sector 03
+Province 0968 | Brazilian Highlands Sector 03
+Province 0970 | Guiana Highlands Sector 02
+Province 0971 | Orinoco Plains Sector 03
+Province 0972 | Atacama Coast Sector 03
+Province 0974 | Cape Horn Coast Sector 03
+Province 0975 | Chilean Fjords Sector 01
+Province 0976 | Guiana Highlands Sector 03
+Province 0978 | Tierra del Fuego Sector 02
+Province 0979 | Brazilian Highlands Sector 04
+Province 0980 | Altiplano Sector 03
+Province 0982 | Orinoco Plains Sector 04
+Province 0983 | Atacama Coast Sector 05
+Province 0984 | Tierra del Fuego Sector 03
+Province 0985 | Pantanal Wetlands Sector 02
+Province 0986 | La Plata Basin Sector 05
+Province 0987 | Cape Horn Coast Sector 04
+Province 0988 | Patagonian Steppe Sector 02
+Province 0989 | Guiana Highlands Sector 05
+Province 0990 | Atacama Coast Sector 06
+Province 0991 | Atlantic Forest Sector 04
+Province 0992 | Brazilian Highlands Sector 05
+Province 0993 | Cape Horn Coast Sector 05
+Province 0994 | Amazon Basin Sector 05
+Province 0995 | Chilean Fjords Sector 02
+Province 0996 | Guiana Highlands Sector 06
+Province 0997 | Gran Chaco Sector 03
+Province 0998 | Pantanal Wetlands Sector 03
+Province 0999 | Pantanal Wetlands Sector 04
+Province 1000 | Altiplano Sector 04
+Province 1001 | Iberian Peninsula - Galicia
+Province 1002 | Iberian Peninsula - Asturias
+Province 1003 | Iberian Peninsula - Castile
+Province 1004 | Iberian Peninsula - Aragon
+Province 1005 | Iberian Peninsula - Portugal
+Province 1006 | Iberian Peninsula - Extremadura
+Province 1007 | Iberian Peninsula - Valencia
+Province 1008 | Iberian Peninsula - Catalonia
+Province 1009 | Maghreb - Atlantic Coast
+Province 1010 | Morocco - Rif
+Province 1011 | Morocco - Atlas
+Province 1012 | Algerian Tell
+Province 1013 | Algerian Highlands
+Province 1014 | Tunisia - Coast
+Province 1015 | Tripolitania
+Province 1016 | Western Sahara
+Province 1017 | Mauritania - North
+Province 1018 | Sahara - Western
+Province 1019 | Sahara - Central
+Province 1020 | Cyrenaica
+Province 1021 | Libyan Desert
+Province 1022 | Nile Delta Approach
+Province 1023 | Colombia - Pacific Coast
+Province 1024 | Colombia - Choco
+Province 1025 | Colombia - Antioquia
+Province 1026 | Colombia - Magdalena
+Province 1027 | Colombia - Caribbean Coast
+Province 1028 | Colombia - Cauca
+Province 1029 | Colombia - Central Cordillera
+Province 1030 | Colombia - Bogota Highlands
+Province 1031 | Colombia - Llanos
+Province 1032 | Colombia - Guajira
+Province 1033 | Colombia - Amazonian Foothills
+Province 1034 | Colombia - Putumayo
+JP-Yamashiro | Yamashiro
+JP-Yamato | Yamato
+JP-Settsu | Settsu
+JP-Izumi | Izumi
+JP-Kawachi | Kawachi
+JP-Kii | Kii
+JP-Omi | Omi
+JP-Iga | Iga
+JP-Ise | Ise
+JP-Shima | Shima
+JP-Owari | Owari
+JP-Mikawa | Mikawa
+JP-Totomi | Totomi
+JP-Suruga | Suruga
+JP-Izu | Izu
+JP-Kai | Kai
+JP-Sagami | Sagami
+JP-Musashi | Musashi
+JP-Kazusa | Kazusa
+JP-Shimosa | Shimosa
+JP-Hitachi | Hitachi
+JP-Shimotsuke | Shimotsuke
+JP-Kozuke | Kozuke
+JP-Shinano | Shinano
+JP-Hida | Hida
+JP-Mino | Mino
+JP-Echizen | Echizen
+JP-Kaga | Kaga
+JP-Noto | Noto
+JP-Etchu | Etchu
+JP-Echigo | Echigo
+JP-Sado | Sado
+JP-Wakasa | Wakasa
+JP-Tanba | Tanba
+JP-Tango | Tango
+JP-Tajima | Tajima
+JP-Inaba | Inaba
+JP-Hoki | Hoki
+JP-Izumo | Izumo
+JP-Oki | Oki
+JP-Harima | Harima
+JP-Bizen | Bizen
+JP-Mimasaka | Mimasaka
+JP-Bitchu | Bitchu
+JP-Bingo | Bingo
+JP-Aki | Aki
+JP-Suo | Suo
+JP-Awaji | Awaji
+JP-Sanuki | Sanuki
+JP-Awa-Shikoku | Awa Shikoku
+JP-Iyo | Iyo
+JP-Tosa | Tosa
+JP-Chikuzen | Chikuzen
+JP-Chikugo | Chikugo
+JP-Buzen | Buzen
+JP-Bungo | Bungo
+JP-Hizen | Hizen
+JP-Higo | Higo
+JP-Hyuga | Hyuga
+JP-Osumi | Osumi
+JP-Satsuma | Satsuma
+JP-Tsushima | Tsushima
+JP-Iki | Iki
+JP-Tanegashima | Tanegashima
+JP-Dewa-Akita | Dewa Akita
+JP-Dewa-Yamagata | Dewa Yamagata
+JP-Mutsu-Aizu | Mutsu Aizu
+JP-Mutsu-Date | Mutsu Date
+JP-Mutsu-Sendai | Mutsu Sendai
+JP-Mutsu-Shirakawa | Mutsu Shirakawa
+JP-Mutsu-Sannohe | Mutsu Sannohe
+JP-Mutsu-Tsugaru | Mutsu Tsugaru
+JP-Mutsu-Morioka | Mutsu Morioka
+JP-Ezo-Oshima | Ezo Oshima
+JP-Ezo-Ishikari | Ezo Ishikari
+JP-Ezo-Kitami | Ezo Kitami
+JP-Ezo-Teshio | Ezo Teshio
+JP-Ezo-Tokachi | Ezo Tokachi
+JP-Aki-D02 | Aki district 2
+JP-Aki-D04 | Aki district 4
+JP-Aki-D05 | Aki district 5
+JP-Aki-D06 | Aki district 6
+JP-Aki-D08 | Aki district 8
+JP-Aki-D09 | Aki district 9
+JP-Aki-D10 | Aki district 10
+JP-Awa-Boso-D02 | Awa Boso district 2
+JP-Awa-Boso-D03 | Awa Boso district 3
+JP-Awa-Boso-D04 | Awa Boso district 4
+JP-Awa-Boso-D05 | Awa Boso district 5
+JP-Awa-Shikoku-D02 | Awa Shikoku district 2
+JP-Awa-Shikoku-D04 | Awa Shikoku district 4
+JP-Awa-Shikoku-D05 | Awa Shikoku district 5
+JP-Awa-Shikoku-D07 | Awa Shikoku district 7
+JP-Awa-Shikoku-D08 | Awa Shikoku district 8
+JP-Awaji-D02 | Awaji district 2
+JP-Awaji-D03 | Awaji district 3
+JP-Awaji-D04 | Awaji district 4
+JP-Awaji-D05 | Awaji district 5
+JP-Bingo-D02 | Bingo district 2
+JP-Bingo-D03 | Bingo district 3
+JP-Bingo-D04 | Bingo district 4
+JP-Bingo-D05 | Bingo district 5
+JP-Bingo-D06 | Bingo district 6
+JP-Bingo-D08 | Bingo district 8
+JP-Bingo-D09 | Bingo district 9
+JP-Bitchu-D02 | Bitchu district 2
+JP-Bitchu-D05 | Bitchu district 5
+JP-Bitchu-D06 | Bitchu district 6
+JP-Bitchu-D07 | Bitchu district 7
+JP-Bizen-D02 | Bizen district 2
+JP-Bizen-D03 | Bizen district 3
+JP-Bizen-D05 | Bizen district 5
+JP-Bungo-D05 | Bungo district 5
+JP-Bungo-D06 | Bungo district 6
+JP-Bungo-D07 | Bungo district 7
+JP-Bungo-D08 | Bungo district 8
+JP-Bungo-D09 | Bungo district 9
+JP-Bungo-D10 | Bungo district 10
+JP-Bungo-D12 | Bungo district 12
+JP-Buzen-D03 | Buzen district 3
+JP-Buzen-D04 | Buzen district 4
+JP-Buzen-D05 | Buzen district 5
+JP-Buzen-D06 | Buzen district 6
+JP-Buzen-D07 | Buzen district 7
+JP-Chikugo-D02 | Chikugo district 2
+JP-Chikugo-D04 | Chikugo district 4
+JP-Chikuzen-D02 | Chikuzen district 2
+JP-Chikuzen-D03 | Chikuzen district 3
+JP-Chikuzen-D05 | Chikuzen district 5
+JP-Dewa-Akita-D02 | Dewa Akita district 2
+JP-Dewa-Akita-D03 | Dewa Akita district 3
+JP-Dewa-Akita-D04 | Dewa Akita district 4
+JP-Dewa-Akita-D05 | Dewa Akita district 5
+JP-Dewa-Akita-D06 | Dewa Akita district 6
+JP-Dewa-Akita-D07 | Dewa Akita district 7
+JP-Dewa-Akita-D08 | Dewa Akita district 8
+JP-Dewa-Akita-D09 | Dewa Akita district 9
+JP-Dewa-Akita-D10 | Dewa Akita district 10
+JP-Dewa-Akita-D11 | Dewa Akita district 11
+JP-Dewa-Akita-D12 | Dewa Akita district 12
+JP-Dewa-Akita-D13 | Dewa Akita district 13
+JP-Dewa-Akita-D14 | Dewa Akita district 14
+JP-Dewa-Yamagata-D05 | Dewa Yamagata district 5
+JP-Dewa-Yamagata-D07 | Dewa Yamagata district 7
+JP-Dewa-Yamagata-D08 | Dewa Yamagata district 8
+JP-Dewa-Yamagata-D09 | Dewa Yamagata district 9
+JP-Dewa-Yamagata-D10 | Dewa Yamagata district 10
+JP-Dewa-Yamagata-D11 | Dewa Yamagata district 11
+JP-Dewa-Yamagata-D13 | Dewa Yamagata district 13
+JP-Echigo-D02 | Echigo district 2
+JP-Echigo-D03 | Echigo district 3
+JP-Echigo-D04 | Echigo district 4
+JP-Echigo-D05 | Echigo district 5
+JP-Echigo-D06 | Echigo district 6
+JP-Echigo-D07 | Echigo district 7
+JP-Echigo-D08 | Echigo district 8
+JP-Echigo-D09 | Echigo district 9
+JP-Echigo-D10 | Echigo district 10
+JP-Echigo-D11 | Echigo district 11
+JP-Echigo-D12 | Echigo district 12
+JP-Echizen-D02 | Echizen district 2
+JP-Echizen-D03 | Echizen district 3
+JP-Echizen-D04 | Echizen district 4
+JP-Echizen-D05 | Echizen district 5
+JP-Echizen-D06 | Echizen district 6
+JP-Echizen-D07 | Echizen district 7
+JP-Echizen-D08 | Echizen district 8
+JP-Echizen-D09 | Echizen district 9
+JP-Etchu-D02 | Etchu district 2
+JP-Etchu-D03 | Etchu district 3
+JP-Etchu-D05 | Etchu district 5
+JP-Etchu-D07 | Etchu district 7
+JP-Etchu-D08 | Etchu district 8
+JP-Etchu-D09 | Etchu district 9
+JP-Ezo-Ishikari-D02 | Ezo Ishikari district 2
+JP-Ezo-Ishikari-D03 | Ezo Ishikari district 3
+JP-Ezo-Ishikari-D04 | Ezo Ishikari district 4
+JP-Ezo-Ishikari-D05 | Ezo Ishikari district 5
+JP-Ezo-Ishikari-D06 | Ezo Ishikari district 6
+JP-Ezo-Ishikari-D07 | Ezo Ishikari district 7
+JP-Ezo-Ishikari-D08 | Ezo Ishikari district 8
+JP-Ezo-Ishikari-D09 | Ezo Ishikari district 9
+JP-Ezo-Ishikari-D10 | Ezo Ishikari district 10
+JP-Ezo-Ishikari-D11 | Ezo Ishikari district 11
+JP-Ezo-Ishikari-D12 | Ezo Ishikari district 12
+JP-Ezo-Ishikari-D13 | Ezo Ishikari district 13
+JP-Ezo-Ishikari-D14 | Ezo Ishikari district 14
+JP-Ezo-Ishikari-D15 | Ezo Ishikari district 15
+JP-Ezo-Ishikari-D16 | Ezo Ishikari district 16
+JP-Ezo-Ishikari-D17 | Ezo Ishikari district 17
+JP-Ezo-Ishikari-D18 | Ezo Ishikari district 18
+JP-Ezo-Ishikari-D19 | Ezo Ishikari district 19
+JP-Ezo-Kitami-D02 | Ezo Kitami district 2
+JP-Ezo-Kitami-D03 | Ezo Kitami district 3
+JP-Ezo-Kitami-D06 | Ezo Kitami district 6
+JP-Ezo-Kitami-D07 | Ezo Kitami district 7
+JP-Ezo-Kitami-D08 | Ezo Kitami district 8
+JP-Ezo-Kitami-D09 | Ezo Kitami district 9
+JP-Ezo-Kitami-D13 | Ezo Kitami district 13
+JP-Ezo-Kitami-D14 | Ezo Kitami district 14
+JP-Ezo-Kitami-D15 | Ezo Kitami district 15
+JP-Ezo-Kitami-D16 | Ezo Kitami district 16
+JP-Ezo-Kushiro-D02 | Ezo Kushiro district 2
+JP-Ezo-Kushiro-D03 | Ezo Kushiro district 3
+JP-Ezo-Kushiro-D04 | Ezo Kushiro district 4
+JP-Ezo-Kushiro-D05 | Ezo Kushiro district 5
+JP-Ezo-Kushiro-D07 | Ezo Kushiro district 7
+JP-Ezo-Kushiro-D09 | Ezo Kushiro district 9
+JP-Ezo-Kushiro-D10 | Ezo Kushiro district 10
+JP-Ezo-Kushiro-D11 | Ezo Kushiro district 11
+JP-Ezo-Kushiro-D12 | Ezo Kushiro district 12
+JP-Ezo-Kushiro-D13 | Ezo Kushiro district 13
+JP-Ezo-Kushiro-D15 | Ezo Kushiro district 15
+JP-Ezo-Oshima-D02 | Ezo Oshima district 2
+JP-Ezo-Oshima-D03 | Ezo Oshima district 3
+JP-Ezo-Oshima-D04 | Ezo Oshima district 4
+JP-Ezo-Oshima-D05 | Ezo Oshima district 5
+JP-Ezo-Oshima-D06 | Ezo Oshima district 6
+JP-Ezo-Oshima-D07 | Ezo Oshima district 7
+JP-Ezo-Oshima-D08 | Ezo Oshima district 8
+JP-Ezo-Oshima-D09 | Ezo Oshima district 9
+JP-Ezo-Oshima-D10 | Ezo Oshima district 10
+JP-Ezo-Oshima-D11 | Ezo Oshima district 11
+JP-Ezo-Oshima-D12 | Ezo Oshima district 12
+JP-Ezo-Oshima-D13 | Ezo Oshima district 13
+JP-Ezo-Teshio-D02 | Ezo Teshio district 2
+JP-Ezo-Teshio-D03 | Ezo Teshio district 3
+JP-Ezo-Teshio-D04 | Ezo Teshio district 4
+JP-Ezo-Teshio-D05 | Ezo Teshio district 5
+JP-Ezo-Teshio-D06 | Ezo Teshio district 6
+JP-Ezo-Teshio-D07 | Ezo Teshio district 7
+JP-Ezo-Teshio-D08 | Ezo Teshio district 8
+JP-Ezo-Teshio-D09 | Ezo Teshio district 9
+JP-Ezo-Teshio-D10 | Ezo Teshio district 10
+JP-Ezo-Teshio-D11 | Ezo Teshio district 11
+JP-Ezo-Teshio-D12 | Ezo Teshio district 12
+JP-Ezo-Teshio-D13 | Ezo Teshio district 13
+JP-Ezo-Teshio-D14 | Ezo Teshio district 14
+JP-Ezo-Teshio-D15 | Ezo Teshio district 15
+JP-Ezo-Teshio-D16 | Ezo Teshio district 16
+JP-Ezo-Teshio-D18 | Ezo Teshio district 18
+JP-Ezo-Teshio-D19 | Ezo Teshio district 19
+JP-Ezo-Teshio-D20 | Ezo Teshio district 20
+JP-Ezo-Teshio-D21 | Ezo Teshio district 21
+JP-Ezo-Tokachi-D02 | Ezo Tokachi district 2
+JP-Ezo-Tokachi-D03 | Ezo Tokachi district 3
+JP-Ezo-Tokachi-D04 | Ezo Tokachi district 4
+JP-Ezo-Tokachi-D05 | Ezo Tokachi district 5
+JP-Ezo-Tokachi-D06 | Ezo Tokachi district 6
+JP-Ezo-Tokachi-D08 | Ezo Tokachi district 8
+JP-Ezo-Tokachi-D09 | Ezo Tokachi district 9
+JP-Ezo-Tokachi-D10 | Ezo Tokachi district 10
+JP-Ezo-Tokachi-D11 | Ezo Tokachi district 11
+JP-Ezo-Tokachi-D12 | Ezo Tokachi district 12
+JP-Ezo-Tokachi-D13 | Ezo Tokachi district 13
+JP-Ezo-Tokachi-D15 | Ezo Tokachi district 15
+JP-Ezo-Tokachi-D16 | Ezo Tokachi district 16
+JP-Ezo-Tokachi-D17 | Ezo Tokachi district 17
+JP-Ezo-Tokachi-D18 | Ezo Tokachi district 18
+JP-Ezo-Tokachi-D19 | Ezo Tokachi district 19
+JP-Ezo-Tokachi-D20 | Ezo Tokachi district 20
+JP-Ezo-Tokachi-D21 | Ezo Tokachi district 21
+JP-Harima-D05 | Harima district 5
+JP-Harima-D06 | Harima district 6
+JP-Harima-D07 | Harima district 7
+JP-Harima-D09 | Harima district 9
+JP-Hida-D02 | Hida district 2
+JP-Hida-D04 | Hida district 4
+JP-Hida-D05 | Hida district 5
+JP-Hida-D06 | Hida district 6
+JP-Hida-D07 | Hida district 7
+JP-Hida-D08 | Hida district 8
+JP-Hida-D09 | Hida district 9
+JP-Hida-D11 | Hida district 11
+JP-Hida-D12 | Hida district 12
+JP-Higo-D02 | Higo district 2
+JP-Higo-D04 | Higo district 4
+JP-Higo-D05 | Higo district 5
+JP-Higo-D06 | Higo district 6
+JP-Higo-D07 | Higo district 7
+JP-Higo-D08 | Higo district 8
+JP-Higo-D09 | Higo district 9
+JP-Higo-D10 | Higo district 10
+JP-Higo-D11 | Higo district 11
+JP-Higo-D12 | Higo district 12
+JP-Hitachi-D03 | Hitachi district 3
+JP-Hitachi-D04 | Hitachi district 4
+JP-Hitachi-D07 | Hitachi district 7
+JP-Hitachi-D08 | Hitachi district 8
+JP-Hitachi-D09 | Hitachi district 9
+JP-Hitachi-D10 | Hitachi district 10
+JP-Hitachi-D11 | Hitachi district 11
+JP-Hizen-D03 | Hizen district 3
+JP-Hizen-D04 | Hizen district 4
+JP-Hizen-D05 | Hizen district 5
+JP-Hizen-D06 | Hizen district 6
+JP-Hizen-D07 | Hizen district 7
+JP-Hizen-D09 | Hizen district 9
+JP-Hizen-D10 | Hizen district 10
+JP-Hoki-D03 | Hoki district 3
+JP-Hoki-D04 | Hoki district 4
+JP-Hoki-D05 | Hoki district 5
+JP-Hoki-D06 | Hoki district 6
+JP-Hoki-D07 | Hoki district 7
+JP-Hoki-D08 | Hoki district 8
+JP-Hyuga-D02 | Hyuga district 2
+JP-Hyuga-D03 | Hyuga district 3
+JP-Hyuga-D04 | Hyuga district 4
+JP-Hyuga-D05 | Hyuga district 5
+JP-Hyuga-D06 | Hyuga district 6
+JP-Hyuga-D07 | Hyuga district 7
+JP-Hyuga-D10 | Hyuga district 10
+JP-Iga-D02 | Iga district 2
+JP-Iga-D04 | Iga district 4
+JP-Iga-D05 | Iga district 5
+JP-Iga-D07 | Iga district 7
+JP-Iga-D08 | Iga district 8
+JP-Iki-D03 | Iki district 3
+JP-Iki-D05 | Iki district 5
+JP-Iki-D06 | Iki district 6
+JP-Iki-D07 | Iki district 7
+JP-Inaba-D02 | Inaba district 2
+JP-Inaba-D05 | Inaba district 5
+JP-Inaba-D06 | Inaba district 6
+JP-Inaba-D07 | Inaba district 7
+JP-Ise-D02 | Ise district 2
+JP-Ise-D04 | Ise district 4
+JP-Ise-D05 | Ise district 5
+JP-Ise-D06 | Ise district 6
+JP-Ise-D07 | Ise district 7
+JP-Ise-D08 | Ise district 8
+JP-Iwami-D02 | Iwami district 2
+JP-Iwami-D03 | Iwami district 3
+JP-Iwami-D04 | Iwami district 4
+JP-Iwami-D05 | Iwami district 5
+JP-Iwami-D06 | Iwami district 6
+JP-Iwami-D07 | Iwami district 7
+JP-Iwami-D08 | Iwami district 8
+JP-Iwami-D09 | Iwami district 9
+JP-Iyo-D02 | Iyo district 2
+JP-Iyo-D03 | Iyo district 3
+JP-Iyo-D04 | Iyo district 4
+JP-Iyo-D05 | Iyo district 5
+JP-Iyo-D06 | Iyo district 6
+JP-Iyo-D07 | Iyo district 7
+JP-Iyo-D08 | Iyo district 8
+JP-Iyo-D09 | Iyo district 9
+JP-Iyo-D10 | Iyo district 10
+JP-Iyo-D11 | Iyo district 11
+JP-Iyo-D12 | Iyo district 12
+JP-Izu-D02 | Izu district 2
+JP-Izu-D04 | Izu district 4
+JP-Izu-D05 | Izu district 5
+JP-Izu-D06 | Izu district 6
+JP-Izu-D07 | Izu district 7
+JP-Izumi-D02 | Izumi district 2
+JP-Izumi-D03 | Izumi district 3
+JP-Izumi-D04 | Izumi district 4
+JP-Izumi-D05 | Izumi district 5
+JP-Izumi-D07 | Izumi district 7
+JP-Izumo-D05 | Izumo district 5
+JP-Izumo-D06 | Izumo district 6
+JP-Izumo-D08 | Izumo district 8
+JP-Izumo-D09 | Izumo district 9
+JP-Kaga-D02 | Kaga district 2
+JP-Kaga-D03 | Kaga district 3
+JP-Kaga-D04 | Kaga district 4
+JP-Kaga-D05 | Kaga district 5
+JP-Kaga-D06 | Kaga district 6
+JP-Kaga-D07 | Kaga district 7
+JP-Kaga-D08 | Kaga district 8
+JP-Kai-D03 | Kai district 3
+JP-Kai-D07 | Kai district 7
+JP-Kai-D08 | Kai district 8
+JP-Kai-D09 | Kai district 9
+JP-Kai-D10 | Kai district 10
+JP-Kai-D11 | Kai district 11
+JP-Kai-D12 | Kai district 12
+JP-Kawachi-D02 | Kawachi district 2
+JP-Kawachi-D03 | Kawachi district 3
+JP-Kawachi-D04 | Kawachi district 4
+JP-Kazusa-D02 | Kazusa district 2
+JP-Kazusa-D03 | Kazusa district 3
+JP-Kazusa-D06 | Kazusa district 6
+JP-Kii-D03 | Kii district 3
+JP-Kii-D04 | Kii district 4
+JP-Kii-D05 | Kii district 5
+JP-Kii-D06 | Kii district 6
+JP-Kii-D07 | Kii district 7
+JP-Kii-D08 | Kii district 8
+JP-Kii-D09 | Kii district 9
+JP-Kii-D10 | Kii district 10
+JP-Kozuke-D03 | Kozuke district 3
+JP-Kozuke-D04 | Kozuke district 4
+JP-Kozuke-D05 | Kozuke district 5
+JP-Kozuke-D06 | Kozuke district 6
+JP-Kozuke-D07 | Kozuke district 7
+JP-Kozuke-D08 | Kozuke district 8
+JP-Kozuke-D09 | Kozuke district 9
+JP-Kozuke-D10 | Kozuke district 10
+JP-Kozuke-D11 | Kozuke district 11
+JP-Kozuke-D12 | Kozuke district 12
+JP-Kozuke-D13 | Kozuke district 13
+JP-Kozuke-D14 | Kozuke district 14
+JP-Kozuke-D15 | Kozuke district 15
+JP-Mikawa-D02 | Mikawa district 2
+JP-Mikawa-D03 | Mikawa district 3
+JP-Mikawa-D04 | Mikawa district 4
+JP-Mikawa-D05 | Mikawa district 5
+JP-Mikawa-D06 | Mikawa district 6
+JP-Mikawa-D07 | Mikawa district 7
+JP-Mikawa-D08 | Mikawa district 8
+JP-Mikawa-D09 | Mikawa district 9
+JP-Mikawa-D10 | Mikawa district 10
+JP-Mimasaka-D03 | Mimasaka district 3
+JP-Mimasaka-D05 | Mimasaka district 5
+JP-Mimasaka-D06 | Mimasaka district 6
+JP-Mimasaka-D08 | Mimasaka district 8
+JP-Mimasaka-D09 | Mimasaka district 9
+JP-Mino-D02 | Mino district 2
+JP-Mino-D03 | Mino district 3
+JP-Mino-D04 | Mino district 4
+JP-Mino-D06 | Mino district 6
+JP-Mino-D07 | Mino district 7
+JP-Mino-D08 | Mino district 8
+JP-Mino-D09 | Mino district 9
+JP-Musashi-D04 | Musashi district 4
+JP-Musashi-D05 | Musashi district 5
+JP-Musashi-D07 | Musashi district 7
+JP-Musashi-D08 | Musashi district 8
+JP-Musashi-D09 | Musashi district 9
+JP-Mutsu-Aizu-D02 | Mutsu Aizu district 2
+JP-Mutsu-Aizu-D03 | Mutsu Aizu district 3
+JP-Mutsu-Aizu-D04 | Mutsu Aizu district 4
+JP-Mutsu-Aizu-D05 | Mutsu Aizu district 5
+JP-Mutsu-Aizu-D06 | Mutsu Aizu district 6
+JP-Mutsu-Aizu-D07 | Mutsu Aizu district 7
+JP-Mutsu-Aizu-D08 | Mutsu Aizu district 8
+JP-Mutsu-Aizu-D09 | Mutsu Aizu district 9
+JP-Mutsu-Aizu-D10 | Mutsu Aizu district 10
+JP-Mutsu-Aizu-D11 | Mutsu Aizu district 11
+JP-Mutsu-Aizu-D12 | Mutsu Aizu district 12
+JP-Mutsu-Aizu-D13 | Mutsu Aizu district 13
+JP-Mutsu-Aizu-D14 | Mutsu Aizu district 14
+JP-Mutsu-Aizu-D15 | Mutsu Aizu district 15
+JP-Mutsu-Date-D02 | Mutsu Date district 2
+JP-Mutsu-Date-D03 | Mutsu Date district 3
+JP-Mutsu-Date-D04 | Mutsu Date district 4
+JP-Mutsu-Date-D08 | Mutsu Date district 8
+JP-Mutsu-Date-D09 | Mutsu Date district 9
+JP-Mutsu-Date-D10 | Mutsu Date district 10
+JP-Mutsu-Morioka-D04 | Mutsu Morioka district 4
+JP-Mutsu-Morioka-D05 | Mutsu Morioka district 5
+JP-Mutsu-Morioka-D06 | Mutsu Morioka district 6
+JP-Mutsu-Morioka-D07 | Mutsu Morioka district 7
+JP-Mutsu-Morioka-D08 | Mutsu Morioka district 8
+JP-Mutsu-Morioka-D09 | Mutsu Morioka district 9
+JP-Mutsu-Morioka-D10 | Mutsu Morioka district 10
+JP-Mutsu-Morioka-D11 | Mutsu Morioka district 11
+JP-Mutsu-Morioka-D12 | Mutsu Morioka district 12
+JP-Mutsu-Morioka-D14 | Mutsu Morioka district 14
+JP-Mutsu-Morioka-D15 | Mutsu Morioka district 15
+JP-Mutsu-Morioka-D16 | Mutsu Morioka district 16
+JP-Mutsu-Sannohe-D03 | Mutsu Sannohe district 3
+JP-Mutsu-Sannohe-D04 | Mutsu Sannohe district 4
+JP-Mutsu-Sannohe-D06 | Mutsu Sannohe district 6
+JP-Mutsu-Sannohe-D08 | Mutsu Sannohe district 8
+JP-Mutsu-Sannohe-D10 | Mutsu Sannohe district 10
+JP-Mutsu-Sannohe-D11 | Mutsu Sannohe district 11
+JP-Mutsu-Sannohe-D12 | Mutsu Sannohe district 12
+JP-Mutsu-Sannohe-D13 | Mutsu Sannohe district 13
+JP-Mutsu-Sannohe-D14 | Mutsu Sannohe district 14
+JP-Mutsu-Sendai-D02 | Mutsu Sendai district 2
+JP-Mutsu-Sendai-D03 | Mutsu Sendai district 3
+JP-Mutsu-Sendai-D04 | Mutsu Sendai district 4
+JP-Mutsu-Sendai-D05 | Mutsu Sendai district 5
+JP-Mutsu-Sendai-D07 | Mutsu Sendai district 7
+JP-Mutsu-Sendai-D08 | Mutsu Sendai district 8
+JP-Mutsu-Sendai-D09 | Mutsu Sendai district 9
+JP-Mutsu-Sendai-D10 | Mutsu Sendai district 10
+JP-Mutsu-Sendai-D11 | Mutsu Sendai district 11
+JP-Mutsu-Sendai-D13 | Mutsu Sendai district 13
+JP-Mutsu-Shirakawa-D02 | Mutsu Shirakawa district 2
+JP-Mutsu-Shirakawa-D03 | Mutsu Shirakawa district 3
+JP-Mutsu-Shirakawa-D04 | Mutsu Shirakawa district 4
+JP-Mutsu-Shirakawa-D05 | Mutsu Shirakawa district 5
+JP-Mutsu-Shirakawa-D06 | Mutsu Shirakawa district 6
+JP-Mutsu-Shirakawa-D07 | Mutsu Shirakawa district 7
+JP-Mutsu-Shirakawa-D08 | Mutsu Shirakawa district 8
+JP-Mutsu-Shirakawa-D09 | Mutsu Shirakawa district 9
+JP-Mutsu-Shirakawa-D10 | Mutsu Shirakawa district 10
+JP-Mutsu-Tsugaru-D02 | Mutsu Tsugaru district 2
+JP-Mutsu-Tsugaru-D04 | Mutsu Tsugaru district 4
+JP-Mutsu-Tsugaru-D05 | Mutsu Tsugaru district 5
+JP-Mutsu-Tsugaru-D06 | Mutsu Tsugaru district 6
+JP-Mutsu-Tsugaru-D07 | Mutsu Tsugaru district 7
+JP-Mutsu-Tsugaru-D09 | Mutsu Tsugaru district 9
+JP-Mutsu-Tsugaru-D10 | Mutsu Tsugaru district 10
+JP-Mutsu-Tsugaru-D11 | Mutsu Tsugaru district 11
+JP-Mutsu-Tsugaru-D12 | Mutsu Tsugaru district 12
+JP-Mutsu-Tsugaru-D13 | Mutsu Tsugaru district 13
+JP-Nagato-D02 | Nagato district 2
+JP-Nagato-D03 | Nagato district 3
+JP-Nagato-D05 | Nagato district 5
+JP-Nagato-D06 | Nagato district 6
+JP-Noto-D02 | Noto district 2
+JP-Noto-D03 | Noto district 3
+JP-Noto-D04 | Noto district 4
+JP-Noto-D05 | Noto district 5
+JP-Noto-D06 | Noto district 6
+JP-Noto-D07 | Noto district 7
+JP-Noto-D08 | Noto district 8
+JP-Oki-D02 | Oki district 2
+JP-Oki-D03 | Oki district 3
+JP-Oki-D04 | Oki district 4
+JP-Omi-D02 | Omi district 2
+JP-Omi-D03 | Omi district 3
+JP-Omi-D04 | Omi district 4
+JP-Osumi-D02 | Osumi district 2
+JP-Osumi-D04 | Osumi district 4
+JP-Osumi-D05 | Osumi district 5
+JP-Osumi-D06 | Osumi district 6
+JP-Osumi-D08 | Osumi district 8
+JP-Osumi-D10 | Osumi district 10
+JP-Owari-D02 | Owari district 2
+JP-Owari-D03 | Owari district 3
+JP-Owari-D04 | Owari district 4
+JP-Owari-D05 | Owari district 5
+JP-Owari-D06 | Owari district 6
+JP-Owari-D07 | Owari district 7
+JP-Sado-D03 | Sado district 3
+JP-Sado-D05 | Sado district 5
+JP-Sado-D06 | Sado district 6
+JP-Sado-D07 | Sado district 7
+JP-Sado-D08 | Sado district 8
+JP-Sagami-D03 | Sagami district 3
+JP-Sagami-D04 | Sagami district 4
+JP-Sagami-D05 | Sagami district 5
+JP-Sagami-D06 | Sagami district 6
+JP-Sanuki-D02 | Sanuki district 2
+JP-Sanuki-D03 | Sanuki district 3
+JP-Sanuki-D04 | Sanuki district 4
+JP-Sanuki-D05 | Sanuki district 5
+JP-Sanuki-D06 | Sanuki district 6
+JP-Sanuki-D07 | Sanuki district 7
+JP-Sanuki-D08 | Sanuki district 8
+JP-Satsuma-D02 | Satsuma district 2
+JP-Satsuma-D03 | Satsuma district 3
+JP-Satsuma-D05 | Satsuma district 5
+JP-Satsuma-D06 | Satsuma district 6
+JP-Satsuma-D07 | Satsuma district 7
+JP-Satsuma-D08 | Satsuma district 8
+JP-Satsuma-D09 | Satsuma district 9
+JP-Settsu-D02 | Settsu district 2
+JP-Settsu-D04 | Settsu district 4
+JP-Settsu-D05 | Settsu district 5
+JP-Settsu-D06 | Settsu district 6
+JP-Shima-D02 | Shima district 2
+JP-Shima-D03 | Shima district 3
+JP-Shima-D04 | Shima district 4
+JP-Shima-D05 | Shima district 5
+JP-Shimosa-D02 | Shimosa district 2
+JP-Shimosa-D03 | Shimosa district 3
+JP-Shimosa-D04 | Shimosa district 4
+JP-Shimosa-D05 | Shimosa district 5
+JP-Shimosa-D06 | Shimosa district 6
+JP-Shimosa-D08 | Shimosa district 8
+JP-Shimosa-D10 | Shimosa district 10
+JP-Shimotsuke-D03 | Shimotsuke district 3
+JP-Shimotsuke-D04 | Shimotsuke district 4
+JP-Shimotsuke-D05 | Shimotsuke district 5
+JP-Shimotsuke-D08 | Shimotsuke district 8
+JP-Shimotsuke-D09 | Shimotsuke district 9
+JP-Shimotsuke-D10 | Shimotsuke district 10
+JP-Shimotsuke-D11 | Shimotsuke district 11
+JP-Shimotsuke-D12 | Shimotsuke district 12
+JP-Shinano-D03 | Shinano district 3
+JP-Shinano-D04 | Shinano district 4
+JP-Shinano-D05 | Shinano district 5
+JP-Shinano-D07 | Shinano district 7
+JP-Shinano-D08 | Shinano district 8
+JP-Shinano-D09 | Shinano district 9
+JP-Shinano-D11 | Shinano district 11
+JP-Shinano-D12 | Shinano district 12
+JP-Shinano-D13 | Shinano district 13
+JP-Shinano-D14 | Shinano district 14
+JP-Suo-D02 | Suo district 2
+JP-Suo-D03 | Suo district 3
+JP-Suo-D06 | Suo district 6
+JP-Suo-D07 | Suo district 7
+JP-Suo-D08 | Suo district 8
+JP-Suo-D09 | Suo district 9
+JP-Suo-D10 | Suo district 10
+JP-Suruga-D02 | Suruga district 2
+JP-Suruga-D03 | Suruga district 3
+JP-Suruga-D04 | Suruga district 4
+JP-Suruga-D05 | Suruga district 5
+JP-Suruga-D06 | Suruga district 6
+JP-Suruga-D07 | Suruga district 7
+JP-Suruga-D08 | Suruga district 8
+JP-Suruga-D09 | Suruga district 9
+JP-Tajima-D02 | Tajima district 2
+JP-Tajima-D04 | Tajima district 4
+JP-Tajima-D05 | Tajima district 5
+JP-Tajima-D06 | Tajima district 6
+JP-Tajima-D07 | Tajima district 7
+JP-Tajima-D08 | Tajima district 8
+JP-Tanba-D02 | Tanba district 2
+JP-Tanba-D03 | Tanba district 3
+JP-Tanba-D04 | Tanba district 4
+JP-Tanba-D06 | Tanba district 6
+JP-Tanba-D07 | Tanba district 7
+JP-Tanegashima-D02 | Tanegashima district 2
+JP-Tanegashima-D03 | Tanegashima district 3
+JP-Tanegashima-D04 | Tanegashima district 4
+JP-Tango-D03 | Tango district 3
+JP-Tango-D04 | Tango district 4
+JP-Tango-D05 | Tango district 5
+JP-Tango-D07 | Tango district 7
+JP-Tosa-D02 | Tosa district 2
+JP-Tosa-D03 | Tosa district 3
+JP-Tosa-D04 | Tosa district 4
+JP-Tosa-D05 | Tosa district 5
+JP-Tosa-D06 | Tosa district 6
+JP-Tosa-D07 | Tosa district 7
+JP-Tosa-D08 | Tosa district 8
+JP-Tosa-D09 | Tosa district 9
+JP-Tosa-D10 | Tosa district 10
+JP-Tosa-D11 | Tosa district 11
+JP-Tosa-D12 | Tosa district 12
+JP-Totomi-D02 | Totomi district 2
+JP-Totomi-D03 | Totomi district 3
+JP-Totomi-D04 | Totomi district 4
+JP-Totomi-D05 | Totomi district 5
+JP-Totomi-D06 | Totomi district 6
+JP-Totomi-D07 | Totomi district 7
+JP-Totomi-D08 | Totomi district 8
+JP-Totomi-D09 | Totomi district 9
+JP-Totomi-D10 | Totomi district 10
+JP-Tsushima-D02 | Tsushima district 2
+JP-Tsushima-D03 | Tsushima district 3
+JP-Tsushima-D04 | Tsushima district 4
+JP-Tsushima-D05 | Tsushima district 5
+JP-Wakasa-D03 | Wakasa district 3
+JP-Wakasa-D05 | Wakasa district 5
+JP-Wakasa-D06 | Wakasa district 6
+JP-Wakasa-D07 | Wakasa district 7
+JP-Wakasa-D08 | Wakasa district 8
+JP-Yamashiro-D02 | Yamashiro district 2
+JP-Yamashiro-D03 | Yamashiro district 3
+JP-Yamashiro-D04 | Yamashiro district 4
+JP-Yamato-D05 | Yamato district 5
+JP-Yamato-D07 | Yamato district 7
+JP-Yamato-D08 | Yamato district 8
+JP-Yamato-D09 | Yamato district 9
+Gold Coast 01 | Western Gold Coast
+Gold Coast 02 | Central Gold Coast
+Sahara Hub 01-01 | Western Sahara Passage
+Sahara Hub 02-01 | Central Sahara Passage
+Sahara Hub 03-01 | Eastern Sahara Passage
+
+Guinea Coast 02 | Western Niger Delta
+Guinea Coast 03 | Cross River Coast

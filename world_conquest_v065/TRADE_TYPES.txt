@@ -1,0 +1,128 @@
+Current main: v235 / trade_type_1 / save80. World locations now hold dormant
+population_1444 reference values; current workforce economy unchanged.
+See data/reference/README_population.txt. trade_type_0 unchanged by this import.
+
+Current release: v234 / trade_type_1, save format 80. Naming-only patch.
+v234 - unique English-character geographic names (2026-12-08)
+Updated both trade_type versions. Province/sea/ocean names and Area names are now
+ASCII and unique within each map, including case/spacing/transliteration collisions.
+Duplicate names use local GeoNames/Natural Earth settlements or geographic sector
+qualifiers; modern references describe geography, not historical ownership.
+Country/short/capital names also use ASCII. Fixed the corrupted Honshu label.
+World:550 province +12 Area names; Japan:200 +6; North America:317 +2;
+10 country/capital fields transliterated. See NAMING_V234.txt for scope/evidence.
+No IDs, borders, ownership, links, Areas membership, markets or gameplay changed.
+Existing campaigns remain compatible within their own trade_type version.
+
+WORLD CONQUEST v233 - trade_type_0 and trade_type_1
+2026-12-08
+
+Versions and launching
+trade_type_0: complete pre-integration game preserved in C:/Riski/trade_type_0/.
+Run its Run_World_Conquest_GL.bat. Verified complete archive:
+C:/Riski/World_Conquest_trade_type_0.zip (save format 79).
+trade_type_1: the maintained world_conquest_v065/ application, now v233.
+Run Run_World_Conquest_trade_type_1.bat or the usual Run_World_Conquest_GL.bat.
+Current complete archive: World_Conquest_v233.zip. Original integrated v232: World_Conquest_trade_type_1.zip. Legacy and job work excluded.
+
+Start a NEW CAMPAIGN for trade_type_1. It uses save format 80 and an explicit
+trade_type_1 marker. Its population, building levels, pending staffing, monetary
+fractions, route preferences, monthly settlement/receipts and daily provisioning
+are persisted. Old format-79 saves remain untouched and usable with trade_type_0.
+Neither version silently converts the other's campaign. Keep their files separate.
+
+Economy integration
+Production is monthly ducat value. Rural people staff farms/mines; urban people
+staff civilian workshops, merchant markets, forts and armories. Building types
+share their workforce, including workers reserved for paid construction projects.
+Buildings have repeatable levels (Fort remains single-level). Construction keeps
+the existing per-building times, pauses during occupation and cancels on transfer.
+Effects begin when finished. Left-click a building to construct another level;
+RIGHT-CLICK to remove one completed level and free its workers, with no refund.
+Existing Fort defense/siege behavior remains active through its building marker.
+
+Each province pays abstract household upkeep and operating upkeep. Population
+and employment appear in Location Details / Economy; building buttons show levels.
+Test populations are generated deterministically: 2,000 urban + 20,000 rural,
+plus 1,000 per starting Commerce/Agriculture development point. Initial rural
+workers staff farms and half the urban workforce staffs Smithies. Water,
+impassable and uninhabited land has no population/economic levels. These are
+testing defaults, NOT sourced historical census estimates. Agriculture/Commerce
+development increases rural/urban population by 1,000 per newly gained level.
+Culture/religion percentages remain independent identities, not new census data.
+
+Existing historical market catchments/centres are reused, shared across national
+accounts. AI initially chooses direct profitable centre-to-centre routes among
+nearby/configured destinations. The centre owner may use Finance to set manual
+destination shares (total <=100%), including distant markets. Direct routes skip
+intermediate markets. Other contributing owners retain their proportional share
+of trade value. Centre policy follows its current owner; stale old-owner manual
+policies are ignored. Wars and occupation of either centre block affected routes.
+
+Export offers are bounded by current local positive surplus and merchant capacity.
+Destination population bounds total accepted imports from all competing sources.
+Offers share demand proportionally; unsold/unallocated value stays local. Only
+profit/loss adjusts the original net output: export principal is not paid twice,
+incoming value/treasury cannot be re-exported, and trade loops cannot multiply it.
+Crafts give export bonuses and import competition, with a cap. Risk is expected
+loss rather than random cargo rolls. Route direction/transport/risk coefficients
+are editable by centre ID. Default route costs use map distance; example
+Stockholm/London overrides are illustrative balance, not historical research.
+
+Full-map balance adjustment: craft bonus is 0.02% per completed craft level,
+capped at 50%, rather than p001's 1%. A full map market contains many provinces;
+the prototype coefficient would immediately saturate almost every centre. This
+is a DATA parameter, not a change to the prototype's calculation structure.
+The original p001 remains separately runnable with its original coefficients.
+Government, taxation, technology, stability, military and diplomatic/cultural
+overheads still modify the national account. Fractional ducats remain persistent.
+
+Military / estate / event bridges
+Armories add 200 supported soldiers/level; base national capacity is 600 so starting
+armies remain legal. Recruitment reserves capacity for queued units and checks
+capacity again at completion. Existing manpower and training times remain.
+Lost capacity pauses further recruitment; it does not delete existing armies.
+Old food/iron recruitment inputs become an additional unit-specific ducat charge.
+Regiment monthly maintenance remains. Daily army provisioning is a fresh, shared
+allowance derived from controlled farms, not a stored/traded good. It is consumed
+by the existing attrition engine and persists if saved during the same day.
+Replenishment still pays manpower/gold; physical food inputs are removed in mode1.
+Estate goods shortages become household-provisioning deficits (local production
+below household/building upkeep); other loyalty, privileges and general upkeep
+remain. Event goods effects become one-time monetary equivalents using the old
+catalogue's reference prices. Live commodity stocks/listings/manufacture are not
+part of mode1. Resource geography and old goods assets remain as reference data.
+
+Code boundary and removal
+All new calculations, level construction, campaign adapter and Finance controls
+live in core/trade_type1/. Rules live in data/content/trade_type_1.json.
+No production import points to prototypes/trade_population/. The pure production
+calculator is a trimmed independent copy; prototype session/UI/file APIs are not
+included. The prototype remains an isolated historical comparison.
+Main-source bridges are the explicit _install_trade_type_1(globals()) block,
+save fields/validation, recruitment payment checks, building tips and level-removal
+binding. Shared nation/estate/replenishment helpers have optional value-economy
+callbacks/arguments; their old default behavior is covered by focused tests.
+Old economy functions remain inactive behind the adapter rather than being mixed
+into new formulas. _TRADE_TYPE_0_HOOKS records replaced functions for inspection.
+
+For rollback, run/restore the complete trade_type_0 snapshot and use its campaigns.
+Do not delete an imported module or switch hooks in a live format-80 campaign.
+Deleting the core/trade_type1 package without removing the explicit bridges is
+not an uninstall. A future source removal can remove that package/config and
+bridges together; it must restore the matching save boundary and start a new game.
+
+Validation and scope
+See VALIDATION_V233.txt and BASELINE_V233.json for the latest patch.
+Original integration evidence: VALIDATION_V232.txt and BASELINE_V232.json. World, North America and Japan
+native campaign UI/save/load/construction checks passed; no manual gameplay
+or balance acceptance claimed. Renderer Python modules and map files match the
+preserved version. No map rebuild, background replacement or graphics-budget
+increase was performed. No whole-game or turn-speed improvement is claimed.
+
+Two-decimal patch (v233)
+Ducat amounts round to two decimals at province, route reporting, national totals,
+construction and settlement boundaries; standard rounding, no upward-only bias.
+Ratios keep precision until amounts are calculated. Existing v232 format80 saves
+remain supported; account repair rounds earlier balances to cents. Treaty gold
+and reparations remain whole ducats; spare fractional money stays in the treasury.

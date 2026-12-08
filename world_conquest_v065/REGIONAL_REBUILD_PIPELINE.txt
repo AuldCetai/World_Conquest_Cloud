@@ -1,0 +1,107 @@
+REGIONAL REBUILD PIPELINE - revision 1
+
+Standard workflow for future regional rebuilds
+Use tools/regional_pipeline.py (or Run_Regional_Rebuild.bat) for new World and
+North America regional jobs. Do not copy/rename the old release scripts into
+another manually ordered rebuild. The current gameplay baseline remains v231,
+save format 79. This tooling change does not rebuild or install any live map.
+
+Job definition
+Copy tools/rebuild_jobs/example.json to a new JSON file, then set:
+  schema: 1
+  id: unique readable job ID; no path separators
+  release: future release, for example v232 (not an existing baseline)
+  map: world_1400 or north_america
+  regions: list of distinct region names, Natural Earth ADMIN country names,
+           optional [west,south,east,north] geographic bounds, count_ratio
+  add_barriers: true/false; existing impassable terrain is always retained
+count_ratio 0.65 means 35% fewer land provinces; 1.15 means 15% more. Counts
+include retained impassable land and round to whole provinces. Selection uses
+current province centres, country masks and optional bounds. Overlapping or
+empty selections fail. Multiple selected regions are reconciled jointly.
+Ratios must be within 0.1..2; the normal +/-15% user rule is a job/task constraint,
+not an excuse to choose another ratio. Scope and historical exceptions still
+need task-specific judgment. Example contains NO proposed new map changes.
+
+Commands (from product directory; launcher also works from another directory)
+  Run_Regional_Rebuild.bat plan tools/rebuild_jobs/my_job.json
+  Run_Regional_Rebuild.bat init tools/rebuild_jobs/my_job.json
+  Run_Regional_Rebuild.bat run tools/rebuild_jobs/my_job.json --through repair
+  Run_Regional_Rebuild.bat run tools/rebuild_jobs/my_job.json
+  Run_Regional_Rebuild.bat run tools/rebuild_jobs/my_job.json --through gpu
+  Run_Regional_Rebuild.bat status tools/rebuild_jobs/my_job.json
+  Run_Regional_Rebuild.bat ready tools/rebuild_jobs/my_job.json
+Direct equivalent: .venv-renderer Python tools/regional_pipeline.py <arguments>.
+plan inventories actual selections and writes nothing. init records the source
+and backend fingerprints. run defaults through validate, not GPU. Repeating run
+skips already completed stages if source, code and checkpoint bytes still match.
+No worker can select a shell command from JSON. Each runs in a separate Python
+process, with resolved product paths and stdout/stderr captured per stage.
+
+Ordered stages
+author -> shared edge refinement -> mainland/modern-constraint/Area repair ->
+bounded precision repair -> existing relief fronts -> final precision repair ->
+metadata lineage -> optional new barrier screen -> final lineage -> geometry
+checks -> conserved raster/border bake -> full validation and before/after PNGs
+-> explicit paired native GPU pixels/picks/TI/FoW check and isolated timing.
+Tag borders are eligible; genuine modern/geographic straight lines may remain.
+Standard IDs, source coast/water support, demographics, cores/claims, markets,
+Areas, capitals and links retain the coordinated guards established in v231.
+The seven-cell Persian massif special repair from v231 is NOT replayed globally.
+
+Outputs and failure behavior
+validation_current/regional_jobs/<id>/ contains:
+  job.json and state.json - frozen definition, source/code/checkpoint SHA-256s,
+                            ordered completed stages and elapsed seconds
+  candidate/ - staged map, rows, catalogues, partitions and report
+  evidence/<stage>/ - stage-specific validation results and paired previews
+  logs/<stage>.txt - subprocess output, including failed checks
+Only one process can run/reset the same job. Failed/interrupted mutators are
+never silently replayed against partially edited geometry: keep their evidence,
+inspect the failure, fix the backend and create a fresh job ID. External edits,
+changed campaign/reference files or changed backend Python code also require
+a fresh job. Source hashes are checked again after every successful stage.
+
+A failed READ-ONLY geometry/validation/GPU check can be retried after resolving
+an environment problem without repeating geometry:
+  Run_Regional_Rebuild.bat retry-check tools/rebuild_jobs/my_job.json
+  Run_Regional_Rebuild.bat run tools/rebuild_jobs/my_job.json --through gpu
+retry-check verifies candidate bytes, earlier evidence, source and code first;
+it archives the failed check's outputs under failed_checks/. It cannot reset a
+mutator. After a process/OS crash a stale run.lock may remain; verify that no
+worker is running before manually removing that job's lock. Active stage state
+still blocks unsafe mutation replay. Logs and failed evidence are retained.
+
+Promotion and performance
+ready requires full validation AND GPU evidence for the exact final candidate.
+It checks readiness only; it does not copy files, change save formats or package
+unapproved geography as the running game. Release integration must still merge
+the coordinated catalogues for all jobs, increment campaign/save format for
+structural changes, rebuild installed border LOD, and run narrow editor/embedded
+game checks. Review before/after images and paired GPU timing/memory; warn about
+increases against PERFORMANCE_BASELINE.txt. Package the complete resulting
+product once, after these checks, excluding Legacy and candidate job work.
+Never run install_rebuild_v231.py for a new job: it is the old release installer.
+
+Implementation boundaries and limitations
+The runner/worker consolidate sequencing, paths, parameters and evidence. They
+reuse the tested shared geometry/finalization/bake algorithms in the versioned
+v231/v219/v186/etc. modules; those imports remain active dependencies, not dead
+code. No duplicate geometry engine, Tk fallback or runtime daily process added.
+The backend currently supports the World and North America map schemas. A
+standalone Japan rebuild requires a dedicated adapter for its country catalogue;
+the runner rejects it rather than silently using World data. Antimeridian bounds
+must be separate non-overlapping selections; west must be less than east.
+Conservative code invalidation hashes tools/core/renderer/tests Python files.
+This favors trustworthy reuse over trying to infer whether a code edit matters.
+
+Validation for this tooling revision
+See validation_current/regional_pipeline_v1.json and captured focused-test log.
+Twelve controller/path/packaging tests and eight shared-helper tests passed.
+Nine changed Python modules compiled; 74 baseline map/data/runtime files match.
+Real inventory uses maintained data. An isolated four-province Iceland job passed
+all twelve stages through full validation and previews, then a repeat command
+skipped all completed work. Its geometry backend matches the current files. No
+map was promoted; GPU was deliberately not run for this tooling-only change.
+No full-world rebuild, GUI/performance acceptance or speedup claim is implied.
+The next requested geographic job must still pass every actual stage.

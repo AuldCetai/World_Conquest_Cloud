@@ -1,0 +1,58 @@
+WORLD CONQUEST v234 - BOTH TRADE TYPES - DISPLAY NAMES
+2026-12-08
+
+Both maintained runnable directories updated, with identical naming catalogs.
+trade_type_1: world_conquest_v065/, save80; prior v233 saves supported.
+trade_type_0: C:/Riski/trade_type_0/, save79; prior v231 saves supported.
+No format conversion, new campaign or economy cross-import. Original v231/v233
+archives are retained; new complete archives identify trade_type and v234.
+
+Changes: World550 province/12Area; Japan200/6; North America317/2;10 country,
+short-name and capital-name fields. Counts include transliteration/spacing fixes.
+No duplicated names remain within each map's province catalog or Area catalog,
+compared case-insensitively after ASCII conversion/space normalization. Separate
+maps may intentionally share geographic names, as may a province and its Area.
+Internal province/Area/tag IDs remain unchanged. Single existing name retained
+per duplicate group; duplicate occurrences get another local town name, direction
+from a nearby settlement, coastal reference or chart coordinate for remote water.
+No 'Town near Town' duplicated localization, serial ID names or generic numeric
+province suffixes added. All names remain <=80characters (existing label limit).
+English-character ASCII is a transliteration policy, not wholesale translation
+of proper place names into English exonyms. Modern names are geographic references,
+not assertions of medieval settlement importance or ownership.
+
+Source: bundled GeoNames cities500 and Natural Earth populated places/physical
+and marine references. Existing attribution/licenses in geographic_names_sources.
+Modern-town/geographic qualifiers are explicitly approximate. No network lookup,
+new historical claims or historical-border changes. New offline tool:
+tools/standardize_display_names.py. Refuses divergent target input catalogs;
+--apply required. Re-running on already standardized names makes no renames.
+
+Evidence: validation_current/names_v234/changes.csv includes every before/after
+name and stable ID. report.json includes shared catalog before/after SHA256.
+protected.json in EACH version fingerprints map/content/other-country data,
+Areas structure without display names and country records without name fields.
+Tests confirm exact identity of those protected fields/files. All tag definitions,
+capitals/coordinates, market assignments, terrain, geometry, connections, economic
+and military state remain unchanged. Names/source audit are updated together.
+
+Found1401 pre-existing reference-audit labels out of sync with authored catalogs.
+Synchronized audit labels while preserving reference_name_before_sync. This was
+exposed by the new catalog-consistency test, not a newly introduced gameplay error.
+Early new test run failed on those stale audit labels; final runs pass.
+
+Five focused unittest tests passed in EACH version (10 executions), zero failures
+or errors. Covers transliteration/corrupted Honshu, geographic disambiguation,
+local-reference assignment, full maintained-map ID coverage, case-insensitive
+uniqueness, ASCII/length limits, load_names consistency and protected gameplay/
+Area/country preservation. Compilation passed for game entry, offline naming tool
+and focused test in each version. Evidence: focused_tests.txt/compilation.json in
+validation_current/names_v234/. No full unrelated test suite run.
+No renderer changes or graphics-budget increase, GUI/manual-play verification,
+zoom/pan or turn-speed acceptance claimed. Province/Area label fitting/culling
+rules are unchanged; display names differ. Before/after review is the CSV, not
+an AI-generated map image or claimed GUI screenshot.
+
+Before/after offline naming map preview: validation_current/names_v234/sahara_before_after.png.
+This previews the same polygons and changed labels; it is not a GUI screenshot.
+Complete release: World_Conquest_trade_type_1_v234.zip (Legacy/candidates excluded).

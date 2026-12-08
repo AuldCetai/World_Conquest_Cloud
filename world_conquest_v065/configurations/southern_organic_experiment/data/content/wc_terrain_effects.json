@@ -1,0 +1,31 @@
+{
+  "enabled": true,
+  "notes": "Runtime combat/fatigue modifiers. Location fields8/9 hold terrain/vegetation. Travel factors are defined in core/location_environment.py; this file documents built-in combat values.",
+  "terrain": {
+    "Plains": {
+      "movement_cost": 1.0,
+      "defense_bonus": 0.0,
+      "development_bonus": 0.1
+    },
+    "Mountains": {
+      "movement_cost": 1.6,
+      "defense_bonus": 0.25,
+      "development_bonus": -0.05
+    },
+    "Highlands": {
+      "movement_cost": 1.3,
+      "defense_bonus": 0.15,
+      "development_bonus": 0.0
+    },
+    "Hills": {
+      "movement_cost": 1.2,
+      "defense_bonus": 0.1,
+      "development_bonus": 0.0
+    },
+    "Desert": {
+      "movement_cost": 1.4,
+      "defense_bonus": 0.0,
+      "development_bonus": -0.1
+    }
+  }
+}

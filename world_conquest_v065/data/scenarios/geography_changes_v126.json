@@ -1,0 +1,374 @@
+{
+  "release": "v126",
+  "policy": {
+    "arctic_circle": 66.5,
+    "greenland_preserved": true,
+    "desert_removed_fraction": 0.15,
+    "mountain_removed_fraction": 0.15,
+    "baseline": "v124",
+    "central_selection": true
+  },
+  "maps": {
+    "world_1401_1350": {
+      "arctic_island_components": 327,
+      "arctic_removed_area": 23315.60347319502,
+      "regions": {
+        "Andes": {
+          "candidates": 15,
+          "removed_originals": 2,
+          "removed_fraction": 0.13333333333333333,
+          "components": [
+            {
+              "old": 2,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-1231",
+                "Province 1401-1168",
+                "Province 1401-1252"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Andes Hub 01-01",
+            "Impassable Andes"
+          ],
+          "old_passable": 2,
+          "new_passable": 1
+        },
+        "Arabia": {
+          "candidates": 31,
+          "removed_originals": 5,
+          "removed_fraction": 0.16129032258064516,
+          "components": [
+            {
+              "old": 5,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0892",
+                "Province 1401-0788",
+                "Province 1401-0921",
+                "Province 1401-0786"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Arabia Hub 01-01",
+            "Impassable Arabia"
+          ],
+          "old_passable": 5,
+          "new_passable": 1
+        },
+        "Central Asian Deserts": {
+          "candidates": 22,
+          "removed_originals": 3,
+          "removed_fraction": 0.13636363636363635,
+          "components": [
+            {
+              "old": 3,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0563",
+                "Province 1401-0594",
+                "Province 1401-0673",
+                "Province 1401-0466"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Central Asian Deserts Hub 01-01",
+            "Impassable Central Asian Deserts"
+          ],
+          "old_passable": 3,
+          "new_passable": 1
+        },
+        "Gobi": {
+          "candidates": 14,
+          "removed_originals": 2,
+          "removed_fraction": 0.14285714285714285,
+          "components": [
+            {
+              "old": 2,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0511",
+                "Province 1401-0619",
+                "Province 1401-0636",
+                "Province 1401-0501"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Gobi Hub 01-01",
+            "Impassable Gobi"
+          ],
+          "old_passable": 2,
+          "new_passable": 1
+        },
+        "Himalayas": {
+          "candidates": 32,
+          "removed_originals": 5,
+          "removed_fraction": 0.15625,
+          "components": [
+            {
+              "old": 5,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0797",
+                "Province 1401-0782",
+                "Province 1401-0813",
+                "Province 1401-0697"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Himalayas Hub 01-01",
+            "Impassable Himalayas"
+          ],
+          "old_passable": 5,
+          "new_passable": 1
+        },
+        "Namib Kalahari": {
+          "candidates": 13,
+          "removed_originals": 2,
+          "removed_fraction": 0.15384615384615385,
+          "components": [
+            {
+              "old": 2,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-1279",
+                "Province 1401-1254",
+                "Province 1401-1301",
+                "Province 1401-1244"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Namib Kalahari Hub 01-01",
+            "Impassable Namib Kalahari"
+          ],
+          "old_passable": 2,
+          "new_passable": 1
+        },
+        "North American Deserts": {
+          "candidates": 17,
+          "removed_originals": 3,
+          "removed_fraction": 0.17647058823529413,
+          "components": [
+            {
+              "old": 3,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0694",
+                "Province 1401-0621",
+                "Province 1401-0789",
+                "Province 1401-0608"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "North American Deserts Hub 01-01",
+            "Impassable North American Deserts"
+          ],
+          "old_passable": 3,
+          "new_passable": 1
+        },
+        "Sahara": {
+          "candidates": 50,
+          "removed_originals": 8,
+          "removed_fraction": 0.16,
+          "components": [
+            {
+              "old": 8,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0800",
+                "Province 1401-0904",
+                "Province 1401-0943",
+                "Province 1401-0748"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Sahara Hub 01-01",
+            "Impassable Sahara"
+          ],
+          "old_passable": 8,
+          "new_passable": 1
+        },
+        "Taklamakan": {
+          "candidates": 4,
+          "removed_originals": 1,
+          "removed_fraction": 0.25,
+          "components": [
+            {
+              "old": 1,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0692",
+                "Province 1401-0589",
+                "Province 1401-0686",
+                "Province 1401-0555"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Taklamakan Hub 01-01",
+            "Impassable Taklamakan"
+          ],
+          "old_passable": 1,
+          "new_passable": 1
+        },
+        "Thar": {
+          "candidates": 11,
+          "removed_originals": 2,
+          "removed_fraction": 0.18181818181818182,
+          "components": [
+            {
+              "old": 2,
+              "retained": 1,
+              "protected_capitals": [],
+              "gates": [
+                "Province 1401-0810",
+                "Province 1401-0830",
+                "Province 1401-0869",
+                "Province 1401-0772"
+              ]
+            }
+          ],
+          "new_provinces": [
+            "Thar Hub 01-01",
+            "Impassable Thar"
+          ],
+          "old_passable": 2,
+          "new_passable": 1
+        }
+      },
+      "microgeometry_repairs": [
+        {
+          "province": "Province 1401-0519",
+          "area_delta": 3.547162563677375e-14
+        },
+        {
+          "province": "Province 1401-0525",
+          "area_delta": 5.426215032855453e-13
+        },
+        {
+          "province": "Province 1401-0789",
+          "area_delta": 0.015673743828375858
+        },
+        {
+          "province": "Province 1401-0870",
+          "area_delta": 1.0441647546599597e-13
+        },
+        {
+          "province": "Impassable Himalayas",
+          "area_delta": 2.2543165251187602e-14
+        },
+        {
+          "province": "Impassable Sahara",
+          "area_delta": 2.533997317533121e-14
+        }
+      ],
+      "overlap_area": 0.00930779054760933,
+      "removed_ids": [
+        "Province 1401-0002",
+        "Province 1401-0003",
+        "Province 1401-0004",
+        "Province 1401-0007",
+        "Province 1401-0008",
+        "Province 1401-0009",
+        "Province 1401-0010",
+        "Province 1401-0011",
+        "Province 1401-0013",
+        "Province 1401-0018",
+        "Province 1401-0021",
+        "Province 1401-0030",
+        "Province 1401-0569",
+        "Province 1401-0576",
+        "Province 1401-0577",
+        "Province 1401-0598",
+        "Province 1401-0600",
+        "Province 1401-0632",
+        "Province 1401-0655",
+        "Province 1401-0693",
+        "Province 1401-0728",
+        "Province 1401-0732",
+        "Province 1401-0746",
+        "Province 1401-0752",
+        "Province 1401-0755",
+        "Province 1401-0779",
+        "Province 1401-0793",
+        "Province 1401-0805",
+        "Province 1401-0821",
+        "Province 1401-0824",
+        "Province 1401-0827",
+        "Province 1401-0829",
+        "Province 1401-0838",
+        "Province 1401-0850",
+        "Province 1401-0851",
+        "Province 1401-0857",
+        "Province 1401-0860",
+        "Province 1401-0861",
+        "Province 1401-0875",
+        "Province 1401-0908",
+        "Province 1401-0910",
+        "Province 1401-1200",
+        "Province 1401-1227",
+        "Province 1401-1260",
+        "Province 1401-1269",
+        "Province 1401-1382",
+        "Province 1401-1383",
+        "Province 1401-1421"
+      ],
+      "new_land_count": 1348,
+      "old_land_count": 1376,
+      "impassable": [
+        "Impassable Andes",
+        "Impassable Arabia",
+        "Impassable Central Asian Deserts",
+        "Impassable Gobi",
+        "Impassable Himalayas",
+        "Impassable Namib Kalahari",
+        "Impassable North American Deserts",
+        "Impassable Sahara",
+        "Impassable Taklamakan",
+        "Impassable Thar"
+      ],
+      "coast_area_error": 0.08163365267142211,
+      "capital_changes": [],
+      "eligible_region_counts": {
+        "Andes": 15,
+        "Arabia": 31,
+        "Central Asian Deserts": 22,
+        "Gobi": 14,
+        "Himalayas": 32,
+        "Namib Kalahari": 13,
+        "North American Deserts": 17,
+        "Sahara": 50,
+        "Taklamakan": 4,
+        "Thar": 11,
+        "Iranian Deserts": 1
+      }
+    },
+    "japan_1400": {
+      "microgeometry_repairs": [],
+      "overlap_area": 0.029606658965349197,
+      "removed_ids": [],
+      "new_land_count": 800,
+      "old_land_count": 800,
+      "impassable": [],
+      "coast_area_error": 0.30340310213155613,
+      "capital_changes": []
+    }
+  }
+}

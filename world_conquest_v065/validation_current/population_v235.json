@@ -1,0 +1,20 @@
+{
+  "release": "v235",
+  "source": "data/reference/world_1444_population.csv",
+  "source_sha256": "09230675f765e3bfc872262ff3e37fb043e7c329e4627c320bec44774bee777e",
+  "reference_year": 1444,
+  "applied_to": "maps/world_1400/wc_world_map.txt",
+  "field": "population_1444",
+  "csv_rows": 3082,
+  "land_provinces": 3082,
+  "total_population": 412840000,
+  "missing_ids": [],
+  "extra_ids": [],
+  "duplicate_ids": [],
+  "field_differences": [],
+  "water_unchanged": 516,
+  "gameplay_enabled": false,
+  "map_before_sha256": "322c140281b3b8377c60b40ee2ebedee4e7a0014851b346b5e91ab224c5ad593",
+  "map_after_sha256": "5c2f25d589a4ebbe62a978f1d37d1bf0e73e1e88cc4e14dd2d300ef7bb3d0e09",
+  "protected_map_fields_sha256": "a3bba75f3b2a8e3a615e188446fee604d563e7d73c0af53b091c104f77d8ddd1"
+}

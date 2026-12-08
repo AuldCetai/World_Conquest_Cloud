@@ -1,0 +1,107 @@
+POPULATION / PRODUCTION / DUCAT TRADE - ANALYSIS p001
+2026-12-08. Interpretation of the supplied proposal, not historical research.
+
+Recommended first implementation
+Use population-limited buildings and monthly monetary production. Keep sectors
+(farms, mines, crafts, armories, merchants) as distinct choices, but do not add
+physical goods stocks, production chains or individual population needs yet.
+That preserves the proposal's strategic choices at a much smaller simulation
+scope. It is not a replacement for the main game's existing goods system until
+the prototype is approved and migration/balance work is separately requested.
+
+What the proposal offers
+Urban and rural populations create separate, SHARED workforce budgets. A rural
+worker cannot simultaneously staff a plantation and a mine. City workshops,
+armories and merchant offices compete for the same urban workforce. Armories
+consume upkeep and add supported army size rather than producing income.
+Merchant offices consume upkeep and expand how much surplus can be exported.
+Regions have trade centres; routes may bypass intermediate markets. Different
+directions can offer different premiums, transport costs and risk. Destination
+crafts compete with imports. Population limits how much trade value can be sold.
+This gives economic choices during military peace without goods logistics.
+
+Ambiguities resolved for this test
+1. The source alternates 1,000 people/building and 100 people/smith level.
+   Define workers PER BUILDING TYPE in scenario.json, rather than one global
+   building limit. Farms/mines/armories use 1,000; crafts/offices use 100.
+   Population is simplified employable population here; there is no age pyramid,
+   participation rate, urban migration or demographic growth calculation.
+2. Household upkeep abstracts the omitted needs. Everyone costs upkeep,
+   including unassigned population. Buildings also cost operating upkeep.
+3. Ducats represent taxable production/sale value. This is not a closed money
+   market where one state's treasury must buy another state's exports. Trade
+   premiums represent added sale value; risk removes expected value. This is a
+   deliberate abstraction, not a money-conserving buyer/seller goods exchange.
+4. No separate merchant/export treasury is created. The state already receives
+   local net output, so trade adds ONLY the profit/loss on exported principal.
+5. Population demand is a hard import-value cap, not an unexplained -10% penalty
+   repeated at every building threshold. Competing offers share it proportionally.
+   Unsold/unallocated value stays local and earns no trade premium or risk loss.
+6. Armories give a supported-soldier limit, not actual troops or manpower. There
+   is no recruitment, army simulation or force-limit penalty in this prototype.
+
+Monthly calculation (same date snapshot for all regions)
+province gross = sum(building levels * monthly output)
+province upkeep = population / 1000 * household rate + building operating upkeep
+province net = gross - upkeep (may be negative)
+owner surplus in region = sum(owner's province net in that region)
+exportable pool = sum(positive owner surpluses in region)
+source capacity = base capacity + merchant-office capacity
+source offers <= min(current local exportable pool, source capacity)
+destination import demand = total population / 1000 * demand rate
+accepted offers to destination <= demand; scale all incoming offers proportionally
+craft bonus = min(cap, workshop levels * 1%)
+trade factor = max(0, 1 + source craft bonus - destination craft bonus
+                         + direction bonus - transport cost) * (1 - risk)
+trade profit/loss = accepted principal * (trade factor - 1)
+nation monthly income = own province net + share of own regions' trade delta
+Trade delta is shared among owners with positive local surplus, proportional
+to that surplus. Deficit provinces still cost their owners money. Negative
+treasury is allowed; bankruptcy is not simulated.
+
+Only fresh LOCAL production can be offered. Incoming trade, accumulated treasury
+and last month's returns never become another export pool. Reciprocal routes
+cannot multiply the same money around a loop. Positive premiums are bounded by
+fresh local production, transport capacity, destination demand and bonus caps.
+Population is shared across all incoming routes, not separately per sender.
+AI ranks profitable routes by risk-adjusted return and fills nominal demand.
+All sources then clear together in one pass. Unused capacity after competition
+is retained locally; there is no iterative rerouting/auction/price discovery.
+Risk is an expected loss, not a random disaster roll. This makes comparisons
+reproducible while the economic structure is being tested.
+
+Worked examples
+Reference province: 2,000 urban + 20,000 rural; 20 farms, 10 workshops.
+gross = 20 * .2 + 10 * .1 = 5 ducats/month
+upkeep = 22 * .1 + 20 * .025 + 10 * .03 = 3; net = 2.
+An armory fills the remaining 1,000 urban jobs, costs .3/month, adds 200 supported
+soldiers and prevents another workshop until workforce is freed/increased.
+With ten source and five destination workshops, no route modifiers/risk:
+10 ducats accepted -> 10 * (1 + .10 - .05) = 10.5 returned, delta +.5.
+This example assumes sufficient SOURCE surplus/capacity and DESTINATION demand;
+the starting reference province only has 2 ducats surplus and base capacity 1.
+A destination of 10,000 people accepts at most 10 base-value ducats/month at the
+default demand rate, across ALL exporters combined. Another 90 offered ducats
+stay unsold/local rather than enjoying an unlimited premium in a small village.
+
+Assessment and next decisions
+The strongest part is workforce opportunity cost: commerce, civilian income and
+military capacity compete without needing dozens of input goods. The weakest
+part is treating all value as interchangeable: food, tools and luxury scarcity
+do not exist, so economic warfare cannot yet target a specific critical good.
+Craft workshops both produce money and improve export margins, potentially
+making them dominant. Population upkeep, workforce competition, build costs,
+50% craft caps and absorption limits constrain this; PLAYTEST balance remains.
+The reference balance is deliberately transparent, not a calibrated economy.
+Population demand is currently a maximum sale capacity, not funded household
+purchasing power. Household upkeep is not deducted again from trade demand.
+
+Before main-game adoption, decide whether to retain value-only trade or add a
+small sector mix (food/materials/crafts/military) WITHOUT full inventories. Then
+separate production value from taxation, define market access/blockades/tariffs,
+ownership of merchants, employment participation and military capacity penalties.
+Add population growth/migration and AI construction only after the base choices
+are worthwhile. Historical route directions/centres need sourced research at
+that stage. The labels Stockholm/Copenhagen/London and all coefficients here are
+illustrative, not evidence of actual 1400 trade patterns. No multiplier estimate
+such as '30 times more work' is established by this prototype.

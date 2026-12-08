@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "rules": {
+    "household_upkeep_per_1000": 0.1,
+    "demand_per_1000": 1.0,
+    "base_export_capacity": 1.0,
+    "craft_bonus_per_level": 0.0002,
+    "maximum_craft_bonus": 0.5
+  },
+  "buildings": {
+    "Farm": {
+      "name": "Farm",
+      "workforce": "rural",
+      "workers": 1000,
+      "output": 0.2,
+      "upkeep": 0.025,
+      "cost": 30,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0
+    },
+    "Mine": {
+      "name": "Mine",
+      "workforce": "rural",
+      "workers": 1000,
+      "output": 0.3,
+      "upkeep": 0.1,
+      "cost": 45,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0
+    },
+    "Market": {
+      "name": "Market",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0,
+      "upkeep": 0.02,
+      "cost": 50,
+      "army_capacity": 0,
+      "export_capacity": 0.75,
+      "craft_levels": 0
+    },
+    "Fort": {
+      "name": "Fort",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0,
+      "upkeep": 0.2,
+      "cost": 60,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0
+    },
+    "Smithy": {
+      "name": "Smithy",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 80,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Weavery": {
+      "name": "Weavery",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 65,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Paper Mill": {
+      "name": "Paper Mill",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 100,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Porcelain Kiln": {
+      "name": "Porcelain Kiln",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 100,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Luxury Weavery": {
+      "name": "Luxury Weavery",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 100,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Glassworks": {
+      "name": "Glassworks",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 100,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Jeweler": {
+      "name": "Jeweler",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 150,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    },
+    "Armory": {
+      "name": "Armory",
+      "workforce": "urban",
+      "workers": 1000,
+      "output": 0,
+      "upkeep": 0.3,
+      "cost": 100,
+      "army_capacity": 200,
+      "export_capacity": 0,
+      "craft_levels": 0
+    },
+    "Wineyard": {
+      "name": "Wineyard",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.1,
+      "upkeep": 0.03,
+      "cost": 75,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1
+    }
+  },
+  "initial_urban": 2000,
+  "initial_rural": 20000,
+  "base_army_capacity": 600,
+  "rural_people_per_daily_supply": 1000,
+  "equipment_gold": {
+    "Infantry": 2,
+    "Cavalry": 5,
+    "Artillery": 8
+  },
+  "default_direction_bonus": 0.06,
+  "route_overrides": {
+    "world_1400": {
+      "stockholm>london": {
+        "direction_bonus": 0.1,
+        "transport_cost": 0.025,
+        "risk": 0.08
+      },
+      "london>stockholm": {
+        "direction_bonus": 0.06,
+        "transport_cost": 0.025,
+        "risk": 0.08
+      }
+    }
+  }
+}

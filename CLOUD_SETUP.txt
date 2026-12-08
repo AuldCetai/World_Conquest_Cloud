@@ -1,0 +1,58 @@
+WORLD CONQUEST - CLOUD MIGRATION
+
+1. Publish privately
+Create an EMPTY private GitHub repository in your own account. Do not initialize
+it with another README. From this repository's root:
+  git remote add origin https://github.com/YOUR_ACCOUNT/World-Conquest.git
+  git push -u origin main
+  git push origin trade_type_0
+Git LFS uploads required geometry objects during push. git lfs ls-files lists them.
+No old release ZIPs or existing workspace Git history are included.
+
+2. Connect Codex Cloud
+Connect your GitHub account. Work in > Cloud > Select environment > Create
+environment. Choose the private repository and main. Request Python3.11+,
+git-lfs and venv support. For a Debian/Ubuntu image, system packages commonly
+needed are git-lfs, python3-venv, python3-tk, libgl1 and libegl1. Review the setup
+report rather than assuming every image supplies these packages.
+Use this install command from the repository root:
+  bash scripts/setup_cloud.sh
+Allow package registries and GitHub/LFS downloads. This needs no game API key.
+Review setup and Publish. Start a new task using the published environment.
+
+3. Development checks
+The setup uses pinned runtime dependencies in renderer_next/requirements.txt,
+plus pyshp for offline authoring tools. It runs map parsing/editor-document checks,
+compilation and a selected unittest suite without opening desktop windows.
+The retained toolchain is not guaranteed to have every external historical research
+dataset; supply those separately if a requested geography task needs them.
+
+No Linux installation, cloud task, Windows GUI rendering or GT510 acceptance is
+implied by preparing this repository locally. Native Windows/Tk/embeddedGL checks
+remain necessary for GUI work. Do not add a Canvas fallback to make cloud tests pass.
+
+4. Local Windows use
+In a fresh clone:
+  git lfs pull
+  world_conquest_v065\Setup_New_Renderer.bat
+  world_conquest_v065\Run_World_Conquest_GL.bat
+The existing launcher creates/uses .venv-renderer at the repository root. Do not
+copy the old virtual environment; install dependencies in the new checkout.
+
+5. Branches and persistence
+main holds current trade_type_1 save80; trade_type_0 holds the earlier economy
+save79. They share unchanged Git/LFS assets. Keep saves outside the repository or
+in separate worktrees. Never auto-migrate or mix the two campaign formats.
+Commit important cloud changes and pull them locally. Each cloud task has its own
+working state; it does not automatically edit the original C:/Riski installation.
+The original installation, trade_type_0 folder and archives remain unchanged.
+
+6. Provenance
+migration/source_manifest_main.json and source_manifest_trade_type_0.json record
+copied source hashes; migration/copy_summary.json records exclusions. New repository
+support files are intentionally outside these source-copy manifests.
+Git attributes disable line-ending conversion for existing source/data to retain
+baseline byte hashes across platforms. Required province geometry uses Git LFS.
+
+Official setup reference:
+https://learn.chatgpt.com/docs/environments/cloud-environments

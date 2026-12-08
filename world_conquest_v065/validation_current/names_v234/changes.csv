@@ -1,0 +1,1098 @@
+map,kind,id,before,after
+world_1400,province,WLD-000802,TĂ©nĂ©rĂ©,TAnArA
+world_1400,province,WLD-001503,Hindu Kush,Hindu Kush - Nagir
+world_1400,province,WLD-001854,Altiplano,Altiplano - Moho
+world_1400,province,WLD-001931,Ellesmere  Island,Ellesmere Island
+world_1400,province,WLD-001946,Ellesmere  Island,Ellesmere Island - Grise Fiord
+world_1400,province,WLD-003119,Plateau of Tibet,Plateau of Tibet - Sangpi
+world_1400,province,WLD-000017,Lincoln Sea,Lincoln Sea - 82N 54W
+world_1400,province,WLD-000020,Greenland Sea,Greenland Sea off Nord
+world_1400,province,WLD-000021,Greenland Sea,Greenland Sea - 82N 25W
+world_1400,province,WLD-000022,Greenland Sea,Greenland Sea - 82N 32W
+world_1400,province,WLD-000023,Greenland Sea,Greenland Sea - 81N 13W
+world_1400,province,WLD-000025,Greenland Sea,Greenland Sea - 80N 17W
+world_1400,province,WLD-000026,Kane Basin,Kane Basin off Qaanaaq
+world_1400,province,WLD-000030,Laptev Sea,Laptev Sea - 77N 111E
+world_1400,province,WLD-000032,Greenland Sea,Greenland Sea - 77N 18W
+world_1400,province,WLD-000033,Kara Sea,Kara Sea - 77N 96E
+world_1400,province,WLD-000034,Greenland Sea,Greenland Sea - 77N 21W
+world_1400,province,WLD-000035,Kara Sea,Kara Sea off Mikhaylova
+world_1400,province,WLD-000036,Baffin Bay,Baffin Bay - 76N 79W
+world_1400,province,WLD-000038,Kara Sea,Kara Sea - 75N 85E
+world_1400,province,WLD-000039,Baffin Bay,Baffin Bay off Savissivik
+world_1400,province,WLD-000041,Greenland Sea,Greenland Sea - 75N 20W
+world_1400,province,WLD-000042,Laptev Sea,Laptev Sea off Nordvik
+world_1400,province,WLD-000043,Laptev Sea,Laptev Sea off Sagastyr
+world_1400,province,WLD-000044,Kara Sea,Kara Sea off Dikson
+world_1400,province,WLD-000047,Baffin Bay,Baffin Bay off Nuussuaq
+world_1400,province,WLD-000048,Laptev Sea,Laptev Sea off Ust Olensk
+world_1400,province,WLD-000050,Khatanga Gulf,Khatanga Gulf off Starorybnoye
+world_1400,province,WLD-000052,Baffin Bay,Baffin Bay off Pond Inlet
+world_1400,province,WLD-000053,Greenland Sea,Greenland Sea off Ittoqqortoormiit
+world_1400,province,WLD-000055,Kara Sea,Kara Sea off Gyda
+world_1400,province,WLD-000057,Laptev Sea,Laptev Sea off Tiksi
+world_1400,province,WLD-000059,Baffin Bay,Baffin Bay off Clyde River
+world_1400,province,WLD-000060,East Siberian Sea,East Siberian Sea off Logashkino
+world_1400,province,WLD-000061,Northwest Passage,Northwest Passage off Taloyoak
+world_1400,province,WLD-000066,Northwest Passage,Northwest Passage off Gjoa Haven
+world_1400,province,WLD-000067,Baffin Bay,Baffin Bay off Kangersuatsiaq
+world_1400,province,WLD-000068,Beaufort Sea,Beaufort Sea off Prudhoe Bay
+world_1400,province,WLD-000071,Beaufort Sea,Beaufort Sea off Tuktoyaktuk
+world_1400,province,WLD-000072,East Siberian Sea,East Siberian Sea off Ambarchik
+world_1400,province,WLD-000073,Norwegian Sea,Norwegian Sea off Skjervoy
+world_1400,province,WLD-000074,Kara Sea,Kara Sea off Amderma
+world_1400,province,WLD-000075,East Siberian Sea,East Siberian Sea off Pevek
+world_1400,province,WLD-000078,Beaufort Sea,Beaufort Sea off Kaktovik
+world_1400,province,WLD-000079,Baffin Bay,Baffin Bay - 70N 67W
+world_1400,province,WLD-000080,Greenland Sea,Greenland Sea - 70N 21W
+world_1400,province,WLD-000081,East Siberian Sea,East Siberian Sea - 70N 169E
+world_1400,province,WLD-000083,Beaufort Sea,Beaufort Sea - 70N 134W
+world_1400,province,WLD-000084,Chukchi Sea,Chukchi Sea off Leningradskiy
+world_1400,province,WLD-000085,Kara Sea,Kara Sea - 70N 61E
+world_1400,province,WLD-000086,Barents Sea,Barents Sea off Zaozersk
+world_1400,province,WLD-000088,Northwest Passage,Northwest Passage off Holman
+world_1400,province,WLD-000089,Barents Sea,Barents Sea off Rusanovo
+world_1400,province,WLD-000091,Barents Sea,Barents Sea off Ostrovnoy
+world_1400,province,WLD-000093,Gulf of Ob,Gulf of Ob off Mys-Kamennyy
+world_1400,province,WLD-000094,Norwegian Sea,Norwegian Sea off Myre
+world_1400,province,WLD-000095,Northwest Passage,Northwest Passage off Cambridge Bay
+world_1400,province,WLD-000097,Barents Sea,Barents Sea off Bugrino
+world_1400,province,WLD-000098,Gulf of Ob,Gulf of Ob off Nakhodka
+world_1400,province,WLD-000099,Northwest Passage,Northwest Passage off Kugluktuk
+world_1400,province,WLD-000100,Northwest Passage,Northwest Passage - 68N 100W
+world_1400,province,WLD-000101,Gulf of Boothia,Gulf of Boothia off Repulse Bay
+world_1400,province,WLD-000104,Gulf of Ob,Gulf of Ob - 68N 74E
+world_1400,province,WLD-000106,Foxe Basin,Foxe Basin off Hall Beach
+world_1400,province,WLD-000107,Barents Sea,Barents Sea off Nes'
+world_1400,province,WLD-000109,Greenland Sea,Greenland Sea off Siglufjoerdur
+world_1400,province,WLD-000110,Davis Strait,Davis Strait off Sisimiut
+world_1400,province,WLD-000111,Foxe Basin,Foxe Basin off Cape Dorset
+world_1400,province,WLD-000112,Gulf of Ob,Gulf of Ob off Nyda
+world_1400,province,WLD-000114,Davis Strait,Davis Strait off Pangnirtung
+world_1400,province,WLD-000115,Norwegian Sea,Norwegian Sea off Silvalen
+world_1400,province,WLD-000116,White Sea,White Sea off Solovetsky
+world_1400,province,WLD-000117,Foxe Basin,Foxe Basin off Coral Harbour
+world_1400,province,WLD-000119,Norwegian Sea,Norwegian Sea off Neskaupstadur
+world_1400,province,WLD-000120,White Sea,White Sea off Yagry
+world_1400,province,WLD-000122,Denmark Strait,Denmark Strait off Grundarfjoerdur
+world_1400,province,WLD-000123,Atlantic Ocean,Atlantic Ocean off Kulusuk
+world_1400,province,WLD-000124,Foxe Basin,Foxe Basin - 65N 82W
+world_1400,province,WLD-000128,Bering Sea,Bering Sea off Gambell
+world_1400,province,WLD-000129,Norwegian Sea,Norwegian Sea off Hopen
+world_1400,province,WLD-000131,Davis Strait,Davis Strait off Nuuk
+world_1400,province,WLD-000132,Hudson Strait,Hudson Strait off Salluit
+world_1400,province,WLD-000133,Atlantic Ocean,Atlantic Ocean off Vik i Myrdal
+world_1400,province,WLD-000134,Atlantic Ocean,Atlantic Ocean off Timmiarmiut
+world_1400,province,WLD-000135,Hudson Bay,Hudson Bay off Coral Harbour
+world_1400,province,WLD-000136,Hudson Bay,Hudson Bay off Rankin Inlet
+world_1400,province,WLD-000137,Norwegian Sea,Norwegian Sea off Kirkja
+world_1400,province,WLD-000138,Hudson Strait,Hudson Strait off Kimmirut
+world_1400,province,WLD-000139,Hudson Strait,Hudson Strait off Port Burwell
+world_1400,province,WLD-000140,Bering Sea,Bering Sea off Beringovskiy
+world_1400,province,WLD-000142,Davis Strait,Davis Strait off Paamiut
+world_1400,province,WLD-000143,Shelikhov Gulf,Shelikhov Gulf off Palana
+world_1400,province,WLD-000144,Davis Strait,Davis Strait off Port Burwell
+world_1400,province,WLD-000145,Gulf of Bothnia,Gulf of Bothnia off Sottunga
+world_1400,province,WLD-000148,Bering Sea,Bering Sea off Toksook Bay
+world_1400,province,WLD-000149,Hudson Bay,Hudson Bay off Churchill
+world_1400,province,WLD-000150,Bering Sea,Bering Sea off Pakhachi
+world_1400,province,WLD-000155,Bering Sea,Bering Sea off Korf
+world_1400,province,WLD-000156,Gulf of Alaska,Gulf of Alaska off Yakutat
+world_1400,province,WLD-000158,North Sea,North Sea off Sandhaven
+world_1400,province,WLD-000159,Atlantic Ocean,Atlantic Ocean off Isle of North Uist
+world_1400,province,WLD-000161,Sea of Okhotsk,Sea of Okhotsk off Siglan
+world_1400,province,WLD-000163,Sea of Okhotsk,Sea of Okhotsk off Okhotsk
+world_1400,province,WLD-000164,Hudson Bay,Hudson Bay off Fort Severn
+world_1400,province,WLD-000167,Labrador Sea,Labrador Sea off Nain
+world_1400,province,WLD-000168,Bering Sea,Bering Sea off Ust'-Kamchatsk
+world_1400,province,WLD-000169,Hudson Bay,Hudson Bay off Umiujaq
+world_1400,province,WLD-000171,Gulf of Alaska,Gulf of Alaska off Pilot Point
+world_1400,province,WLD-000172,North Sea,North Sea off Hvide Sande
+world_1400,province,WLD-000173,Hudson Bay,Hudson Bay off Sanikiluaq
+world_1400,province,WLD-000174,Bering Sea,Bering Sea off Cold Bay
+world_1400,province,WLD-000175,Atlantic Ocean,Atlantic Ocean off Falcarragh
+world_1400,province,WLD-000176,Baltic Sea,Baltic Sea off Torhamn
+world_1400,province,WLD-000177,North Sea,North Sea off Nordborg
+world_1400,province,WLD-000179,Labrador Sea,Labrador Sea off Cartwright
+world_1400,province,WLD-000180,Pacific Ocean,Pacific Ocean off Craig
+world_1400,province,WLD-000181,Sea of Okhotsk,Sea of Okhotsk off Mnogovershinnyy
+world_1400,province,WLD-000182,North Sea,North Sea off Cloughton
+world_1400,province,WLD-000185,Pacific Ocean,Pacific Ocean off Petropavlovsk-Kamchatsky
+world_1400,province,WLD-000186,North Sea,North Sea off Caister-on-Sea
+world_1400,province,WLD-000187,Sea of Okhotsk,Sea of Okhotsk off Oktyabrskiy
+world_1400,province,WLD-000188,Pacific Ocean,Pacific Ocean off Daajing Giids
+world_1400,province,WLD-000189,Atlantic Ocean,Atlantic Ocean off Dingle
+world_1400,province,WLD-000193,Sea of Okhotsk,Sea of Okhotsk off Poronaysk
+world_1400,province,WLD-000194,Pacific Ocean,Pacific Ocean off Tofino
+world_1400,province,WLD-000195,English Channel,English Channel off Landunvez
+world_1400,province,WLD-000197,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Perce
+world_1400,province,WLD-000199,Atlantic Ocean,Atlantic Ocean off Flatrock
+world_1400,province,WLD-000200,Pacific Ocean,Pacific Ocean off Taholah
+world_1400,province,WLD-000203,Sea of Okhotsk,Sea of Okhotsk off Rausu
+world_1400,province,WLD-000204,Caspian Sea,Caspian Sea off Karalat
+world_1400,province,WLD-000206,Atlantic Ocean,Atlantic Ocean off Louisdale
+world_1400,province,WLD-000208,Sea of Japan,Sea of Japan off Terney
+world_1400,province,WLD-000209,Atlantic Ocean,Atlantic Ocean off Laxe
+world_1400,province,WLD-000211,Black Sea,Black Sea off Sfantu Gheorghe
+world_1400,province,WLD-000213,Caspian Sea,Caspian Sea off Umirzak
+world_1400,province,WLD-000214,Adriatic Sea,Adriatic Sea off Scerne
+world_1400,province,WLD-000216,Adriatic Sea,Adriatic Sea off Lastovo
+world_1400,province,WLD-000217,Black Sea,Black Sea off Bich'vinta
+world_1400,province,WLD-000218,Pacific Ocean,Pacific Ocean off Brookings
+world_1400,province,WLD-000219,Sea of Japan,Sea of Japan off Setana
+world_1400,province,WLD-000220,Sea of Japan,Sea of Japan off Chongjin
+world_1400,province,WLD-000223,Caspian Sea,Caspian Sea off Neft Daslari
+world_1400,province,WLD-000224,Atlantic Ocean,Atlantic Ocean off Chilmark
+world_1400,province,WLD-000225,Caspian Sea,Caspian Sea off Guwlymayak
+world_1400,province,WLD-000227,Atlantic Ocean,Atlantic Ocean off Peniche
+world_1400,province,WLD-000228,Sea of Japan,Sea of Japan off T'ongch'on-up
+world_1400,province,WLD-000231,Sea of Japan,Sea of Japan off Suzu
+world_1400,province,WLD-000232,Tyrrhenian Sea,Tyrrhenian Sea off Santa Flavia
+world_1400,province,WLD-000233,Mediterranean Sea,Mediterranean Sea off Bizerte
+world_1400,province,WLD-000234,Mediterranean Sea,Mediterranean Sea off Dellys
+world_1400,province,WLD-000235,Atlantic Ocean,Atlantic Ocean off Mosteiros
+world_1400,province,WLD-000236,Atlantic Ocean,Atlantic Ocean off Ocean City
+world_1400,province,WLD-000238,Mediterranean Sea,Mediterranean Sea off Benidorm
+world_1400,province,WLD-000239,Caspian Sea,Caspian Sea off Sorkhrud-e Gharbi
+world_1400,province,WLD-000240,Ionian Sea,Ionian Sea off Svoronata
+world_1400,province,WLD-000241,Sea of Japan,Sea of Japan off Mikuni
+world_1400,province,WLD-000242,Pacific Ocean,Pacific Ocean off Bonny Doon
+world_1400,province,WLD-000243,Pacific Ocean,Pacific Ocean off Iwaki
+world_1400,province,WLD-000244,Atlantic Ocean,Atlantic Ocean off Faro
+world_1400,province,WLD-000245,Yellow Sea,Yellow Sea off Haiyangsuo
+world_1400,province,WLD-000246,Mediterranean Sea,Mediterranean Sea off Side
+world_1400,province,WLD-000248,Mediterranean Sea,Mediterranean Sea off Qrendi
+world_1400,province,WLD-000249,Mediterranean Sea,Mediterranean Sea off Lapithos
+world_1400,province,WLD-000250,Mediterranean Sea,Mediterranean Sea off Arvi
+world_1400,province,WLD-000251,Yellow Sea,Yellow Sea off Nagwol
+world_1400,province,WLD-000253,Atlantic Ocean,Atlantic Ocean off Harkers Island
+world_1400,province,WLD-000254,Mediterranean Sea,Mediterranean Sea off El Mgarsa
+world_1400,province,WLD-000256,Mediterranean Sea,Mediterranean Sea off Darnah
+world_1400,province,WLD-000257,Pacific Ocean,Pacific Ocean off Avalon
+world_1400,province,WLD-000258,Atlantic Ocean,Atlantic Ocean off Ponta do Pargo
+world_1400,province,WLD-000259,Mediterranean Sea,Mediterranean Sea off Shoshannat Ha'Amaqim
+world_1400,province,WLD-000260,Atlantic Ocean,Atlantic Ocean off Essaouira
+world_1400,province,WLD-000262,Mediterranean Sea,Mediterranean Sea off Abu Qir
+world_1400,province,WLD-000264,Atlantic Ocean,Atlantic Ocean off Tybee Island
+world_1400,province,WLD-000265,East China Sea,East China Sea off Dongji
+world_1400,province,WLD-000268,Pacific Ocean,Pacific Ocean off El Rosario de Arriba
+world_1400,province,WLD-000269,East China Sea,East China Sea off Tatsugo
+world_1400,province,WLD-000270,Atlantic Ocean,Atlantic Ocean off Cape Canaveral
+world_1400,province,WLD-000271,Gulf of California,Gulf of California off Punta Chueca
+world_1400,province,WLD-000272,Gulf of Mexico,Gulf of Mexico off Dulac
+world_1400,province,WLD-000274,Atlantic Ocean,Atlantic Ocean off Agti el Ghazi
+world_1400,province,WLD-000275,Gulf of Mexico,Gulf of Mexico off Port Aransas
+world_1400,province,WLD-000276,Gulf of Mexico,Gulf of Mexico off Bradenton Beach
+world_1400,province,WLD-000277,Atlantic Ocean,Atlantic Ocean off West End
+world_1400,province,WLD-000279,Persian Gulf,Persian Gulf off Al Khawr
+world_1400,province,WLD-000281,Gulf of California,Gulf of California off Las Grullas Margen Derecha
+world_1400,province,WLD-000282,Pacific Ocean,Pacific Ocean off Puerto Adolfo Lopez Mateos
+world_1400,province,WLD-000285,Atlantic Ocean,Atlantic Ocean off Caibarien
+world_1400,province,WLD-000286,Arabian Sea,Arabian Sea off Naliya
+world_1400,province,WLD-000287,Gulf of Mexico,Gulf of Mexico off Cucharas
+world_1400,province,WLD-000289,Arabian Sea,Arabian Sea off Sur
+world_1400,province,WLD-000290,Atlantic Ocean,Atlantic Ocean off Nouadhibou
+world_1400,province,WLD-000291,Red Sea,Red Sea off Jeddah
+world_1400,province,WLD-000294,Pacific Ocean,Pacific Ocean off Corral del Risco (Punta de Mita)
+world_1400,province,WLD-000295,Bay of Bengal,Bay of Bengal off Mathapanichara
+world_1400,province,WLD-000298,Caribbean Sea,Caribbean Sea off Tulum
+world_1400,province,WLD-000299,Caribbean Sea,Caribbean Sea off Santiago de Cuba
+world_1400,province,WLD-000300,Pacific Ocean,Pacific Ocean off Nanawale Estates
+world_1400,province,WLD-000301,South China Sea,South China Sea off Longlou
+world_1400,province,WLD-000303,Atlantic Ocean,Atlantic Ocean off Brenas
+world_1400,province,WLD-000304,Bay of Bengal,Bay of Bengal off Narasannapeta
+world_1400,province,WLD-000305,South China Sea,South China Sea off Tan Hiep
+world_1400,province,WLD-000306,Arabian Sea,Arabian Sea off Karle
+world_1400,province,WLD-000307,Red Sea,Red Sea off Farasan
+world_1400,province,WLD-000308,Pacific Ocean,Pacific Ocean off Hacienda de Cabanas
+world_1400,province,WLD-000309,Arabian Sea,Arabian Sea off Mirbat
+world_1400,province,WLD-000310,Bay of Bengal,Bay of Bengal off Pathein
+world_1400,province,WLD-000311,Atlantic Ocean,Atlantic Ocean off Alto Fontainhas
+world_1400,province,WLD-000312,Caribbean Sea,Caribbean Sea off Krukira
+world_1400,province,WLD-000313,Pacific Ocean,Pacific Ocean off Santa Cruz Bamba y Garrapatero
+world_1400,province,WLD-000314,Philippine Sea,Philippine Sea off Siruma
+world_1400,province,WLD-000315,Caribbean Sea,Caribbean Sea off Saint-Pierre
+world_1400,province,WLD-000316,Bay of Bengal,Bay of Bengal off Epuru Bit - I - B
+world_1400,province,WLD-000317,Atlantic Ocean,Atlantic Ocean off Le Plateau
+world_1400,province,WLD-000318,Pacific Ocean,Pacific Ocean off Anao
+world_1400,province,WLD-000320,Pacific Ocean,Pacific Ocean off La Libertad
+world_1400,province,WLD-000321,Arabian Sea,Arabian Sea off Hadibu
+world_1400,province,WLD-000323,Gulf of Aden,Gulf of Aden off Crater
+world_1400,province,WLD-000324,Caribbean Sea,Caribbean Sea off La Aguada
+world_1400,province,WLD-000326,South China Sea,South China Sea off Cam Ranh
+world_1400,province,WLD-000327,Caribbean Sea,Caribbean Sea off Puerto Colombia
+world_1400,province,WLD-000329,Caribbean Sea,Caribbean Sea off San Juan de Nicaragua
+world_1400,province,WLD-000330,Atlantic Ocean,Atlantic Ocean off Rio Claro
+world_1400,province,WLD-000331,Caribbean Sea,Caribbean Sea off Sixaola
+world_1400,province,WLD-000332,Andaman Sea,Andaman Sea off Garacharma
+world_1400,province,WLD-000333,Caribbean Sea,Caribbean Sea off Achutupo
+world_1400,province,WLD-000334,Pacific Ocean,Pacific Ocean off Tamarindo
+world_1400,province,WLD-000335,Atlantic Ocean,Atlantic Ocean off Boffa
+world_1400,province,WLD-000336,Gulf of Thailand,Gulf of Thailand off Tho Chau
+world_1400,province,WLD-000337,Gulf of Thailand,Gulf of Thailand off Pak Phanang
+world_1400,province,WLD-000338,Andaman Sea,Andaman Sea off Ban Kamala
+world_1400,province,WLD-000339,Laccadive Sea,Laccadive Sea off Vettur
+world_1400,province,WLD-000340,Philippine Sea,Philippine Sea off Kinablangan
+world_1400,province,WLD-000341,Atlantic Ocean,Atlantic Ocean off Paradise
+world_1400,province,WLD-000342,Philippine Sea,Philippine Sea off Kloulklubed
+world_1400,province,WLD-000343,Pacific Ocean,Pacific Ocean off La Esmeralda
+world_1400,province,WLD-000344,Pacific Ocean,Pacific Ocean off Burica
+world_1400,province,WLD-000346,Atlantic Ocean,Atlantic Ocean off Sinnamary
+world_1400,province,WLD-000348,Atlantic Ocean,Atlantic Ocean off Monrovia
+world_1400,province,WLD-000350,South China Sea,South China Sea off Kertih
+world_1400,province,WLD-000352,Pacific Ocean,Pacific Ocean off Santa Genoveva de Docordo
+world_1400,province,WLD-000353,Gulf of Guinea,Gulf of Guinea off Burutu
+world_1400,province,WLD-000354,Gulf of Guinea,Gulf of Guinea off Grand Drewin
+world_1400,province,WLD-000355,Strait of Malacca,Strait of Malacca off Sei Rampah
+world_1400,province,WLD-000356,South China Sea,South China Sea off Sabang Barat
+world_1400,province,WLD-000357,South China Sea,South China Sea off Sematan
+world_1400,province,WLD-000358,Atlantic Ocean,Atlantic Ocean off Calcoene
+world_1400,province,WLD-000360,Pacific Ocean,Pacific Ocean off Banana Village
+world_1400,province,WLD-000361,Gulf of Guinea,Gulf of Guinea off Mbini
+world_1400,province,WLD-000362,Celebes Sea,Celebes Sea off Ogotua
+world_1400,province,WLD-000363,Pacific Ocean,Pacific Ocean off La Bocana
+world_1400,province,WLD-000365,Indian Ocean,Indian Ocean off Marka
+world_1400,province,WLD-000366,South China Sea,South China Sea off Senayang
+world_1400,province,WLD-000368,Indian Ocean,Indian Ocean off Air Bangis
+world_1400,province,WLD-000369,Atlantic Ocean,Atlantic Ocean off Apicum-Acu
+world_1400,province,WLD-000370,Gulf of Tomini,Gulf of Tomini off Ampana
+world_1400,province,WLD-000371,Pacific Ocean,Pacific Ocean off Puerto Baquerizo Moreno
+world_1400,province,WLD-000373,Pacific Ocean,Pacific Ocean off Demta
+world_1400,province,WLD-000374,Pacific Ocean,Pacific Ocean off Kavieng
+world_1400,province,WLD-000376,Atlantic Ocean,Atlantic Ocean off Acarau
+world_1400,province,WLD-000377,Atlantic Ocean,Atlantic Ocean off Gamba
+world_1400,province,WLD-000378,South China Sea,South China Sea off Manggar
+world_1400,province,WLD-000379,Pacific Ocean,Pacific Ocean off Zorritos
+world_1400,province,WLD-000382,Indian Ocean,Indian Ocean off Takaungu
+world_1400,province,WLD-000384,Banda Sea,Banda Sea off Langara
+world_1400,province,WLD-000386,Indian Ocean,Indian Ocean off Port Glaud
+world_1400,province,WLD-000387,Indian Ocean,Indian Ocean off Bintuhan
+world_1400,province,WLD-000390,Atlantic Ocean,Atlantic Ocean off Baia da Traicao
+world_1400,province,WLD-000391,Java Sea,Java Sea off Karangampel
+world_1400,province,WLD-000392,Atlantic Ocean,Atlantic Ocean off Quinzau
+world_1400,province,WLD-000393,Banda Sea,Banda Sea off Tiakur
+world_1400,province,WLD-000396,Indian Ocean,Indian Ocean off Sindangsari
+world_1400,province,WLD-000397,Pacific Ocean,Pacific Ocean off Santiago de Cao
+world_1400,province,WLD-000398,Indian Ocean,Indian Ocean off Kilwa Masoko
+world_1400,province,WLD-000400,Solomon Sea,Solomon Sea off Malango
+world_1400,province,WLD-000403,Arafura Sea,Arafura Sea off Maningrida
+world_1400,province,WLD-000404,Atlantic Ocean,Atlantic Ocean off Barra dos Coqueiros
+world_1400,province,WLD-000407,Atlantic Ocean,Atlantic Ocean off Lucira
+world_1400,province,WLD-000409,Gulf of Carpentaria,Gulf of Carpentaria off Aurukun
+world_1400,province,WLD-000411,Mozambique Channel,Mozambique Channel off Nacala
+world_1400,province,WLD-000412,Pacific Ocean,Pacific Ocean off Sataua
+world_1400,province,WLD-000413,Pacific Ocean,Pacific Ocean off Paracas
+world_1400,province,WLD-000414,Indian Ocean,Indian Ocean off Dampier Peninsula
+world_1400,province,WLD-000415,Gulf of Carpentaria,Gulf of Carpentaria off Wellesley Islands
+world_1400,province,WLD-000416,Atlantic Ocean,Atlantic Ocean off Porto Seguro
+world_1400,province,WLD-000417,Mozambique Channel,Mozambique Channel off Maintirano
+world_1400,province,WLD-000418,Indian Ocean,Indian Ocean off Ambodifotatra
+world_1400,province,WLD-000419,Pacific Ocean,Pacific Ocean off Nadi
+world_1400,province,WLD-000420,Great Barrier Reef,Great Barrier Reef off Kurrimine Beach
+world_1400,province,WLD-000421,Mozambique Channel,Mozambique Channel off Pebane
+world_1400,province,WLD-000422,Pacific Ocean,Pacific Ocean off Arica
+world_1400,province,WLD-000423,Indian Ocean,Indian Ocean off Port Hedland
+world_1400,province,WLD-000424,Atlantic Ocean,Atlantic Ocean off Sesfontein
+world_1400,province,WLD-000425,Indian Ocean,Indian Ocean off Sainte-Rose
+world_1400,province,WLD-000426,Great Barrier Reef,Great Barrier Reef off Sarina Beach
+world_1400,province,WLD-000427,Indian Ocean,Indian Ocean off North West Cape
+world_1400,province,WLD-000428,Atlantic Ocean,Atlantic Ocean off Sao Joao da Barra
+world_1400,province,WLD-000429,Mozambique Channel,Mozambique Channel off Vilankulo
+world_1400,province,WLD-000430,Mozambique Channel,Mozambique Channel off Anakao
+world_1400,province,WLD-000431,Indian Ocean,Indian Ocean off Vangaindrano
+world_1400,province,WLD-000432,Atlantic Ocean,Atlantic Ocean off Ilhabela
+world_1400,province,WLD-000433,Pacific Ocean,Pacific Ocean off Taltal
+world_1400,province,WLD-000434,Coral Sea,Coral Sea off Rainbow Beach
+world_1400,province,WLD-000435,Indian Ocean,Indian Ocean off Denham
+world_1400,province,WLD-000436,Atlantic Ocean,Atlantic Ocean off Luderitz
+world_1400,province,WLD-000437,Indian Ocean,Indian Ocean off Ponta d'Ouro
+world_1400,province,WLD-000438,Pacific Ocean,Pacific Ocean off Hanga Roa
+world_1400,province,WLD-000439,Atlantic Ocean,Atlantic Ocean off Bombinhas
+world_1400,province,WLD-000440,Indian Ocean,Indian Ocean off Lancelin
+world_1400,province,WLD-000442,Pacific Ocean,Pacific Ocean off Huentelauquen
+world_1400,province,WLD-000443,Atlantic Ocean,Atlantic Ocean off Sao Jose do Norte
+world_1400,province,WLD-000444,Indian Ocean,Indian Ocean off Port Saint John's
+world_1400,province,WLD-000446,Atlantic Ocean,Atlantic Ocean off Paternoster
+world_1400,province,WLD-000447,Great Australian Bight,Great Australian Bight off Coffin Bay
+world_1400,province,WLD-000448,Great Australian Bight,Great Australian Bight off Castletown
+world_1400,province,WLD-000449,Indian Ocean,Indian Ocean off Kranshoek
+world_1400,province,WLD-000450,Indian Ocean,Indian Ocean off Augusta
+world_1400,province,WLD-000451,Pacific Ocean,Pacific Ocean off Leigh
+world_1400,province,WLD-000453,Atlantic Ocean,Atlantic Ocean off Punta del Este
+world_1400,province,WLD-000454,Tasman Sea,Tasman Sea off Bermagui
+world_1400,province,WLD-000455,Pacific Ocean,Pacific Ocean off Lebu
+world_1400,province,WLD-000456,Pacific Ocean,Pacific Ocean off Tolaga Bay
+world_1400,province,WLD-000457,Great Australian Bight,Great Australian Bight off Portland West
+world_1400,province,WLD-000459,Atlantic Ocean,Atlantic Ocean off Monte Hermoso
+world_1400,province,WLD-000460,Tasman Sea,Tasman Sea off Pukerua Bay
+world_1400,province,WLD-000461,Pacific Ocean,Pacific Ocean off Ancud
+world_1400,province,WLD-000462,Tasman Sea,Tasman Sea off Hokitika
+world_1400,province,WLD-000463,Tasman Sea,Tasman Sea off Swansea
+world_1400,province,WLD-000464,Atlantic Ocean,Atlantic Ocean off Puerto Piramides
+world_1400,province,WLD-000465,Pacific Ocean,Pacific Ocean off Akaroa
+world_1400,province,WLD-000466,Pacific Ocean,Pacific Ocean off Puerto Chacabuco
+world_1400,province,WLD-000467,Tasman Sea,Tasman Sea off Te Anau
+world_1400,province,WLD-000468,Indian Ocean,Indian Ocean - 47S 37E
+world_1400,province,WLD-000469,Atlantic Ocean,Atlantic Ocean off Puerto Deseado
+world_1400,province,WLD-000470,Pacific Ocean,Pacific Ocean off El Chalten
+world_1400,province,WLD-000471,Indian Ocean,Indian Ocean off Port-aux-Francais
+world_1400,province,WLD-000472,Atlantic Ocean,Atlantic Ocean off Puerto Santa Cruz
+world_1400,province,WLD-000473,Atlantic Ocean,Atlantic Ocean off Fox Bay
+world_1400,province,WLD-000475,Atlantic Ocean,Atlantic Ocean off Tolhuin
+world_1400,province,WLD-000476,InĂştil Bay,InAstil Bay
+world_1400,province,WLD-000862,Pacific Ocean,Pacific Ocean - 13N 124W
+world_1400,province,WLD-000863,Pacific Ocean,Pacific Ocean off Labasa
+world_1400,province,WLD-000865,Northwest Passage,Northwest Passage off Baker Lake
+world_1400,province,WLD-000866,Hudson Bay,Hudson Bay - 64N 94W
+world_1400,province,WLD-000867,Gulf of Mexico,Gulf of Mexico off Mamey la Mar
+world_1400,province,WLD-000869,Northwest Passage,Northwest Passage off Arctic Bay
+world_1400,province,WLD-000870,Foxe Basin,Foxe Basin off Kinngait
+world_1400,province,WLD-000871,Hudson Bay,Hudson Bay off Chesterfield Inlet
+world_1400,province,WLD-000872,Kane Basin,Kane Basin off Alert
+world_1400,province,WLD-000873,Kane Basin,Kane Basin - 80N 74W
+world_1400,province,WLD-000874,Kane Basin,Kane Basin off Grise Fiord
+world_1400,province,WLD-000875,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Cap-aux-Meules
+world_1400,province,WLD-000876,Java Sea,Java Sea off Saseel
+world_1400,province,WLD-000877,Hudson Strait,Hudson Strait off Kangirsuk
+world_1400,province,WLD-000878,Baltic Sea,Baltic Sea off Kaerla
+world_1400,province,WLD-000879,Black Sea,Black Sea off Crisan
+world_1400,province,WLD-000880,Mediterranean Sea,Mediterranean Sea off Chlorakas
+world_1400,province,WLD-000881,Mediterranean Sea,Mediterranean Sea off Methoni
+world_1400,province,WLD-000882,Mediterranean Sea,Mediterranean Sea off Es Castell
+world_1400,province,WLD-000883,Tyrrhenian Sea,Tyrrhenian Sea off Ustica
+world_1400,province,WLD-000884,Mediterranean Sea,Mediterranean Sea off Lampedusa
+world_1400,province,WLD-000885,Sea of Japan,Sea of Japan off Preobrazheniye
+world_1400,province,WLD-000886,Sulu Sea,Sulu Sea off Cagayancillo
+world_1400,province,WLD-000887,Java Sea,Java Sea off Batang
+world_1400,province,WLD-000888,Shelikhov Gulf,Shelikhov Gulf off Tigil'
+world_1400,province,WLD-000889,Black Sea,Black Sea off Betta
+world_1400,province,WLD-000890,Caspian Sea,Caspian Sea off Hazar
+world_1400,province,WLD-000490,Baffin Bay,Baffin Bay off Qaanaaq
+world_1400,province,WLD-000491,Greenland Sea,Greenland Sea - 75N 19W
+world_1400,province,WLD-000492,Greenland Sea,Greenland Sea off Bolungarvik
+world_1400,province,WLD-000493,Norwegian Sea,Norwegian Sea off Faskrudsfjoerdur
+world_1400,province,WLD-000494,Atlantic Ocean,Atlantic Ocean off Vagur
+world_1400,province,WLD-000495,Atlantic Ocean,Atlantic Ocean - 35N 21W
+world_1400,province,WLD-000496,Atlantic Ocean,Atlantic Ocean off La Santa
+world_1400,province,WLD-000497,Pacific Ocean,Pacific Ocean - 29N 139W
+world_1400,province,WLD-000498,Atlantic Ocean,Atlantic Ocean off Estancia de Baixo
+world_1400,province,WLD-000499,Caribbean Sea,Caribbean Sea off Hillsborough
+world_1400,province,WLD-000500,Philippine Sea,Philippine Sea off Fais
+world_1400,province,WLD-000501,Pacific Ocean,Pacific Ocean - 10N 156W
+world_1400,province,WLD-000502,Philippine Sea,Philippine Sea off Sonsorol Village
+world_1400,province,WLD-000503,Pacific Ocean,Pacific Ocean - 1S 86W
+world_1400,province,WLD-000504,Pacific Ocean,Pacific Ocean - 6S 165W
+world_1400,province,WLD-000505,Solomon Sea,Solomon Sea off Buin
+world_1400,province,WLD-000506,Solomon Sea,Solomon Sea off Munda
+world_1400,province,WLD-000507,Indian Ocean,Indian Ocean - 8S 53E
+world_1400,province,WLD-000508,Pacific Ocean,Pacific Ocean - 14S 100W
+world_1400,province,WLD-000509,Mozambique Channel,Mozambique Channel off Mozambique
+world_1400,province,WLD-000510,Indian Ocean,Indian Ocean off Saint-Paul
+world_1400,province,WLD-000511,Pacific Ocean,Pacific Ocean - 26S 176E
+world_1400,province,WLD-000512,Indian Ocean,Indian Ocean - 40S 33E
+world_1400,province,WLD-000513,Tasman Sea,Tasman Sea - 44S 157E
+world_1400,province,WLD-000514,Indian Ocean,Indian Ocean - 48S 54E
+world_1400,province,WLD-000515,Atlantic Ocean,Atlantic Ocean - 53S 63W
+world_1400,province,WLD-000806,Alps,Alps - Soelden
+world_1400,province,WLD-000811,Alps,Alps - Valgrisenche
+world_1400,province,WLD-000812,Alps,Alps - Pontechianale
+world_1400,province,WLD-000818,Caucasus Mts.,Caucasus Mts. - Tlyarata
+world_1400,province,WLD-000814,Carpathian Mountains,Carpathian Mountains - Cernat
+world_1400,province,WLD-000816,Transylvanian Alps,Transylvanian Alps - Iscroni
+world_1400,province,WLD-000821,Pyrenees,Pyrenees - Err
+world_1400,province,WLD-002688,Athens,Colbert
+world_1400,province,WLD-002422,Kansas City,Rossville
+world_1400,province,WLD-001501,Manchester,Waterville Valley
+world_1400,province,WLD-001394,Portland,Molalla
+world_1400,province,WLD-003461,Charleston,Santee
+world_1400,province,WLD-002538,Aberdeen,Clark
+world_1400,province,WLD-002531,Houston,Corrigan
+world_1400,province,WLD-003409,Seattle,Roslyn
+world_1400,province,WLD-001458,Tarim Basin,East of Darya Boyi
+world_1400,province,WLD-002151,Changzhi,Fucheng
+world_1400,province,WLD-003360,Tarim Basin,Northeast of Yeyik
+world_1400,province,WLD-002915,Daxing,Qiaowa
+world_1400,province,WLD-002258,Belaya Gora,West of Chokurdakh
+world_1400,province,WLD-000895,Aurangabad,Chalisgaon
+world_1400,province,WLD-000909,Aurangabad,Sinduria
+world_1400,province,WLD-003308,Plateau of Tibet,South of Damusi
+world_1400,province,WLD-003483,Kunlun Mountains,Southwest of Qimantage
+world_1400,province,WLD-001494,Plateau of Tibet,Southwest of Guolemude
+world_1400,province,WLD-002068,Plateau of Tibet,Northwest of Zhabu
+world_1400,province,WLD-001510,Plateau of Tibet,North of Cuozheqiangma
+world_1400,province,WLD-002467,Kunlun Mountains,East of Qimantage
+world_1400,province,WLD-002708,Kunlun Mountains,South of Waxxari
+world_1400,province,WLD-001523,Plateau of Tibet,Northeast of Zhabu
+world_1400,province,WLD-001532,Plateau of Tibet,East of Thang
+world_1400,province,WLD-002771,Choyr,Bohot
+world_1400,province,WLD-002550,Pevek,East of Bilibino
+world_1400,province,WLD-002387,Hayma',Hayma' - 19N 56E
+world_1400,province,WLD-002638,As Sulayyil,As Sulayyil - 19N 46E
+world_1400,province,WLD-001670,Al Wadi'ah,Al `Abr
+world_1400,province,WLD-002322,Rub al Khali interior,Rub al Khali interior - Shaybah
+world_1400,province,WLD-003348,Rafha,Northwest of Rafha
+world_1400,province,WLD-003377,Beyneu,Beyneu - 45N 55E
+world_1400,province,WLD-002361,Chiganak,Northwest of Chiganak
+world_1400,province,WLD-002299,Ekibastuz,West of Ekibastuz
+world_1400,province,WLD-002986,Sayaq,West of Sarykamys
+world_1400,province,WLD-003021,Zhezqazghan,Satpayev
+world_1400,province,WLD-003446,Shalqar,Southwest of Shalqar
+world_1400,province,WLD-003481,Akkistau,Xamit Ergaliyev awili
+world_1400,province,WLD-001251,Agapa,Northeast of Agapa
+world_1400,province,WLD-001266,Deputatsky,Deputatsky - 70N 139E
+world_1400,province,WLD-001270,Baykit,Baykit - 62N 95E
+world_1400,province,WLD-001299,Mirnyy,Almaznyy
+world_1400,province,WLD-001316,Govorovo,West of Trofimovsk
+world_1400,province,WLD-001044,Deputatsky,Northeast of Deputatsky
+world_1400,province,WLD-002139,Okhotsk,Okhotsk - 61N 145E
+world_1400,province,WLD-002215,Omolon,East of Omolon
+world_1400,province,WLD-002297,Zyryanka,Zyryanka - 67N 152E
+world_1400,province,WLD-001124,Tura,Tura - 62N 101E
+world_1400,province,WLD-002340,Boyarka,West of Boyarka
+world_1400,province,WLD-002358,Starorybnoye,Starorybnoye - 71N 107E
+world_1400,province,WLD-001073,Khoreyver,Khoreyver - 68N 60E
+world_1400,province,WLD-001146,Noginsk,Podkamennaya
+world_1400,province,WLD-003148,Nordvik,Northwest of Nordvik
+world_1400,province,WLD-003150,Mukhomornoye,Southwest of Mukhomornoye
+world_1400,province,WLD-003168,Logashkino,Logashkino - 70N 155E
+world_1400,province,WLD-001950,Agapa,East of Mikhaylova
+world_1400,province,WLD-003311,Nordvik,North of Nordvik
+world_1400,province,WLD-001162,Yerbogachen,Yerema
+world_1400,province,WLD-003494,Boyarka,West of Khatanga
+world_1400,province,WLD-003629,Gyda,West of Gyda
+world_1400,province,WLD-001078,Batagay-Alyta,South of Batagay-Alyta
+world_1400,province,WLD-001131,Ust Olensk,Southwest of Ust Olensk
+world_1400,province,WLD-001111,Tura,Northwest of Tura
+world_1400,province,WLD-001935,Mukhomornoye,Mukhomornoye - 66N 175E
+world_1400,province,WLD-001039,Khatanga,Khatanga - 72N 103E
+world_1400,province,WLD-003373,Cherskiy,Cherskiy - 67N 161E
+world_1400,province,WLD-002465,Pyongyang,Yongbyon
+world_1400,province,WLD-002824,San Jose,Malamig
+world_1400,province,WLD-000999,Sahara,Southeast of Mhamid
+world_1400,province,WLD-003141,Sahara,Southeast of Daraj
+world_1400,province,WLD-003095,Libyan Desert,Southwest of Mut
+world_1400,province,WLD-002408,Sahara,Northwest of Illizi
+world_1400,province,WLD-002295,Libyan Desert,West of Argo
+world_1400,province,WLD-002998,Libyan Desert,North of At Taj
+world_1400,province,WLD-002404,Libyan Desert,West of Wadi Halfa
+world_1400,province,WLD-002233,Sahara,East of Tmassah
+world_1400,province,WLD-003091,Sahara,Southeast of Mizdah
+world_1400,province,WLD-003108,Sahara,East of Zouerat
+world_1400,province,WLD-002428,Sahara,East of El Golea
+world_1400,province,WLD-003353,Grand Erg Oriental,Southwest of El Borma
+world_1400,province,WLD-000843,Tian Shan,Tian Shan - Narynkol
+world_1400,province,WLD-000844,Tian Shan,Tian Shan - Tossor
+world_1400,province,WLD-000845,Tian Shan,Tian Shan - Baetovo
+world_1400,province,WLD-000847,Tian Shan,Tian Shan - At-Bashi
+world_1400,province,WLD-000838,Kunlun Mountains,Kunlun Mountains - Zangguy
+world_1400,province,WLD-000839,Kunlun Mountains,Kunlun Mountains - Nur
+world_1400,province,WLD-000825,Altay Mountains,Altay Mountains - Marqakol
+world_1400,province,WLD-000835,HonshĂĽ,HonshAL
+world_1400,province,WLD-000478,Sydney,Westdale
+world_1400,province,WLD-001825,Guiana Shield,South of La Paragua
+world_1400,province,WLD-002458,Natal,Ipanguacu
+world_1400,province,WLD-003430,Uberlandia,Lagamar
+world_1400,province,WLD-001897,Sinop,Uniao do Sul
+world_1400,province,WLD-002667,Cordoba,Sebastian Elcano
+world_1400,province,WLD-003361,Concepcion,La Victoria
+world_1400,province,WLD-001767,Guiana Shield,Northwest of Oriximina
+world_1400,province,WLD-003592,Amazon Basin,South of Jordao
+world_1400,province,WLD-001227,Paulatuk,Southeast of Paulatuk
+world_1400,province,WLD-001226,Caniapiscau,Kuujjuaq
+world_1400,province,WLD-001278,Attawapiskat,Fort Albany
+world_1400,province,WLD-003296,Fort Good Hope,West of Norman Wells
+world_1400,province,WLD-003557,Arctic Bay,West of Arctic Bay
+world_1400,province,WLD-002971,Pond Inlet,Pond Inlet - 71N 78W
+world_1400,province,WLD-001274,Caniapiscau,West of Caniapiscau
+world_1400,province,WLD-002904,Repulse Bay,East of Taloyoak
+world_1400,province,WLD-003417,Igloolik,Northwest of Igloolik
+world_1400,province,WLD-002332,Fort Good Hope,East of Tsiigehtchic
+world_1400,province,WLD-003497,Ennadai,Northwest of Ennadai
+world_1400,province,WLD-001197,Watson Lake,East of Dease Lake
+world_1400,province,WLD-002434,Ennadai,West of Baker Lake
+world_1400,province,WLD-002749,Gameti,East of Deline
+world_1400,province,WLD-002248,Taloyoak,East of Gjoa Haven
+world_1400,province,WLD-002205,Baker Lake,Northeast of Baker Lake
+world_1400,province,WLD-002464,Lutselke,Northeast of Lutselke
+world_1400,province,WLD-002266,Kangiqsujuaq,Kangirsuk
+world_1400,province,WLD-003142,Pangnirtung,Pangnirtung - 67N 67W
+world_1400,province,WLD-002386,Ennadai,East of Ennadai
+world_1400,province,WLD-000828,Altiplano,Altiplano - Diego de Almagro
+world_1400,province,WLD-000830,Altiplano,Altiplano - San Pedro de Atacama
+world_1400,province,WLD-000831,Cord. Central,Cord. Central - Mariposa
+world_1400,province,WLD-000832,Cord. Central,Cord. Central - Huancabamba
+world_1400,province,WLD-002140,Valencia,Aielo de Malferit
+world_1400,province,WLD-002198,Birmingham,Donnington
+world_1400,province,WLD-002138,Turin,Ricca
+world_1400,province,WLD-001397,Grenoble,Saint-Felix
+world_1400,province,WLD-002877,Bjorkvik,East of Bjorkvik
+world_1400,province,WLD-000822,Alps,Alps - Berguen
+world_1400,province,WLD-000823,Alps,Alps - Saas-Grund
+world_1400,province,WLD-000840,Pyrenees,Pyrenees - Espot
+world_1400,province,WLD-000841,KjĂ¸len Mountains,KjA len Mountains
+world_1400,province,WLD-001060,Greenland,Northwest of Tasiilaq
+world_1400,province,WLD-000647,Sarajevo,Han Pijesak
+world_1400,province,WLD-002522,San Jose,Pejivalle
+world_1400,province,WLD-001965,San Felipe,Nuevo Uruapan
+world_1400,province,WLD-003144,Mazatlan,San Andres Milpillas
+world_1400,province,WLD-002785,Brest,Kobryn
+world_1400,province,WLD-001933,Noginsk,Kirzhach
+world_1400,province,WLD-002796,Kostomuksha,West of Muyezerskiy
+world_1400,province,WLD-001995,Ostrovnoy,West of Ostrovnoy
+world_1400,province,WLD-001229,Yerbogachen,Southwest of Aykhal
+world_1400,province,WLD-002817,Ostrovnoy,Ostrovnoy - 67N 40E
+world_1400,province,WLD-001203,Juneau,Wrangell
+world_1400,province,WLD-003636,Tbilisi,Tianeti
+world_1400,province,WLD-003643,Rumah,North of Rumah
+world_1400,province,WLD-003644,Abu Samrah,Southwest of Abu Samrah
+world_1400,province,WLD-003668,Kassel,Waldkappel
+world_1400,province,WLD-003719,Storslett,West of Kautokeino
+world_1400,province,WLD-003725,Vittangi,North of Vittangi
+world_1400,province,WLD-003747,Govorovo,West of Batagay-Alyta
+world_1400,area,South America-032,La Paz,Ixiamas
+world_1400,area,West Europe-073,Birmingham,Marston
+world_1400,area,West Europe-076,Cordoba,Brazatortas
+world_1400,area,West Europe-106,Valencia,Borriol
+world_1400,area,West Europe-115,Brest,Collorec
+world_1400,area,South Asia-034,Aurangabad,Shirud
+world_1400,area,Central Asia-011,Shalqar,Yrghyz
+world_1400,area,Central Asia-v228-002,Ekibastuz,Mayqayyng
+world_1400,area,North America-064,Ellesmere  Island,Ellesmere Island
+world_1400,area,North America-048,Watson Lake,New Hazelton
+world_1400,area,North Asia-017,Noginsk,Baykit
+world_1400,area,North Asia-050,Zyryanka,Srednekolymsk
+japan_1400,province,JPN-000002,Sea of Japan,Sea of Japan off Oshidomari
+japan_1400,province,JPN-000004,Sea of Japan,Sea of Japan off Rishiri Town
+japan_1400,province,JPN-000005,Sea of Okhotsk,Sea of Okhotsk off Omu
+japan_1400,province,JPN-000006,Sea of Japan,Sea of Japan off Tomamae
+japan_1400,province,JPN-000007,Sea of Okhotsk,Sea of Okhotsk off Kamiyubetsu Tonden Shigaichi
+japan_1400,province,JPN-000008,Sea of Okhotsk,Sea of Okhotsk off Toppushi
+japan_1400,province,JPN-000009,Sea of Okhotsk,Sea of Okhotsk off Rausu
+japan_1400,province,JPN-000010,Sea of Okhotsk,Sea of Okhotsk off Abashiri
+japan_1400,province,JPN-000011,Sea of Japan,Sea of Japan off Mashike
+japan_1400,province,JPN-000012,Sea of Japan,Sea of Japan off Funama
+japan_1400,province,JPN-000014,Sea of Japan,Sea of Japan off Otaru
+japan_1400,province,JPN-000015,Sea of Japan,Sea of Japan off Iwanai
+japan_1400,province,JPN-000016,Pacific Ocean,Pacific Ocean off Akkeshi
+japan_1400,province,JPN-000017,Pacific Ocean,Pacific Ocean off Kushiro
+japan_1400,province,JPN-000018,Pacific Ocean,Pacific Ocean off Honcho
+japan_1400,province,JPN-000019,Sea of Japan,Sea of Japan off Setana
+japan_1400,province,JPN-000021,Uchiura Bay,Uchiura Bay off Oshamambe
+japan_1400,province,JPN-000022,Uchiura Bay,Uchiura Bay off Niikappu
+japan_1400,province,JPN-000023,Uchiura Bay,Uchiura Bay off Muroran
+japan_1400,province,JPN-000024,Uchiura Bay,Uchiura Bay off Higashimoricho
+japan_1400,province,JPN-000025,Sea of Japan,Sea of Japan off Okushiri
+japan_1400,province,JPN-000026,Pacific Ocean,Pacific Ocean off Hiroo
+japan_1400,province,JPN-000027,Uchiura Bay,Uchiura Bay off Honcho
+japan_1400,province,JPN-000028,Sea of Japan,Sea of Japan off Otobe
+japan_1400,province,JPN-000029,Uchiura Bay,Uchiura Bay off Furukamaya
+japan_1400,province,JPN-000031,Sea of Japan,Sea of Japan off Matsumae
+japan_1400,province,JPN-000032,Tsugaru Strait,Tsugaru Strait off Mutsu
+japan_1400,province,JPN-000033,Tsugaru Strait,Tsugaru Strait off Kanita
+japan_1400,province,JPN-000034,Tsugaru Strait,Tsugaru Strait off Yokohama
+japan_1400,province,JPN-000035,Sea of Japan,Sea of Japan off Nakasato
+japan_1400,province,JPN-000036,Tsugaru Strait,Tsugaru Strait off Nobeji
+japan_1400,province,JPN-000037,Uchiura Bay,Uchiura Bay off Obuchi
+japan_1400,province,JPN-000038,Sea of Japan,Sea of Japan off Fukaura
+japan_1400,province,JPN-000039,Pacific Ocean,Pacific Ocean off Ono
+japan_1400,province,JPN-000040,Sea of Japan,Sea of Japan off Oga
+japan_1400,province,JPN-000041,Pacific Ocean,Pacific Ocean off Tanohata
+japan_1400,province,JPN-000042,Sea of Japan,Sea of Japan off Akita
+japan_1400,province,JPN-000043,Pacific Ocean,Pacific Ocean off Otsuchi
+japan_1400,province,JPN-000044,Sea of Japan,Sea of Japan off Sakata
+japan_1400,province,JPN-000045,Pacific Ocean,Pacific Ocean off Kesennuma
+japan_1400,province,JPN-000046,Sea of Japan,Sea of Japan off Murakami
+japan_1400,province,JPN-000047,Pacific Ocean,Pacific Ocean off Onagawa Cho
+japan_1400,province,JPN-000048,Sea of Japan,Sea of Japan off Ryotsu-minato
+japan_1400,province,JPN-000049,Pacific Ocean,Pacific Ocean off Natori-shi
+japan_1400,province,JPN-000050,Sea of Japan,Sea of Japan off Maki
+japan_1400,province,JPN-000051,Sea of Japan,Sea of Japan off Sado
+japan_1400,province,JPN-000052,Pacific Ocean,Pacific Ocean off Namie
+japan_1400,province,JPN-000053,Sea of Japan,Sea of Japan off Suzu
+japan_1400,province,JPN-000054,Sea of Japan,Sea of Japan off Kashiwazaki
+japan_1400,province,JPN-000055,Sea of Japan,Sea of Japan off Anamizu
+japan_1400,province,JPN-000056,Sea of Japan,Sea of Japan off Nanao
+japan_1400,province,JPN-000057,Sea of Japan,Sea of Japan off Itoigawa
+japan_1400,province,JPN-000058,Sea of Japan,Sea of Japan off Kurobe-shi
+japan_1400,province,JPN-000059,Pacific Ocean,Pacific Ocean off Kitaibaraki
+japan_1400,province,JPN-000060,Sea of Japan,Sea of Japan off Kahoku
+japan_1400,province,JPN-000061,Sea of Japan,Sea of Japan off Mikuni
+japan_1400,province,JPN-000062,Sea of Japan,Sea of Japan off Nishida
+japan_1400,province,JPN-000063,Pacific Ocean,Pacific Ocean off Oarai
+japan_1400,province,JPN-000064,Sea of Japan,Sea of Japan off Funagoshi
+japan_1400,province,JPN-000065,Sea of Japan,Sea of Japan off Echizen
+japan_1400,province,JPN-000066,Sea of Japan,Sea of Japan off Kameshima
+japan_1400,province,JPN-000067,Sea of Japan,Sea of Japan off Sugahama
+japan_1400,province,JPN-000068,Sea of Japan,Sea of Japan off Hamasaka
+japan_1400,province,JPN-000069,Pacific Ocean,Pacific Ocean off Choshi
+japan_1400,province,JPN-000070,Sea of Japan,Sea of Japan off Sakaiminato
+japan_1400,province,JPN-000071,Sea of Japan,Sea of Japan off Yura
+japan_1400,province,JPN-000072,Pacific Ocean,Pacific Ocean off Maihama
+japan_1400,province,JPN-000073,Sea of Japan,Sea of Japan off Izumo
+japan_1400,province,JPN-000074,Pacific Ocean,Pacific Ocean off Manazuru
+japan_1400,province,JPN-000075,Pacific Ocean,Pacific Ocean off Katsuura
+japan_1400,province,JPN-000076,Sea of Japan,Sea of Japan off Gotsucho
+japan_1400,province,JPN-000077,Pacific Ocean,Pacific Ocean off Miura
+japan_1400,province,JPN-000079,Philippine Sea,Philippine Sea off Tokoname
+japan_1400,province,JPN-000080,Philippine Sea,Philippine Sea off Taketoyo
+japan_1400,province,JPN-000081,Pacific Ocean,Pacific Ocean off Oshima
+japan_1400,province,JPN-000082,Philippine Sea,Philippine Sea off Kawage
+japan_1400,province,JPN-000083,Sea of Japan,Sea of Japan off Masuda
+japan_1400,province,JPN-000084,Philippine Sea,Philippine Sea off Nishina
+japan_1400,province,JPN-000086,Seto Inland Sea,Seto Inland Sea off Kariya
+japan_1400,province,JPN-000087,Seto Inland Sea,Seto Inland Sea off Kobe
+japan_1400,province,JPN-000088,Philippine Sea,Philippine Sea off Iwata
+japan_1400,province,JPN-000090,Philippine Sea,Philippine Sea off Minamichita
+japan_1400,province,JPN-000091,Philippine Sea,Philippine Sea off Arai
+japan_1400,province,JPN-000092,Sea of Japan,Sea of Japan off Nagato
+japan_1400,province,JPN-000093,Seto Inland Sea,Seto Inland Sea off Honmura
+japan_1400,province,JPN-000094,Seto Inland Sea,Seto Inland Sea off Sumoto
+japan_1400,province,JPN-000095,Philippine Sea,Philippine Sea off Shikinejima
+japan_1400,province,JPN-000096,Seto Inland Sea,Seto Inland Sea off Horikoshi
+japan_1400,province,JPN-000097,Seto Inland Sea,Seto Inland Sea off Fuke
+japan_1400,province,JPN-000098,Seto Inland Sea,Seto Inland Sea off Kasaoka
+japan_1400,province,JPN-000099,Seto Inland Sea,Seto Inland Sea off Fukura
+japan_1400,province,JPN-000100,Korea Strait,Korea Strait off Shimonoseki
+japan_1400,province,JPN-000101,Philippine Sea,Philippine Sea off Shima
+japan_1400,province,JPN-000102,Seto Inland Sea,Seto Inland Sea off Mitoyo
+japan_1400,province,JPN-000103,Seto Inland Sea,Seto Inland Sea off Innoshima
+japan_1400,province,JPN-000104,Korea Strait,Korea Strait off Tsushima
+japan_1400,province,JPN-000105,Seto Inland Sea,Seto Inland Sea off Iwakuni
+japan_1400,province,JPN-000106,Philippine Sea,Philippine Sea off Miyake
+japan_1400,province,JPN-000107,Seto Inland Sea,Seto Inland Sea off Niihama
+japan_1400,province,JPN-000108,Seto Inland Sea,Seto Inland Sea off Hojo
+japan_1400,province,JPN-000109,Philippine Sea,Philippine Sea off Owase
+japan_1400,province,JPN-000110,Seto Inland Sea,Seto Inland Sea off Anan
+japan_1400,province,JPN-000111,Seto Inland Sea,Seto Inland Sea off Sato
+japan_1400,province,JPN-000112,Korea Strait,Korea Strait off Fukutsu
+japan_1400,province,JPN-000113,Seto Inland Sea,Seto Inland Sea off Minamiura
+japan_1400,province,JPN-000114,Seto Inland Sea,Seto Inland Sea off Ube
+japan_1400,province,JPN-000115,Seto Inland Sea,Seto Inland Sea off Oshima
+japan_1400,province,JPN-000116,Korea Strait,Korea Strait off Iki
+japan_1400,province,JPN-000117,Korea Strait,Korea Strait off Maebaru-chuo
+japan_1400,province,JPN-000118,Korea Strait,Korea Strait off Fukuoka
+japan_1400,province,JPN-000119,Philippine Sea,Philippine Sea off Tomoura
+japan_1400,province,JPN-000120,Philippine Sea,Philippine Sea off Taiji
+japan_1400,province,JPN-000121,Philippine Sea,Philippine Sea off Susami
+japan_1400,province,JPN-000122,Seto Inland Sea,Seto Inland Sea off Ikatagoshi
+japan_1400,province,JPN-000123,Seto Inland Sea,Seto Inland Sea off Kunisaki
+japan_1400,province,JPN-000124,Philippine Sea,Philippine Sea off Susaki
+japan_1400,province,JPN-000125,Philippine Sea,Philippine Sea off Muroto
+japan_1400,province,JPN-000126,Korea Strait,Korea Strait off Ojika
+japan_1400,province,JPN-000127,Korea Strait,Korea Strait off Furukawamen
+japan_1400,province,JPN-000128,Philippine Sea,Philippine Sea off Hachijo
+japan_1400,province,JPN-000129,Seto Inland Sea,Seto Inland Sea off Mishohirajo
+japan_1400,province,JPN-000130,Seto Inland Sea,Seto Inland Sea off Saiki
+japan_1400,province,JPN-000132,Korea Strait,Korea Strait off Sonogishukugo
+japan_1400,province,JPN-000133,Philippine Sea,Philippine Sea off Shimoda
+japan_1400,province,JPN-000134,Korea Strait,Korea Strait off Fukuecho
+japan_1400,province,JPN-000135,Philippine Sea,Philippine Sea off Hiromi
+japan_1400,province,JPN-000136,East China Sea,East China Sea off Isahaya
+japan_1400,province,JPN-000137,East China Sea,East China Sea off Oyanomachi-noboritate
+japan_1400,province,JPN-000138,Philippine Sea,Philippine Sea off Nobeoka
+japan_1400,province,JPN-000139,East China Sea,East China Sea off Minamata
+japan_1400,province,JPN-000140,East China Sea,East China Sea off Ushibukamachi
+japan_1400,province,JPN-000141,Philippine Sea,Philippine Sea off Miyazaki
+japan_1400,province,JPN-000142,East China Sea,East China Sea off Sendai
+japan_1400,province,JPN-000143,East China Sea,East China Sea off Kushikino
+japan_1400,province,JPN-000144,East China Sea,East China Sea off Hamanoichi
+japan_1400,province,JPN-000145,East China Sea,East China Sea off Minamisatsuma
+japan_1400,province,JPN-000146,Philippine Sea,Philippine Sea off Kawahigashi
+japan_1400,province,JPN-000147,East China Sea,East China Sea off Makurazaki
+japan_1400,province,JPN-000148,Philippine Sea,Philippine Sea off Nokan
+japan_1400,province,JPN-000149,East China Sea,East China Sea off Nagata
+japan_1400,province,JPN-000150,East China Sea,East China Sea off Nakanoshima
+japan_1400,province,JPN-000637,Sea of Japan,Sea of Japan off Ama
+japan_1400,province,JPN-000638,Seto Inland Sea,Seto Inland Sea off Etajima
+japan_1400,province,JPN-000639,Seto Inland Sea,Seto Inland Sea off Nakatsu
+japan_1400,province,JPN-000640,Seto Inland Sea,Seto Inland Sea off Ikata-cho
+japan_1400,province,JPN-000641,Seto Inland Sea,Seto Inland Sea off Minamiawaji
+japan_1400,province,JPN-000642,Seto Inland Sea,Seto Inland Sea off Kami-yuge
+japan_1400,province,JPN-000643,Seto Inland Sea,Seto Inland Sea off Imabari
+japan_1400,province,JPN-000644,Seto Inland Sea,Seto Inland Sea off Kure
+japan_1400,province,JPN-000645,Tsugaru Strait,Tsugaru Strait off Sai
+japan_1400,province,JPN-000646,Uchiura Bay,Uchiura Bay off Date
+japan_1400,province,JPN-000151,Sea of Japan,Sea of Japan off Yahiko
+japan_1400,province,JPN-000152,Sea of Japan,Sea of Japan off Kori
+japan_1400,province,JPN-000153,Philippine Sea,Philippine Sea off Kozushima
+japan_1400,province,JPN-000154,Korea Strait,Korea Strait off Moroura
+japan_1400,province,JPN-000155,Philippine Sea,Philippine Sea - 34N 140E
+japan_1400,province,JPN-000156,Korea Strait,Korea Strait off Kamigoto
+japan_1400,province,JPN-000157,East China Sea,East China Sea off Kurio
+japan_1400,province,JPN-000158,Honshü,Honshu
+japan_1400,province,JPN-000159,Honshü,Honshu - Omachi
+japan_1400,province,JPN-000298,Omu,West of Omu
+japan_1400,province,JPN-000309,Honcho,Toyokoro
+japan_1400,province,JPN-000306,Shimizu,Shikaoi
+japan_1400,province,JPN-000312,Kamikawa,Southeast of Kamikawa
+japan_1400,province,JPN-000267,Rausu,Southwest of Rausu
+japan_1400,province,JPN-000255,Oketo,West of Motomachi
+japan_1400,province,JPN-000262,Honcho,Southeast of Honcho
+japan_1400,province,JPN-000509,Aomori,East of Kuroishi
+japan_1400,province,JPN-000282,Esashi,Sakanoue
+japan_1400,province,JPN-000212,Akita,East of Akita
+japan_1400,province,JPN-000455,Murakami,Shimoseki
+japan_1400,province,JPN-000466,Date,Seki
+japan_1400,province,JPN-000516,Anamizu,West of Anamizu
+japan_1400,province,JPN-000612,Shimoda,Tosashimizu
+japan_1400,province,JPN-000654,Shinjo,West of Maniwa
+japan_1400,province,JPN-000625,Shitara,Hongo
+japan_1400,province,JPN-000622,Hamamatsu,Arai
+japan_1400,province,JPN-000629,Takashima,Kumagawa
+japan_1400,province,JPN-000354,Nobeoka,Kadogawa
+japan_1400,province,JPN-000452,Oshima,East of Oshima
+japan_1400,province,JPN-000500,Miyake,South of Miyake
+japan_1400,province,JPN-000656,Hachijo,South of Hachijo
+japan_1400,province,JPN-000330,Hita,Southwest of Hita
+japan_1400,province,JPN-000381,Imabari,Northeast of Imabari
+japan_1400,province,JPN-000323,Takayama,Northeast of Takayama
+japan_1400,province,JPN-000396,Shobara,Northwest of Saijo
+japan_1400,province,JPN-000475,Ota,Tagonai
+japan_1400,province,JPN-000479,Morioka,East of Morioka
+japan_1400,province,JPN-000496,Sendai,Satohata
+japan_1400,province,JPN-000584,Shimonoseki,West of Sanyoonoda
+japan_1400,province,JPN-000195,Kitakyushu,Nakama
+japan_1400,province,JPN-000548,Ushibukamachi,Northwest of Takanosu
+japan_1400,province,JPN-000547,Ushibukamachi,West of Kushikino
+japan_1400,province,JPN-000549,Sendai,Tsuruda
+japan_1400,province,JPN-000628,Tsushima,North of Tsushima
+japan_1400,province,JPN-000368,Yokkaichi,Komono
+japan_1400,province,JPN-000444,Yamagata,Northwest of Yamagata
+japan_1400,province,JPN-000661,Yamagata,West of Gujo
+japan_1400,province,JPN-000224,Itoigawa,Southeast of Itoigawa
+japan_1400,province,JPN-000566,Nikko,Northwest of Kinugawa Onsen
+japan_1400,area,Chubu-016,Yamagata,Yunoo
+japan_1400,area,Chubu-013,Honshü,Honshu
+japan_1400,area,Kanto-014,Hachijo,South of Hachijo
+japan_1400,area,Kyushu and islands-001,Yokkaichi,Yufu
+japan_1400,area,Tohoku-001,Sendai,Tomiya
+japan_1400,area,Tohoku-009,Yamagata,Obanazawa
+north_america,province,NAM-000742,Masset,West of Masset
+north_america,province,NAM-000002,Northwest Passage,Northwest Passage off Pond Inlet
+north_america,province,NAM-000004,Northwest Passage,Northwest Passage off Arctic Bay
+north_america,province,NAM-000007,Baffin Bay,Baffin Bay off Tasiusaq
+north_america,province,NAM-000008,Viscount Melville Sound,Viscount Melville Sound - 73N 113W
+north_america,province,NAM-000009,Viscount Melville Sound,Viscount Melville Sound - 73N 110W
+north_america,province,NAM-000010,Northwest Passage,Northwest Passage - 73N 91W
+north_america,province,NAM-000012,Northwest Passage,Northwest Passage off Resolute
+north_america,province,NAM-000013,Baffin Bay,Baffin Bay off Pond Inlet
+north_america,province,NAM-000014,Northwest Passage,Northwest Passage - 73N 86W
+north_america,province,NAM-000015,Northwest Passage,Northwest Passage - 73N 105W
+north_america,province,NAM-000016,Baffin Bay,Baffin Bay off Kangersuatsiaq
+north_america,province,NAM-000017,Viscount Melville Sound,Viscount Melville Sound - 73N 109W
+north_america,province,NAM-000019,Greenland Sea,Greenland Sea off Ittoqqortoormiit
+north_america,province,NAM-000020,Northwest Passage,Northwest Passage off Taloyoak
+north_america,province,NAM-000021,Baffin Bay,Baffin Bay - 72N 72W
+north_america,province,NAM-000022,Northwest Passage,Northwest Passage - 72N 86W
+north_america,province,NAM-000023,Prince of Wales Strait,Prince of Wales Strait off Holman
+north_america,province,NAM-000026,Northwest Passage,Northwest Passage - 71N 88W
+north_america,province,NAM-000028,Beaufort Sea,Beaufort Sea off Utqiagvik
+north_america,province,NAM-000030,Northwest Passage,Northwest Passage off Cambridge Bay
+north_america,province,NAM-000031,Northwest Passage,Northwest Passage - 71N 89W
+north_america,province,NAM-000032,Northwest Passage,Northwest Passage off Gjoa Haven
+north_america,province,NAM-000033,Baffin Bay,Baffin Bay off Clyde River
+north_america,province,NAM-000035,Beaufort Sea,Beaufort Sea off Prudhoe Bay
+north_america,province,NAM-000038,Beaufort Sea,Beaufort Sea off Kaktovik
+north_america,province,NAM-000039,Northwest Passage,Northwest Passage - 71N 92W
+north_america,province,NAM-000040,Beaufort Sea,Beaufort Sea off Tuktoyaktuk
+north_america,province,NAM-000041,Prince Albert Sound,Prince Albert Sound off Holman
+north_america,province,NAM-000042,Amundsen Gulf,Amundsen Gulf - 70N 128W
+north_america,province,NAM-000043,Amundsen Gulf,Amundsen Gulf off Paulatuk
+north_america,province,NAM-000044,Beaufort Sea,Beaufort Sea - 70N 142W
+north_america,province,NAM-000045,Scoresby Sound,Scoresby Sound off Ittoqqortoormiit
+north_america,province,NAM-000047,Northwest Passage,Northwest Passage - 70N 98W
+north_america,province,NAM-000048,Amundsen Gulf,Amundsen Gulf - 70N 122W
+north_america,province,NAM-000050,Beaufort Sea,Beaufort Sea off Aklavik
+north_america,province,NAM-000051,Fury and Hecla Strait,Fury and Hecla Strait off Igloolik
+north_america,province,NAM-000052,Chukchi Sea,Chukchi Sea off Point Hope
+north_america,province,NAM-000054,Beaufort Sea,Beaufort Sea - 70N 139W
+north_america,province,NAM-000055,Foxe Basin,Foxe Basin off Igloolik
+north_america,province,NAM-000057,Gulf of Boothia,Gulf of Boothia - 69N 88W
+north_america,province,NAM-000059,Foxe Basin,Foxe Basin - 69N 76W
+north_america,province,NAM-000060,Northwest Passage,Northwest Passage - 69N 107W
+north_america,province,NAM-000061,Gulf of Boothia,Gulf of Boothia off Repulse Bay
+north_america,province,NAM-000062,Northwest Passage,Northwest Passage - 69N 108W
+north_america,province,NAM-000063,Northwest Passage,Northwest Passage - 69N 95W
+north_america,province,NAM-000064,Northwest Passage,Northwest Passage off Kugluktuk
+north_america,province,NAM-000065,Northwest Passage,Northwest Passage - 69N 104W
+north_america,province,NAM-000066,Northwest Passage,Northwest Passage - 69N 99W
+north_america,province,NAM-000067,Greenland Sea,Greenland Sea off Bolungarvik
+north_america,province,NAM-000068,Northwest Passage,Northwest Passage - 68N 111W
+north_america,province,NAM-000069,Foxe Basin,Foxe Basin - 68N 75W
+north_america,province,NAM-000070,Northwest Passage,Northwest Passage - 68N 108W
+north_america,province,NAM-000071,Davis Strait,Davis Strait off Pangnirtung
+north_america,province,NAM-000072,Northwest Passage,Northwest Passage - 68N 102W
+north_america,province,NAM-000073,Northwest Passage,Northwest Passage - 68N 113W
+north_america,province,NAM-000075,Northwest Passage,Northwest Passage - 68N 109W
+north_america,province,NAM-000076,Gulf of Boothia,Gulf of Boothia off Naujaat
+north_america,province,NAM-000077,Northwest Passage,Northwest Passage - 68N 96W
+north_america,province,NAM-000078,Foxe Basin,Foxe Basin off Hall Beach
+north_america,province,NAM-000080,Foxe Basin,Foxe Basin - 67N 73W
+north_america,province,NAM-000081,Davis Strait,Davis Strait off Sisimiut
+north_america,province,NAM-000082,Chukchi Sea,Chukchi Sea off Shishmaref
+north_america,province,NAM-000083,Chukchi Sea,Chukchi Sea off Kivalina
+north_america,province,NAM-000084,Davis Strait,Davis Strait - 67N 61W
+north_america,province,NAM-000085,Amundsen Gulf,Amundsen Gulf off Deline
+north_america,province,NAM-000086,Greenland Sea,Greenland Sea off Saudarkrokur
+north_america,province,NAM-000088,Greenland Sea,Greenland Sea off Olafsfjoerdur
+north_america,province,NAM-000089,Foxe Basin,Foxe Basin off Naujaat
+north_america,province,NAM-000090,Foxe Basin,Foxe Basin off Cape Dorset
+north_america,province,NAM-000091,Atlantic Ocean,Atlantic Ocean off Hofn
+north_america,province,NAM-000092,Foxe Basin,Foxe Basin off Repulse Bay
+north_america,province,NAM-000093,Amundsen Gulf,Amundsen Gulf off Doline
+north_america,province,NAM-000094,Atlantic Ocean,Atlantic Ocean off Kulusuk
+north_america,province,NAM-000096,Denmark Strait,Denmark Strait off Patreksfjoerdur
+north_america,province,NAM-000097,Darnley Bay,Darnley Bay off Deline
+north_america,province,NAM-000098,Denmark Strait,Denmark Strait off Hvammstangi
+north_america,province,NAM-000099,Atlantic Ocean,Atlantic Ocean off Tasiilaq
+north_america,province,NAM-000100,Foxe Basin,Foxe Basin off Kinngait
+north_america,province,NAM-000102,Davis Strait,Davis Strait off Nuuk
+north_america,province,NAM-000106,Atlantic Ocean,Atlantic Ocean off Vogar
+north_america,province,NAM-000107,Atlantic Ocean,Atlantic Ocean off Timmiarmiut
+north_america,province,NAM-000109,Davis Strait,Davis Strait - 64N 64W
+north_america,province,NAM-000110,Hudson Bay,Hudson Bay off Chesterfield Inlet
+north_america,province,NAM-000111,Atlantic Ocean,Atlantic Ocean off Vik i Myrdal
+north_america,province,NAM-000112,Bering Sea,Bering Sea off Scammon Bay
+north_america,province,NAM-000113,Hudson Strait,Hudson Strait off Salluit
+north_america,province,NAM-000114,Northwest Passage,Northwest Passage off Behchoko
+north_america,province,NAM-000115,Hudson Strait,Hudson Strait off Kimmirut
+north_america,province,NAM-000116,Hudson Strait,Hudson Strait off Iqaluit
+north_america,province,NAM-000117,Davis Strait,Davis Strait off Qeqertarsuaq
+north_america,province,NAM-000118,Hudson Bay,Hudson Bay off Ivugivik
+north_america,province,NAM-000119,Hudson Bay,Hudson Bay off Arviat
+north_america,province,NAM-000120,Atlantic Ocean,Atlantic Ocean - 62N 41W
+north_america,province,NAM-000121,Northwest Passage,Northwest Passage off Yellowknife
+north_america,province,NAM-000122,Hudson Strait,Hudson Strait off Kangiqsujuaq
+north_america,province,NAM-000123,Northwest Passage,Northwest Passage off Hay River
+north_america,province,NAM-000125,Davis Strait,Davis Strait off Qaqortoq
+north_america,province,NAM-000126,Bering Sea,Bering Sea off Mekoryuk
+north_america,province,NAM-000127,Tikahtnu Inlet,Tikahtnu Inlet off Ninilchik
+north_america,province,NAM-000129,Ungava Bay,Ungava Bay off Kangirsuk
+north_america,province,NAM-000131,Bering Sea,Bering Sea - 60N 167W
+north_america,province,NAM-000132,Gulf of Alaska,Gulf of Alaska off Cordova
+north_america,province,NAM-000134,Hudson Bay,Hudson Bay off Churchill
+north_america,province,NAM-000135,Hudson Bay,Hudson Bay off Puvirnituq
+north_america,province,NAM-000136,Gulf of Alaska,Gulf of Alaska off Valdez
+north_america,province,NAM-000137,Tikahtnu Inlet,Tikahtnu Inlet off Anchor Point
+north_america,province,NAM-000138,Tikahtnu Inlet,Tikahtnu Inlet off Newhalen
+north_america,province,NAM-000139,Gulf of Alaska,Gulf of Alaska off Homer
+north_america,province,NAM-000141,Bering Sea,Bering Sea off Kipnuk
+north_america,province,NAM-000142,Ungava Bay,Ungava Bay off Kangiqsualujjuaq
+north_america,province,NAM-000143,Gulf of Alaska,Gulf of Alaska off Yakutat
+north_america,province,NAM-000144,Northwest Passage,Northwest Passage off Garden Creek
+north_america,province,NAM-000146,Gulf of Alaska,Gulf of Alaska off Kodiak Station
+north_america,province,NAM-000147,Bathurst Inlet,Bathurst Inlet off Brochet
+north_america,province,NAM-000148,Bristol Bay,Bristol Bay off Togiak
+north_america,province,NAM-000149,Labrador Sea,Labrador Sea off Nain
+north_america,province,NAM-000150,Hudson Bay,Hudson Bay - 58N 93W
+north_america,province,NAM-000151,Gulf of Alaska,Gulf of Alaska off Karluk
+north_america,province,NAM-000152,Bathurst Inlet,Bathurst Inlet off Stony Rapids
+north_america,province,NAM-000153,Hudson Bay,Hudson Bay off Umiujaq
+north_america,province,NAM-000154,Bristol Bay,Bristol Bay off Port Heiden
+north_america,province,NAM-000155,Hudson Bay,Hudson Bay off Fort Severn
+north_america,province,NAM-000157,Gulf of Alaska,Gulf of Alaska - 57N 154W
+north_america,province,NAM-000158,Pacific Ocean,Pacific Ocean off Sitka
+north_america,province,NAM-000159,Bering Sea,Bering Sea off Sand Point
+north_america,province,NAM-000160,Gulf of Alaska,Gulf of Alaska off Chignik
+north_america,province,NAM-000161,Labrador Sea,Labrador Sea off Hopedale
+north_america,province,NAM-000162,Hudson Bay,Hudson Bay - 56N 86W
+north_america,province,NAM-000163,Hudson Bay,Hudson Bay off Kuujjuarapik
+north_america,province,NAM-000164,Gulf of Alaska,Gulf of Alaska off Sand Point
+north_america,province,NAM-000165,Hudson Bay,Hudson Bay off Attawapiskat
+north_america,province,NAM-000166,Bering Sea,Bering Sea off Akutan
+north_america,province,NAM-000167,Pacific Ocean,Pacific Ocean off Craig
+north_america,province,NAM-000168,Labrador Sea,Labrador Sea off Cartwright
+north_america,province,NAM-000170,Hudson Bay,Hudson Bay off Norway House
+north_america,province,NAM-000172,Hudson Bay,Hudson Bay off The Pas
+north_america,province,NAM-000173,James Bay,James Bay off Kashechewan
+north_america,province,NAM-000174,Labrador Sea,Labrador Sea off Port Hope Simpson
+north_america,province,NAM-000176,Hudson Bay,Hudson Bay off Berens River
+north_america,province,NAM-000178,James Bay,James Bay off Moosonee
+north_america,province,NAM-000180,Pacific Ocean,Pacific Ocean off Port Alice
+north_america,province,NAM-000181,Labrador Sea,Labrador Sea off La Scie
+north_america,province,NAM-000182,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Natashquan
+north_america,province,NAM-000185,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Trout River
+north_america,province,NAM-000186,Labrador Sea,Labrador Sea off New-Wes-Valley
+north_america,province,NAM-000188,Saint Lawrence River,Saint Lawrence River off Matane
+north_america,province,NAM-000189,Pacific Ocean,Pacific Ocean off Tofino
+north_america,province,NAM-000190,Saint Lawrence River,Saint Lawrence River off Le Bic
+north_america,province,NAM-000191,Salish Sea,Salish Sea off Mill Bay
+north_america,province,NAM-000192,James Bay,James Bay off Marathon
+north_america,province,NAM-000193,Hudson Bay,Hudson Bay off Amethyst Harbour
+north_america,province,NAM-000194,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Channel-Port aux Basques
+north_america,province,NAM-000195,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Sainte-Marie-Saint-Raphael
+north_america,province,NAM-000196,Hudson Bay,Hudson Bay off Ontonagon
+north_america,province,NAM-000197,Atlantic Ocean,Atlantic Ocean off Petty Harbour-Maddox Cove
+north_america,province,NAM-000198,Pacific Ocean,Pacific Ocean off Taholah
+north_america,province,NAM-000199,James Bay,James Bay off Newberry
+north_america,province,NAM-000200,James Bay,James Bay off Eagle River
+north_america,province,NAM-000201,Hudson Bay,Hudson Bay off Silver Bay
+north_america,province,NAM-000202,Atlantic Ocean,Atlantic Ocean off Placentia
+north_america,province,NAM-000203,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Summerside
+north_america,province,NAM-000204,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Port Hood
+north_america,province,NAM-000205,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Stratford
+north_america,province,NAM-000206,James Bay,James Bay off Manistique
+north_america,province,NAM-000207,James Bay,James Bay - 46N 86W
+north_america,province,NAM-000208,James Bay,James Bay off Gore Bay
+north_america,province,NAM-000209,James Bay,James Bay off Charlevoix
+north_america,province,NAM-000210,James Bay,James Bay off Lion's Head
+north_america,province,NAM-000212,James Bay,James Bay off Sister Bay
+north_america,province,NAM-000213,Atlantic Ocean,Atlantic Ocean off Lake Charlotte
+north_america,province,NAM-000214,Pacific Ocean,Pacific Ocean off Agate Beach
+north_america,province,NAM-000215,James Bay,James Bay off Port Austin
+north_america,province,NAM-000216,Saint Lawrence River,Saint Lawrence River off Picton
+north_america,province,NAM-000218,Gulf of Maine,Gulf of Maine off Yarmouth
+north_america,province,NAM-000219,Saint Lawrence River,Saint Lawrence River off Bowmanville
+north_america,province,NAM-000220,James Bay,James Bay off Shorewood
+north_america,province,NAM-000222,James Bay,James Bay off Saugatuck
+north_america,province,NAM-000223,Chesapeake Bay,Chesapeake Bay off North Perry
+north_america,province,NAM-000224,Atlantic Ocean,Atlantic Ocean off Eastham
+north_america,province,NAM-000225,Pacific Ocean,Pacific Ocean off Manila
+north_america,province,NAM-000226,Atlantic Ocean,Atlantic Ocean off Sea Girt
+north_america,province,NAM-000227,Atlantic Ocean,Atlantic Ocean off Ocean City
+north_america,province,NAM-000228,Pacific Ocean,Pacific Ocean off Sea Ranch
+north_america,province,NAM-000229,Chesapeake Bay,Chesapeake Bay off Crisfield
+north_america,province,NAM-000230,Atlantic Ocean,Atlantic Ocean off Southern Shores
+north_america,province,NAM-000231,Pacific Ocean,Pacific Ocean off Big Sur
+north_america,province,NAM-000232,Atlantic Ocean,Atlantic Ocean off Atlantic Beach
+north_america,province,NAM-000233,Pacific Ocean,Pacific Ocean off Malibu
+north_america,province,NAM-000234,Atlantic Ocean,Atlantic Ocean off Isle of Palms
+north_america,province,NAM-000236,Pacific Ocean,Pacific Ocean off Rodolfo Sanchez Taboada
+north_america,province,NAM-000237,Gulf of California,Gulf of California off Punta Prieta
+north_america,province,NAM-000238,Atlantic Ocean,Atlantic Ocean off Villano Beach
+north_america,province,NAM-000240,Gulf of California,Gulf of California off Nuevo Uruapan
+north_america,province,NAM-000241,Gulf of Mexico,Gulf of Mexico off Panacea
+north_america,province,NAM-000242,Gulf of Mexico,Gulf of Mexico off Port Arthur
+north_america,province,NAM-000243,Gulf of Mexico,Gulf of Mexico off Dulac
+north_america,province,NAM-000244,Gulf of California,Gulf of California off Bahia de los Angeles
+north_america,province,NAM-000245,Pacific Ocean,Pacific Ocean off El Morro
+north_america,province,NAM-000246,Gulf of Mexico,Gulf of Mexico off Key Vista
+north_america,province,NAM-000247,Gulf of Mexico,Gulf of Mexico off Port Aransas
+north_america,province,NAM-000248,Gulf of California,Gulf of California off Santa Rosalia
+north_america,province,NAM-000249,Atlantic Ocean,Atlantic Ocean off Hutchinson Island South
+north_america,province,NAM-000250,Gulf of California,Gulf of California off San Bruno
+north_america,province,NAM-000251,Pacific Ocean,Pacific Ocean off Punta Abreojos
+north_america,province,NAM-000252,Gulf of Mexico,Gulf of Mexico off Marco Island
+north_america,province,NAM-000253,Gulf of California,Gulf of California off El Colorado
+north_america,province,NAM-000254,Gulf of Mexico,Gulf of Mexico off Las Higuerillas
+north_america,province,NAM-000255,Pacific Ocean,Pacific Ocean off Puerto San Carlos
+north_america,province,NAM-000257,Pacific Ocean,Pacific Ocean off El Recreo
+north_america,province,NAM-000258,Atlantic Ocean,Atlantic Ocean off Bolivia
+north_america,province,NAM-000259,Gulf of Mexico,Gulf of Mexico off Mantua
+north_america,province,NAM-000260,Pacific Ocean,Pacific Ocean off Kekaha
+north_america,province,NAM-000262,Gulf of Mexico,Gulf of Mexico off La Ribera
+north_america,province,NAM-000263,Pacific Ocean,Pacific Ocean off Makaha-Ka'ena
+north_america,province,NAM-000264,Caribbean Sea,Caribbean Sea off Alfredo V. Bonfil
+north_america,province,NAM-000265,Caribbean Sea,Caribbean Sea off El Caney
+north_america,province,NAM-000267,Atlantic Ocean,Atlantic Ocean off Baracoa
+north_america,province,NAM-000268,Pacific Ocean,Pacific Ocean off Yelapa
+north_america,province,NAM-000269,Atlantic Ocean,Atlantic Ocean off Luperon
+north_america,province,NAM-000270,Caribbean Sea,Caribbean Sea off Contramaestre
+north_america,province,NAM-000271,Caribbean Sea,Caribbean Sea off Bombardopolis
+north_america,province,NAM-000272,Pacific Ocean,Pacific Ocean off Kalaoa
+north_america,province,NAM-000273,Bay of Campeche,Bay of Campeche off El Farallon
+north_america,province,NAM-000274,Bay of Campeche,Bay of Campeche off Frontera
+north_america,province,NAM-000275,Atlantic Ocean,Atlantic Ocean off Bavaro
+north_america,province,NAM-000276,Caribbean Sea,Caribbean Sea off Mahahual
+north_america,province,NAM-000277,Caribbean Sea,Caribbean Sea off Les Irois
+north_america,province,NAM-000278,Pacific Ocean,Pacific Ocean off La Ticla
+north_america,province,NAM-000279,Caribbean Sea,Caribbean Sea off Matanzas
+north_america,province,NAM-000280,Atlantic Ocean,Atlantic Ocean off Faja de Baixo
+north_america,province,NAM-000281,Pacific Ocean,Pacific Ocean off San Andres Playa Encantada (El Podrido)
+north_america,province,NAM-000283,Caribbean Sea,Caribbean Sea off Barra Patuca
+north_america,province,NAM-000284,Pacific Ocean,Pacific Ocean off San Miguel Figueroa
+north_america,province,NAM-000285,Atlantic Ocean,Atlantic Ocean off Thies
+north_america,province,NAM-000286,Pacific Ocean,Pacific Ocean off La Palma
+north_america,province,NAM-000287,Caribbean Sea,Caribbean Sea off Prinzapolka
+north_america,province,NAM-000288,Pacific Ocean,Pacific Ocean off Acajutla
+north_america,province,NAM-000289,Pacific Ocean,Pacific Ocean off Poneloya
+north_america,province,NAM-000290,Caribbean Sea,Caribbean Sea off Grey Town
+north_america,province,NAM-000310,Atlantic Ocean,Atlantic Ocean - 42N 43W
+north_america,province,NAM-000311,Disko Bay,Disko Bay off Uummannaq
+north_america,province,NAM-000312,Disko Bay,Disko Bay off Ilulissat
+north_america,province,NAM-000313,Northwest Passage,Northwest Passage - 73N 98W
+north_america,province,NAM-000314,Northwest Passage,Northwest Passage - 72N 97W
+north_america,province,NAM-000315,Northwest Passage,Northwest Passage - 71N 101W
+north_america,province,NAM-000316,Viscount Melville Sound,Viscount Melville Sound - 74N 113W
+north_america,province,NAM-000318,Foxe Basin,Foxe Basin - 65N 85W
+north_america,province,NAM-000319,Hudson Strait,Hudson Strait off Port Burwell
+north_america,province,NAM-000320,Northwest Passage,Northwest Passage - 71N 91W
+north_america,province,NAM-000321,Gulf of Alaska,Gulf of Alaska off Hoonah
+north_america,province,NAM-000322,Darnley Bay,Darnley Bay off Doline
+north_america,province,NAM-000323,Darnley Bay,Darnley Bay - 66N 123W
+north_america,province,NAM-000324,Gulf of Alaska,Gulf of Alaska off Haines
+north_america,province,NAM-000325,Hudson Bay,Hudson Bay off Hudson Bay
+north_america,province,NAM-000326,Labrador Sea,Labrador Sea off Arnold's Cove
+north_america,province,NAM-000327,Scoresby Sound,Scoresby Sound - 70N 27W
+north_america,province,NAM-000328,Northwest Passage,Northwest Passage - 68N 112W
+north_america,province,NAM-000329,Gulf of California,Gulf of California off San Felipe
+north_america,province,NAM-000330,Gulf of California,Gulf of California off Loreto
+north_america,province,NAM-000331,James Bay,James Bay off Terrace Bay
+north_america,province,NAM-000332,James Bay,James Bay off Wind Point
+north_america,province,NAM-000333,James Bay,James Bay off Harrisville
+north_america,province,NAM-000291,Baffin Bay,Baffin Bay - 72N 56W
+north_america,province,NAM-000292,Gulf of Boothia,Gulf of Boothia - 71N 90W
+north_america,province,NAM-000293,Amundsen Gulf,Amundsen Gulf - 71N 124W
+north_america,province,NAM-000294,Baffin Bay,Baffin Bay off Qeqertasuaq
+north_america,province,NAM-000295,Chukchi Sea,Chukchi Sea - 68N 168W
+north_america,province,NAM-000296,Greenland Sea,Greenland Sea off Isafjordur
+north_america,province,NAM-000297,Davis Strait,Davis Strait - 67N 57W
+north_america,province,NAM-000298,Bering Sea,Bering Sea off Wales
+north_america,province,NAM-000299,Davis Strait,Davis Strait - 65N 63W
+north_america,province,NAM-000300,Hudson Strait,Hudson Strait - 62N 69W
+north_america,province,NAM-000301,Gulf of Saint Lawrence,Gulf of Saint Lawrence off Dingwall
+north_america,province,NAM-000302,Pacific Ocean,Pacific Ocean - 28N 139W
+north_america,province,NAM-000303,Gulf of Mexico,Gulf of Mexico off Isla Mujeres
+north_america,province,NAM-000304,Pacific Ocean,Pacific Ocean off Kalaeloa-Campbell Industrial Park
+north_america,province,NAM-000305,Atlantic Ocean,Atlantic Ocean - 18N 45W
+north_america,province,NAM-000306,Atlantic Ocean,Atlantic Ocean off Estancia de Baixo
+north_america,province,NAM-000856,Fort Smith,Glenwood
+north_america,province,NAM-000519,St. Louis,Ellington
+north_america,province,NAM-000573,Kansas City,Polo
+north_america,province,NAM-000859,Jackson,Bay Springs
+north_america,province,NAM-000496,Greenville,Ayden
+north_america,province,NAM-000505,Las Vegas,Springer
+north_america,province,NAM-000620,Portland,Molalla
+north_america,province,NAM-000526,Charleston,Belle
+north_america,province,NAM-000777,Karluk,West of Karluk
+north_america,province,NAM-000815,Kugluktuk,North of Kugluktuk
+north_america,province,NAM-000812,Paulatuk,North of Paulatuk
+north_america,province,NAM-000341,Resolute,South of Resolute
+north_america,province,NAM-000786,Cambridge Bay,Southwest of Cambridge Bay
+north_america,province,NAM-000662,Cambridge Bay,Northwest of Cambridge Bay
+north_america,province,NAM-000676,Igloolik,East of Naujaat
+north_america,province,NAM-000813,Paulatuk,Southeast of Paulatuk
+north_america,province,NAM-000727,Cambridge Bay,Cambridge Bay - 70N 108W
+north_america,province,NAM-000810,Whitehorse,Northeast of Whitehorse
+north_america,province,NAM-000691,Kugluktuk,Southeast of Kugluktuk
+north_america,province,NAM-000816,Kugluktuk,West of Kugluktuk
+north_america,province,NAM-000706,Caniapiscau,Northwest of Caniapiscau
+north_america,province,NAM-000759,Churchill,Churchill - 58N 95W
+north_america,province,NAM-000773,Baker Lake,Baker Lake - 66N 97W
+north_america,province,NAM-000782,Dease Lake,West of Upper Liard
+north_america,province,NAM-000769,Cambridge Bay,Southeast of Cambridge Bay
+north_america,province,NAM-000724,Pangnirtung,Pangnirtung - 67N 65W
+north_america,province,NAM-000756,Arctic Bay,Arctic Bay - 71N 85W
+north_america,province,NAM-000726,Clyde River,Southwest of Clyde River
+north_america,province,NAM-000735,Clyde River,West of Clyde River
+north_america,province,NAM-000788,Lutselke,North of Lutselke
+north_america,province,NAM-000728,Dawson City,Northeast of Eagle
+north_america,province,NAM-000794,Fort Good Hope,West of Fort Good Hope
+north_america,province,NAM-000736,Ennadai,Ennadai - 62N 99W
+north_america,province,NAM-000745,Kugluktuk,Southwest of Kugluktuk
+north_america,province,NAM-000770,Taloyoak,Taloyoak - 70N 94W
+north_america,province,NAM-000440,Ciudad Juarez,El Bismarck
+north_america,province,NAM-000393,Matehuala,Tanque Nuevo
+north_america,province,NAM-000790,Dillingham,New Stuyahok
+north_america,area,North America-007,Caniapiscau,Radisson
+north_america,area,North America-011,Clyde River,Pond Inlet
+all,country,POLN:capital_name,KrakĂłw,KrakAlw
+all,country,SERB:capital_name,KruĹˇevac,KruLevac
+all,country,WALL:capital_name,TĂ˘rgoviČ™te,TA rgoviCTMte
+all,country,MAYA:capital_name,MayapĂˇn,MayapAn
+all,country,TARA:name,PurĂ©pecha state,PurApecha state
+all,country,TARA:short_name,PurĂ©pecha,PurApecha
+all,country,CHIM:name,ChimĂş Kingdom,ChimAs Kingdom
+all,country,CHIM:short_name,ChimĂş,ChimAs
+all,country,SUZD:name,Principality of Suzdalâ€“Nizhny Novgorod,Principality of SuzdalaNizhny Novgorod
+all,country,SUZD:short_name,Suzdalâ€“Nizhny Novgorod,SuzdalaNizhny Novgorod

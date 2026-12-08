@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "native_tk": true,
+  "manual_gameplay": false,
+  "graphical_performance_test": false,
+  "checks": [
+    "startup",
+    "building_button",
+    "population_fields",
+    "13_months",
+    "demand",
+    "route_editor",
+    "AI_toggle",
+    "reset"
+  ],
+  "callback_errors": []
+}

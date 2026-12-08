@@ -1,0 +1,37 @@
+{
+  "release": "v232",
+  "map": "japan_1400",
+  "errors": [],
+  "native_windows": true,
+  "manual_gameplay": false,
+  "seed": 232,
+  "embedded_startup_checked": true,
+  "live_snapshot_checked": true,
+  "simulation_mutated": true,
+  "modes": {
+    "Areas": {
+      "appearances": 663,
+      "overlays": 71
+    },
+    "Markets": {
+      "appearances": 663,
+      "overlays": 71
+    },
+    "Terrain type": {
+      "appearances": 663,
+      "overlays": 71
+    }
+  },
+  "area_details_checked": true,
+  "capital_text_removed": true,
+  "isolated_economy_snapshot_ms": 10.30010002432391,
+  "value_economy": true,
+  "population_ui": true,
+  "finance_ui": true,
+  "fractional_money_preserved": true,
+  "monthly_duplicate_payment_blocked": true,
+  "save_load_roundtrip": true,
+  "construction_day_checked": true,
+  "workforce_reallocation_checked": true,
+  "prototype_imported": false
+}

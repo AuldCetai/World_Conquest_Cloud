@@ -1,0 +1,65 @@
+WORLD CONQUEST - CAPITAL REFERENCE NOTES
+
+Capital coordinates and citations are recorded in data/countries/capital_reference_1400.json.
+Mapped capital provinces are distinct and owned at scenario start. Coarse map cells
+limit exact placement, especially Shuri; mapped positions are representative.
+Scenario-specific capital_provinces mappings take priority over the default ID.
+
+Targeted historical checks and corrections
+- Serbia: Krusevac/Krusevac with Serbian diacritics replaces premature Belgrade
+  for the 1400/1401 start. Municipal histories describe Krusevac as the earlier
+  capital and Belgrade's later role under Stefan Lazarevic.
+  https://en.krusevac.ls.gov.rs/history-of-the-city/
+  https://www.beograd.rs/en/discover-belgrade/a2014/History.html
+- Bengal: Pandua replaces Gaur. Banglapedia describes Pandua as the seat of
+  government until the mid-15th century, with transfer to Gaur around 1450.
+  https://en.banglapedia.org/index.php/Pandua
+- Ming: Nanjing retained; Beijing belongs to the later capital transition.
+  https://www.khanacademy.org/humanities/art-asia/imperial-china/imperial-china/ming-dynasty/a/an-introduction-to-the-ming-dynasty-13681644
+- Timurids: Samarkand retained, documented as Timur's capital from 1370.
+  https://whc.unesco.org/en/list/603/
+  https://science.nasa.gov/earth/earth-observatory/samarkand-uzbekistan-82116/
+- Hormuz: island seat, rather than the earlier mainland port.
+  https://www.iranicaonline.org/articles/hormuz-ii/
+- Maya: Mayapan retained as a representative late-Postclassic centre. This does
+  not assert that all Maya polities were one state.
+  https://sic.cultura.gob.mx/ficha.php?table=zona_arqueologica&table_id=131
+- Great Zimbabwe retained for the existing MUTP gameplay tag at 1400/1401.
+  UNESCO dates the capital's abandonment to about1450. The tag's simplified
+  polity chronology is not rewritten into a separate Zimbabwe/Mutapa state system.
+  https://whc.unesco.org/en/list/364/
+- Kilwa Kisiwani retained as the representative Swahili gameplay seat.
+  https://whc.unesco.org/en/list/144/
+- Tzintzuntzan retained as a representative Purepecha seat. INAH describes the
+  multi-centre context (Patzcuaro, Ihuatzio, Tzintzuntzan); no single-city absolute
+  capital claim across the entire period is made.
+  https://lugares.inah.gob.mx/es/node/4481
+- Moghulistan: traditional Almaliq seat replaces anachronistic Yarkand, the later
+  Yarkand khanate's capital. A nomadic/mobile court is simplified by the game.
+  https://en.wikipedia.org/wiki/Moghulistan
+  https://uzbekliterature.uz/sites/default/files/history-of-civilizations-of-central-asia-vol-5.pdf
+
+Explicit representative/disputed seats
+Ethiopia had an itinerant royal court; Lalibela is not asserted as its fixed
+1400 capital. A labelled Shoa representative location is used. Kanem-Bornu had
+lost Njimi before 1400; a labelled Bornu royal-camp representative is used rather
+than prematurely assigning the later Ngazargamu capital.
+https://www.cambridge.org/core/journals/journal-of-african-history/article/abs/wandering-capitals-of-ethiopia/BE9AC2F5F278FADD48BBB4702DBE7C1F
+https://courses.lumenlearning.com/suny-worldhistory/chapter/bornu-empire/
+Niani is retained with a disputed label; UNESCO's nomination and current
+scholarship do not justify presenting its identity as undisputed.
+https://whc.unesco.org/en/tentativelists/6818/
+https://scielo.pt/scielo.php?pid=S1646-740X2024000100055&script=sci_arttext
+Castile/Aragon retain representative royal seats; the Swiss confederacy has a
+representative federal seat, not an invented fixed national capital. Cahokia and
+Onondaga remain explicitly representative locations for collective gameplay tags.
+https://www.tandfonline.com/doi/full/10.1080/03044181.2013.830981
+
+Coordinate attribution and verification scope
+Modern city coordinates are from GeoNames (CC BY4.0), with individual source IDs
+in the reference JSON. Historical ruins/camp proxies use recorded approximate
+site coordinates; these are not precision archaeological boundaries.
+https://www.geonames.org/
+https://download.geonames.org/export/dump/
+The remaining prior capital names were retained and remapped; they were not all
+independently re-dated in this pass. Per-country review_status makes this clear.

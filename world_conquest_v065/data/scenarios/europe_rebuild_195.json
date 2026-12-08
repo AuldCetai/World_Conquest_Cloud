@@ -1,0 +1,12 @@
+{
+ "schema":1,
+ "priority":["Germany and Central Europe","Balkans","Rest of Europe"],
+ "province_count_limit":0.15,
+ "junction_shift":1.4,
+ "curve_amplitude":0.35,
+ "fresh_cells":"After shared-front preparation, retile undocumented German seat jurisdictions together; retile other multi-province owner regions within their historical front masks. Keep every original location, ID and count. Then fit fresh shared edges to geographic/modern administrative guides.",
+ "historical_front_masks":["historical_frontiers_1400.json","europe_frontiers_1400.json"],
+ "policy":"Keep IDs/counts and tag identities. Correct shared political and provincial geometry together. Smaller curves; geographic fitted arcs, coasts, impassable areas and capital anchors protected. Modern administrative lines guide provincial shapes without imposing modern ownership. Generalized 1400 atlas context is not cadastral precision.",
+ "sources":["https://www.euratlas.net/history/europe/1400/","https://www.euratlas.net/history/europe/1400/1400_Southeast.html","https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/","https://www.naturalearthdata.com/downloads/10m-physical-vectors/"],
+ "references":"Existing bundled geographic_border_guides.json; Natural Earth rivers/lakes/modern administrative borders and elevation-based mountain axes. Existing historical tag placement is the political identity constraint."
+}

@@ -1,0 +1,751 @@
+{
+  "source": "Natural Earth10m admin0 Japan coast, public domain; historical seeds/claims approximate. See JAPAN_SCENARIO_V105.txt.",
+  "source_sha256": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+  "projection": [
+    128.5,
+    29.7,
+    146.3,
+    45.8
+  ],
+  "additional_crossings": [],
+  "locations": {
+    "JP-Yamashiro": {
+      "latitude": 35.01,
+      "longitude": 135.77,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 135,
+      "relief_m": 709,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Yamato": {
+      "latitude": 34.68,
+      "longitude": 135.84,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 460,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Settsu": {
+      "latitude": 34.69,
+      "longitude": 135.5,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 54,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Izumi": {
+      "latitude": 34.57,
+      "longitude": 135.48,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 54,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kawachi": {
+      "latitude": 34.65,
+      "longitude": 135.62,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 54,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kii": {
+      "latitude": 34.23,
+      "longitude": 135.17,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Omi": {
+      "latitude": 35.01,
+      "longitude": 135.86,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 135,
+      "relief_m": 709,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Iga": {
+      "latitude": 34.77,
+      "longitude": 136.13,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 135,
+      "relief_m": 709,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ise": {
+      "latitude": 34.72,
+      "longitude": 136.5,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 87,
+      "relief_m": 450,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Shima": {
+      "latitude": 34.49,
+      "longitude": 136.84,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 345,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Owari": {
+      "latitude": 35.22,
+      "longitude": 136.84,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 10,
+      "relief_m": 753,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mikawa": {
+      "latitude": 34.95,
+      "longitude": 137.17,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 10,
+      "relief_m": 753,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Totomi": {
+      "latitude": 34.71,
+      "longitude": 137.73,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 493,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Suruga": {
+      "latitude": 34.98,
+      "longitude": 138.38,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 3,
+      "relief_m": 1585,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Izu": {
+      "latitude": 34.97,
+      "longitude": 138.93,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 250,
+      "relief_m": 889,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kai": {
+      "latitude": 35.66,
+      "longitude": 138.57,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 476,
+      "relief_m": 1585,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Sagami": {
+      "latitude": 35.32,
+      "longitude": 139.55,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 75,
+      "relief_m": 882,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Musashi": {
+      "latitude": 35.67,
+      "longitude": 139.48,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 75,
+      "relief_m": 882,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kazusa": {
+      "latitude": 35.5,
+      "longitude": 140.1,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 65,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Shimosa": {
+      "latitude": 35.62,
+      "longitude": 140.12,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 65,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Awa-Boso": {
+      "latitude": 34.99,
+      "longitude": 139.86,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 0,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Hitachi": {
+      "latitude": 36.54,
+      "longitude": 140.53,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 10,
+      "relief_m": 542,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Shimotsuke": {
+      "latitude": 36.56,
+      "longitude": 139.88,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 101,
+      "relief_m": 1301,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kozuke": {
+      "latitude": 36.39,
+      "longitude": 139.06,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 211,
+      "relief_m": 1298,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Shinano": {
+      "latitude": 36.24,
+      "longitude": 137.97,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 886,
+      "relief_m": 1278,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Hida": {
+      "latitude": 36.15,
+      "longitude": 137.25,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 1034,
+      "relief_m": 1385,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mino": {
+      "latitude": 35.42,
+      "longitude": 136.76,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 128,
+      "relief_m": 1341,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Echizen": {
+      "latitude": 36.06,
+      "longitude": 136.22,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 467,
+      "relief_m": 759,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Kaga": {
+      "latitude": 36.56,
+      "longitude": 136.65,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 4,
+      "relief_m": 1030,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Noto": {
+      "latitude": 37.05,
+      "longitude": 136.97,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 353,
+      "relief_m": 1385,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Etchu": {
+      "latitude": 36.7,
+      "longitude": 137.21,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 418,
+      "relief_m": 1385,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Echigo": {
+      "latitude": 37.15,
+      "longitude": 138.24,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 397,
+      "relief_m": 992,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Sado": {
+      "latitude": 37.99,
+      "longitude": 138.37,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 504,
+      "relief_m": 433,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Wakasa": {
+      "latitude": 35.49,
+      "longitude": 135.74,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 126,
+      "relief_m": 562,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tanba": {
+      "latitude": 35.01,
+      "longitude": 135.58,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 290,
+      "relief_m": 584,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tango": {
+      "latitude": 35.54,
+      "longitude": 135.19,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 145,
+      "relief_m": 570,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tajima": {
+      "latitude": 35.46,
+      "longitude": 134.87,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 145,
+      "relief_m": 570,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Inaba": {
+      "latitude": 35.5,
+      "longitude": 134.24,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 67,
+      "relief_m": 604,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Hoki": {
+      "latitude": 35.43,
+      "longitude": 133.33,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 42,
+      "relief_m": 535,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Izumo": {
+      "latitude": 35.47,
+      "longitude": 133.05,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 48,
+      "relief_m": 535,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Iwami": {
+      "latitude": 34.9,
+      "longitude": 132.08,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 458,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Oki": {
+      "latitude": 36.2,
+      "longitude": 133.3,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 25,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Harima": {
+      "latitude": 34.84,
+      "longitude": 134.69,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 360,
+      "relief_m": 579,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Bizen": {
+      "latitude": 34.66,
+      "longitude": 133.92,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 715,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mimasaka": {
+      "latitude": 35.07,
+      "longitude": 134.0,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 301,
+      "relief_m": 645,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Bitchu": {
+      "latitude": 34.79,
+      "longitude": 133.62,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 427,
+      "relief_m": 576,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Bingo": {
+      "latitude": 34.49,
+      "longitude": 133.36,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 1,
+      "relief_m": 715,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Aki": {
+      "latitude": 34.4,
+      "longitude": 132.46,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 257,
+      "relief_m": 487,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Suo": {
+      "latitude": 34.18,
+      "longitude": 131.47,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 743,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Nagato": {
+      "latitude": 33.96,
+      "longitude": 130.94,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 743,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Awaji": {
+      "latitude": 34.34,
+      "longitude": 134.9,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 918,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Sanuki": {
+      "latitude": 34.34,
+      "longitude": 134.05,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 715,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Awa-Shikoku": {
+      "latitude": 34.07,
+      "longitude": 134.55,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 100,
+      "relief_m": 616,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Iyo": {
+      "latitude": 33.84,
+      "longitude": 132.77,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 126,
+      "relief_m": 1073,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tosa": {
+      "latitude": 33.56,
+      "longitude": 133.54,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 15,
+      "relief_m": 1059,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Chikuzen": {
+      "latitude": 33.51,
+      "longitude": 130.52,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 52,
+      "relief_m": 900,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Chikugo": {
+      "latitude": 33.32,
+      "longitude": 130.51,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 52,
+      "relief_m": 900,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Buzen": {
+      "latitude": 33.88,
+      "longitude": 130.88,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 743,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Bungo": {
+      "latitude": 33.24,
+      "longitude": 131.61,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 186,
+      "relief_m": 1146,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Hizen": {
+      "latitude": 33.26,
+      "longitude": 130.3,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 52,
+      "relief_m": 900,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Higo": {
+      "latitude": 32.98,
+      "longitude": 130.81,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 900,
+      "relief_m": 1288,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Hyuga": {
+      "latitude": 32.03,
+      "longitude": 131.47,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 1220,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Osumi": {
+      "latitude": 31.74,
+      "longitude": 130.76,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 112,
+      "relief_m": 132,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Satsuma": {
+      "latitude": 31.6,
+      "longitude": 130.56,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 75,
+      "relief_m": 132,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tsushima": {
+      "latitude": 34.2,
+      "longitude": 129.29,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 0,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Iki": {
+      "latitude": 33.75,
+      "longitude": 129.69,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 0,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Tanegashima": {
+      "latitude": 30.74,
+      "longitude": 131.0,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 0,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Dewa-Akita": {
+      "latitude": 39.72,
+      "longitude": 140.12,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 640,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Dewa-Yamagata": {
+      "latitude": 38.25,
+      "longitude": 140.33,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 505,
+      "relief_m": 778,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Aizu": {
+      "latitude": 37.49,
+      "longitude": 139.93,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 540,
+      "relief_m": 1017,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Date": {
+      "latitude": 37.85,
+      "longitude": 140.52,
+      "terrain": "Mountains",
+      "vegetation": "Forest",
+      "elevation_m": 505,
+      "relief_m": 778,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Sendai": {
+      "latitude": 38.27,
+      "longitude": 140.87,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 77,
+      "relief_m": 715,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Shirakawa": {
+      "latitude": 37.13,
+      "longitude": 140.21,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 389,
+      "relief_m": 1301,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Sannohe": {
+      "latitude": 40.38,
+      "longitude": 141.26,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 21,
+      "relief_m": 561,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Tsugaru": {
+      "latitude": 40.82,
+      "longitude": 140.45,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 269,
+      "relief_m": 408,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Mutsu-Morioka": {
+      "latitude": 39.7,
+      "longitude": 141.15,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 579,
+      "relief_m": 643,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Oshima": {
+      "latitude": 41.43,
+      "longitude": 140.11,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 0,
+      "relief_m": 220,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Ishikari": {
+      "latitude": 43.06,
+      "longitude": 141.35,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 62,
+      "relief_m": 882,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Kushiro": {
+      "latitude": 42.98,
+      "longitude": 144.38,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 56,
+      "relief_m": 403,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Kitami": {
+      "latitude": 43.8,
+      "longitude": 143.9,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 192,
+      "relief_m": 774,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Teshio": {
+      "latitude": 44.35,
+      "longitude": 142.0,
+      "terrain": "Hills",
+      "vegetation": "Forest",
+      "elevation_m": 250,
+      "relief_m": 493,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    },
+    "JP-Ezo-Tokachi": {
+      "latitude": 42.92,
+      "longitude": 143.2,
+      "terrain": "Plains",
+      "vegetation": "Forest",
+      "elevation_m": 166,
+      "relief_m": 988,
+      "quality": "Historical regional seed; modern elevation proxy; potential temperate/boreal forest, not exact1400 cover. Lowland basin overrides explicit."
+    }
+  }
+}

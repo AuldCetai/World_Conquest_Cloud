@@ -1,0 +1,22 @@
+{
+  "europe_1400": {
+    "x_scale": 0.20387666666666665,
+    "x_offset": 1403.8999999999999,
+    "y_scale": 0.21609876543209877,
+    "y_offset": 200.51000000000002,
+    "sample_disagreement": 0.007160493827160494
+  },
+  "north_america": {
+    "x_scale": 0.4333166666666667,
+    "x_offset": 66.03,
+    "y_scale": 0.37072074074074074,
+    "y_offset": 144.60000000000002,
+    "sample_disagreement": 0.020823045267489713
+  },
+  "method": "Land/sea-mask registration of regional backgrounds against the georeferenced world background; affine crop transform. Pixel-resampling coastlines introduce residual error.",
+  "background_sha256": {
+    "world_1400": "d6e461942e6a8ae3275d1e63008b5bd1bf05c8b60043832f8f361c5106fc3ca3",
+    "europe_1400": "c11a3814eea77a1bbd140f2379148bf4141816f8d93e6a06aa2ae623b1839cfb",
+    "north_america": "a645d104f1c66389350427b52d244f3813d9cb938215c1e17752a270de31f272"
+  }
+}

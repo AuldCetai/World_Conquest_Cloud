@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "description": "Illustrative terrain hachures, not measured elevation",
+  "logical_size": [
+    3000,
+    1620
+  ],
+  "map_sha256": "09e48c5fd7425f8a5086b433b2641a27f1bc20296972c4033a92448f07319aaa",
+  "geometry_sha256": "4fd9db191dc6f910ba6a14c64cc407194fb5d1b16c4cff00b7909f2a2e28e354",
+  "image_sha256": "245ae752f71f47ff9efef00b10dbbfacbcb5dffae56a7594021eeb00b446d023"
+}

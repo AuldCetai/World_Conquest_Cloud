@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "example-canada-do-not-run-on-live-without-new-task",
+  "release": "v232",
+  "map": "world_1400",
+  "regions": [
+    {"name": "Canada", "country": "Canada", "count_ratio": 1.0},
+    {"name": "Alaska", "country": "United States of America", "bounds": [-180, 50, -129.8, 85], "count_ratio": 1.0}
+  ],
+  "add_barriers": true
+}
