@@ -2,6 +2,10 @@ WORLD CONQUEST v235 — GODOT ÉS C++ PORT
 
 INDÍTÁS
 
+Bontsd ki a World_Conquest_Windows_x64.zip csomagot, majd indítsd a
+World Conquest.exe fájlt. A game mappa maradjon mellette. A játékhoz
+szükséges motor és előkészített assetek a ZIP-ben vannak.
+
 A Not-main ág klónozása után futtasd a git lfs pull parancsot a repó
 gyökerében. Windows x64-en a Play_World_Conquest.cmd indítja a játékot
 a csomagolt engine/Godot.exe (Godot 4.7.2) és bin/world_conquest.dll
@@ -40,6 +44,11 @@ játékot és a szerkesztőt. Az integrált tesztek naplója reports/godot-smoke
   Play_World_Conquest.cmd --test
   Play_World_Conquest.cmd --test world_1400
   Play_World_Conquest.cmd --test north_america
+
+A játékosoknak szánt Windows x64 ZIP újracsomagolása a Godot-projekt
+mappájából, a fent megadott C++ buildeszközökkel és egy friss DLL-lel.
+
+  powershell -NoProfile -File tools\package_windows.ps1 -OutputPath ..\World_Conquest_Windows_x64.zip
 
 Az előkészített pályaadatok a csomag részei. Újraimportáláshoz a teljes
 v235 kiadási ZIP vagy a main ág külön, Git LFS-sel letöltött klónja
