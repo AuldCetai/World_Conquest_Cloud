@@ -4,6 +4,7 @@ signal day_advanced
 
 const Native = preload("res://ui/native_campaign.gd")
 const WorldMap = preload("res://map/WorldMap.tscn")
+const WorldMapPreload = preload("res://map/world_map_preload.gd")
 const EconomyWindow = preload("res://ui/economy_window.gd")
 const FinanceMenu = preload("res://ui/finance_menu.gd")
 const TradeRoutesMenu = preload("res://ui/trade_routes_menu.gd")
@@ -80,6 +81,7 @@ var _bindings_dialog: AcceptDialog
 var _nation_dialog: AcceptDialog
 var _nation_panel: NationManagement
 var _logs_dialog: AcceptDialog
+var _world_preload: WorldMapPreload
 
 
 func _ready() -> void:
@@ -94,6 +96,12 @@ func _ready() -> void:
 		return
 	if "--smoke" not in OS.get_cmdline_user_args():
 		_show_setup()
+		for entry: Dictionary in scenarios:
+			if entry.id == "world_1400" and entry.ready:
+				_world_preload = WorldMapPreload.new()
+				add_child(_world_preload)
+				_world_preload.start(entry.map, entry.polygons)
+				break
 
 
 func _style(color: String, border: String, padding: int = 5) -> StyleBoxFlat:
@@ -318,11 +326,7 @@ func _build_interface() -> void:
 	war_banner_bar.name = "WarBanners"
 	map_column.add_child(war_banner_bar)
 	war_banner_bar.hide()
-	world_map.province_selected.connect(_select_province)
-	world_map.army_selected.connect(_select_army)
-	world_map.province_context_requested.connect(_map_context)
-	world_map.province_diplomacy_requested.connect(func(id: String): _map_context(id, true))
-	world_map.load_failed.connect(_message)
+	_connect_world_map()
 	var sidebar := VBoxContainer.new()
 	sidebar.custom_minimum_size.x = 426
 	columns.add_child(sidebar)
@@ -615,14 +619,28 @@ func _show_setup(preferred_map: String = "") -> void:
 	country_row.add_child(setup_flag)
 	scenario_menu.item_selected.connect(_setup_map_selected)
 	country_menu.item_selected.connect(_setup_country_selected)
-	setup_window.confirmed.connect(func():
-		if scenario_menu.selected >= 0 and country_menu.selected >= 0:
-			var chosen: Dictionary = country_menu.get_item_metadata(country_menu.selected)
-			start_campaign(scenario_menu.get_item_metadata(scenario_menu.selected), str(chosen.tag)))
+	setup_window.confirmed.connect(_start_from_setup)
 	if first_ready >= 0:
 		scenario_menu.select(first_ready)
 		_setup_map_selected(first_ready)
 	PopupLayout.show_body(body)
+
+
+func _start_from_setup() -> void:
+	if scenario_menu.selected < 0 or country_menu.selected < 0:
+		return
+	var dialog := setup_window
+	var entry: Dictionary = scenario_menu.get_item_metadata(scenario_menu.selected)
+	var chosen: Dictionary = country_menu.get_item_metadata(country_menu.selected)
+	if _world_preload != null and _world_preload.running and _world_preload.matches(entry):
+		var generation := _campaign_generation
+		_world_preload.prioritize()
+		_message("Preparing map…")
+		await _world_preload.finished
+		if setup_window != dialog or generation != _campaign_generation or is_instance_valid(editor_view):
+			return
+		_message("")
+	start_campaign(entry, str(chosen.tag))
 
 
 func _setup_map_selected(index: int) -> void:
@@ -654,7 +672,8 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	if not entry.get("ready", false):
 		_message("This scenario requires its original province geometry.")
 		return false
-	var catalog := Native.read_json(entry.map)
+	if _world_preload != null and not _world_preload.matches(entry):
+		_discard_world_preload()
 	var payload := rule_data.duplicate()
 	payload.map_json = FileAccess.get_file_as_string(entry.map)
 	payload.map_path = ProjectSettings.localize_path(str(entry.map))
@@ -665,12 +684,19 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	if not response.ok:
 		_message(response.get("message", "Could not start campaign."))
 		return false
-	return _open_map(entry, catalog, response)
+	return _open_map(entry, response)
 
 
-func _open_map(entry: Dictionary, catalog: Dictionary, response: Dictionary) -> bool:
-	if not world_map.load_scenario(entry.map, entry.polygons):
-		return false
+func _open_map(entry: Dictionary, response: Dictionary) -> bool:
+	var prepared: WCWorldMap
+	if _world_preload != null and _world_preload.matches(entry):
+		prepared = _world_preload.ready_map
+	if prepared != null:
+		_use_prepared_map(prepared)
+	_discard_world_preload()
+	if prepared == null:
+		if not world_map.load_scenario(entry.map, entry.polygons):
+			return false
 	_resume_after_event = false
 	_pause_clock()
 	_campaign_generation += 1
@@ -682,7 +708,7 @@ func _open_map(entry: Dictionary, catalog: Dictionary, response: Dictionary) -> 
 	_close_economy_window()
 	_selected_market = ""
 	current_scenario = entry
-	map_catalog = catalog
+	map_catalog = world_map.data.scenario
 	selected_province = ""
 	selected_army = ""
 	selected_armies.clear()
@@ -695,6 +721,43 @@ func _open_map(entry: Dictionary, catalog: Dictionary, response: Dictionary) -> 
 		world_map.focus_province(capital, 1.0)
 		_select_province(capital)
 	return true
+
+
+func _connect_world_map() -> void:
+	world_map.province_selected.connect(_select_province)
+	world_map.army_selected.connect(_select_army)
+	world_map.province_context_requested.connect(_map_context)
+	world_map.province_diplomacy_requested.connect(func(id: String): _map_context(id, true))
+	world_map.load_failed.connect(_message)
+
+
+func _use_prepared_map(prepared: WCWorldMap) -> void:
+	var previous: WCWorldMap = world_map
+	var parent := previous.get_parent()
+	var index := previous.get_index()
+	var options := {}
+	for key in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
+		options[key] = previous.get(key)
+	options["show_borders"] = previous.border_layer.visible
+	prepared.size_flags_horizontal = previous.size_flags_horizontal
+	prepared.size_flags_vertical = previous.size_flags_vertical
+	parent.remove_child(previous)
+	prepared.reparent(parent, false)
+	parent.move_child(prepared, index)
+	prepared.size = previous.size
+	prepared.set_display_options(options)
+	if previous.political_layer.mode != "Political":
+		prepared.set_map_mode(previous.political_layer.mode, previous.political_layer.mode_values)
+	prepared.set_process(true)
+	previous.queue_free()
+	world_map = prepared
+	_connect_world_map()
+
+
+func _discard_world_preload() -> void:
+	if _world_preload != null:
+		_world_preload.discard()
+		_world_preload = null
 
 
 func _message(message: String) -> void:
@@ -1605,13 +1668,12 @@ func _load_saved(path: String) -> void:
 				return
 			entry = entry.duplicate()
 			entry.map = configured_path
-		var catalog := Native.read_json(entry.map)
 		var payload := rule_data.duplicate()
 		payload.map_json = FileAccess.get_file_as_string(entry.map)
 		payload.save_json = FileAccess.get_file_as_string(path)
 		var result := Native.invoke("load", payload)
 		if result.get("ok", false):
-			_open_map(entry, catalog, result)
+			_open_map(entry, result)
 		else:
 			_message(result.get("message", "Campaign file could not be loaded."))
 		return

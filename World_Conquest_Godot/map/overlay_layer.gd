@@ -1,5 +1,6 @@
 extends Control
 const MapData = preload("res://map/map_data.gd")
+const LoadBudget = preload("res://map/map_load_budget.gd")
 const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
 ## Screen-space retained overlay layer: original PNG sprites/flags, original
 ## plaque arrangement, province/country text, and explicit simulation routes.
@@ -32,7 +33,7 @@ var army_hit_boxes: Array = []
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
 
-func configure(view: Control, value: MapData) -> void:
+func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
 	data = value
 	_country_cache.clear()
@@ -52,7 +53,9 @@ func configure(view: Control, value: MapData) -> void:
 		if texture != null:
 			sprite_cache[kind] = texture
 	build_economic_markers()
-	rebuild_country_centers()
+	await rebuild_country_centers(budget)
+	if budget != null and budget.cancelled:
+		return
 	rebuild_markers()
 	queue_redraw()
 
@@ -143,8 +146,9 @@ func update_camera() -> void:
 	if is_instance_valid(capital_batch):
 		capital_batch.visible = show_capitals
 
-func rebuild_country_centers() -> void:
+func rebuild_country_centers(budget: LoadBudget = null) -> void:
 	var layout_started := Time.get_ticks_usec()
+	var paused_at_start := budget.paused_usec if budget != null else 0
 	country_label_builds += 1
 	country_centers.clear()
 	country_layout.font = font
@@ -165,6 +169,10 @@ func rebuild_country_centers() -> void:
 	for tag: String in _country_cache.keys():
 		if not holdings.has(tag): _country_cache.erase(tag)
 	for tag: String in holdings:
+		if budget != null:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return
 		var ids: Array = holdings[tag]
 		var text := str(data.countries.get(tag, {}).get("short_name", data.countries.get(tag, {}).get("name", tag)))
 		var cached: Dictionary = _country_cache.get(tag, {})
@@ -219,6 +227,8 @@ func rebuild_country_centers() -> void:
 		country_centers[tag] = records
 		_country_cache[tag] = {"ids": ids.duplicate(), "text": text, "records": records}
 	country_label_layout_us = Time.get_ticks_usec() - layout_started
+	if budget != null:
+		country_label_layout_us -= budget.paused_usec - paused_at_start
 
 func _label_geometry(id: String) -> Array:
 	if not _label_rings.has(id):

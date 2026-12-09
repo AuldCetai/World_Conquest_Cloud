@@ -1,6 +1,7 @@
 class_name WCWorldMap
 extends Control
 const MapData = preload("res://map/map_data.gd")
+const LoadBudget = preload("res://map/map_load_budget.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
@@ -99,20 +100,40 @@ func load_scenario(map_path: String, polygon_path: String) -> bool:
 		load_failed.emit(message)
 		push_error(message)
 		return false
-	data = candidate
-	_territory_snapshot.clear()
-	background_layer.configure(data)
+	_begin_scenario(candidate)
 	political_layer.configure(data)
 	border_layer.configure(data)
 	highlight_layer.configure(data, border_layer)
 	fog_layer.configure(data)
 	overlay_layer.configure(self, data)
+	_finish_scenario()
+	return true
+
+func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
+	_begin_scenario(candidate)
+	await political_layer.configure(data, budget)
+	if budget.cancelled:
+		return
+	await border_layer.configure(data, budget)
+	if budget.cancelled:
+		return
+	highlight_layer.configure(data, border_layer)
+	fog_layer.configure(data)
+	await overlay_layer.configure(self, data, budget)
+	if not budget.cancelled:
+		_finish_scenario()
+
+func _begin_scenario(candidate: MapData) -> void:
+	data = candidate
+	_territory_snapshot.clear()
+	background_layer.configure(data)
+
+func _finish_scenario() -> void:
 	_refresh_overlay_options()
 	selected_province = ""
 	hovered_province = ""
 	fit_map()
 	scenario_loaded.emit(data.province_ids.size())
-	return true
 
 func fit_map() -> void:
 	if data == null:

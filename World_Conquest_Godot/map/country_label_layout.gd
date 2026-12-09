@@ -36,15 +36,26 @@ func covered(quad: PackedVector2Array, ids: Array) -> bool:
 
 func chords(origin: Vector2, axis: Vector2, ids: Array) -> Array:
 	var intervals: Array = []
+	var normal_weights := axis.orthogonal().abs()
 	for id: String in ids:
+		var box: Rect2 = bounds[id]
+		# A line outside the province bounds cannot cross any of its rings.
+		# Allow for rounding in the float coordinates at the box edges.
+		var half_span := (box.size * .5).dot(normal_weights)
+		var tolerance := .000001 * (box.position.abs() + box.size + origin.abs()).dot(normal_weights) + .00001
+		if absf(axis.cross(box.get_center() - origin)) > half_span + tolerance:
+			continue
 		for ring: PackedVector2Array in geometry[id]:
+			if ring.is_empty(): continue
 			var hits: Array[float] = []
-			for i in ring.size():
-				var a := ring[i] - origin
-				var b := ring[(i + 1) % ring.size()] - origin
-				var ay := axis.cross(a)
+			var a := ring[0] - origin
+			var ay := axis.cross(a)
+			for i in range(1, ring.size() + 1):
+				var b := ring[i % ring.size()] - origin
 				var by := axis.cross(b)
 				if (ay > 0) != (by > 0): hits.append(axis.dot(a.lerp(b, ay / (ay - by))))
+				a = b
+				ay = by
 			hits.sort()
 			for i in range(0, hits.size() - 1, 2): intervals.append(Vector2(hits[i], hits[i + 1]))
 	intervals.sort_custom(func(a, b): return a.x < b.x)

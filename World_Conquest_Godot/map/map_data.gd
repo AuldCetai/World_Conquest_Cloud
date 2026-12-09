@@ -28,7 +28,7 @@ var background: Texture2D
 var flag_cache: Dictionary = {}
 var errors: Array[String] = []
 
-func load_files(map_path: String, polygon_path: String) -> bool:
+func load_files(map_path: String, polygon_path: String, with_background: bool = true) -> bool:
 	scenario = _read_json(map_path)
 	if scenario.is_empty():
 		return false
@@ -36,9 +36,9 @@ func load_files(map_path: String, polygon_path: String) -> bool:
 	var country_source: Variant = scenario.get("countries", {})
 	if country_source is Array:
 		for country: Dictionary in country_source:
-			countries[str(country.get("tag", ""))] = country
+			countries[str(country.get("tag", ""))] = country.duplicate(true)
 	elif country_source is Dictionary:
-		countries = country_source
+		countries = country_source.duplicate(true)
 	map_size = Vector2(float(scenario.get("width", 3000)), float(scenario.get("height", 2400)))
 	var geometry_path := str(scenario.get("geometry_binary", ""))
 	if not geometry_path.is_empty():
@@ -53,9 +53,12 @@ func load_files(map_path: String, polygon_path: String) -> bool:
 			return false
 	else:
 		edges = scenario.get("render_edges", [])
-	var texture_path := str(scenario.get("background_texture", ""))
-	background = load_texture(texture_path)
+	if with_background:
+		load_background()
 	return not bounds.is_empty()
+
+func load_background() -> void:
+	background = load_texture(str(scenario.get("background_texture", "")))
 
 func _load_json_geometry(polygon_path: String, map_path: String) -> bool:
 	var geometry: Dictionary = _read_json(polygon_path)

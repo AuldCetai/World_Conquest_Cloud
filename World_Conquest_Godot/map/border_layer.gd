@@ -1,7 +1,9 @@
 extends Node2D
 const MapData = preload("res://map/map_data.gd")
+const LoadBudget = preload("res://map/map_load_budget.gd")
 const STROKE_SHADER = preload("res://map/border_stroke.gdshader")
 const COUNTRY_CHUNK_EDGES := 4096
+const PRELOAD_CHECK_EDGES := 2048
 ## Original shared-edge topology, in four retained draw batches. Widths and
 ## colours come from the Python renderer's Office visual profile.
 var data: MapData
@@ -27,52 +29,67 @@ var view_zoom := 1.0:
 		for item: MeshInstance2D in stroke_batches:
 			(item.material as ShaderMaterial).set_shader_parameter("view_zoom", value)
 
-func configure(value: MapData) -> void:
+func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
 	edges.clear()
 	packed_edges = data.border_rows
 	_owner_signature.clear()
 	_water_signature.clear()
 	_has_batches = false
-	if not packed_edges.is_empty():
-		pass
-	elif not data.edges.is_empty():
-		for row: Array in data.edges:
-			var left := _province_id(row[4])
-			var right := _province_id(row[5])
-			edges.append([Vector2(float(row[0]), float(row[1])), Vector2(float(row[2]), float(row[3])), left, right])
-	else:
-		_build_original_segments()
-	_build_province_edge_indices()
-	rebuild()
+	if packed_edges.is_empty():
+		if not data.edges.is_empty():
+			for row: Array in data.edges:
+				var left := _province_id(row[4])
+				var right := _province_id(row[5])
+				edges.append([Vector2(float(row[0]), float(row[1])), Vector2(float(row[2]), float(row[3])), left, right])
+		else:
+			_build_original_segments()
+	await _build_province_edge_indices(budget)
+	if budget == null or not budget.cancelled:
+		await rebuild(budget)
 
 func segment_count() -> int:
 	return packed_edges.size() / 6 if not packed_edges.is_empty() else edges.size()
 
-func _build_province_edge_indices() -> void:
-	var lists: Dictionary = {}
-	if not packed_edges.is_empty():
-		for base in range(0, packed_edges.size(), 6):
-			for column in [4, 5]:
-				var index := int(packed_edges[base + column])
-				if index < 0 or index >= data.province_ids.size():
-					continue
-				var id: String = data.province_ids[index]
-				if not lists.has(id):
-					lists[id] = []
-				lists[id].append(base)
-	else:
-		for index in range(edges.size()):
-			for column in [2, 3]:
-				var id := str(edges[index][column])
-				if id.is_empty():
-					continue
-				if not lists.has(id):
-					lists[id] = []
-				lists[id].append(index)
+func _build_province_edge_indices(budget: LoadBudget) -> void:
 	province_edge_indices.clear()
+	if not packed_edges.is_empty():
+		await _build_packed_edge_indices(budget)
+		return
+	var lists: Dictionary = {}
+	for index in range(edges.size()):
+		for column in [2, 3]:
+			var id := str(edges[index][column])
+			if id.is_empty():
+				continue
+			if not lists.has(id):
+				lists[id] = []
+			lists[id].append(index)
 	for id: String in lists:
 		province_edge_indices[id] = PackedInt32Array(lists[id])
+
+func _build_packed_edge_indices(budget: LoadBudget) -> void:
+	# Binary edge rows already contain indices into the ordered province list.
+	# Build adjacency in that order and translate to province IDs just once.
+	var count: int = data.province_ids.size()
+	var lists: Array[Array] = []
+	lists.resize(count)
+	for index in range(count):
+		lists[index] = []
+	for base in range(0, packed_edges.size(), 6):
+		if budget != null and base % (PRELOAD_CHECK_EDGES * 6) == 0:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return
+		var left := int(packed_edges[base + 4])
+		var right := int(packed_edges[base + 5])
+		if left >= 0 and left < count:
+			lists[left].append(base)
+		if right >= 0 and right < count:
+			lists[right].append(base)
+	for index in range(count):
+		if not lists[index].is_empty():
+			province_edge_indices[data.province_ids[index]] = PackedInt32Array(lists[index])
 
 func province_outline(id: String) -> PackedVector2Array:
 	var result := PackedVector2Array()
@@ -115,7 +132,7 @@ func _build_original_segments() -> void:
 					lookup[key] = [a, b, id, ""]
 	edges = lookup.values()
 
-func rebuild() -> void:
+func rebuild(budget: LoadBudget = null) -> void:
 	var signature := PackedStringArray()
 	var water_signature := PackedByteArray()
 	for id: String in data.province_ids:
@@ -135,16 +152,42 @@ func rebuild() -> void:
 	_country_edge_active.resize(segment_count())
 	_country_edge_active.fill(0)
 	if not packed_edges.is_empty():
-		for base in range(0, packed_edges.size(), 6):
-			var left: String = data.province_ids[int(packed_edges[base + 4])]
-			var right_index := int(packed_edges[base + 5])
-			var right := data.province_ids[right_index] if right_index >= 0 else ""
-			_classify(Vector2(packed_edges[base], packed_edges[base + 1]), Vector2(packed_edges[base + 2], packed_edges[base + 3]), left, right, base / 6)
+		await _classify_packed_edges(budget)
 	else:
 		for index in range(edges.size()):
 			var edge: Array = edges[index]
 			_classify(edge[0], edge[1], edge[2], edge[3], index)
-	_upload_strokes()
+	if budget == null or not budget.cancelled:
+		await _upload_strokes(budget)
+
+func _classify_packed_edges(budget: LoadBudget) -> void:
+	# Water and ownership have already been read once for every province in
+	# rebuild(). Use those values directly for each original border segment.
+	for index in range(segment_count()):
+		if budget != null and index % PRELOAD_CHECK_EDGES == 0:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return
+		var base := index * 6
+		var left := int(packed_edges[base + 4])
+		var right := int(packed_edges[base + 5])
+		var a := Vector2(packed_edges[base], packed_edges[base + 1])
+		var b := Vector2(packed_edges[base + 2], packed_edges[base + 3])
+		var left_is_water := _water_signature[left] != 0
+		if right < 0:
+			if not left_is_water:
+				coast_lines.append(a)
+				coast_lines.append(b)
+		elif left_is_water and _water_signature[right] != 0:
+			water_lines.append(a)
+			water_lines.append(b)
+		else:
+			province_lines.append(a)
+			province_lines.append(b)
+			if _owner_signature[left] != _owner_signature[right]:
+				_country_edge_active[index] = 1
+				nation_lines.append(a)
+				nation_lines.append(b)
 
 func _refresh_country_edges(signature: PackedStringArray) -> void:
 	# Existing province adjacency identifies the exact affected source edges.
@@ -159,17 +202,16 @@ func _refresh_country_edges(signature: PackedStringArray) -> void:
 	_owner_signature = signature
 	var dirty_chunks: Dictionary = {}
 	for index: int in incident:
-		var left: String
-		var right: String
+		var active: bool
 		if not packed_edges.is_empty():
 			var base := index * 6
-			left = data.province_ids[int(packed_edges[base + 4])]
-			var right_index := int(packed_edges[base + 5])
-			right = data.province_ids[right_index] if right_index >= 0 else ""
+			var left := int(packed_edges[base + 4])
+			var right := int(packed_edges[base + 5])
+			active = right >= 0 and (_water_signature[left] == 0 or _water_signature[right] == 0) and signature[left] != signature[right]
 		else:
-			left = edges[index][2]
-			right = edges[index][3]
-		var active := not right.is_empty() and not (data.is_water(left) and data.is_water(right)) and data.owner(left) != data.owner(right)
+			var left: String = edges[index][2]
+			var right: String = edges[index][3]
+			active = not right.is_empty() and not (data.is_water(left) and data.is_water(right)) and data.owner(left) != data.owner(right)
 		var enabled := 1 if active else 0
 		if _country_edge_active[index] != enabled:
 			_country_edge_active[index] = enabled
@@ -198,17 +240,21 @@ func _classify(a: Vector2, b: Vector2, left: String, right: String, index: int) 
 			nation_lines.append(a)
 			nation_lines.append(b)
 
-func _upload_strokes() -> void:
+func _upload_strokes(budget: LoadBudget) -> void:
 	for child: MeshInstance2D in stroke_batches:
 		remove_child(child)
 		child.queue_free()
 	stroke_batches.clear()
 	_country_batches.clear()
 	_country_chunk_lines.clear()
-	_add_strokes("Water", water_lines, Color(0.34, 0.48, 0.55, 0.58), 0.45)
-	_add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.48), 0.65)
-	_add_strokes("Coasts", coast_lines, Color(0.09, 0.17, 0.21), 1.7)
+	await _add_strokes("Water", water_lines, Color(0.34, 0.48, 0.55, 0.58), 0.45, budget)
+	await _add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.48), 0.65, budget)
+	await _add_strokes("Coasts", coast_lines, Color(0.09, 0.17, 0.21), 1.7, budget)
 	for chunk in range(ceili(float(segment_count()) / COUNTRY_CHUNK_EDGES)):
+		if budget != null:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return
 		_rebuild_country_chunk(chunk)
 
 func _rebuild_country_chunk(chunk: int) -> void:
@@ -230,12 +276,12 @@ func _rebuild_country_chunk(chunk: int) -> void:
 			lines.append(edges[index][0])
 			lines.append(edges[index][1])
 	_country_chunk_lines[chunk] = lines
-	var item := _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.95), 2.7)
+	var item := await _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.95), 2.7)
 	if item != null:
 		_country_batches[chunk] = item
 
-func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float) -> MeshInstance2D:
-	if lines.is_empty():
+func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float, budget: LoadBudget = null) -> MeshInstance2D:
+	if lines.is_empty() or (budget != null and budget.cancelled):
 		return null
 	var count := lines.size() / 2
 	var vertices := PackedVector2Array()
@@ -247,6 +293,10 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	sides.resize(count * 4)
 	indices.resize(count * 6)
 	for index in range(count):
+		if budget != null and index % PRELOAD_CHECK_EDGES == 0:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return null
 		var a := lines[index * 2]
 		var b := lines[index * 2 + 1]
 		var normal := (b - a).normalized().orthogonal()

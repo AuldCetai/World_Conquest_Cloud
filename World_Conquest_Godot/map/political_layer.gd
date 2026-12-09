@@ -4,6 +4,7 @@ extends Node2D
 
 const FILL_SHADER = preload("res://map/political_fill.gdshader")
 const MapData = preload("res://map/map_data.gd")
+const LoadBudget = preload("res://map/map_load_budget.gd")
 var data: MapData
 var province_meshes: Dictionary = {}
 var invalid_parts := 0
@@ -12,7 +13,7 @@ var mode_values: Dictionary = {}
 var goods_colors: Dictionary = {}
 var religion_colors: Dictionary = {}
 
-func configure(value: MapData) -> void:
+func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
 	goods_colors = _catalog_colors("res://data/content/trade_goods.json")
 	religion_colors = _catalog_colors("res://data/content/religion_colors.json")
@@ -22,7 +23,12 @@ func configure(value: MapData) -> void:
 	province_meshes.clear()
 	data.meshes.clear()
 	invalid_parts = 0
-	for id: String in data.province_ids:
+	for index in range(data.province_ids.size()):
+		if budget != null and index % 32 == 0:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled:
+				return
+		var id: String = data.province_ids[index]
 		var mesh: ArrayMesh
 		if data.packed_triangles.has(id):
 			var points: PackedVector2Array = data.packed_triangles[id]
@@ -56,7 +62,7 @@ func configure(value: MapData) -> void:
 	# Uploaded meshes serve fills, highlights and fog. Release the transient
 	# binary triangle arrays rather than retaining a second CPU geometry copy.
 	data.packed_triangles.clear()
-	refresh()
+	await refresh(PackedStringArray(), budget)
 
 func _json_mesh(id: String) -> ArrayMesh:
 	var vertices := PackedVector3Array()
@@ -86,12 +92,19 @@ func _json_mesh(id: String) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
-func refresh(changed_ids: PackedStringArray = PackedStringArray()) -> void:
+func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadBudget = null) -> void:
 	if data == null:
 		return
 	visible = mode != "Terrain"
 	var targets: Variant = province_meshes if changed_ids.is_empty() else changed_ids
+	var index := 0
 	for id: String in targets:
+		if budget != null:
+			if index % 64 == 0:
+				await budget.yield_if_needed(get_tree())
+				if budget.cancelled:
+					return
+			index += 1
 		if not province_meshes.has(id):
 			continue
 		var item: MeshInstance2D = province_meshes[id]
