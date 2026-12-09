@@ -10,6 +10,11 @@ const TradeRoutesMenu = preload("res://ui/trade_routes_menu.gd")
 const SpeedControl = preload("res://ui/speed_control.gd")
 const CampaignStyle = preload("res://ui/campaign_style.gd")
 const ProvinceInspector = preload("res://ui/province_inspector.gd")
+const PopupLayout = preload("res://ui/popup_layout.gd")
+const WarDeclaration = preload("res://ui/war_declaration.gd")
+const WarSummary = preload("res://ui/war_summary.gd")
+const Keybindings = preload("res://ui/keybindings.gd")
+const NationManagement = preload("res://ui/nation_management.gd")
 const ECONOMY_BACKDROP = preload("res://ui/economy_backdrop.gdshader")
 const PALETTE := {"bg": "#ded6c9", "panel": "#cec5b6", "field": "#f3eee6", "text": "#302d29", "muted": "#625c53", "accent": "#78634c", "button": "#c0b9ad", "hover": "#ece6db", "selected": "#a89d8b"}
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -24,6 +29,7 @@ var state: Dictionary = {}
 var rule_data: Dictionary = {}
 var selected_province := ""
 var selected_army := ""
+var selected_armies: Array[String] = []
 var dark_theme := true
 var world_map
 var timer: Timer
@@ -31,6 +37,9 @@ var campaign_interface: VBoxContainer
 var toolbar: HBoxContainer
 var _game_actions: PopupMenu
 var _map_actions: PopupMenu
+var mapmode_menu: OptionButton
+var war_banner_bar: HFlowContainer
+var _war_banner_buttons: Dictionary = {}
 var _campaign_tabs: TabContainer
 var _hud_frames: Dictionary = {}
 var country_flag: TextureRect
@@ -42,9 +51,9 @@ var speed: SpeedControl
 var notice: Label
 var _notice_icon: Label
 var _province_inspector: ProvinceInspector
-var building_menu: OptionButton
 var recruitment_text: Label
 var army_menu: OptionButton
+var _army_order_buttons: Array[Button] = []
 var journal: RichTextLabel
 var setup_window: AcceptDialog
 var scenario_menu: OptionButton
@@ -64,9 +73,17 @@ var _economy_shade: ColorRect
 var _finance_menu: FinanceMenu
 var _trade_routes_menu: TradeRoutesMenu
 var _selected_market := ""
+var _difficulty := "Normal"
+var _binding_action := ""
+var _binding_button: Button
+var _bindings_dialog: AcceptDialog
+var _nation_dialog: AcceptDialog
+var _nation_panel: NationManagement
+var _logs_dialog: AcceptDialog
 
 
 func _ready() -> void:
+	Keybindings.install()
 	set_process(false)
 	_build_interface()
 	resized.connect(_resize_economy_window)
@@ -96,9 +113,12 @@ func _apply_theme() -> void:
 	$Backdrop.color = CampaignStyle.NAVY if dark_theme else Color(PALETTE.bg)
 	if is_instance_valid(_campaign_tabs):
 		_campaign_tabs.theme = CampaignStyle.parchment_theme() if dark_theme else null
+	if is_instance_valid(_province_inspector): _province_inspector.compact_tabs()
 	for popup: PopupMenu in [_game_actions, _map_actions]:
 		if is_instance_valid(popup):
 			popup.theme = theme
+	for child: Node in get_children():
+		if child is AcceptDialog: _theme_dialog(child)
 	for frame: PanelContainer in _hud_frames:
 		var original: StyleBox = _hud_frames[frame]
 		var box := original
@@ -128,7 +148,12 @@ func _classic_theme() -> Theme:
 	t.set_stylebox("panel", "TabContainer", _style(colors.field, colors.accent, 8))
 	t.set_stylebox("tab_selected", "TabContainer", _style(colors.field, colors.accent, 7))
 	t.set_stylebox("tab_unselected", "TabContainer", _style(colors.panel, colors.accent, 7))
+	t.set_color("font_color", "TooltipLabel", Color.WHITE)
+	t.set_stylebox("panel", "TooltipPanel", _style("#17212b", "#b4b1a8", 8))
 	return t
+
+func _theme_dialog(dialog: AcceptDialog) -> void:
+	dialog.theme = CampaignStyle.dialog_theme(null if dark_theme else theme)
 
 
 func _button(parent: Node, title: String, action: Callable, wait_for_day: bool = true) -> Button:
@@ -217,32 +242,46 @@ func _build_interface() -> void:
 	toolbar.name = "CampaignToolbar"
 	toolbar.add_theme_constant_override("separation", 7)
 	root.add_child(toolbar)
-	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Advance One Day", "Interface Theme", "Exit"],
-		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, func(): advance(1), _change_theme, func(): get_tree().quit()])
+	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Logs", "Advance One Day", "Interface Theme", "Keybindings", "Developer Options", "Exit"],
+		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, func(): get_tree().quit()])
 	var mode_names := ["Political", "Ownership (polygons)", "Terrain", "Terrain type", "Trade goods", "Areas", "Regions",
 		"Markets", "Local Culture", "Primary Culture", "Religion", "Development", "Infrastructure", "Claims", "Unrest",
 		"Relations", "Army strength", "Economy"]
 	var mode_actions: Array = []
+	mapmode_menu = OptionButton.new()
+	mapmode_menu.name = "MapmodeSelector"
+	mapmode_menu.custom_minimum_size = Vector2(220, 32)
+	mapmode_menu.tooltip_text = "Map mode"
+	mapmode_menu.item_selected.connect(func(index: int): _after_day(mapmode_menu, _choose_map_mode.bind(mapmode_menu.get_item_text(index))))
 	for mode in mode_names:
+		mapmode_menu.add_item(mode)
 		mode_actions.append(func(): _choose_map_mode(mode))
-	mode_names.append_array(["Reset View", "Province Names", "Country Names"])
-	mode_actions.append_array([world_fit, func(): _toggle_labels("province_names"), func(): _toggle_labels("country_names")])
+	mode_names.append_array(["Reset View", "Country Names"])
+	mode_actions.append_array([world_fit, func(): _toggle_labels("country_names")])
 	_map_actions = _action_menu(mode_names, mode_actions)
-	_button(toolbar, "Society", _open_society).custom_minimum_size = Vector2(123, 40)
-	_button(toolbar, "Finance", _open_finance).custom_minimum_size = Vector2(123, 40)
-	_button(toolbar, "Technology", _open_technology).custom_minimum_size = Vector2(135, 40)
 	var filler := Control.new()
 	filler.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	toolbar.add_child(filler)
 	date_label = _label(toolbar, "1 Jan 1400")
 	date_label.add_theme_font_size_override("font_size", 19)
 	date_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var menu_button := _button(toolbar, "Menu", func(): _open_action_menu(_game_actions), false)
+	menu_button.name = "GameMenuButton"
+	menu_button.tooltip_text = "Game menu (" + Keybindings.caption("menu") + ")"
+	menu_button.custom_minimum_size = Vector2(90, 40)
 	var panel := _hud_frame("strip")
 	root.add_child(panel)
 	var strip := HBoxContainer.new()
 	strip.add_theme_constant_override("separation", 14)
 	panel.add_child(strip)
 	country_flag = TextureRect.new()
+	country_flag.name = "NationManagementFlag"
+	country_flag.tooltip_text = "Nation Management"
+	country_flag.mouse_filter = Control.MOUSE_FILTER_STOP
+	country_flag.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_after_day(country_flag, _open_nation_management)
+			country_flag.accept_event())
 	country_flag.custom_minimum_size = Vector2(52, 33)
 	country_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	country_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -269,12 +308,20 @@ func _build_interface() -> void:
 	var map_frame := _hud_frame("map")
 	map_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(map_frame)
+	var map_column := VBoxContainer.new()
+	map_frame.add_child(map_column)
 	world_map = WorldMap.instantiate()
 	world_map.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	map_frame.add_child(world_map)
+	world_map.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_column.add_child(world_map)
+	war_banner_bar = HFlowContainer.new()
+	war_banner_bar.name = "WarBanners"
+	map_column.add_child(war_banner_bar)
+	war_banner_bar.hide()
 	world_map.province_selected.connect(_select_province)
 	world_map.army_selected.connect(_select_army)
 	world_map.province_context_requested.connect(_map_context)
+	world_map.province_diplomacy_requested.connect(func(id: String): _map_context(id, true))
 	world_map.load_failed.connect(_message)
 	var sidebar := VBoxContainer.new()
 	sidebar.custom_minimum_size.x = 426
@@ -282,6 +329,7 @@ func _build_interface() -> void:
 	var tabs := TabContainer.new()
 	_campaign_tabs = tabs
 	tabs.name = "CampaignInspectorTabs"
+	tabs.tabs_visible = false
 	tabs.theme = CampaignStyle.parchment_theme()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(tabs)
@@ -291,53 +339,80 @@ func _build_interface() -> void:
 	_province_inspector = ProvinceInspector.new()
 	_province_inspector.name = "ProvinceInspector"
 	_province_inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_province_inspector.nation_focus.connect(func(tag: String):
+		var capital := str(world_map.data.countries.get(tag, {}).get("capital", ""))
+		if not capital.is_empty(): world_map.focus_province(capital))
+	_province_inspector.nation_diplomacy.connect(func(tag: String): _after_day(_province_inspector, _diplomacy.bind(tag)))
 	location.add_child(_province_inspector)
+	var building_page := _province_inspector.page_body("Buildings")
+	var goods_page := _province_inspector.page_body("Goods")
 	var focus := HBoxContainer.new()
-	location.add_child(focus)
+	focus.name = "DevelopmentFocus"
+	goods_page.add_child(focus)
 	for kind in ["Agriculture", "Commerce", "Infrastructure"]:
-		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind})).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var build_bar := HBoxContainer.new()
-	location.add_child(build_bar)
-	building_menu = OptionButton.new()
-	building_menu.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	build_bar.add_child(building_menu)
-	for kind in Native.read_json("res://data/content/trade_type_1.json").get("buildings", {}).keys():
-		building_menu.add_item(kind)
-	_button(build_bar, "Build", func(): _build_selected(false))
-	_button(build_bar, "Remove", func(): _build_selected(true))
+		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind}), false).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_label(building_page, "Click to build; right-click to remove")
+	var buildings := GridContainer.new()
+	buildings.name = "BuildingIcons"
+	buildings.columns = 4
+	building_page.add_child(buildings)
+	var durations := Native.read_json("res://data/content/construction.json")
+	var building_catalog: Dictionary = Native.read_json("res://data/content/trade_type_1.json").get("buildings", {})
+	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
+		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Wineyard": "wine"}
+	for kind: String in building_catalog:
+		var definition: Dictionary = building_catalog[kind]
+		var button := _button(buildings, "", func(): _act("build", {"province": selected_province, "building": kind}), false)
+		button.custom_minimum_size = Vector2(94, 32)
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var path := "res://assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
+		if not ResourceLoader.exists(path): path = "res://assets/ui/goods/" + str(icons.get(kind, "")) + ".png"
+		button.icon = _texture(path)
+		button.text = kind if button.icon == null else ""
+		button.expand_icon = true
+		button.add_theme_constant_override("icon_max_width", 24)
+		button.tooltip_text = "%s - %d gold - %d days\nRight-click to remove a level" % [kind, definition.get("cost", 0), durations.get("buildings", {}).get(kind, 30)]
+		button.gui_input.connect(func(event: InputEvent):
+			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+				_act("remove_building", {"province": selected_province, "building": kind})
+				button.accept_event())
+	while buildings.get_child_count() < 20:
+		var slot := Button.new()
+		slot.disabled = true
+		slot.custom_minimum_size = Vector2(94, 32)
+		buildings.add_child(slot)
+
 	var province_actions := HBoxContainer.new()
-	location.add_child(province_actions)
-	_button(province_actions, "Fabricate Claim", func(): _act("project", {"province": selected_province, "kind": "claim"}))
-	_button(province_actions, "Core Province", func(): _act("project", {"province": selected_province, "kind": "core"}))
-	var military := VBoxContainer.new()
-	military.name = "Recruitment"
-	tabs.add_child(military)
+	_province_inspector.page_body("Details").add_child(province_actions)
+	_button(province_actions, "Fabricate Claim", func(): _act("project", {"province": selected_province, "kind": "claim"}), false)
+	_button(province_actions, "Core Province", func(): _act("project", {"province": selected_province, "kind": "core"}), false)
+	var military := _province_inspector.page_body("Recruitment")
 	recruitment_text = _label(military)
 	recruitment_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	for kind in ["Infantry", "Cavalry", "Artillery"]:
-		_button(military, "Recruit " + kind, func(): _act("recruit", {"unit": kind, "province": selected_province}))
+		_button(military, "Recruit " + kind, func(): _act("recruit", {"unit": kind, "province": selected_province}), false)
 	_button(military, "Cancel Recruitment", func(): _act("cancel_recruit"))
 	military.add_child(HSeparator.new())
 	army_menu = OptionButton.new()
 	army_menu.item_selected.connect(func(i: int): _select_army(str(army_menu.get_item_metadata(i))))
 	military.add_child(army_menu)
-	_button(military, "Replenish", func(): _act("replenish", {"army": selected_army}))
-	_button(military, "Retreat", func(): _act("retreat", {"army": selected_army}))
-	_button(military, "Stop Movement", func(): _act("stop_move", {"army": selected_army})).tooltip_text = "Shift+S"
+	_button(military, "Select all armies in this province", _select_local_armies, false)
+	_army_order_buttons.append(_button(military, "Replenish", func(): _act("replenish", {"army": selected_army}), false))
+	_army_order_buttons.append(_button(military, "Retreat", func(): _act("retreat", {"army": selected_army}), false))
+	var stop := _button(military, "Stop Movement", _stop_selected_armies, false)
+	stop.name = "StopMovement"
+	stop.tooltip_text = "Stop movement (" + Keybindings.caption("stop") + ")"
+	_army_order_buttons.append(stop)
 	_button(military, "Generals", _open_generals)
-	_button(military, "Army Commands", _open_army_commands)
-	var logs := VBoxContainer.new()
-	logs.name = "Logs"
-	tabs.add_child(logs)
-	journal = RichTextLabel.new()
-	journal.scroll_following = true
-	journal.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	logs.add_child(journal)
+	_army_order_buttons.append(_button(military, "Army Commands", _open_army_commands))
+	for button: Button in _army_order_buttons: button.disabled = true
 	var status_bar := _hud_frame("status")
 	root.add_child(status_bar)
 	var status_row := HBoxContainer.new()
+	status_row.name = "BottomBar"
 	status_row.custom_minimum_size.y = 24
 	status_bar.add_child(status_row)
+	status_row.add_child(mapmode_menu)
 	_notice_icon = _label(status_row, "ⓘ")
 	_notice_icon.add_theme_color_override("font_color", CampaignStyle.GOLD)
 	_notice_icon.hide()
@@ -371,13 +446,16 @@ func _change_theme() -> void:
 
 func _toggle_labels(key: String) -> void:
 	key = "show_" + key
-	var value := not bool(world_map.get_meta(key, false))
-	world_map.set_meta(key, value)
+	var value := not bool(world_map.get(key))
 	world_map.set_display_options({key: value})
 
 
 func _choose_map_mode(mode: String) -> void:
 	current_map_mode = mode
+	for index in range(mapmode_menu.item_count):
+		if mapmode_menu.get_item_text(index) == mode:
+			mapmode_menu.select(index)
+			break
 	var values: Dictionary = {}
 	if not state.is_empty() and mode in NATIVE_MAP_MODES:
 		values = Native.invoke("map_layer", {"mode": mode}).get("colors", {})
@@ -389,9 +467,22 @@ func world_fit() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or event.keycode != KEY_SPACE:
+	if not event is InputEventKey or not event.pressed or event.echo:
 		return
-	if event.shift_pressed or event.ctrl_pressed or event.alt_pressed or event.meta_pressed:
+	if not _binding_action.is_empty() and is_instance_valid(_bindings_dialog) and _bindings_dialog.visible:
+		get_viewport().set_input_as_handled()
+		if event.keycode == KEY_ESCAPE:
+			_binding_button.text = Keybindings.caption(_binding_action)
+			_binding_action = ""
+			return
+		var error := Keybindings.assign(_binding_action, event)
+		if error.is_empty():
+			_binding_button.text = Keybindings.caption(_binding_action)
+			_binding_action = ""
+			_refresh_binding_hints()
+		else: _binding_button.text = error
+		return
+	if not Keybindings.matches(event, "pause"):
 		return
 	if state.is_empty() or is_instance_valid(editor_view):
 		return
@@ -407,24 +498,67 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo and not is_instance_valid(editor_view):
-		match event.keycode:
-			KEY_F1:
-				_open_action_menu(_game_actions)
-				get_viewport().set_input_as_handled()
-			KEY_F2:
-				_open_action_menu(_map_actions)
-				get_viewport().set_input_as_handled()
-			KEY_R: world_fit()
-			KEY_S:
-				if event.shift_pressed and not selected_army.is_empty():
-					_act("stop_move", {"army": selected_army})
-					get_viewport().set_input_as_handled()
-			KEY_ESCAPE:
-				selected_army = ""
-				selected_province = ""
-				world_map.set_selected_province("")
-				_province_inspector.clear_details()
-				_update_army_selection()
+		if Keybindings.matches(event, "menu"): _open_action_menu(_game_actions)
+		elif Keybindings.matches(event, "mapmodes"): _open_action_menu(_map_actions)
+		elif Keybindings.matches(event, "fit"): world_fit()
+		elif Keybindings.matches(event, "stop"):
+			_stop_selected_armies()
+		elif Keybindings.matches(event, "deselect"):
+			selected_army = ""
+			selected_armies.clear()
+			selected_province = ""
+			world_map.set_selected_province("")
+			_province_inspector.clear_details()
+			_update_army_selection()
+		else: return
+		get_viewport().set_input_as_handled()
+
+
+func _open_keybindings() -> void:
+	_binding_action = ""
+	var body := _dialog("Keybindings")
+	_bindings_dialog = body.get_meta("dialog")
+	_label(body, "Click a binding, then press a key. Escape cancels capture.")
+	for action: String in Keybindings.DEFAULTS:
+		var row := HBoxContainer.new()
+		body.add_child(row)
+		_label(row, Keybindings.TITLES[action]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var button := _button(row, Keybindings.caption(action), func(): pass, false)
+		button.name = "Binding_" + action
+		button.pressed.connect(func():
+			if not _binding_action.is_empty() and is_instance_valid(_binding_button):
+				_binding_button.text = Keybindings.caption(_binding_action)
+			_binding_action = action
+			_binding_button = button
+			button.text = "Press a key...")
+	_button(body, "Reset defaults", func():
+		if Keybindings.reset() != OK: _message("Could not save default bindings.")
+		_binding_action = ""
+		_refresh_binding_hints()
+		for action: String in Keybindings.DEFAULTS:
+			(body.find_child("Binding_" + action, true, false) as Button).text = Keybindings.caption(action), false)
+	PopupLayout.show_body(body)
+
+
+func _refresh_binding_hints() -> void:
+	(find_child("GameMenuButton", true, false) as Button).tooltip_text = "Game menu (" + Keybindings.caption("menu") + ")"
+	(find_child("StopMovement", true, false) as Button).tooltip_text = "Stop movement (" + Keybindings.caption("stop") + ")"
+
+
+func _open_developer() -> void:
+	if state.is_empty(): return
+	var body := _dialog("Developer Options")
+	_label(body, "Testing options are saved with this campaign.")
+	for option: String in ["reveal_map", "accept_player_peace"]:
+		var toggle := CheckButton.new()
+		toggle.name = option
+		toggle.text = "Reveal map (remove FoW / TI)" if option == "reveal_map" else "AI accepts all valid player peace offers"
+		toggle.button_pressed = state.get("developer", {}).get(option, false)
+		toggle.toggled.connect(func(enabled: bool): _act("developer_option", {"option": option, "enabled": enabled}))
+		body.add_child(toggle)
+	_label(body, "Neighbour wars retain treaty/subject restrictions and normal costs.")
+	_button(body, "Declare neighbour wars", func(): _act("developer_neighbour_wars"))
+	PopupLayout.show_body(body)
 
 
 func _show_setup(preferred_map: String = "") -> void:
@@ -433,11 +567,30 @@ func _show_setup(preferred_map: String = "") -> void:
 		setup_window.hide()
 		setup_window.queue_free()
 	setup_window = AcceptDialog.new()
+	_theme_dialog(setup_window)
 	setup_window.title = "World Conquest Setup"
 	setup_window.ok_button_text = "Start Game"
 	var body := VBoxContainer.new()
 	body.custom_minimum_size = Vector2(620, 135)
-	setup_window.add_child(body)
+	add_child(setup_window)
+	PopupLayout.attach(setup_window, body)
+	_label(body, "Interface colors")
+	var colors := OptionButton.new()
+	colors.name = "ThemeSelector"
+	colors.add_item("Navy / Gold and Parchment")
+	colors.add_item("Light Brown / Silver")
+	colors.select(0 if dark_theme else 1)
+	colors.item_selected.connect(func(index: int):
+		dark_theme = index == 0
+		_apply_theme())
+	body.add_child(colors)
+	_label(body, "AI difficulty")
+	var difficulty := OptionButton.new()
+	difficulty.name = "DifficultySelector"
+	for value: String in ["Easy", "Normal", "Hard"]: difficulty.add_item(value)
+	difficulty.select(["Easy", "Normal", "Hard"].find(_difficulty))
+	difficulty.item_selected.connect(func(index: int): _difficulty = difficulty.get_item_text(index))
+	body.add_child(difficulty)
 	_label(body, "Campaign map")
 	scenario_menu = OptionButton.new()
 	body.add_child(scenario_menu)
@@ -460,7 +613,6 @@ func _show_setup(preferred_map: String = "") -> void:
 	setup_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	setup_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	country_row.add_child(setup_flag)
-	add_child(setup_window)
 	scenario_menu.item_selected.connect(_setup_map_selected)
 	country_menu.item_selected.connect(_setup_country_selected)
 	setup_window.confirmed.connect(func():
@@ -470,7 +622,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	if first_ready >= 0:
 		scenario_menu.select(first_ready)
 		_setup_map_selected(first_ready)
-	setup_window.popup_centered()
+	PopupLayout.show_body(body)
 
 
 func _setup_map_selected(index: int) -> void:
@@ -507,6 +659,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	payload.map_json = FileAccess.get_file_as_string(entry.map)
 	payload.map_path = ProjectSettings.localize_path(str(entry.map))
 	payload.country = country
+	payload.difficulty = _difficulty
 	payload.seed = 235 if "--smoke" in OS.get_cmdline_user_args() else int(randi())
 	var response := Native.invoke("start", payload)
 	if not response.ok:
@@ -521,19 +674,25 @@ func _open_map(entry: Dictionary, catalog: Dictionary, response: Dictionary) -> 
 	_resume_after_event = false
 	_pause_clock()
 	_campaign_generation += 1
+	for child: Node in get_children():
+		if child is AcceptDialog and child != setup_window:
+			child.hide()
+			child.queue_free()
+	event_dialog = null
 	_close_economy_window()
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = catalog
 	selected_province = ""
 	selected_army = ""
+	selected_armies.clear()
 	_province_inspector.clear_details()
 	_render_state(response)
 	var country: Dictionary = state.countries[state.player_tag]
 	country_flag.texture = _texture(country.get("flag_texture", ""))
 	var capital: String = country.get("capital", "")
 	if not capital.is_empty():
-		world_map.focus_province(capital, 1.7)
+		world_map.focus_province(capital, 1.0)
 		_select_province(capital)
 	return true
 
@@ -544,9 +703,10 @@ func _message(message: String) -> void:
 
 
 func _act(command: String, payload: Dictionary = {}) -> void:
+	var generation := _campaign_generation
 	while _advancing:
 		await day_advanced
-	if state.is_empty():
+	if state.is_empty() or generation != _campaign_generation:
 		return
 	var response := Native.invoke(command, payload)
 	_message(response.get("message", response.get("reason", "")))
@@ -626,6 +786,7 @@ func _render_state(next: Dictionary) -> void:
 	if not next.get("ok", false):
 		return
 	state = next
+	_update_war_banners(state.get("war_banners", []))
 	var date: Dictionary = state.date
 	date_label.text = "%d %s %d" % [date.day, MONTHS[int(date.month) - 1], date.year]
 	var country: Dictionary = state.countries[state.player_tag]
@@ -636,20 +797,21 @@ func _render_state(next: Dictionary) -> void:
 	recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
 	army_menu.clear()
 	for item in state.armies:
-		item.selected = str(item.id) == selected_army
+		item.selected = str(item.id) in selected_armies or str(item.id) == selected_army
 		if item.owner == state.player_tag:
 			army_menu.add_item("%s · %d men" % [item.get("name", str(item.id)), item.get("men", 0)])
 			army_menu.set_item_metadata(army_menu.item_count - 1, str(item.id))
 			if item.selected:
 				army_menu.select(army_menu.item_count - 1)
 	world_map.apply_state(state)
+	_update_army_selection()
 	if current_map_mode in NATIVE_MAP_MODES:
 		var layer: Dictionary = state.get("map_overlay", {})
 		if layer.get("mode") == current_map_mode:
 			world_map.set_map_mode(current_map_mode, layer.colors)
 		else:
 			_choose_map_mode(current_map_mode)
-	journal.text = "\n".join(PackedStringArray(state.log))
+	if is_instance_valid(journal): journal.text = "\n".join(PackedStringArray(state.log))
 	if not selected_province.is_empty():
 		_render_inspection(selected_province)
 	if next.get("game_over", false):
@@ -683,10 +845,12 @@ func _show_next_event() -> void:
 		_resume_after_event = true
 		_pause_clock()
 	event_dialog = AcceptDialog.new()
+	_theme_dialog(event_dialog)
 	event_dialog.title = item.get("heading", "Campaign Event")
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = 560
-	event_dialog.add_child(body)
+	add_child(event_dialog)
+	PopupLayout.attach(event_dialog, body)
 	var images := Native.read_json("res://data/events/wc_image_map.json")
 	var image_path = images.get("images", {}).get(item.get("image", "img_event_001"), "")
 	if image_path is String and not image_path.is_empty():
@@ -696,7 +860,7 @@ func _show_next_event() -> void:
 			art.texture = texture
 			art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			art.custom_minimum_size.y = 220
+			art.custom_minimum_size.y = minf(120.0, size.y / 7.0)
 			body.add_child(art)
 	var title := _label(body, item.get("title", "Event"))
 	title.add_theme_font_size_override("font_size", 20)
@@ -713,8 +877,7 @@ func _show_next_event() -> void:
 	else:
 		event_dialog.confirmed.connect(func(): _event_answer(-1))
 	event_dialog.canceled.connect(func(): _event_answer(0 if item.get("type", "") == "choice" else -1))
-	add_child(event_dialog)
-	event_dialog.popup_centered()
+	PopupLayout.show_body(body)
 
 
 func _event_answer(option: int) -> void:
@@ -738,7 +901,11 @@ func _event_answer(option: int) -> void:
 		_defer_next_event()
 
 
-func _select_province(province: String) -> void:
+func _select_province(province: String, clear_army: bool = true) -> void:
+	if clear_army:
+		selected_army = ""
+		selected_armies.clear()
+		_update_army_selection()
 	selected_province = province
 	world_map.set_selected_province(province)
 	_render_inspection(province)
@@ -755,29 +922,61 @@ func _render_inspection(province: String) -> void:
 		_province_inspector.clear_details(view.get("message", "This location is unavailable."))
 		return
 	_province_inspector.show_province(view)
-
-
-func _build_selected(remove: bool) -> void:
-	if selected_province.is_empty() or building_menu.selected < 0:
-		return
-	_act("remove_building" if remove else "build", {"province": selected_province,
-		"building": building_menu.get_item_text(building_menu.selected)})
+	var selected: Dictionary = {}
+	for army: Dictionary in state.get("armies", []):
+		if str(army.get("id", "")) == selected_army:
+			selected = army
+			break
+	_province_inspector.show_army(selected, selected.get("owner") == state.get("player_tag"))
+	if selected_armies.size() > 1:
+		_province_inspector._army_details.text = "%d armies selected (showing lead army)\n" % selected_armies.size() + _province_inspector._army_details.text
 
 
 func _select_army(id: String) -> void:
 	for army in state.get("armies", []):
-		if str(army.id) == id and army.owner == state.player_tag:
+		if str(army.id) == id:
+			if army.owner == state.player_tag and Input.is_key_pressed(KEY_CTRL):
+				if id in selected_armies: selected_armies.erase(id)
+				else: selected_armies.append(id)
+			else:
+				selected_armies.assign([id] if army.owner == state.player_tag else [])
 			selected_army = id
-			_select_province(army.province)
+			if army.owner == state.player_tag and not id in selected_armies:
+				selected_army = selected_armies.back() if not selected_armies.is_empty() else ""
+			_select_province(army.province, false)
 			_update_army_selection()
 			break
+
+
+func _select_local_armies() -> void:
+	selected_armies.clear()
+	for army: Dictionary in state.get("armies", []):
+		if army.owner == state.player_tag and army.province == selected_province:
+			selected_armies.append(str(army.id))
+	selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
+	_update_army_selection()
+	_render_inspection(selected_province)
+	_message("Selected %d local armies. Ctrl-click own markers to change the group." % selected_armies.size())
+
+
+func _stop_selected_armies() -> void:
+	if selected_armies.size() > 1:
+		_act("army_group", {"action": "stop", "armies": selected_armies.duplicate()})
+	elif not selected_army.is_empty():
+		_act("stop_move", {"army": selected_army})
 
 
 func _update_army_selection() -> void:
 	if state.is_empty():
 		return
+	var had_group := not selected_armies.is_empty()
+	selected_armies.assign(selected_armies.filter(func(id: String): return not _player_army(id).is_empty()))
+	if had_group and not selected_army in selected_armies:
+		selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
 	for army: Dictionary in state.armies:
-		army.selected = str(army.id) == selected_army
+		army.selected = str(army.id) in selected_armies or str(army.id) == selected_army
+	for button: Button in _army_order_buttons: button.disabled = _player_army(selected_army).is_empty()
+	army_menu.select(-1)
 	for i in range(army_menu.item_count):
 		if army_menu.get_item_metadata(i) == selected_army:
 			army_menu.select(i)
@@ -785,17 +984,24 @@ func _update_army_selection() -> void:
 	world_map.set_armies(state.armies)
 
 
-func _map_context(id: String) -> void:
+func _map_context(id: String, diplomatic: bool = false) -> void:
 	if state.is_empty():
 		return
-	if not selected_army.is_empty() and not Input.is_key_pressed(KEY_SHIFT):
+	diplomatic = diplomatic or Input.is_key_pressed(KEY_SHIFT)
+	if not _player_army(selected_army).is_empty() and not diplomatic:
+		if selected_armies.size() > 1:
+			if selected_armies.all(func(key: String): return _player_army(key).get("province") == id and _player_army(key).get("status") == "moving"):
+				_stop_selected_armies()
+			else:
+				_act("army_group", {"action": "move", "armies": selected_armies.duplicate(), "province": id})
+			return
 		if _player_army(selected_army).get("province") == id:
 			_after_day(self, _stop_army_at.bind(selected_army, id))
 		else:
 			_act("move", {"army": selected_army, "province": id})
 		return
 	var tag: String = state.territory_owner.get(id, "Neutral")
-	if tag != "Neutral" and tag != state.player_tag:
+	if diplomatic and tag != "Neutral":
 		_after_day(self, _diplomacy.bind(tag))
 
 
@@ -814,20 +1020,80 @@ func _stop_army_at(army_id: String, province_id: String) -> void:
 
 func _dialog(title: String) -> VBoxContainer:
 	var dialog := AcceptDialog.new()
+	_theme_dialog(dialog)
 	dialog.title = title
 	dialog.exclusive = false
 	dialog.ok_button_text = "Close"
 	var body := VBoxContainer.new()
 	body.custom_minimum_size = Vector2(560, 100)
-	dialog.add_child(body)
 	add_child(dialog)
+	PopupLayout.attach(dialog, body)
 	dialog.confirmed.connect(dialog.queue_free)
 	dialog.canceled.connect(dialog.queue_free)
 	return body
 
 
-func _diplomacy(tag: String) -> void:
-	var body := _dialog("Diplomacy — " + state.countries.get(tag, {}).get("name", tag))
+func _open_nation_management(section: String = "Society", tag: String = "") -> void:
+	if state.is_empty(): return
+	if not is_instance_valid(_nation_dialog) or _nation_dialog.is_queued_for_deletion():
+		var body := _dialog("Nation Management")
+		_nation_dialog = body.get_meta("dialog")
+		_nation_panel = NationManagement.new()
+		body.add_child(_nation_panel)
+		_nation_panel.configure(self, str(state.player_tag))
+		_nation_dialog.confirmed.connect(_flush_nation_finance)
+		_nation_dialog.canceled.connect(_flush_nation_finance)
+	_nation_panel.show_section(section, tag)
+	PopupLayout.show_body(_nation_dialog.get_meta("content"))
+
+
+func _flush_nation_finance() -> void:
+	if is_instance_valid(_finance_menu): _finance_menu.flush_pending_budget_changes()
+
+
+func _open_logs() -> void:
+	if is_instance_valid(_logs_dialog) and not _logs_dialog.is_queued_for_deletion():
+		PopupLayout.show_body(_logs_dialog.get_meta("content"))
+		return
+	var body := _dialog("Game Log")
+	_logs_dialog = body.get_meta("dialog")
+	journal = RichTextLabel.new()
+	journal.custom_minimum_size = Vector2(560, 300)
+	journal.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	journal.scroll_following = true
+	journal.text = "\n".join(PackedStringArray(state.get("log", [])))
+	body.add_child(journal)
+	PopupLayout.show_body(body)
+
+
+func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
+	if state.is_empty() or not state.countries.has(tag): return
+	if body == null:
+		_open_nation_management("Diplomacy", tag)
+		return
+	var picker := OptionButton.new()
+	picker.name = "DiplomacyTarget"
+	for country: String in state.countries:
+		if country == "Neutral": continue
+		picker.add_item(str(state.countries[country].get("name", country)))
+		picker.set_item_metadata(picker.item_count - 1, country)
+		if country == tag: picker.select(picker.item_count - 1)
+	picker.item_selected.connect(func(index: int): _after_day(picker, _diplomacy.bind(str(picker.get_item_metadata(index)))))
+	body.add_child(picker)
+	var details := Native.invoke("diplomacy", {"country": tag})
+	_nation_flag(body, tag)
+	_label(body, "Army size: " + ("??" if details.get("army_men") == null else str(details.army_men)))
+	for category: String in ["allies", "enemies", "rivals", "subjects"]:
+		_label(body, category.capitalize())
+		var flags := HFlowContainer.new()
+		body.add_child(flags)
+		for entry: Variant in details.get(category, []):
+			_nation_flag(flags, str(entry.get("tag", "")) if entry is Dictionary else str(entry))
+	var lord := str(details.get("overlord", ""))
+	if not lord.is_empty():
+		_label(body, "Overlord")
+		_nation_flag(body, lord)
+	if tag == state.player_tag: return
 	var at_war := false
 	for war in state.military.wars:
 		if war.get("a") == tag or war.get("b") == tag:
@@ -842,38 +1108,79 @@ func _diplomacy(tag: String) -> void:
 			_button(body, treaty[0], func(): _act("treaty", {"country": tag, "action": treaty[1]}))
 		_button(body, "Offer Vassalage", func(): _act("subject", {"country": tag, "kind": "vassal"}))
 		_button(body, "Offer Tributary Status", func(): _act("subject", {"country": tag, "kind": "tributary"}))
-		var choices: Dictionary = Native.invoke("war_options", {"country": tag}).get("options", {})
-		var reasons := OptionButton.new()
-		var goals := OptionButton.new()
-		body.add_child(reasons)
-		body.add_child(goals)
-		for key in choices:
-			reasons.add_item(choices[key].get("name", str(key).capitalize()))
-			reasons.set_item_metadata(reasons.item_count - 1, key)
-		var set_goals := func(index: int):
-			goals.clear()
-			for goal in choices[reasons.get_item_metadata(index)].get("goals", []):
-				var label: String = str(goal[0]).capitalize()
-				if goal.size() > 1 and goal[1] != null:
-					label += " — " + map_catalog.provinces.get(goal[1], {}).get("name", str(goal[1]))
-				goals.add_item(label)
-				goals.set_item_metadata(goals.item_count - 1, goal)
-		reasons.item_selected.connect(set_goals)
-		if reasons.item_count > 0:
-			set_goals.call(0)
-		var declare := _button(body, "Declare War", func():
-			if reasons.selected >= 0 and goals.selected >= 0:
-				_act("declare_war", {"country": tag, "casus_belli": reasons.get_item_metadata(reasons.selected),
-					"goal": goals.get_item_metadata(goals.selected)}))
-		declare.disabled = reasons.item_count == 0
-	body.get_parent().popup_centered()
+		_button(body, "Prepare Declaration of War", func(): _open_declaration(tag))
 
+
+func _nation_flag(parent: Node, tag: String) -> Button:
+	var name := str(map_catalog.get("countries", {}).get(tag, {}).get("short_name", state.get("countries", {}).get(tag, {}).get("name", tag)))
+	var button := _button(parent, name, func():
+		var capital := str(world_map.data.countries.get(tag, {}).get("capital", ""))
+		if not capital.is_empty(): world_map.focus_province(capital))
+	button.name = "Flag_" + tag
+	button.icon = world_map.data.flag(tag)
+	button.expand_icon = true
+	button.custom_minimum_size = Vector2(button.get_theme_font("font").get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x + 64, 36)
+	button.add_theme_constant_override("icon_max_width", 32)
+	button.tooltip_text = tag + "\nClick: capital\nShift+right-click: diplomacy"
+	button.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and event.shift_pressed:
+			_after_day(button, _diplomacy.bind(tag))
+			button.accept_event())
+	return button
+
+func _open_declaration(tag: String) -> void:
+	var body := _dialog("Declare War")
+	var panel := WarDeclaration.new()
+	body.add_child(panel)
+	panel.configure(self, tag)
+	PopupLayout.show_body(body)
+
+func _update_war_banners(records: Array) -> void:
+	var active := {}
+	for record: Dictionary in records:
+		var id := str(record.id)
+		active[id] = true
+		if not _war_banner_buttons.has(id):
+			var button := _button(war_banner_bar, "", _open_war_summary.bind(id))
+			button.expand_icon = true
+			button.custom_minimum_size = Vector2(180, 36)
+			button.add_theme_constant_override("icon_max_width", 32)
+			button.gui_input.connect(func(event: InputEvent):
+				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+					_after_day(button, _open_peace.bind(str(record.enemy)))
+					button.accept_event())
+			_war_banner_buttons[id] = button
+		var button: Button = _war_banner_buttons[id]
+		button.text = "%s  %+.1f%%" % [record.enemy, record.get("score", 0)]
+		button.tooltip_text = "Left-click: war summary\nRight-click: negotiate peace"
+		if world_map.data != null: button.icon = world_map.data.flag(str(record.enemy))
+	for id: String in _war_banner_buttons.keys():
+		if not active.has(id):
+			_war_banner_buttons[id].queue_free()
+			_war_banner_buttons.erase(id)
+	war_banner_bar.visible = not records.is_empty()
+
+func _open_war_summary(id: String) -> void:
+	var report := Native.invoke("war_report", {"declaration": id})
+	if not report.get("ok", false):
+		_message(report.get("message", "War unavailable."))
+		return
+	var body := _dialog("War Summary")
+	var panel := WarSummary.new()
+	body.add_child(panel)
+	panel.configure(self, report)
+	PopupLayout.show_body(body)
 
 func _open_peace(target: String) -> void:
 	var result := Native.invoke("peace_offer", {"country": target})
 	if not result.get("ok", false) or target.is_empty():
 		return
 	var body := _dialog("Peace Terms — " + state.countries.get(target, {}).get("name", target))
+	var was_running := not timer.is_stopped()
+	_pause_clock()
+	var dialog: AcceptDialog = body.get_meta("dialog")
+	dialog.exclusive = true
+	dialog.tree_exited.connect(_resume_after_peace.bind(was_running, _campaign_generation), CONNECT_ONE_SHOT)
 	if result.get("unconditional", false):
 		_label(body, "Unconditional surrender")
 	var tabs := TabContainer.new()
@@ -948,45 +1255,21 @@ func _open_peace(target: String) -> void:
 		message.text = commit.get("message", commit.get("explanation", ""))
 		if commit.get("ok", false):
 			_render_state(Native.invoke("snapshot")))
-	body.get_parent().popup_centered()
+	PopupLayout.show_body(body)
 
 
-func _open_society() -> void:
-	if state.is_empty():
+func _resume_after_peace(was_running: bool, generation: int) -> void:
+	if was_running and generation == _campaign_generation and is_inside_tree() and state.get("events", []).is_empty() and not state.get("game_over", false):
+		_run_clock.call_deferred()
+
+func _open_society(body: VBoxContainer = null) -> void:
+	if state.is_empty(): return
+	if body == null:
+		_open_nation_management("Society")
 		return
-	var result := Native.invoke("society")
-	var body := _dialog("Society")
-	var culture_choice := OptionButton.new()
-	for culture in result.get("cultures", {}):
-		culture_choice.add_item(culture)
-	var culture_row := HBoxContainer.new()
-	body.add_child(culture_row)
-	culture_row.add_child(culture_choice)
-	_button(culture_row, "Raise Acceptance", func(): _change_culture(culture_choice, 1))
-	_button(culture_row, "Lower Acceptance", func(): _change_culture(culture_choice, -1))
-	var religion := OptionButton.new()
-	for creed in result.get("religions", {}):
-		religion.add_item(creed)
-	var religion_row := HBoxContainer.new()
-	body.add_child(religion_row)
-	religion_row.add_child(religion)
-	_button(religion_row, "Set State Religion", func():
-		if religion.selected >= 0: _act("state_religion", {"religion": religion.get_item_text(religion.selected)}))
-	for group in ["cultures", "religions"]:
-		_label(body, group.capitalize())
-		var lines := PackedStringArray()
-		for key in result.get(group, {}):
-			lines.append("%s: %.2f%%" % [key, result[group][key]])
-		var text := _label(body, "  ·  ".join(lines))
-		text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var nation: Dictionary = result.get("nation", {})
-	_button(body, "Estates and Privileges", func(): _open_estates(nation, culture_choice))
-	body.get_parent().popup_centered()
-
-
-func _change_culture(choice: OptionButton, direction: int) -> void:
-	if choice.selected >= 0:
-		_act("culture_status", {"culture": choice.get_item_text(choice.selected), "direction": direction})
+	var panel := preload("res://ui/society_panel.gd").new()
+	body.add_child(panel)
+	panel.configure(self, Native.invoke("society"))
 
 
 func _open_generals() -> void:
@@ -997,55 +1280,51 @@ func _open_generals() -> void:
 	var summary: Dictionary = Native.invoke("society").get("nation", {})
 	for key in summary.get("leaders", {}):
 		var leader: Dictionary = summary.leaders[key]
+		if leader.get("owner") != state.player_tag or leader.get("retired", false): continue
+		_label(body, "%s - skills %s - service until day %s" % [leader.get("name", key), leader.get("skills", {}), leader.get("until_day", "Unknown")])
 		_button(body, "Assign " + leader.get("name", str(key)), func():
-			_act("assign_general", {"leader": key, "army": selected_army}))
-	body.get_parent().popup_centered()
+			_act("assign_general", {"leader": key, "army": selected_army}), false)
+	PopupLayout.show_body(body)
 
 
-func _open_estates(nation: Dictionary, culture_choice: OptionButton) -> void:
-	var body := _dialog("Estates")
-	var rules := Native.read_json("res://data/content/nation_systems.json")
-	var list := ScrollContainer.new()
-	list.custom_minimum_size.y = 380
-	body.add_child(list)
-	var entries := VBoxContainer.new()
-	entries.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(entries)
-	var estates: Dictionary = nation.get("estates", {}).duplicate()
-	estates.merge(nation.get("foreign_estates", {}), true)
-	for name in estates:
-		var estate: Dictionary = estates[name]
-		if not estate.get("active", true):
-			continue
-		var kind: String = estate.get("type", name)
-		_label(entries, "%s  ·  power %.1f  ·  loyalty %.1f" % [str(name).capitalize(), estate.get("power", 0), estate.get("loyalty", 0)])
-		for privilege in rules.get("estate_privileges", {}).get(kind, {}):
-			var box := CheckButton.new()
-			box.text = str(privilege).capitalize()
-			box.button_pressed = privilege in estate.get("privileges", [])
-			box.toggled.connect(func(_value: bool): _act("privilege", {"estate": name, "privilege": privilege}))
-			entries.add_child(box)
-		if not estate.has("culture") and kind != "crown" and kind != "clansmen" and culture_choice.selected >= 0:
-			var culture: String = culture_choice.get_item_text(culture_choice.selected)
-			_button(entries, "Accept %s %s Estate" % [culture, kind.capitalize()],
-				func(): _act("foreign_estate", {"culture": culture, "kind": kind}))
-	body.get_parent().popup_centered()
+func _open_estates(body: VBoxContainer = null) -> void:
+	if state.is_empty(): return
+	if body == null:
+		_open_nation_management("Estates")
+		return
+	var panel := preload("res://ui/estates_panel.gd").new()
+	body.add_child(panel)
+	panel.configure(self)
+
+
+func _open_military(body: VBoxContainer = null) -> void:
+	if state.is_empty(): return
+	if body == null:
+		_open_nation_management("Military")
+		return
+	_label(body, "Army tradition: %.1f" % state.countries[state.player_tag].get("tradition", 0))
+	_label(body, "Soldiers %d / %d · monthly upkeep %.2f" % [state.military.get("men", 0), state.military.get("army_capacity", 0), state.countries[state.player_tag].get("monthly_army_upkeep", 0)])
+	_button(body, "Generals", _open_generals)
+	for army: Dictionary in state.get("armies", []):
+		if army.owner != state.player_tag: continue
+		_label(body, "%s - %d men - %s - %s" % [army.get("name", army.id), army.get("men", 0), army.get("status", ""), army.get("formation", "line")])
+		_label(body, "Composition: %s - Leader: %s" % [army.get("composition", {}), army.get("general_id", "None")])
+		_button(body, "Inspect " + str(army.get("name", army.id)), _select_army.bind(str(army.id)))
 
 
 func _open_army_commands() -> void:
-	if state.is_empty() or selected_army.is_empty():
-		_message("Select a friendly army first.")
-		return
-	var selected: Dictionary = {}
-	for army in state.armies:
-		if str(army.id) == selected_army:
-			selected = army
+	var selected := _player_army(selected_army)
 	if selected.is_empty():
+		_message("Select your own army first.")
 		return
+
 	var body := _dialog("Army Commands")
 	_label(body, selected.get("name", selected_army))
+	if selected_armies.size() > 1:
+		var group := selected_armies.duplicate()
+		_button(body, "Merge selected armies", func(): _act("merge_armies", {"armies": group}))
 	for formation in ["line", "column", "wedge", "skirmish"]:
-		_button(body, formation.capitalize(), func(): _act("formation", {"army": selected_army, "formation": formation}))
+		_button(body, formation.capitalize(), func(): _act("formation", {"army": str(selected.id), "formation": formation}))
 	var nearby: Array = []
 	for army in state.armies:
 		if army.owner == state.player_tag and army.province == selected.province:
@@ -1057,8 +1336,8 @@ func _open_army_commands() -> void:
 		composition[regiment.unit] = composition.get(regiment.unit, 0) + 1
 	if selected.get("regiments", []).size() > 1:
 		for unit in composition:
-			_button(body, "Split off one " + str(unit), func(): _act("split_army", {"army": selected_army, "composition": {unit: 1}}))
-	body.get_parent().popup_centered()
+			_button(body, "Split off one " + str(unit), func(): _act("split_army", {"army": str(selected.id), "composition": {unit: 1}}))
+	PopupLayout.show_body(body)
 
 
 func _open_editor() -> void:
@@ -1104,8 +1383,11 @@ func _launch_configuration(map_path: String, polygon_path: String) -> void:
 	_show_setup(map_path)
 
 
-func _open_finance() -> void:
+func _open_finance(body: VBoxContainer = null) -> void:
 	if state.is_empty():
+		return
+	if body == null:
+		_open_nation_management("Finance")
 		return
 	var result := Native.invoke("finance", {"compact": true})
 	if not result.get("ok", false):
@@ -1132,7 +1414,7 @@ func _open_finance() -> void:
 				break
 	_finance_menu = FinanceMenu.new()
 	_trade_routes_menu = null
-	_show_economy_page(_finance_menu, "Finance", 854)
+	body.add_child(_finance_menu)
 	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market)
 	_finance_menu.budget_requested.connect(_set_finance_budget)
 	_finance_menu.routes_requested.connect(func(hub: String, destination: String):
@@ -1157,6 +1439,7 @@ func _trade_destinations(market: Dictionary, hub: String) -> Array[Dictionary]:
 
 
 func _open_trade_routes(hub: String, destination: String = "") -> void:
+	_flush_nation_finance()
 	var result := Native.invoke("finance", {"compact": true})
 	if not result.get("ok", false) or not result.market.get("policies", {}).has(hub):
 		_message(result.get("message", "Only the market centre owner controls its routes."))
@@ -1166,7 +1449,7 @@ func _open_trade_routes(hub: String, destination: String = "") -> void:
 	var market_name := _market_name(market, hub)
 	_trade_routes_menu = TradeRoutesMenu.new()
 	_finance_menu = null
-	_show_economy_page(_trade_routes_menu, "Trade Routes — " + market_name, 824)
+	_show_economy_page(_trade_routes_menu, "Trade Routes — " + market_name)
 	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), market.policies[hub].manual)
 	_trade_routes_menu.focus_destination(destination)
 	_trade_routes_menu.manual_requested.connect(func(shares: Dictionary):
@@ -1201,7 +1484,7 @@ func _set_trade_routes(hub: String, manual: bool, shares: Dictionary) -> void:
 	_trade_routes_menu.show_result(message, success)
 
 
-func _show_economy_page(page: Control, heading: String, preferred_height: int) -> void:
+func _show_economy_page(page: Control, heading: String) -> void:
 	if not is_instance_valid(_economy_window):
 		_economy_shade = ColorRect.new()
 		_economy_shade.name = "EconomyShade"
@@ -1216,16 +1499,21 @@ func _show_economy_page(page: Control, heading: String, preferred_height: int) -
 		_economy_window.name = "EconomyWindow"
 		add_child(_economy_window)
 		_economy_window.close_requested.connect(_dismiss_economy_page)
-	_economy_window.display_page(page, heading, preferred_height)
+	_economy_window.display_page(page, heading)
 
 
 func _dismiss_economy_page() -> void:
 	if is_instance_valid(_trade_routes_menu):
-		_after_day(_trade_routes_menu, _open_finance)
+		_close_economy_window()
+		if is_instance_valid(_nation_panel): _nation_panel.invalidate("Finance")
+		_open_finance()
 		return
 	if is_instance_valid(_finance_menu):
 		_finance_menu.flush_pending_budget_changes()
 	_close_economy_window()
+	if is_instance_valid(_nation_dialog):
+		_nation_dialog.hide()
+		_nation_dialog.queue_free()
 
 
 func _close_economy_window() -> void:
@@ -1246,10 +1534,12 @@ func _resize_economy_window() -> void:
 		_economy_window.fit_to_parent()
 
 
-func _open_technology() -> void:
+func _open_technology(body: VBoxContainer = null) -> void:
 	if state.is_empty():
 		return
-	var body := _dialog("Technology & Government")
+	if body == null:
+		_open_nation_management("Technology")
+		return
 	var tree := TabContainer.new()
 	tree.custom_minimum_size.y = 340
 	body.add_child(tree)
@@ -1270,7 +1560,6 @@ func _open_technology() -> void:
 				else:
 					_act("government", {"government": item.id}))
 			button.tooltip_text = item.get("description", "")
-	body.get_parent().popup_centered()
 
 
 func _file_dialog(write: bool) -> void:

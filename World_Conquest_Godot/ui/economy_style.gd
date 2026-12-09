@@ -100,6 +100,8 @@ static func make_theme() -> Theme:
 	theme.set_icon("select_arrow", "Tree", _arrow("down", 14))
 	theme.set_constant("separation", "VBoxContainer", 10)
 	theme.set_constant("separation", "HBoxContainer", 12)
+	theme.set_color("font_color", "TooltipLabel", Color.WHITE)
+	theme.set_stylebox("panel", "TooltipPanel", _rail(Color("#17212b"), Color("#b4b1a8"), 8))
 	_cached_theme = theme
 	return theme
 

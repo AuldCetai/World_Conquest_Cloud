@@ -1,0 +1,101 @@
+{
+  "version": 239,
+  "python_source_version": 235,
+  "save_format": "world-conquest-godot-1",
+  "maximum_zoom": 1.0,
+  "date": "2026-12-09",
+  "campaigns": {
+    "world_1400": {
+      "locations": 3598,
+      "land": 3082
+    },
+    "north_america": {
+      "locations": 826,
+      "land": 496
+    },
+    "japan_1400": {
+      "locations": 663,
+      "land": 496
+    }
+  },
+  "build": {
+    "compiler": "llvm-mingw 20261202 ucrt x86_64",
+    "flags": "-std=c++20 -O2 -static -shared",
+    "native_checks": 89,
+    "v239_ui_checks": 40,
+    "v239_native_gl_ui_checks": 40,
+    "retained_ui_checks": 28,
+    "campaign_smoke": "japan_1400"
+  },
+  "scenario_sha256": {
+    "world_1400": {
+      "borders.bin": "47e5957223b4942da70e7419ed958a05d50e30e0e6d82c534d0dcfd060988964",
+      "geometry.bin": "f12f720ccc5b1a170642952b4b8edc57670dda935036bab574f930f44d92fe85",
+      "map.json": "d6d984b030c4b9a8c1fac5f07350be4902a2d91e2ed29881fb4b84368d1e8434",
+      "polygons.json": "efbe10f96a62396f64bbdba298de7ca11bf0ae7d4079b7eb12a75b3232216621"
+    },
+    "north_america": {
+      "borders.bin": "fc470a7546de4599e3cb65124b983b832a0dae6c24dfead7fbd0e32d3ffb91e1",
+      "geometry.bin": "0ac4dea96cd8dd32e9ff130b35c2fd7e8dd06824b7dd2ba3200d7b83d8bd7604",
+      "map.json": "5301ddf6452cdff4d4f07039ca1e787adbb76b1969f5b3f1f906400a42546cfc",
+      "polygons.json": "564521661c38cfdcdce84d9f319e6d647427032e5f1abcc61a8cf3b420b89e42"
+    },
+    "japan_1400": {
+      "map.json": "a93447381118540031051bb282e54f7195df841e7b77bd0bded548a47a50b24d",
+      "polygons.json": "38471a84186e8189513e643ea2cab1d362ca4d03a07a0625a1646765b5f87514",
+      "render_triangles.json": "95bfdd5a9106105f757309a3a5179caa40f20b11d756dc79c729a9a4aee4a808"
+    }
+  },
+  "source_sha256": {
+    "bin/world_conquest.dll": "5fba2ed0466b2591bec29808b17593b339544e27c1e18705eef5d557f217b36f",
+    "map/background_layer.gd": "434bab2632a9804d1d902ef52f04100284ed79bb561edbace8a5bb1d4f0404e0",
+    "map/border_layer.gd": "d1e7bdc5ecd6ec42ce79c51c6762bb41da1c275bcc11c1a3cee33bfd5b0fe3a6",
+    "map/fog_layer.gd": "1b1ea641d378187179734e62cfbaa52104aa1da896d1a91c5c9ff69e06f30eca",
+    "map/highlight_layer.gd": "a1be7ecd075f6d8c69051d05f164cf9e9bdbc3d462bf84db3d378df0a400ee33",
+    "map/map_data.gd": "22af9f0f11a4b3c3988bbc38adc1ab4a9a2bef698c6d9c2bd3de557f86a1538c",
+    "map/overlay_layer.gd": "d91c1dcd0e41a6e39b7e32850f6ff5aa9bc003d124972a45e5139ac0ab982e80",
+    "map/political_layer.gd": "c2c6bfbd10953f8019d1ed99441983330d7b13ca690550e20fce293e62964f9d",
+    "map/world_map.gd": "3efd59ad0615b6b5eb7313f0e9b9e8d0bb7960d30b3e599b067812e49673a523",
+    "native/developer.hpp": "793fbbbab524819088c6645fbe686f52b1fbfb5a875d2a9a474408d03ccc069c",
+    "native/economy.hpp": "169119c73e79f2259a28268b28f87144632bb2fefda8b67b0c75ec1732d37062",
+    "native/events.hpp": "444a5bbee8a0b9bca88afd5b2fe0cd861f1bb3fb781763c74ad3355c4951e597",
+    "native/extension.cpp": "0d0d94bda6b2eab86d1e7546c127df50b787bd4550a95031303d2a4251a6842d",
+    "native/intelligence.hpp": "13d300c215c157241a7165fcf56e090a0a39f0c0a47d0dc5568504d92dea740e",
+    "native/military.hpp": "74d12cdab13b7603cd000e1f134c45b3574e6360db340992ccdaad8c5252ce1c",
+    "native/nation.hpp": "f3e867fcb6a4f122d503a065c7811d2841b1da04ed6f4b59c5123ea023b8cd0f",
+    "native/nation_ai.hpp": "faba4ec8d59ba0d9c19b8c9b5dc1f8f2d0e58d7c089fbeb3b4f959c84bff41c5",
+    "native/peace.hpp": "f183811e68c62831e92ed7613b8d6c74a9fc12f2a9616f68e8f68c3cae7ee508",
+    "native/presentation.hpp": "29d0ee84c616730afd211212aac138c66c9d21a5e4bab14234e9c9709ee04dba",
+    "native/simulation.hpp": "3892003147015d978532d683e6475c84dee418297906f5c4f164a57657f34b1c",
+    "native/society.hpp": "93f6c8d24afc72813364a170c0bbe27aa6d5247444d6af869b1c4b85cc0f72d6",
+    "project.godot": "b25c9a5a7ae68b6291761e6e323f2f36873aefa9b2ad6c7713144e26bf3212be",
+    "tools/build_native_portable.ps1": "136db70ee2044f996ec9f32a15a9e2485eb74a416e69434316c3cdb197df791f",
+    "tools/native_test_support.hpp": "31c253952887768a9fd51c66ba83ddffd35785b9d482cd741c803d016eb91342",
+    "tools/regression_v236.cpp": "2dcc75a058062a0cd457560c33531ae39186db0d1e9f958c3bc50cde3e91e8f3",
+    "tools/regression_v236.gd": "d26f9231f73e9534e8339e784cb33ae78f95c57e7148df224a61aa199a9e50a7",
+    "tools/regression_v237.cpp": "3deca6d3edfa90c9576c2655b4154f6eac239b9af0156c795cc8e0c4ac617dc8",
+    "tools/regression_v237.gd": "e50719b5cb3e4f77d0d1a86f18f6b1ae781aff7f0439081e9fc3ca8395913423",
+    "tools/regression_v238.gd": "6b872280fd0b5364e7f18ec207d7a24ee1a66aaad046bdb0a01e6308dd04661c",
+    "tools/regression_v239.cpp": "61a5b721505e95ddb96126a20304f4d57e68142d47e025a48ca2d2e1c15c1764",
+    "tools/regression_v239.gd": "37cd72ca2f26eedeec4bdf138aef448c98585a22e2511e21aee62373af813ff6",
+    "tools/smoke.gd": "d154e7fb356f0d4174a5081c62c009e04af2eaf5f92167fb1b1e5fff2223b685",
+    "ui/campaign_style.gd": "96ad11b54ca29e523df664189aabfc88e45d8f1f0566bd57d0fb678f8f871a53",
+    "ui/economy_style.gd": "94412e2c2bf1acb5e5e7782eeb228be2ec4d93285a886918ebbf969a1e424fb3",
+    "ui/economy_window.gd": "486e5cc77ab159259a8c2c240b65c529ac456db294a17498e48442b5d99d5ba1",
+    "ui/estates_panel.gd": "8f6d44207a9c82952713f36b48b228f39f5ff53cd9efe8f1e7806110ca498a85",
+    "ui/finance_menu.gd": "b8b26c9384c9304b98375e486b40fc60dfb7a6f320834b9ad3a6138a115ad2d3",
+    "ui/keybindings.gd": "e20c052fbfb7fed5095d74d310dc003b1bb4966d6b60c134e7c2406a054beda3",
+    "ui/main.gd": "9d4b023823404f2e1437c86f0a4e2fec961c79a75dc0ce8b45594d1b7e627113",
+    "ui/native_campaign.gd": "3fa8bf0b114ec5bd7f0019204b95e570cb9beeeda8eee86dd86583e1307c12a9",
+    "ui/popup_layout.gd": "9dc82337dd66dc5d28ff3edbfb76d7bccadb1758ef5020844fbf2079f842dc1f",
+    "ui/province_inspector.gd": "8ef4ea4a61bfc8ded071563025755e985a15983df0516e34d32dc0d3cf77089b",
+    "ui/share_chart.gd": "2c37c76a5c75451676d993a4d4f1bdf3c2e71fc9bff0f6e6218ab77adb62db23",
+    "ui/society_panel.gd": "5f18332fede3520df4719406b3c68e82862bf92dea1439fe46ee19812073b633",
+    "ui/speed_control.gd": "db604f037bc54635730dade3bc10ef84a8fea5431544b2dabde8899cac48b3e8",
+    "ui/trade_routes_menu.gd": "4682fd5190443a31537b0e7fe72c74c3929174c69688eed161849275fb240ad2",
+    "ui/war_declaration.gd": "66b62a7f0d898f8977e16ad0a30b24a0702f0ae45c98870c7d87fbf042107451",
+    "ui/war_summary.gd": "dbb088badd5cdb9772b8d2507410f8c9ec8d98f4674bc158dc632b746d92ac57"
+  },
+  "validation": "reports/VALIDATION_V239.txt",
+  "native_revision": 239
+}

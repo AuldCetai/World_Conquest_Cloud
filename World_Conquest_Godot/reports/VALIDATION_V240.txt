@@ -1,0 +1,92 @@
+World Conquest Godot v240 validation - 2026-12-09
+
+Scope and compatibility
+Godot map presentation, management/province organization and input routing only.
+The native C++ simulation and DLL remain v239; no unnecessary native rebuild or
+simulation suite run. Save format world-conquest-godot-1 remains unchanged.
+All maintained scenario/geometry hashes match v239. No IDs, borders, demographic
+data, flags, background assets or graphics budgets changed. Python is untouched.
+
+Requested behavior
+Map zoom:1x minimum,16x maximum for wheel, buttons, focus, fit and resize.
+Fit centers the map but cannot go below1x, so large maps can be cropped.
+Player flag opens one Nation Management window with lazy Society, Finance,
+Military, Technology and Diplomacy pages. Government stays under Technology,
+Estates under Society. Existing controls/actions are reused. Finance budget
+commits and the separate modal Trade Routes editor remain functional; closing
+routes returns to Nation Management/Finance and closing management flushes edits.
+Diplomacy can select a target; Shift-right-click on provinces and menu flags
+opens the appropriate target in that same window, including while an army is
+selected. Shift at mouse-down is retained through mouse-up. Plain right-click
+does not open diplomacy. Province panel now has Details, Buildings, Society,
+Goods, Recruitment. The separate Location Details button is hidden; Logs is
+available from Menu and may be closed/reopened safely while days refresh.
+
+Labels
+Immutable text, anchors, font metrics and fit thresholds are prepared once per
+map load. Province floor4x; Area floor2x. Candidate tiers2/4/8/12/16 are checked
+against bounds and nine samples of a text rectangle in the province/Area polygon
+union. First fitting tier is cached. This is sampled visual containment, not an
+exact polygon clipping proof. Oversized/unplaceable text remains hidden at16x.
+Pan, zoom, mode and day changes do not regenerate labels or geometry.
+Float label rings are separate from the original double-precision picking data;
+the existing country-label ring cache is shared, bounded by the map's land count.
+
+Focused validation
+tools/regression_v240.gd -- --smoke:35 headless assertions; native --capture:37.
+Process exits0. Logs v240_ui.log and v240_native_ui.log. Checks cover zoom limits,
+sidebar/menu structure, five-tab fit, player-flag route, all management pages in
+one window, deferred/latest-only page population during background day work,
+real Finance budget commit, target diplomacy and menu flag routing,
+actual map input with Shift released before mouse-up and an army selected,
+unchanged army orders, log close/refresh lifetime, low-zoom label suppression,
+high-zoom native drawing, immutable caches, and independent rectangle/oversized
+text fixtures. Two native-only checks verify actual province/Area label drawing.
+Current behavior checks retained from earlier steps: regression_v239.gd PASS40,
+regression_v237.gd PASS28, regression_v236.gd PASS23. Tests were adapted to the requested hierarchy rather
+than preserving obsolete popup/tab assumptions. The v236 zoom expectation was
+updated for the new requested range.
+Japan tools/smoke.gd PASS: setup,663 locations, modal events, clock/Space input,
+Finance/Trade Routes pointer and keyboard controls, construction, society, first
+month, layers, saves, movement/stop and declaration/peace; v240_smoke_japan.log.
+World PASS:3598 locations/3082 meshes/554845 original border segments; capital
+picking,35 days and save/load; v240_smoke_world.log. Binary and JSON geometry
+paths both exercised. No broad Python or unrelated historical-data suite run.
+
+Actual native evidence
+Godot4.7.2, compatibility OpenGL3.3, Intel Iris Xe driver32.0.101.7085.
+Captured/inspected v240_nation_finance.png, v240_diplomacy.png,
+v240_provinces.png and v240_areas.png. This is automated native GUI execution,
+not manual long-campaign playtesting or Nvidia GT510 certification.
+Isolated World panning near Sweden (zoom_frame_probe.gd):30 measured frames per
+condition after10 warmups; median/p95 milliseconds:
+  Political1x33.336/34.103;4x16.695/32.729;16x16.703/17.646
+  Provinces1x33.394/33.957;4x16.678/17.650;16x16.716/33.350
+  Areas1x33.232/33.946;4x16.630/33.237;16x16.752/17.312
+Labels drawn near Sweden:0 at1x,12 province labels at16x,5 Area labels at4x and3
+at16x. Probe includes frame scheduling/vsync, not GPU-only timings; no paired
+old-renderer comparison or whole-game/GT510 performance acceptance is inferred.
+Raw data: v240_zoom_frames.json, log v240_zoom_frames.log.
+
+Startup caution
+Initial fine binary-search fitting took1790.498ms; World smoke start9410ms.
+Changing to bounded fitting tiers reduced the measured fitting stage to596.481ms
+in the next headless smoke (356.959ms in the later native probe).
+Final World smoke start9758ms/7401ms for35 days; this is above the earlier v237
+sample5963ms/5345ms. Runs were not a controlled comparison, so the whole change
+is NOT claimed faster, nor is all additional wall time attributed to labels.
+This exceeded the prior recorded startup sample and was explicitly reported.
+Label-ring payload5.835MiB across3073 cached province outlines in the final World
+probe; this counts referenced point arrays, not total process/GPU memory.
+No cache or graphics budget was raised. Initial log retained as
+v240_initial_label_fit_world.log for comparison.
+
+Failures and limits
+The first native fixture used a name too long ever to fit at16x; the test now
+checks a fitting name plus a separate oversized-name rejection case. A retained
+test-helper type-expression parse error was corrected. Final tests have no
+assertion or script errors. The pre-existing sandbox certificate-store warning
+remains; native probes use an isolated writable APPDATA profile.
+Full authoring migration, Python-save conversion and Linux native builds remain
+outside this UI change. Complete current files/assets and unchanged native DLL
+remain together; no ZIP, commit or push was requested or produced.

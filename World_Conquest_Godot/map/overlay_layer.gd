@@ -9,13 +9,25 @@ var data: MapData
 var armies: Array = []
 var player_tag := ""
 var show_country_names := false
-var show_province_names := false
 var show_locations := true
 var show_capitals := true
 var show_armies := true
 var font: Font
 var sprite_cache: Dictionary = {}
 var country_centers: Dictionary = {}
+var label_mode := "Political"
+var country_label_builds := 0
+var country_layout_jobs := 0
+var _country_cache: Dictionary = {}
+var _previous_owners: Dictionary = {}
+var country_layout = preload("res://map/country_label_layout.gd").new()
+var tactical_records: Array = []
+var goods_records: Array = []
+var market_records: Array = []
+var goods_textures: Dictionary = {}
+var _label_rings: Dictionary = {}
+var country_label_layout_us := 0
+var label_outline_bytes := 0
 var army_hit_boxes: Array = []
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
@@ -23,6 +35,10 @@ var capital_batch: MeshInstance2D
 func configure(view: Control, value: MapData) -> void:
 	map_view = view
 	data = value
+	_country_cache.clear()
+	_previous_owners.clear()
+	_label_rings.clear()
+	label_outline_bytes = 0
 	# The original overlay sprite builder uses the Windows Arial system font.
 	var system_font := SystemFont.new()
 	system_font.font_names = PackedStringArray(["Arial"])
@@ -35,6 +51,7 @@ func configure(view: Control, value: MapData) -> void:
 		var texture := data.load_texture(path)
 		if texture != null:
 			sprite_cache[kind] = texture
+	build_economic_markers()
 	rebuild_country_centers()
 	rebuild_markers()
 	queue_redraw()
@@ -127,31 +144,147 @@ func update_camera() -> void:
 		capital_batch.visible = show_capitals
 
 func rebuild_country_centers() -> void:
+	var layout_started := Time.get_ticks_usec()
+	country_label_builds += 1
 	country_centers.clear()
+	country_layout.font = font
+	country_layout.geometry = _label_rings
+	country_layout.bounds = data.bounds
+	var holdings: Dictionary = {}
+	var dirty: Dictionary = {}
 	for id: String in data.province_ids:
-		if data.is_water(id) or int(data.visibility.get(id, 2)) == 0:
-			continue
+		if data.is_water(id): continue
 		var tag := data.owner(id)
-		if tag.to_lower() in ["neutral", "unknown", ""]:
+		var previous := str(_previous_owners.get(id, "Unknown"))
+		if previous not in ["Unknown", ""] and tag not in ["Unknown", ""] and previous != tag:
+			dirty[previous] = true; dirty[tag] = true
+		_previous_owners[id] = tag
+		if tag.to_lower() in ["neutral", "unknown", ""] or int(data.visibility.get(id, 2)) == 0: continue
+		if not holdings.has(tag): holdings[tag] = []
+		holdings[tag].append(id)
+	for tag: String in _country_cache.keys():
+		if not holdings.has(tag): _country_cache.erase(tag)
+	for tag: String in holdings:
+		var ids: Array = holdings[tag]
+		var text := str(data.countries.get(tag, {}).get("short_name", data.countries.get(tag, {}).get("name", tag)))
+		var cached: Dictionary = _country_cache.get(tag, {})
+		# Discovery may enlarge support, but only a real ownership transfer may
+		# move an already drawn name. Camera, control and fog never lay it out.
+		if not dirty.has(tag) and cached.get("text") == text and cached.get("ids", []).all(func(id): return id in ids):
+			cached.ids = ids.duplicate()
+			country_centers[tag] = cached.records
 			continue
-		if not country_centers.has(tag):
-			country_centers[tag] = {"sum": Vector2.ZERO, "count": 0}
-		country_centers[tag]["sum"] += data.centers[id]
-		country_centers[tag]["count"] += 1
+		for id: String in ids: _label_geometry(id)
+		var remaining: Dictionary = {}
+		for id: String in ids: remaining[id] = true
+		var components: Array = []
+		while not remaining.is_empty():
+			var component: Array = [remaining.keys()[0]]
+			remaining.erase(component[0])
+			var index := 0
+			var area := 0.0
+			while index < component.size():
+				for ring: PackedVector2Array in _label_geometry(component[index]): area += country_layout.area(ring)
+				for neighbour: String in data.provinces[component[index]].get("neighbors", []):
+					if remaining.has(neighbour): remaining.erase(neighbour); component.append(neighbour)
+				index += 1
+			components.append({"ids": component, "area": area})
+		components.sort_custom(func(a, b): return a.area > b.area)
+		var records: Array = []
+		for component: Dictionary in components.slice(0, 2):
+			if component.area < 4 or component.area < components[0].area * .2: continue
+			country_layout_jobs += 1
+			var record: Dictionary = country_layout.layout(text, component.ids)
+			if record.is_empty(): continue
+			if records.any(func(other): return other.bounds.intersects(record.bounds)): continue
+			# Visibility is checked per glyph below; anchor ID is used by tools only.
+			record["anchor"] = component.ids[0]
+			record["owner"] = tag
+			record["ids"] = component.ids
+			# Cache glyph visibility support once; panning never repeats polygon
+			# queries. Suppress the whole glyph if any part crosses unknown land.
+			for glyph: Dictionary in record.glyphs:
+				var box := Rect2(glyph.quad[0], Vector2.ZERO)
+				for point: Vector2 in glyph.quad: box = box.expand(point)
+				var support: Array = []
+				for id: String in component.ids:
+					if not box.intersects(data.bounds[id], true): continue
+					for ring: PackedVector2Array in _label_geometry(id):
+						var intersects := false
+						for piece: PackedVector2Array in Geometry2D.intersect_polygons(glyph.quad, ring):
+							if country_layout.area(piece) > .00001: intersects = true; break
+						if intersects: support.append(id); break
+				glyph["support"] = support
+			records.append(record)
+		country_centers[tag] = records
+		_country_cache[tag] = {"ids": ids.duplicate(), "text": text, "records": records}
+	country_label_layout_us = Time.get_ticks_usec() - layout_started
+
+func _label_geometry(id: String) -> Array:
+	if not _label_rings.has(id):
+		var rings: Array = data.outlines.get(id, []).duplicate()
+		if rings.is_empty():
+			for precise: PackedFloat64Array in data.precise_outlines.get(id, []):
+				var ring := PackedVector2Array()
+				ring.resize(precise.size() / 2)
+				for index in range(ring.size()): ring[index] = Vector2(precise[index * 2], precise[index * 2 + 1])
+				rings.append(ring)
+		_label_rings[id] = rings
+		for ring: PackedVector2Array in rings: label_outline_bytes += ring.size() * 8
+	return _label_rings[id]
+
+func _draw_cached_label(record: Dictionary) -> void:
+	if map_view.zoom < float(record.minimum_zoom): return
+	var point: Vector2 = map_view.world_to_screen(record.position)
+	var zoom: float = map_view.zoom
+	var scale_factor: float = zoom * float(record.font_scale)
+	for glyph: Dictionary in record.glyphs:
+		if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): continue
+		var screen: Vector2 = point + glyph.offset * zoom
+		if not _on_screen(screen, 100): continue
+		draw_set_transform(screen, glyph.angle, Vector2.ONE * scale_factor)
+		draw_string_outline(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, 3, Color("#16232d"))
+		draw_string(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e1e6e1"))
+	draw_set_transform(Vector2.ZERO)
 
 func _point(id: String) -> Vector2:
 	return map_view.world_to_screen(data.centers.get(id, Vector2.ZERO))
 
+func build_economic_markers() -> void:
+	goods_records.clear()
+	market_records.clear()
+	for id: String in data.province_ids:
+		if data.is_water(id): continue
+		var good := str(data.provinces[id].get("resource", "none"))
+		if not goods_textures.has(good): goods_textures[good] = data.load_texture("res://assets/ui/goods/" + good + ".png")
+		if goods_textures[good] != null: goods_records.append({"province": id, "good": good})
+	for hub: String in data.scenario.get("market_centres", {}):
+		var entry: Variant = data.scenario.market_centres[hub]
+		var id := str(entry.get("province", entry.get("centre", ""))) if entry is Dictionary else str(entry)
+		if data.centers.has(id): market_records.append({"province": id, "market": hub})
+
+func _draw_tactical() -> void:
+	for record: Dictionary in tactical_records:
+		var id := str(record.get("province", ""))
+		if not data.centers.has(id) or int(data.visibility.get(id, 0)) < 2: continue
+		var point := _point(id)
+		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12), "contact": Vector2(0, 14)}.get(record.kind, Vector2.ZERO)
+		if _on_screen(point): _sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
+	if label_mode == "Trade goods":
+		for record: Dictionary in goods_records:
+			if int(data.visibility.get(record.province, 0)) < 1: continue
+			var point := _point(record.province)
+			if _on_screen(point): draw_texture_rect(goods_textures[record.good], Rect2(point - Vector2.ONE * 9, Vector2.ONE * 18), false)
+	if label_mode == "Markets":
+		for record: Dictionary in market_records:
+			if int(data.visibility.get(record.province, 0)) < 1: continue
+			var point := _point(record.province)
+			if not _on_screen(point): continue
+			draw_colored_polygon(PackedVector2Array([point + Vector2(0, -9), point + Vector2(9, 0), point + Vector2(0, 9), point + Vector2(-9, 0)]), Color("#e9c473"))
+			draw_polyline(PackedVector2Array([point + Vector2(0, -9), point + Vector2(9, 0), point + Vector2(0, 9), point + Vector2(-9, 0), point + Vector2(0, -9)]), Color("#242b31"), 2.0, true)
+
 func _on_screen(point: Vector2, margin: float = 25.0) -> bool:
 	return Rect2(Vector2.ZERO, size).grow(margin).has_point(point)
-
-func _draw_label(text: String, point: Vector2, color: Color, font_size: int = 11) -> void:
-	if font == null or text.is_empty():
-		return
-	var dimensions := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	var baseline := point + Vector2(-dimensions.x / 2.0, font.get_ascent(font_size) / 2.0)
-	draw_string_outline(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 2, Color("#16232d"))
-	draw_string(font, baseline, text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 func _sprite(kind: String, point: Vector2, pixels: float, color: Color) -> void:
 	if sprite_cache.has(kind):
@@ -164,7 +297,7 @@ func _draw() -> void:
 	army_hit_boxes.clear()
 	if data == null or map_view == null:
 		return
-	if (show_locations and not sprite_cache.has("location")) or show_province_names:
+	if show_locations and not sprite_cache.has("location"):
 		for id: String in data.province_ids:
 			if data.is_water(id) or int(data.visibility.get(id, 2)) < 2:
 				continue
@@ -173,17 +306,12 @@ func _draw() -> void:
 				continue
 			if show_locations and not sprite_cache.has("location"):
 				_sprite("location", point, 5.0, data.country_color(data.owner(id)))
-			if show_province_names and map_view.zoom >= 0.55:
-				_draw_label(str(data.provinces[id].get("name", id)), point + Vector2(0, 10), Color(0.82, 0.88, 0.9), 11)
-	if show_country_names:
-		for tag: String in country_centers:
-			var value: Dictionary = country_centers[tag]
-			var point: Vector2 = map_view.world_to_screen(value["sum"] / float(value["count"]))
-			if _on_screen(point):
-				var name := str(data.countries.get(tag, {}).get("short_name", data.countries.get(tag, {}).get("name", tag)))
-				_draw_label(name, point, Color(0.88, 0.9, 0.88), 15)
+	if show_country_names and label_mode in ["Political", "Ownership (polygons)", "Connections"]:
+		for records: Array in country_centers.values():
+			for record: Dictionary in records: _draw_cached_label(record)
 	if show_capitals and not sprite_cache.has("capital"):
 		_draw_capitals()
+	_draw_tactical()
 	if show_armies:
 		_draw_armies()
 
@@ -208,8 +336,10 @@ func _draw_armies() -> void:
 		var enemy := bool(army.get("hostile", false))
 		var relation_color := Color(0.22, 0.85, 0.38) if friendly else Color(0.95, 0.18, 0.16) if enemy else Color(0.63, 0.65, 0.68)
 		var point := _point(id)
-		var scale_factor := sqrt(map_view.zoom)
-		point.y += float(stack_counts.get(id, 0)) * 10.8 * scale_factor
+		# A 1x zoom cap must still leave readable troop counts and click targets.
+		var height := 18.0 * clampf(sqrt(map_view.zoom), 0.67, 1.0)
+		var scale_factor := height / 10.5
+		point.y += float(stack_counts.get(id, 0)) * (height + 3.0)
 		stack_counts[id] = int(stack_counts.get(id, 0)) + 1
 		_draw_route(army, point, relation_color)
 		if not _on_screen(point, 70.0):
@@ -217,20 +347,19 @@ func _draw_armies() -> void:
 		var detailed := friendly or bool(army.get("known_strength", false))
 		var text := "%0.1fk" % (float(army.get("men", 0)) / 1000.0) if detailed else "??"
 		text = str(army.get("label", text)).replace(".", ",")
-		var width := (10.0 + maxf(24.0, 6.0 * text.length()) + 1.75) * 0.6 * scale_factor
-		var height := 10.5 * 0.6 * scale_factor
+		var width := (10.0 + maxf(24.0, 6.0 * text.length()) + 1.75) * scale_factor
 		var rect := Rect2(point - Vector2(width, height) / 2.0, Vector2(width, height))
 		var flag_width := height * 30.0 / 42.0
-		draw_rect(rect, Color("#d9dbd8"))
+		draw_rect(rect, Color("#d9efcf") if friendly else Color("#f6d2d2") if enemy else Color.WHITE)
 		var flag := data.flag(tag)
 		if flag != null:
 			draw_texture_rect(flag, Rect2(rect.position, Vector2(flag_width, height)), false)
 		var morale := clampf(float(army.get("morale", 1.0)), 0.0, 1.0)
 		var bar_width := height * 1.75 / 10.5
 		var bar := Rect2(rect.end - Vector2(bar_width, height), Vector2(bar_width, height))
-		draw_rect(bar, Color(220.0 * (1.0 - morale) / 255.0, (80.0 + 160.0 * morale) / 255.0, 64.0 / 255.0))
+		draw_rect(bar, Color(220.0 * (1.0 - morale) / 255.0, (80.0 + 160.0 * morale) / 255.0, 64.0 / 255.0) if detailed else Color("#9b9b94"))
 		draw_rect(rect, Color("#111111"), false, 1.0)
-		var font_size := maxi(1, int(height * 27.0 / 42.0))
+		var font_size := maxi(8, int(height * 27.0 / 42.0))
 		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
 		var label_center := rect.position + Vector2(flag_width + (width - flag_width - bar_width) / 2.0, height / 2.0)
 		draw_string(font, label_center + Vector2(-text_size.x / 2.0, font.get_ascent(font_size) / 2.0 - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#111111"))

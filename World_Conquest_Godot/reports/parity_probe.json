@@ -1,0 +1,15 @@
+{
+  "campaign_date": {
+    "day": 1.0,
+    "month": 1.0,
+    "year": 1400.0
+  },
+  "expected_government_daily_bonus": 15,
+  "expired_past_date_objective_completed": true,
+  "government_change_ok": true,
+  "government_declared_manpower_bonus": 3.0,
+  "manpower_daily_after": 100,
+  "manpower_daily_before": 100,
+  "province_selection_keeps_army_selected": true,
+  "python_expired_past_date_eligible": false
+}

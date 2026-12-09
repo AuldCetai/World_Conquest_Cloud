@@ -1,0 +1,85 @@
+{
+	"layout": {
+		"binary_geometry": true,
+		"country_label_layout_ms": 113.711,
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 3073,
+		"label_outline_mib": 5.83455657958984,
+		"meshes": 3082,
+		"offset": "(-1181.0, 162.5)",
+		"original_border_segments": 554845,
+		"outline_points": 1136179,
+		"provinces": 3598,
+		"selected": "WLD-002457",
+		"static_label_layout_ms": 356.959,
+		"triangle_vertices": 3812853,
+		"zoom": 1.0
+	},
+	"samples": {
+		"Areas_1.0": {
+			"area_labels": 0,
+			"median_ms": 33.232,
+			"n": 30,
+			"p95_ms": 33.946,
+			"province_labels": 0
+		},
+		"Areas_16.0": {
+			"area_labels": 3,
+			"median_ms": 16.752,
+			"n": 30,
+			"p95_ms": 17.312,
+			"province_labels": 0
+		},
+		"Areas_4.0": {
+			"area_labels": 5,
+			"median_ms": 16.63,
+			"n": 30,
+			"p95_ms": 33.237,
+			"province_labels": 0
+		},
+		"Political_1.0": {
+			"area_labels": 0,
+			"median_ms": 33.336,
+			"n": 30,
+			"p95_ms": 34.103,
+			"province_labels": 0
+		},
+		"Political_16.0": {
+			"area_labels": 0,
+			"median_ms": 16.703,
+			"n": 30,
+			"p95_ms": 17.646,
+			"province_labels": 0
+		},
+		"Political_4.0": {
+			"area_labels": 0,
+			"median_ms": 16.695,
+			"n": 30,
+			"p95_ms": 32.729,
+			"province_labels": 0
+		},
+		"Provinces_1.0": {
+			"area_labels": 0,
+			"median_ms": 33.394,
+			"n": 30,
+			"p95_ms": 33.957,
+			"province_labels": 0
+		},
+		"Provinces_16.0": {
+			"area_labels": 0,
+			"median_ms": 16.716,
+			"n": 30,
+			"p95_ms": 33.35,
+			"province_labels": 12
+		},
+		"Provinces_4.0": {
+			"area_labels": 0,
+			"median_ms": 16.678,
+			"n": 30,
+			"p95_ms": 17.65,
+			"province_labels": 0
+		}
+	},
+	"scope": "Isolated native World panning frames near Sweden; includes frame scheduling/vsync, not GPU-only or whole-game acceptance"
+}

@@ -1,0 +1,77 @@
+#pragma once
+// Observation-safe presentation adapters. Commands still use the simulation
+// planners; map/UI never receive raw enemy personnel or hidden tactical records.
+#include "intelligence.hpp"
+namespace wc {
+inline json diplomacy_view(const json& world,const std::string& viewer,const std::string& tag) {
+    using namespace military_detail;const auto& countries=object(world,"countries");if(!countries.contains(tag))return result(false,"Unknown country.");
+    json out={{"ok",true},{"country",tag},{"allies",json::array()},{"enemies",json::array()},{"rivals",json::array()},{"subjects",json::array()},{"overlord",""},{"army_men",nullptr}};
+    for(const auto& other:countries.items())if(!neutral(other.key())&&other.key()!=tag) {
+        const auto& rel=relation(world,tag,other.key());const auto status=str(rel,"status");
+        if(status=="alliance")out["allies"].push_back(other.key());if(war(world,tag,other.key()))out["enemies"].push_back(other.key());
+        if(rel.value("rival",false)||status=="rival")out["rivals"].push_back(other.key());
+    }
+    for(const auto& contract:object(object(world,"nation"),"subjects").items()) {
+        if(str(contract.value(),"overlord")==tag)out["subjects"].push_back({{"tag",contract.key()},{"kind",str(contract.value(),"kind")}});
+        if(contract.key()==tag)out["overlord"]=str(contract.value(),"overlord");
+    }
+    out["capital"]=capital(world,tag);out["relation"]=relation(world,viewer,tag);
+    if(tag==viewer)out["army_men"]=national_men(world,tag);
+    return out;
+}
+inline json war_banners(const json& world,const std::string& viewer) {
+    using namespace military_detail;json banners=json::array();std::set<std::string> seen;
+    for(const auto& wi:object(object(world,"military"),"wars").items()) {
+        const auto& war=wi.value();if(!war.value("active",false)||(str(war,"a")!=viewer&&str(war,"b")!=viewer))continue;
+        const auto id=str(war,"declaration_id",wi.key());if(!seen.insert(id).second)continue;
+        const auto& declaration=object(object(object(world,"military"),"declarations"),id);
+        bool attack=false;for(const auto& tag:array(declaration,"attackers"))if(tag==viewer)attack=true;
+        const auto enemy=declaration.empty()?(str(war,"a")==viewer?str(war,"b"):str(war,"a")):str(declaration,attack?"defender":"attacker");
+        banners.push_back({{"id",id},{"enemy",enemy},{"score",real(war,"score")*(str(war,"a")==viewer?1.:-1.)}});
+    }return banners;
+}
+inline json war_report(const json& world,const std::string& viewer,const std::string& id) {
+    using namespace military_detail;bool allowed=false;for(const auto& banner:war_banners(world,viewer))if(banner["id"]==id)allowed=true;
+    if(!allowed)return result(false,"This is not one of your active wars.");
+    const auto& military=object(world,"military");auto declaration=object(object(military,"declarations"),id);
+    if(declaration.empty())return result(false,"This campaign lacks the declaration record.");
+    auto out=result(true,"");out["declaration"]=declaration;out["participants"]=json::object();out["battles"]=json::array();
+    for(const auto side:{"attackers","defenders"})for(const auto& tv:array(declaration,side)) {
+        auto tag=tv.get<std::string>();json losses=nullptr;bool complete=true;
+        for(const auto& w:object(military,"wars"))if(str(w,"declaration_id")==id&&(str(w,"a")==tag||str(w,"b")==tag)) {
+            if(!object(w,"casualties").contains(tag)){complete=false;continue;}
+            if(losses.is_null())losses=0;losses=losses.get<int>()+number(object(w,"casualties"),tag);
+        }
+        if(!complete)losses=nullptr;
+        json row={{"side",side},{"casualties",losses},{"men",nullptr},{"manpower",nullptr},{"war_exhaustion",nullptr}};
+        if(tag==viewer){row["men"]=national_men(world,tag);row["manpower"]=number(object(object(world,"countries"),tag),"manpower");row["war_exhaustion"]=real(object(object(world,"countries"),tag),"war_exhaustion");}
+        out["participants"][tag]=row;
+    }
+    for(const auto& battle:object(military,"battles").items()) {
+        bool own=false;for(const auto& av:array(battle.value(),"participants"))if(str(object(object(military,"armies"),av.get<std::string>()),"owner")==viewer)own=true;
+        if(!own)continue;json history=json::array();for(const auto& round:array(battle.value(),"history")) {
+            if(!object(round,"wars").contains(id))continue;
+            history.push_back({{"day",number(round,"day")},{"round",str(round,"round")},{"losses",object(object(round,"wars"),id)}});
+        }
+        if(!history.empty())out["battles"].push_back({{"province",battle.key()},{"status",str(battle.value(),"status")},{"history",history}});
+    }return out;
+}
+inline json tactical_markers(const json& world,const std::string& viewer,const json& observed) {
+    using namespace military_detail;json markers=json::array();const auto& ps=object(world,"provinces");
+    const auto& vision=intelligence_detail::state(world,viewer);auto visible=intelligence_detail::strings(intelligence_detail::array(vision,"visible"));
+    for(const auto& id:visible)if(ps.contains(id)&&fort(ps.at(id)))markers.push_back({{"kind","fort"},{"province",id}});
+    const auto& military=object(world,"military");
+    for(const auto kind:{"battles","sieges"})for(const auto& item:object(military,kind).items())if(visible.count(item.key())&&str(item.value(),"status")!="resolved") {
+        json marker={{"kind",std::string(kind)=="battles"?"battle":"siege"},{"province",item.key()}};
+        if(std::string(kind)=="sieges")marker["progress"]=real(item.value(),"progress");markers.push_back(marker);
+    }
+    std::set<std::string> contact;std::map<std::string,std::set<std::string>> stationed;
+    for(const auto& army:observed["armies"])stationed[str(army,"province")].insert(str(army,"owner"));
+    for(const auto& army:observed["armies"]) {
+        const auto target=str(army,"target");if(target.empty()||!visible.count(target))continue;
+        for(const auto& other:stationed[target])if(war(world,str(army,"owner"),other))contact.insert(target);
+    }
+    for(const auto& id:contact)markers.push_back({{"kind","contact"},{"province",id}});
+    return markers;
+}
+} // namespace wc

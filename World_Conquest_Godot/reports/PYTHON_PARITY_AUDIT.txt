@@ -1,0 +1,290 @@
+STATUS UPDATE v240: This document preserves the pre-change v235 audit below.
+v236 addressed confirmed regressions A-E, domestic AI, label/cache controls and
+legal capitals. v237 addresses the listed gameplay/UI follow-ups: declarations,
+war information, tactical/economic markers, society/estates, province/military
+usability, rich diplomacy and curved country labels. Two warned peace-coalition
+branches and queued UI targets were also corrected. See VALIDATION_V237.txt for
+the tested scope and limits; this is not a claim of exhaustive Python parity.
+v239 restores the controls/developer options listed in section3, including saved
+keyboard bindings, own-army group selection/orders, setup difficulty, fog/TI reveal,
+neighbour-war setup and forced acceptance of valid player peace offers. It also
+organizes the location inspector into retained Details/Buildings/Society/Goods
+tabs. See VALIDATION_V239.txt; mouse gestures remain fixed and group details show
+the lead army. Developer wars retain native treaty/subject constraints.
+v240 restores the flag-opened Nation Management hierarchy and owner-targeted
+Diplomacy access, moves Recruitment into province tabs and Logs to Menu, changes
+zoom to1-16x and adds cached province/Area label fit thresholds. See
+VALIDATION_V240.txt for native GUI, input and performance evidence/limits.
+Geometry/authoring migration was expressly excluded by the user. Python save
+import, Linux builds and different clock presets remain unchanged limitations.
+
+WORLD CONQUEST GODOT / C++ - PYTHON PARITY AUDIT
+2026-12-09
+
+Decision and scope
+Continue new development in World_Conquest_Godot, as requested. This is a working
+simulation port, not merely a renderer mockup. It is not yet a complete behavioral
+or UI replacement for the Python v235 trade_type_1 game. Retain the Python version
+as a frozen reference and offline authoring source until its remaining tools are
+carried over. No gameplay, geometry, DLL, Python baseline or rendering budgets were
+modified for this audit. Reports and an audit-only Godot probe were added.
+
+Compared locations
+Godot: C:/Riski/World_Conquest_Cloud/World_Conquest_Godot (Not-main branch).
+Python reference: C:/Riski/world_conquest_v065 (v235, trade_type_1, save80).
+The world_conquest_v065 directory in the checked-out Godot repository currently
+contains zero Python source files. Do not mistake it for the complete reference.
+
+1. WHAT IS ALREADY PRESENT
+
+Data and geography: PASS for the compared imported fields.
+World1400:3598 locations, including3082 land; NorthAmerica:826,496 land;
+Japan1400:663,496 land. No missing/extra IDs or differences in supplied display
+names, owners, initial controllers, neighbours, coordinates, terrain, vegetation,
+resource, location properties, cores or claims across any of the three maps.
+All three original polygon-file SHA256 values match the importer index. This checks
+provenance, not every rendered pixel. Shared content JSON files compare semantically
+equal. All3082 population_1444 values remain in World properties, dormant as in
+Python; this is not a switch to population-based economy or a new census claim.
+Evidence: reports/python_data_comparison.json.
+
+Economy: substantial native implementation in native/economy.hpp. Urban/rural
+staffing, level buildings, reservations, construction times, occupation pause/
+transfer cancellation, ducat output/households/upkeep, regional market centres,
+direct trade allocations, competition/demand/transport/risk, manual/automatic
+routes, frozen monthly accounting, receipt protection, Armory force support and
+rural provisions exist. Finance/trade controls are live Godot controls. The port
+uses trade_type_1; old physical stock trade_type_0 is not a selectable campaign.
+This is the intended current-economy baseline, not a missing type1 feature.
+
+Military: native/military.hpp includes200-man regiments, morale/fortitude,
+formation/terrain modifiers,10/60/120-day recruitment, five-unit serial queue,
+slowest-unit travel time, both endpoints' terrain/vegetation, origin residency
+until arrival, halfway movement lock, multi-leg paths, merge/split/replenishment,
+access/war restrictions, neutral nonoccupation, daily Morning/Noon/Dusk combat,
+fort sieges/1000-men minimum,3-day unfortified captures, garrisons, food/attrition,
+manpower recovery, army upkeep and war exhaustion. These are implementations, not
+proof of every Python edge case; long military campaign equivalence remains open.
+
+Diplomacy/peace: CB/goal validation, participants/callable allies in native planner,
+AI war strength evaluation, objective monthly warscore, two-sided peace evaluation,
+liberate/return-core terms, reparations,730-day truce,3-day unconditional surrender,
+AI peace and post-peace repatriation are implemented. UI exposure is incomplete
+(see below). Do not recreate these native systems just because their menu is thin.
+
+Society/nations: culture/religion identities and development-weighted shares,
+acceptance levels/cooldown, unrest/rebellions, claims/cores, occupation pause and
+owner-change cancellation, basic/foreign/nomadic estates, privileges, subjects/
+tribute, generals/tradition and development growth have native implementations.
+Events/objectives, government/research commands, campaign completion through1603,
+elimination tracking and an independent port save format are present.
+
+Visibility/rendering: observed owner/controller memory, FOW/TI and allied/subject
+army visibility, Political/Terrain/Trade-goods/Markets/Areas/Regions and dynamic
+culture/religion/development/unrest/relations/economy modes are present. Godot uses
+retained mesh layers/batched markers, compatibility rendering, imported textures
+and the original geometry. Highlight and picking are functional in smoke checks.
+Metadata editor supports picking/search, name/owner/controller/environment/goods,
+development/demographics, neutral/impassable controls, tags/capitals, Area/Market
+assignment and moving centres, Undo/Redo, isolated configurations and relaunch.
+
+2. CONFIRMED REGRESSIONS: FIX FIRST
+
+P1 A. Event deadline is ignored.
+Python core/event_dates.py:21 accepts past_date as the inclusive LAST eligible day.
+Godot native/events.hpp:58-70 checks max_date instead, without past_date support.
+A real DLL probe supplied an objective expiring1399-12-31 in a1400-01-01 campaign:
+Godot completed it; Python dates_met returnsFalse. This affects modded deadlines
+and is a port regression, not evidence that every bundled event currently fails.
+Restore the authored field contract and test minimum/last dates inclusively.
+Evidence: reports/parity_probe.json, expired_past_date_objective_completed=true.
+
+P1 B. Government manpower bonuses do not reach the reserve calculation.
+Python world_conquest_v065_game.py:2015 reads player_government().manpower_bonus.
+Native government() stores the definition in country.government, but military.hpp
+limits()/military_tick read country.manpower_bonus from the top level. No assignment
+bridges those fields. Actual probe: military_dictatorship reports bonus3, while
+JASH daily manpower stays100 before/after; its controlled-province baseline100
+should gain15 from that government. The starting tribal bonus is affected too.
+Native/simulation.hpp:476; native/military.hpp:101-109,647.
+Evidence: reports/parity_probe.json. Apply the same government source to displayed
+limits AND daily recovery, then test changing government and loading a campaign.
+
+P1 C. Province selection does not deselect an army.
+ui/main.gd:741 _select_province updates only province state. Probe selects an own
+army then another province: selected_army remains set. Subsequent right-clicks
+can unexpectedly order the previous army. Restore explicit province/army selection
+transitions; test actual input plus programmatic army selection carefully.
+Evidence: reports/parity_probe.json, province_selection_keeps_army_selected=true.
+
+P1 D. Foreign-army inspection is unavailable.
+ui/main.gd:767 _select_army accepts only owner==player. Enemy/neutral markers can
+be picked but are rejected. _render_inspection only displays province data; no
+replacement for Python's own/foreign regiment Details pane was found. Implement
+read-only foreign inspection with Unknown strength/composition and own detailed
+regiment data, without granting control or leaking hidden army information.
+
+P1 E. Relationship flags are not passed to army rendering.
+map/overlay_layer.gd:200 expects army.friendly and army.hostile. Native
+intelligence.hpp:177-180 computes a local friendly value for route redaction but
+does not export either flag; world_map.gd:186 only copies records. As a result,
+foreign allied/hostile markers default to neutral styling; hostile routes lack
+reliable red classification. All marker backgrounds are currently the same gray,
+unlike Python's friendly green/hostile red tints. Add presentation relation fields
+from validated live diplomacy and test alliance/war/subject transitions.
+This is a source-traced contract mismatch; no manual visual acceptance claimed.
+
+3. MISSING OR REDUCED FUNCTIONALITY
+
+P1 AI nation-management decisions: Python core/nation_runtime.py:163-193 starts
+AI coring and claim projects and hires/assigns generals. The port has player
+commands and the mechanics, but Simulation's daily/monthly calls cover military,
+peace, economy and nation maintenance, without an equivalent AI nation planner.
+No native AI claim/core/general decision invocation was found. Existing AI can
+recruit, fight, build, declare wars and settle peace; it is not absent wholesale.
+Add the omitted decisions before judging long-run AI/unrest/CB balance.
+
+P1 Declaration UI: native military_war_preview already computes coalition calls,
+strength and cost; ui/main.gd:829-870 exposes CB/goals and a Declare button only.
+No player ally selection, strength comparison, defender preview or pre-confirmation
+stability display matches Python core/war_builder.py. Current UI never supplies
+selected allies although the command supports them. Connect the existing planner
+to the window; avoid a second independent declaration rules implementation.
+
+P2 War information: Python core/war_presentation.py provides clickable enemy-flag
+banners and participant/casualty/known-vs-unknown summary. No Godot counterpart was
+found. Declarations write a log message in native/military.hpp:503; a dedicated
+incoming-war modal like Python core/war_notifications.py is also absent.
+Battle history exists natively, but snapshot/military_summary omit battle/siege
+records and UI has no detailed daily battle report/statistics screen. Wire that
+state through observation-safe presentation and readable log reports.
+
+P2 Tactical map details: fort/battle/siege/contact textures are preloaded by
+map/overlay_layer.gd:33, but active draw/batch code draws locations/capitals/armies
+and does not place those tactical role markers. Trade-goods coloring exists, but
+province goods-icon overlays and Market-centre overlays were not found in map
+layer drawing. Textures alone are not implemented markers. Add roles with separate
+invalidation and visibility tests rather than broad per-frame scene rebuilding.
+
+P2 Society/Estates UI: current society window lists percentages as text; Python
+culture/religion pie charts and acceptance-status/development table are missing.
+Estates are merged into one list of CheckButtons, with no privilege icon picker,
+effect/loyalty/power preview or separate basic/foreign estate sections. Existing
+native mechanics should be retained while rebuilding these presentation controls.
+
+P2 Province/military usability: construction uses a dropdown plus Build/Remove,
+not the previous4x5 icon controls. Inspector terrain art uses family fallback
+images and hides the preview if missing, rather than always reserving the previous
+blank image area. Terrain/vegetation/weather/climate icon row and moddable flavor
+text tooltips are absent. Own regiment/leader detail and full Military roster
+information are reduced. Weather/climate were TODOs in Python too: the missing
+feature is their UI placeholders, not an already implemented weather simulation.
+Diplomacy lacks the rich clickable-flag allies/enemies/rivals/subjects/capital view.
+
+P2 Map labels: country short names and province labels exist, but country names
+are straight fixed-size text at an arithmetic mean of known province centres,
+not Python's fitted curved labels across connected holdings. Their centres rebuild
+on visibility changes too, so discovery can move labels without territorial change.
+Dedicated Area-name labels were not found. Province label toggling is present.
+Map/overlay_layer.gd:129-187 vs renderer_next/country_labels.py.
+
+P1/P2 Editor/authoring: metadata tools are real, but border drawing and province
+merge/split are explicitly NOT ported (editor/map_editor.gd:803). Consequently this
+editor cannot perform the regional naturalization/rebuild workflow. The Python
+regional_pipeline and helpers are not in the checked-out Godot tree. Keep access
+to the Python main/reference clone and required source datasets, or carry a tested
+standalone offline tools package alongside Godot. Do not recreate geometry work in
+ad hoc native UI code or lose original IDs/links/caches during future conversion.
+Python world_configuration bundles are not the same schema as Godot private map
+JSON; a converter is needed to reuse authored configurations directly.
+
+P2 Controls/dev options: keybinding editing/persistence, no-FOW/TI developer toggle,
+all-neighbour-war developer action and accept-all-player-peace testing option are
+not exposed in current Godot menus. Multiple-army selection/Select-all-at-province
+is reduced to a single selected_army plus Merge-all-local action. Stop is Shift+S
+instead of S, because WASD pans. Right-click with no army still opens diplomacy,
+where Python's rule was Shift+Right-click. Confirm intended changed UX explicitly.
+
+4. MAJOR DESIGN DIFFERENCES TO ACCEPT OR PLAN
+
+Architecture: Python/Tk plus embedded ModernGL is replaced by Godot4.7.2 GDScript
+presentation and a C++20 GDExtension simulation. JSON request/response is the boundary.
+A worker advances whole days; UI actions wait for a pending day. Python's bounded
+command queue/time-fraction handling is not the same API. Test pause/speed changes,
+modal events, command ordering and save/load during/after day work explicitly.
+No reason to restore Tk or a Canvas runtime fallback in this new implementation.
+
+Pacing/zoom: Godot has4intervals6/3/1/.12seconds per day, versus Python30/15/6/3/1
+and Uncapped. Godot zoom is continuous .08..8, whereas Python retained discrete
+1.5..12 steps. Initial setup/difficulty options are reduced; native AI supports a
+difficulty value but this setup UI does not expose a difficulty choice. These are
+observable design changes, not evidence of faster CPU calculations by themselves.
+
+Saves: Godot writes world-conquest-godot-1 /.wcport. Python format80/.wcgame saves
+cannot be loaded. Native restore checks scenario ID/IDs plus economy, peace and
+intelligence state; equivalent malformed military/project/clock rollback coverage
+has not been demonstrated by this audit. Keep formats separate. If old campaigns
+matter, design an explicit converter and validation suite; otherwise document
+new-campaign-only migration instead of silently accepting Python saves.
+
+Reproducibility: native startup uses std::mt19937 and separate event/military RNG
+state, and province/country iteration differs from Python. Identical seed235 does
+not promise identical full campaigns. Compare common serialized starting fixtures
+and injected random rolls for parity; do not compare two independently randomized
+new campaigns and call their different outcomes a regression.
+
+Build/cloud: the supplied extension descriptor has windows.x86_64 only and build
+script requires MSVC/Windows SDK. extension.cpp uses __declspec(dllexport). There
+is no Linux extension/build configuration in this tree, so the former Python-only
+cloud setup does not make this Godot port rebuildable/runnable on Linux. Add a
+portable native build/test target and Linux extension if Codex Cloud must execute
+it; retain Windows delivery/native tests. This is separate from changing mechanics.
+
+Performance: prior reports/ellenorzes.txt describes RTX4060Ti graphical results.
+Those figures are not a paired Python comparison or certification for the user's
+GT510 office PC. Today's headless smoke counters/timings are not GUI frame/pan/
+zoom measurements. JSON snapshot serialization, main-thread state application and
+role invalidation deserve profiling before adding future detail; no performance
+budget was raised and no unmeasured speedup is claimed here.
+
+5. EVIDENCE AND LIMITS
+
+Executed bundled Godot4.7.2 and prebuilt DLL, not a new native compilation:
+- Japan headless smoke PASS: setup, events, four-level clock, Finance/Trade,
+  construction, society, month, map layers, own movement/stop, declaration/peace,
+  native save/load. reports/parity_audit_japan.log.
+- World1400 smoke PASS:3598locations, capital picking, scene mesh/border checks,
+  first35days and save/load. reports/parity_audit_world.log.
+- NorthAmerica smoke PASS:826locations, same first-month/save checks.
+  reports/parity_audit_north_america.log, process exit0.
+- Audit-only native/UI probe confirms A/B/C above. reports/parity_probe.gd,
+  parity_probe.log and parity_probe.json. Probe process exit0 means observations
+  were collected, NOT that the three observed regressions are acceptable.
+- Exact imported-field/provenance comparison: reports/python_data_comparison.json.
+
+All Godot runs reported a root-certificate-store warning in this Windows
+sandbox, but completed their stated checks. Classified as environment warning,
+not a proven game logic failure. No manual GUI inspection, new screenshot, old
+save conversion, multi-century campaign, full cross-engine combat parity,
+source-vs-DLL rebuild verification or low-end GPU performance acceptance performed.
+The earlier Hungarian report's165economy/18intel/321peace comparison counts are
+historical reported evidence; underlying comparison harness/raw cases are not
+present here and were NOT independently rerun. Smoke passing does not prove full
+feature parity; this audit reproduced real rule/UI regressions despite those passes.
+
+6. RECOMMENDED DEVELOPMENT ORDER (NEW CODE ONLY)
+
+1. Fix deadline, government bonuses, selection and army presentation contracts.
+   Add small reproductions from parity_probe as actual regression assertions.
+2. Restore declaration ally/strength/cost UI, incoming-war notices, army Details,
+   battle reports and observation-safe marker roles.
+3. Port the omitted AI nation decisions; run bounded seeded multi-year scenarios
+   including occupation, peace, subject wars, rebellions, project ownership changes
+   and save/reload. Compare common initial fixtures and injected rolls with Python.
+4. Bring back culture charts/status tables, estate icon/effect controls, map label
+   fitting and useful province/diplomacy tooltips. Keep the current retained layers.
+5. Package offline regional/editor geometry tooling and decide explicitly whether
+   old saves/configurations need conversion. Freeze Python as reference, not as a
+   second gameplay implementation under active feature development.
+6. Add reproducible native build/CI, versioned schema checks and target-PC profiling.
+   Record a Godot baseline after the identified gaps are fixed, then expand features.

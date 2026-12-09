@@ -61,7 +61,8 @@ inline bool eligible(const json& world, const std::string& tag, const json& requ
     char stamp[16];
     std::snprintf(stamp, sizeof(stamp), "%04d-%02d-%02d", year, month, day);
     const int legacy_turn = (year - world.at("start_year").get<int>()) * 12 + month;
-    if (requirement.value("min_date", std::string{}) > stamp || requirement.value("max_date", std::string("9999-12-31")) < stamp ||
+    if (requirement.value("min_date", std::string{}) > stamp || requirement.value("past_date", std::string("9999-12-31")) < stamp ||
+        requirement.value("max_date", std::string("9999-12-31")) < stamp ||
         year < requirement.value("min_year", 0) || year > requirement.value("max_year", 9999) ||
         legacy_turn < requirement.value("min_turn", 0) || legacy_turn > requirement.value("max_turn", 99999) ||
         c.value("stability", 75.0) < requirement.value("min_stability", 0.0) ||

@@ -1,0 +1,25 @@
+{
+	"samples": {
+		"labels_off": {
+			"median_ms": 33.403,
+			"n": 40,
+			"p95_ms": 50.04
+		},
+		"labels_off_repeat": {
+			"median_ms": 33.316,
+			"n": 40,
+			"p95_ms": 48.636
+		},
+		"labels_on": {
+			"median_ms": 33.369,
+			"n": 40,
+			"p95_ms": 50.583
+		},
+		"labels_on_repeat": {
+			"median_ms": 33.35,
+			"n": 40,
+			"p95_ms": 34.176
+		}
+	},
+	"scope": "Isolated labels-on/off panning frame latency; includes frame scheduling and vsync, not GPU-only timing"
+}

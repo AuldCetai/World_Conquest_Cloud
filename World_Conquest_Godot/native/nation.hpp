@@ -328,7 +328,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
     for(auto& leader:n["leaders"])if(day>=integer(leader,"until_day"))leader["retired"]=true;
     for(auto it=n["assignments"].begin();it!=n["assignments"].end();) {
         auto key=str(it.value());if(!n["leaders"].contains(key)||flag(n["leaders"][key],"retired")) {
-            if(object(object(world,"military"),"armies").contains(it.key()))world["military"]["armies"][it.key()]["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};
+            if(object(object(world,"military"),"armies").contains(it.key())) {auto& previous=world["military"]["armies"][it.key()];previous["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};previous.erase("general_id");}
             it=n["assignments"].erase(it);
         }else++it;
     }
@@ -365,7 +365,7 @@ inline json nation_assign_general(json& world,const json& rules,const std::strin
     auto& a=world["military"]["armies"][army];const auto& g=n["leaders"][leader];auto status=str(a,"status","");
     if(owner(a)!=tag||owner(g)!=tag||(status!="stationed"&&status!="visiting")||flag(g,"retired"))return result(false,"Choose your available general and a stationary army.");
     for(auto it=n["assignments"].begin();it!=n["assignments"].end();)if(str(it.value())==leader) {
-        if(object(object(world,"military"),"armies").contains(it.key()))world["military"]["armies"][it.key()]["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};
+        if(object(object(world,"military"),"armies").contains(it.key())) {auto& previous=world["military"]["armies"][it.key()];previous["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};previous.erase("general_id");}
         it=n["assignments"].erase(it);
     }else++it;
     n["assignments"][army]=leader;a["leader_skills"]=g["skills"];a["general_id"]=leader;return result(true,"General assigned.");
@@ -395,7 +395,7 @@ inline json nation_resolve_rebellions_ready(json& world,const json& rules,int da
             events.push_back({{"type","rebellion_defeated"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
         }
         if(occupied&&day-integer(r,"occupation_since")>=integer(rules,"rebellion_secession_days",360)) {
-            p["owner"]="Neutral";p["controller"]="Neutral";auto& a=world["military"]["armies"][army];a["status"]="disbanded";a["men"]=0;a["regiments"]=json::array();
+            p["owner"]="Neutral";p["controller"]="Neutral";refresh_social_status(p);auto& a=world["military"]["armies"][army];a["status"]="disbanded";a["men"]=0;a["regiments"]=json::array();
             events.push_back({{"type","secession"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
         }
         ++it;
@@ -407,13 +407,17 @@ inline json nation_resolve_rebellions(json& world,const json& rules,int day) {
 }
 inline json nation_summary(const json& world,const json& rules,const std::string& tag) {
     using namespace nation_detail;const auto& c=object(object(world,"countries"),tag);json domestic=json::object(),foreign=json::object(),projects=json::object();
+    json leaders=json::object(),assignments=json::object(),rebellions=json::object();
+    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag)leaders[item.key()]=item.value();
+    for(const auto& item:object(object(world,"nation"),"assignments").items())if(owner(object(object(object(world,"military"),"armies"),item.key()))==tag)assignments[item.key()]=item.value();
+    for(const auto& item:object(object(world,"nation"),"rebellions").items())if(owner(item.value())==tag)rebellions[item.key()]=item.value();
     for(auto it=object(c,"estates").begin();it!=object(c,"estates").end();++it){auto row=it.value();row["active"]=active(c,it.key());row["effective_loyalty"]=loyalty(row,it.key(),rules);domestic[it.key()]=row;}
     for(auto it=object(c,"foreign_estates").begin();it!=object(c,"foreign_estates").end();++it){auto row=it.value();row["active"]=active_foreign(c,row);row["effective_loyalty"]=loyalty(row,str(row,"type",""),rules);foreign[it.key()]=row;}
     for(auto it=object(object(world,"nation"),"projects").begin();it!=object(object(world,"nation"),"projects").end();++it)if(owner(it.value())==tag)projects[it.key()]=it.value();
     return {{"estates",domestic},{"foreign_estates",foreign},{"projects",projects},{"cultures",nation_culture_shares(world,tag)},
         {"primary_culture",str(c,"primary_culture","")},{"culture_acceptance",object(c,"culture_acceptance")},
         {"disloyalty_unrest",disloyalty(c,rules)},{"subject",object(object(object(world,"nation"),"subjects"),tag)},
-        {"rebellions",object(object(world,"nation"),"rebellions")},{"leaders",object(object(world,"nation"),"leaders")},
-        {"assignments",object(object(world,"nation"),"assignments")},{"tradition",num(c,"tradition")}};
+        {"rebellions",rebellions},{"leaders",leaders},
+        {"assignments",assignments},{"tradition",num(c,"tradition")}};
 }
 } // namespace wc

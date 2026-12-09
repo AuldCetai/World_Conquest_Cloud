@@ -1,0 +1,62 @@
+extends TabContainer
+## Lazy pages reuse existing controls without spawning separate top-level menus.
+const SECTIONS := ["Society", "Finance", "Military", "Technology", "Diplomacy", "Estates"]
+var app: Control
+var target := ""
+var bodies: Dictionary = {}
+var built: Dictionary = {}
+
+func configure(host: Control, tag: String) -> void:
+	app = host
+	target = tag
+	name = "NationManagementTabs"
+	custom_minimum_size = Vector2(700, 420)
+	add_theme_font_size_override("font_size", 14)
+	for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:
+		var box := get_theme_stylebox(role, "TabContainer").duplicate() as StyleBox
+		box.content_margin_left = 10
+		box.content_margin_right = 10
+		add_theme_stylebox_override(role, box)
+	for section: String in SECTIONS:
+		var scroll := ScrollContainer.new()
+		scroll.name = section
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		add_child(scroll)
+		var body := VBoxContainer.new()
+		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(body)
+		bodies[section] = body
+	tab_changed.connect(func(index: int): populate(SECTIONS[index]))
+
+func show_section(section: String, tag: String = "") -> void:
+	if not tag.is_empty() and tag != target:
+		target = tag
+		invalidate("Diplomacy")
+	elif section == "Diplomacy" and built.has("Diplomacy"):
+		invalidate("Diplomacy")
+	current_tab = SECTIONS.find(section)
+	populate(section)
+
+func invalidate(section: String) -> void:
+	built.erase(section)
+	for child: Node in bodies[section].get_children():
+		bodies[section].remove_child(child)
+		child.queue_free()
+
+func populate(section: String) -> void:
+	if built.has(section): return
+	app._after_day(self, _populate_ready.bind(section))
+
+func _populate_ready(section: String) -> void:
+	if is_queued_for_deletion() or SECTIONS[current_tab] != section: return
+	if built.has(section): return
+	built[section] = true
+	var body: VBoxContainer = bodies[section]
+	match section:
+		"Society": app._open_society(body)
+		"Finance": app._open_finance(body)
+		"Military": app._open_military(body)
+		"Technology": app._open_technology(body)
+		"Diplomacy": app._diplomacy(target, body)
+		"Estates": app._open_estates(body)
+

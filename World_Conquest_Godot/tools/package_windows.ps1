@@ -43,6 +43,10 @@ try {
         Copy-Item -LiteralPath (Join-Path $project $file) -Destination (Join-Path $game $file)
     }
     Copy-Item -LiteralPath (Join-Path $project 'native/vendor/nlohmann/LICENSE.MIT') -Destination (Join-Path $game 'bin/nlohmann-LICENSE.MIT')
+    $runtimeLicense = Join-Path $project 'bin/llvm-mingw-LICENSE.TXT'
+    if (Test-Path -LiteralPath $runtimeLicense) {
+        Copy-Item -LiteralPath $runtimeLicense -Destination (Join-Path $game 'bin/llvm-mingw-LICENSE.TXT')
+    }
 
     $launcher = Join-Path $distribution 'World Conquest.exe'
     & (Join-Path $PSScriptRoot 'build_windows_launcher.cmd') $launcher

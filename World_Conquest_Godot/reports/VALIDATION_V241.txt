@@ -1,0 +1,146 @@
+World Conquest Godot v241 validation - 2026-12-09
+
+Scope and implementation
+------------------------
+Maintained Godot/C++ application only; frozen Python v235 is the label reference.
+New map/country_label_layout.gd ports renderer_next/country_labels.py's fitting
+method. It uses minimum-area rotated rectangle axes, interior chords, shallow
+curves, .8/.6/.4 shrinking, max size 8 world units, padded rotated glyph coverage,
+up to two significant holdings and same-owner overlap rejection. Geometry2D
+polygon difference covers the union of real owned polygons, rather than merely
+sampling glyph centres. Font metrics use the bundled Sekuya font at size 48.
+Differences from the Python implementation: GDScript/Geometry2D rather than
+Shapely/PIL; connected province holdings and an interior chord midpoint rather
+than Shapely's representative_point; synchronous cached ownership-change work
+rather than the Python worker. This is a method port, not byte-identical layouts.
+No Python dependency was added to the shipped runtime.
+Layouts are cached by owner; observed transfers invalidate affected owners.
+Discovery can extend support without moving existing labels. Glyph visibility
+support is cached once; camera redraws do not do geometry fitting or polygon
+queries. A glyph touching Terra Incognita is suppressed. Province/Area text,
+static fit caches and province-name mapmode were removed; Areas colouring stays.
+
+Shared ShareChart draws filled wedges, outer border and radial separators, with
+no internal text. 100% is one filled circle with only the outer border. Existing
+numeric breakdown tables remain outside charts. Province Society reuses this
+control for culture, religion and exclusive social status. Unchanged nonempty
+shares do not enqueue another chart redraw. Tooltip text is white in classic,
+navy/gold, parchment, light brown/silver and Finance themes over a dark panel.
+Estates is the sixth direct Nation Management tab; Basic/Foreign Estates and
+privilege selection remain separate inside it. Province tabs remain retained.
+
+Population model and compatibility
+----------------------------------
+Total people are unchanged. urban/rural remain settlement/workforce inputs to
+the established economy; social_counts partitions those same people into Urban,
+Rural, Elite and Nomads. This does not create people, a new labor pool or estate
+power from population. Elite stands for Nobility/Burghers/Clergy/Crown membership;
+integer Elite counts floor at <=1.5% of owned inhabited population. Neutral
+inhabited population is 100% Nomads by requested gameplay rule; empty/water/
+impassable locations do not invent people. Owned Nomad shares approximate local
+cultures/terrain; they are not historical census measurements. Moddable rules:
+data/content/social_status_1400.json; offline tool tools/prepare_social_profiles.py.
+Historical context (percentages are design assumptions, not sourced statistics):
+https://afe.easia.columbia.edu/mongols/pastoral/pastoral.htm
+https://www.cambridge.org/core/books/abs/nomads-in-the-middle-east/introduction/B02C2A4466AEC64AFD09C8917A11EA67
+https://www.iranicaonline.org/articles/geography-ii/
+World has 444 owned locations with a nonzero authored Nomad share. Native tests
+also check all neutral inhabited populations. Japan has no authored owned Nomads.
+Growth, peace transfers, secession and inspection refresh derived social data.
+
+Save envelope stays world-conquest-godot-1. social_model_version=1 is additive;
+missing version receives an explicit campaign-log upgrade. Saved profiles and
+urban/rural counts are preserved; missing profiles default to 1.5% Elite and zero
+owned Nomads. Current scenario data is never copied into old campaigns. New
+campaigns use all authored regional profiles. Malformed profile values and
+unsupported model versions are rejected before restore. Derived counts/shares
+are rebuilt from saved settlement totals and policy.
+143 World Uninhabited culture entries removed. All populated affected provinces
+already had genuine cultural shares; these were preserved/renormalized, with no
+nearest-neighbour culture fallback needed. The 16 uninhabitable placeholders now
+have empty cultures. NA/Japan had no such placeholder entries.
+reports/v241_scenario_integrity.json compares map data against a Git source whose
+SHA256 matches BASELINE_V240: all non-culture/profile fields are identical.
+All polygon, triangle, geometry.bin and borders.bin hashes match v240. Province
+counts remain World3598/3082land, NA826/496land, Japan663/496land. No geography,
+country, capital, Area, market, ownership or connection edits in this release.
+
+Checks and evidence
+-------------------
+C++20 O2 portable Windows x64 DLL built with llvm-mingw toolchain. Focused native
+population test tools/regression_v241.cpp:31 checks, exit0; all three maps start
+and round-trip, total/headcount conservation, Elite limit, neutral Nomads,
+placeholder cleanup, legacy upgrade, malformed profile rejection and 35-day
+monthly refresh. Final raw log: reports/v241_native_population.log.
+Relevant preexisting native tests initially passed31+31+27 checks in this pass.
+The final ownership-hook build additionally recompiles/runs v239 compatibility
+checks; results in reports/v241_native_compatibility.log.
+
+Final native Godot --capture UI test tools/regression_v241.gd:57 assertions,
+exit0. Raw log reports/v241_native_ui.log. Checks cover six management tabs,
+Diplomacy/Shift gesture routing, Recruitment, charts and redraw retention, white
+tooltip colours, direct Estates placement, real polygon containment, adjacent
+province glyph coverage, unaffected-owner cache retention and glyph fog support.
+Independent native pixels check mixed55/25/20 wedge colours, border and filled100%.
+Headless v241 test:52 checks in final run (see reports/v241_ui.log).
+Retained relevant headless UI tests: v23620, v23728, v23940; all exit0. Updated
+obsolete label assertions to the current behavior rather than requiring removed
+province/Area labels. Logs reports/v241_retained_236.log, _237.log, _239.log.
+Offline preparation tool passes python -m py_compile. Native runtime does not
+use that tool. Godot editor/script parsing and actual scene execution exercise
+the changed GDScript; editor log reports/v241_parse_final.log.
+Native screenshots inspected: v241_country_labels.png, v241_province_society.png,
+v241_province_social_status.png, v241_nation_estates.png, v241_nation_society.png,
+v241_mixed_chart.png and v241_single_chart.png. Screenshots are actual engine
+output, not generated artwork. Native device Intel Iris Xe, OpenGL3.3 compatibility,
+Godot4.7.2. This was automated native GUI execution, not a manual gameplay review
+or GT510 certification. No new rendering backend/fallback was introduced.
+
+Failures encountered and resolved
+---------------------------------
+New round-trip regression initially failed after12 native checks: culture shares
+were re-normalized on every refresh, causing floating-point drift. Fixed by only
+normalizing when a placeholder is removed; exact round trips now pass.
+The first native pixel harness used overly strict float equality against 8-bit
+GPU readback and sampled the chart at the top window edge. Changed to interior
+samples, documented colour tolerance and explicit rim sampling; all57 pass.
+Existing root-certificate-store warning appears in each Godot run. The first
+editor scan also could not write settings in the default APPDATA; subsequent
+runs use isolated writable C:/Riski/.tools/godot-validation-profile. Neither is
+an application fallback. No unresolved application failure was observed.
+
+Performance warning and limits
+------------------------------
+No concurrent compiler/Godot workload during frame probes. No graphics budgets
+were raised. Source Python PERFORMANCE_BASELINE.txt and Godot v240 evidence were
+consulted; Python GL results do not directly certify the Godot renderer.
+Native World near Sweden, 30 measured frames per zoom/mode after10 warmups:
+                    median / p95 milliseconds
+Political 1x        34.210 / 50.483
+Political 4x        34.820 / 51.020
+Political16x        33.874 / 50.583
+Areas     1x        49.555 / 51.311
+Areas     4x        33.062 / 34.063
+Areas    16x        16.539 / 32.763
+Raw: reports/v241_zoom_frames.json and .log. Some exceed v240: e.g. Political4x
+was16.695/32.729 and16x16.703/17.646. These are unpaired cross-run samples with
+Windows scheduling/vsync and no stable CPU/GPU-clock control. They are reported
+as a warning, not accepted as a speed improvement or attributed to one feature.
+
+Matched current-code World4x label on/off probe,40 measured frames after10 warm:
+labels off          33.403 / 50.040
+labels on           33.369 / 50.583
+labels off repeat   33.316 / 48.636
+labels on repeat    33.350 / 34.176
+Raw: reports/v241_overlay_frames.json and .log. Median difference is ~0.1%; this
+probe does not show a measurable label-on pan penalty, but does not disprove a
+whole-release regression or establish GT510/RAM/GPU-memory acceptance.
+
+World country fit last build1739.284ms,233 cumulative component jobs,1508 cached
+outlines,2.065MiB referenced ring payload. v240 country113.711ms plus removed
+static fitting356.959ms ~=470.670ms. Strict fitting adds ~1.27s to these recorded
+stage samples; no paired whole-startup speed claim. Cache payload is not total
+process/GPU memory. Layout remains synchronous and can pause on large ownership
+changes; moving the pure fitting work to a bounded worker is follow-up work.
+No turn-speed, full-game performance improvement or worst-case frame bound is
+claimed. No ZIP, Legacy changes, deployment or Git commit requested or created.

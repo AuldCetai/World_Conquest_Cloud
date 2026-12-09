@@ -1,0 +1,79 @@
+World Conquest Godot v236 validation - 2026-12-09
+
+Scope
+Godot/GDScript UI and C++ simulation only. Imported Python reference remains v235.
+No geography, province/tag IDs or asset regeneration. Existing .wcport format
+world-conquest-godot-1 is retained, including previously saved campaigns. Loading
+resolves the selected government definition and reconciles invalid legal capitals;
+occupation never invalidates a capital. Python .wcgame import remains unsupported.
+
+Build
+This PC has no Visual Studio C++ tools. The unmodified MSVC build command therefore
+reports an environment failure, rather than a source compilation failure.
+Built the DLL and native test executable with official portable llvm-mingw
+20261202 ucrt x86_64, C++20 -O2 -static, adding -shared for the DLL.
+Downloaded archive SHA256 (matches the official release asset digest):
+89853ceeae5863c9e69b13576d0da910b586aff5b250a3a4c2951cd71b497158
+Compiler stays outside the product in C:\Riski\.tools. The DLL requires no compiler
+installation or additional toolchain DLLs. Its runtime license is retained in bin
+and in the Windows packaging path. MSVC remains a supported build option.
+
+Reproduce the portable build and native tests from this directory:
+  powershell -File tools/build_native_portable.ps1 -Compiler <path-to-clang++.exe> -RunRegression
+Tests: tools/regression_v236.cpp. Result: PASS 31 checks, process exit 0.
+Checks cover inclusive event date boundaries; government summary/actual recovery
+and load; occupation, legal ownership loss, highest-development relocation and
+elimination; hostile/allied/neutral snapshots, redaction and peace transitions;
+AI coring, claims, general assignment, affordability, player exclusion, JSON receipt
+persistence/idempotence, and invocation from the real monthly simulation schedule.
+
+Godot UI regression
+  engine/Godot.exe --headless --path . --script res://tools/regression_v236.gd -- --smoke
+Result: PASS 23 focused checks, exit 0 (reports/v236_regression.log).
+Wheel/focus zoom cap; default country labels; Area/province cache construction;
+selector position/mode synchronization; own/foreign selection and shared Details;
+Unknown foreign data and control rejection; ownership-only country layout updates;
+unchanged static labels across ownership, control, visibility, camera and mode;
+short/long popup dimensions and overflow scrolling; destruction/resize cleanup.
+Short popup client size 592x300 for viewport 1400x900; long content 592x844.
+Window title decoration is outside the client-size measurement.
+
+Campaign smoke tests (tools/smoke.gd, each --scenario=<id> --smoke)
+Japan: PASS native setup, 663 locations, modal events, four-level clock, Finance /
+Trade Routes pointer/keyboard controls, buildings, society, first month, mapmodes,
+save/load, movement/stop, declaration/peace.
+World: PASS 3598 locations, 3082 province meshes, 554845 source border segments,
+capital picking, 35 days and save/load.
+North America: PASS 826 locations, 496 meshes, 90730 source border segments,
+capital picking, 35 days and save/load.
+Logs: v236_smoke_japan.log, v236_smoke_world.log, v236_smoke_north_america.log.
+
+Native graphical execution
+Repeated the 23 UI checks without --headless and with --capture. PASS, exit 0.
+Godot 4.7.2 compatibility OpenGL 3.3; Intel Iris Xe, driver 32.0.101.7085.
+Inspected the actual screenshots of the campaign and short popup; long popup
+evidence also captured. Files: v236_campaign.png, v236_short_popup.png,
+v236_long_popup.png; log: v236_native_gui.log.
+This is an automated native GUI probe, not manual playtesting, GT510 hardware
+verification, or long-campaign/graphics-performance acceptance. Tiny neighbouring
+country names can still crowd each other; fitted curved label parity is future work.
+
+Failures and limits
+The first UI passes caught and corrected introduced popup sizing/lifetime errors,
+a stale call after removing obsolete fixed-height hints, and a test-only raw-save
+fixture issue. Final focused and campaign tests have no assertion/script failures.
+Godot still reports the existing sandbox certificate-store warning. Native GL can
+also report inability to create its user shader cache under the restricted profile;
+rendering and screenshot capture pass. An editor-only attempt reported inability
+to save settings in AppData; the final game probes do not use editor settings.
+Clang additionally exposes TWO PRE-EXISTING dangling-else warnings in the peace
+coalition helpers (military.hpp and peace.hpp), present in the inspected v235
+sources. They are recorded for a focused follow-up, not silently counted as new
+compilation failures or changed as part of this release.
+
+Recorded smoke times are diagnostic only. The compiler changed, AI work was added,
+and the World smoke overlapped one UI probe. No before/after speedup or budget
+acceptance is inferred from those runs. No new graphics budgets were introduced.
+No release ZIP was requested or produced; complete current sources/data/assets
+and the rebuilt Windows DLL remain in the Godot project. Other audit parity gaps
+(war UI, tactical overlays, richer society UI, geometry editor) remain future work.

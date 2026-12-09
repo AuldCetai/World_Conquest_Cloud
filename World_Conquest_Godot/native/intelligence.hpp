@@ -4,6 +4,7 @@
 // terrain alone cannot: the authored Japan map calls both water terrains Ocean.
 // Persist world.intelligence in saves; update after loading and after mutations.
 #include "economy.hpp"
+#include "military.hpp"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -86,6 +87,9 @@ inline std::string capital(const json& world,const std::string& tag) {
     for(auto it=ps.begin();it!=ps.end();++it)if(owner(it.value())==tag&&!flag(it.value(),"water"))return it.key();return "";
 }
 inline const json& state(const json& world,const std::string& tag) {return object(object(object(world,"intelligence"),"observers"),tag);}
+inline bool developer_reveal(const json& world,const std::string& tag) {
+    return tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_map");
+}
 inline bool visible_army(const json& world,const json& army,const std::string& tag,const std::set<std::string>& visible,const std::map<std::string,std::string>& contracts) {
     return related(world,owner(army),tag,contracts)||visible.count(location(army));
 }
@@ -98,11 +102,13 @@ inline bool intelligence_related(const json& world,const std::string& owner,cons
 }
 inline bool intelligence_explored(const json& world,const std::string& province,const std::string& observer="") {
     using namespace intelligence_detail;auto tag=intelligence_detail::observer(world,observer);const auto& s=state(world,tag);
+    if(developer_reveal(world,tag))return object(world,"provinces").contains(province);
     const auto& known=array(s,"known");
     return !flag(s,"initialized")||std::find(known.begin(),known.end(),province)!=known.end();
 }
 inline bool intelligence_army_visible(const json& world,const json& army,const std::string& observer="") {
     using namespace intelligence_detail;auto tag=intelligence_detail::observer(world,observer);const auto& s=state(world,tag);
+    if(developer_reveal(world,tag))return true;
     return !flag(s,"initialized")||visible_army(world,army,tag,strings(array(s,"visible")),subjects(world));
 }
 inline bool intelligence_army_visible(const json& world,const std::string& army_id,const std::string& observer="") {
@@ -163,6 +169,8 @@ inline json intelligence_update(json& world,const std::string& observer="") {
 inline json intelligence_view(const json& world,const std::string& observer="",bool include_location_lists=true) {
     using namespace intelligence_detail;auto tag=intelligence_detail::observer(world,observer);const auto& s=state(world,tag);
     auto known=strings(array(s,"known")),visible=strings(array(s,"visible"));auto contracts=subjects(world);
+    const bool reveal=developer_reveal(world,tag);
+    if(reveal)for(const auto& item:object(world,"provinces").items()){known.insert(item.key());visible.insert(item.key());}
     json result={{"visibility",json::object()},{"territory_owner",json::object()},{"territory_controller",json::object()},
         {"armies",json::array()},{"revision",num(s,"revision")}};
     if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
@@ -171,13 +179,18 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["visibility"][id]=visible.count(id)?2:known.count(id)?1:0;
         // Like map_observed_owner, unknown provinces use a live fallback; their
         // owner color is hidden by visibility0 and must not be used by an inspect UI.
-        result["territory_owner"][id]=str(object(s,"seen_owners"),id,owner(p));
-        result["territory_controller"][id]=str(object(s,"seen_controllers"),id,str(p,"controller",owner(p)));
+        result["territory_owner"][id]=reveal?owner(p):str(object(s,"seen_owners"),id,owner(p));
+        result["territory_controller"][id]=reveal?str(p,"controller",owner(p)):str(object(s,"seen_controllers"),id,str(p,"controller",owner(p)));
     }
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;
         auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
+        view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly;
+        if(friendly)view["morale"]=military_detail::morale(a);
+        if(!friendly) {
+            for(const auto key:{"men","regiments","morale","fortitude","leader_skills","general_id","composition","label"})view.erase(key);
+        }
         auto status=str(a,"status","");view["moving"]=status=="moving"||status=="returning";
         if(!movement.empty()) {
             auto& m=view["movement"];auto source=str(m,"source",physical),target=str(m,"target",physical);

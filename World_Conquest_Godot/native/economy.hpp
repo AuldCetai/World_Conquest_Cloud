@@ -8,6 +8,7 @@
 // monthly_army_upkeep. Construction lives at world.building_projects[p][kind].
 // Economy receipts/preferences live at world.economy and serialize directly.
 #include <nlohmann/json.hpp>
+#include "social_status.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -696,8 +697,7 @@ inline void economy_apply_development_population(json& province,const json& prev
     const auto& development=object(province,"development");
     province["urban"]=integer(province,"urban")+std::max(0,integer(development,"Commerce")-integer(previous_development,"Commerce"))*1000;
     province["rural"]=integer(province,"rural")+std::max(0,integer(development,"Agriculture")-integer(previous_development,"Agriculture"))*1000;
-    double total=num(province,"urban")+num(province,"rural");
-    if(total) province["demographics"]["social_groups"]={{"Urban",100.*num(province,"urban")/total},{"Rural",100.*num(province,"rural")/total}};
+    refresh_social_status(province);
 }
 
 // Save validation mirrors Runtime.validate_save with normalized country tags.

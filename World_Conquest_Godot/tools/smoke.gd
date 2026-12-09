@@ -209,7 +209,7 @@ func verify_finance_controls(app) -> bool:
 	await process_frame
 	app._open_finance()
 	await process_frame
-	if not is_instance_valid(app._finance_menu) or not app._economy_window.visible:
+	if not is_instance_valid(app._finance_menu) or not is_instance_valid(app._nation_dialog) or not app._nation_dialog.visible:
 		return finance_failure("Finance window did not open")
 	(app._finance_menu._sliders["taxation"] as HSlider).value = 61
 	app._finance_menu.flush_pending_budget_changes()
@@ -388,6 +388,8 @@ func verify_scenario(app, scenario: Dictionary) -> void:
 		return
 	var startup_ms := Time.get_ticks_msec() - start_time
 	var stats: Dictionary = app.world_map.get_debug_stats()
+	print("Country-label layout: %.3f ms; %d cached label outlines" % [stats.get("country_label_layout_ms", 0), stats.get("label_outline_cache", 0)])
+	print("Country layout jobs: %d; %.3f MiB referenced ring payload" % [stats.country_label_jobs, stats.label_outline_mib])
 	var expected_borders := 554845 if scenario.id == "world_1400" else 90730
 	if stats.provinces != int(scenario.locations) or stats.meshes == 0 or stats.original_border_segments != expected_borders or stats.invalid_fill_parts != 0:
 		fail("Scenario geometry did not render: " + str(stats))

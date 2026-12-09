@@ -7,17 +7,17 @@ const MapData = preload("res://map/map_data.gd")
 signal province_selected(province_id: String)
 signal province_hovered(province_id: String)
 signal province_context_requested(province_id: String)
+signal province_diplomacy_requested(province_id: String)
 signal army_selected(army_id: String)
 signal view_changed(zoom_value: float, offset_value: Vector2)
 signal scenario_loaded(province_count: int)
 signal load_failed(message: String)
 
-@export var minimum_zoom := 0.08
-@export var maximum_zoom := 8.0
+@export var minimum_zoom := 1.0
+@export var maximum_zoom := 16.0
 @export var wheel_zoom_factor := 1.18
 @export var keyboard_pan_speed := 650.0
-@export var show_country_names := false
-@export var show_province_names := false
+@export var show_country_names := true
 @export var show_locations := true
 @export var show_capitals := true
 @export var show_armies := true
@@ -32,6 +32,7 @@ var _territory_snapshot: Dictionary = {}
 var _drag_button := 0
 var _press_position := Vector2.ZERO
 var _drag_distance := 0.0
+var _context_diplomacy := false
 var _fitted := false
 var _previous_size := Vector2.ZERO
 
@@ -44,6 +45,7 @@ var _previous_size := Vector2.ZERO
 @onready var overlay_layer: Control = $Overlays
 
 func _ready() -> void:
+	if not InputMap.has_action("wc_pan_left"): preload("res://ui/keybindings.gd").install()
 	clip_contents = true
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	focus_mode = Control.FOCUS_ALL
@@ -55,8 +57,8 @@ func _process(delta: float) -> void:
 	# Physical keys keep the familiar WASD layout independent of text input.
 	# Read them first: idle maps do no focus/modal traversal every frame.
 	var direction := Vector2(
-		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W)))
+		float(Input.is_action_pressed("wc_pan_right")) - float(Input.is_action_pressed("wc_pan_left")),
+		float(Input.is_action_pressed("wc_pan_down")) - float(Input.is_action_pressed("wc_pan_up")))
 	if direction == Vector2.ZERO or delta <= 0.0:
 		return
 	for modifier in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
@@ -158,6 +160,8 @@ func set_selected_province(id: String) -> void:
 	highlight_layer.queue_redraw()
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
+	overlay_layer.label_mode = mode
+	overlay_layer.queue_redraw()
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
 	if political_layer.mode == normalized:
 		var previous: Dictionary = political_layer.mode_values
@@ -196,6 +200,7 @@ func apply_state(state: Dictionary) -> void:
 		return
 	var changed: Dictionary = {}
 	var owners_changed := false
+	var capitals_changed := false
 	var visibility_changed := false
 	for field: String in ["territory_owner", "territory_controller"]:
 		var records: Dictionary = state.get(field, {})
@@ -232,20 +237,28 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	if state.get("armies") is Array:
 		set_armies(state["armies"])
+	if state.has("map_markers") and overlay_layer.tactical_records != state.map_markers:
+		overlay_layer.tactical_records = state.map_markers.duplicate(true)
+		overlay_layer.queue_redraw()
+	for tag: String in state.get("countries", {}):
+		var country: Dictionary = state.countries[tag]
+		if data.countries.has(tag) and country.has("capital") and data.countries[tag].get("capital", "") != country.capital:
+			data.countries[tag]["capital"] = country.capital
+			capitals_changed = true
 	if not changed.is_empty():
 		political_layer.refresh(PackedStringArray(changed.keys()))
 		highlight_layer.queue_redraw()
 	if owners_changed:
 		border_layer.rebuild()
+		overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
-	if owners_changed or visibility_changed:
-		overlay_layer.rebuild_country_centers()
+	if owners_changed or visibility_changed or capitals_changed:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
 
 func set_display_options(options: Dictionary) -> void:
-	for key: String in ["show_country_names", "show_province_names", "show_locations", "show_capitals", "show_armies"]:
+	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		if options.has(key):
 			set(key, bool(options[key]))
 	if options.has("show_borders"):
@@ -262,6 +275,10 @@ func get_debug_stats() -> Dictionary:
 		"binary_geometry": data.binary_geometry if data != null else false,
 		"outline_points": data.outline_point_count if data != null else 0,
 		"triangle_vertices": data.triangle_vertex_count if data != null else 0,
+		"country_label_layout_ms": float(overlay_layer.country_label_layout_us) / 1000.0,
+		"country_label_jobs": overlay_layer.country_layout_jobs,
+		"label_outline_cache": overlay_layer._label_rings.size(),
+		"label_outline_mib": float(overlay_layer.label_outline_bytes) / (1024.0 * 1024.0),
 		"selected": selected_province, "hovered": hovered_province}
 
 func _refresh_state_layers() -> void:
@@ -280,7 +297,7 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
-	for key: String in ["show_country_names", "show_province_names", "show_locations", "show_capitals", "show_armies"]:
+	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		overlay_layer.set(key, get(key))
 	overlay_layer.player_tag = player_tag
 	overlay_layer.update_camera()
@@ -309,6 +326,7 @@ func _gui_input(event: InputEvent) -> void:
 				_drag_button = event.button_index
 				_press_position = event.position
 				_drag_distance = 0.0
+				_context_diplomacy = event.shift_pressed
 			else:
 				if event.button_index != _drag_button:
 					return
@@ -322,7 +340,10 @@ func _gui_input(event: InputEvent) -> void:
 							set_selected_province(id)
 							province_selected.emit(id)
 					elif event.button_index == MOUSE_BUTTON_RIGHT and not id.is_empty():
-						province_context_requested.emit(id)
+						if _context_diplomacy or event.shift_pressed:
+							province_diplomacy_requested.emit(id)
+						else:
+							province_context_requested.emit(id)
 				_drag_button = 0
 			accept_event()
 	elif event is InputEventMouseMotion:
@@ -342,7 +363,7 @@ func _gui_input(event: InputEvent) -> void:
 				highlight_layer.queue_redraw()
 				province_hovered.emit(id)
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_HOME or event.keycode == KEY_R:
+		if preload("res://ui/keybindings.gd").matches(event, "fit"):
 			fit_map()
 			accept_event()
 

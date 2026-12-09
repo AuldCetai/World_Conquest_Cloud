@@ -1,0 +1,26 @@
+{
+  "world_1400": {
+    "locations": 3598,
+    "all_non_demographic_fields_unchanged": true,
+    "removed_placeholder_entries": 143,
+    "owned_locations_with_authored_nomad_share": 444,
+    "comparison_source_matches_v240": true,
+    "all_geometry_and_border_hashes_match_v240": true
+  },
+  "north_america": {
+    "locations": 826,
+    "all_non_demographic_fields_unchanged": true,
+    "removed_placeholder_entries": 0,
+    "owned_locations_with_authored_nomad_share": 0,
+    "comparison_source_matches_v240": true,
+    "all_geometry_and_border_hashes_match_v240": true
+  },
+  "japan_1400": {
+    "locations": 663,
+    "all_non_demographic_fields_unchanged": true,
+    "removed_placeholder_entries": 0,
+    "owned_locations_with_authored_nomad_share": 0,
+    "comparison_source_matches_v240": true,
+    "all_geometry_and_border_hashes_match_v240": true
+  }
+}

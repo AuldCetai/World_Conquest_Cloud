@@ -1,0 +1,153 @@
+World Conquest Godot v241 - 2026-12-09
+
+- Replace the old label pipeline with a Godot port of the Python country-label
+  search: minimum rotated rectangle axes, interior chords, shallow curves,
+  shrink-to-fit and full padded glyph containment in actual owned polygons.
+  Fit up to two significant holdings, suppress overlapping same-owner labels,
+  retain unaffected owners, and move names only after observed ownership change.
+  Cache glyph fog support; camera redraws do not repeat polygon queries.
+  Remove province/Area text generation and the obsolete province-name mapmode.
+- Give the shared pie control dark outer/slice borders without internal labels.
+  Reuse it for Province Society cultures, religions and social status. Unchanged
+  nonempty distributions reuse their chart data without another redraw.
+- White tooltip text over a dark contrasting panel in all supported themes.
+- Add exclusive Urban/Rural/Elite/Nomads social counts and shares. Preserve total
+  population and urban/rural labor/economy inputs. Owned elites are capped at
+  1.5%; neutral inhabited populations are all Nomads. Authored regional nomad
+  approximations are moddable and do not imply a historical census.
+  Refresh status on growth, ownership transfer, secession and inspection.
+- Move Estates directly into Nation Management, retaining privileges and the
+  separate Foreign Estates page. Remove the Society navigation button.
+- Remove 143 Uninhabited culture entries in World; retain/renormalize genuine
+  culture shares. No IDs, borders, ownership, links or geometry changed.
+- Keep .wcport format 1 with an explicit logged additive social-model upgrade.
+  Reject malformed social profiles and preserve authored profiles on round trip.
+  New scenarios use the new profiles; old saves never copy current map assets.
+- Compile native DLL, add focused population/UI/pixel regressions, update retained
+  tests for the removed label features, and record World pan/fitting measurements.
+  Exact fitting adds startup work; no whole-game speed improvement is claimed.
+
+World Conquest Godot v240 - 2026-12-09
+
+- Change the shared map view to 1x minimum and16x maximum zoom. Wheel, +/- buttons,
+  focus and reset/fit respect those limits; a large map may not fit at minimum.
+- Move Society, Finance, Military and Technology back into a single Nation
+  Management window opened from the player flag. Restore Diplomacy there with
+  target selection, clickable flags and existing diplomatic actions.
+  Finance retains budget controls and its Trade Routes editor; pending budgets
+  flush before opening routes or closing management.
+- Latch Shift on right-button press so province diplomacy still opens if Shift
+  is released before the mouse. Shift-right-click works with an army selected
+  without issuing movement. Menu flags route to the same Diplomacy page.
+- Put Recruitment and army controls into the province tab row. Hide the redundant
+  Location Details header/tab selector, and move Logs to Menu with lazy creation
+  and safe refresh after closing. All five province tabs fit the sidebar.
+- Cache per-province/Area label fit at map load. Names start at4x/2x respectively,
+  then wait for a fitting tier (4/8/12/16x); names that cannot fit remain hidden.
+  Use bounding rejection plus sampled polygon containment. Camera/mode/day changes
+  reuse immutable text, anchors, metrics and thresholds. Add stage/cache counters.
+- Validate with focused native Godot UI checks, relevant retained UI tests,
+  Japan/World smoke checks and an isolated World zoom/pan frame probe. See
+  reports/VALIDATION_V240.txt for exact evidence and startup timing caution.
+  C++ DLL remains v239; no simulation/schema/scenario/art changes or ZIP produced.
+
+World Conquest Godot v239 - 2026-12-09
+
+- Organize Location Details into Details, Buildings, Society and Goods tabs.
+  Move built levels/construction/build controls into Buildings; population,
+  cultures/religions/unrest into Society; market/trade good, Agriculture/Commerce
+  and economic figures into Goods. Shared image/icons/title remain above them.
+  Retain page widgets, current tab and scroll offsets during unchanged updates;
+  clear stale inhabited fields on water/impassable locations and empty selection.
+- Restore missing controls/dev features from the port audit: persistent keyboard
+  binding editor with conflicts/reset, setup AI difficulty, map reveal toggle,
+  AI accept-valid-player-peace toggle, and neighbour-war testing action.
+  Reveal is a presentation override: disabling it restores real exploration,
+  sight and remembered ownership. Enemy military strength remains unknown.
+  Neighbour wars obey native treaty/subject rules and normal declaration costs.
+  Forced peace acceptance still enforces legal terms and affordability.
+- Restore multiple own-army selection: local Select-all, Ctrl-click membership,
+  group movement/stop and selected-group merge. Move/stop orders validate on staged
+  state, so a failed member cannot leave the group partially reordered.
+- Save optional developer flags; reject malformed settings without changing the
+  active campaign. Existing .wcport format and campaign files remain unchanged.
+- Add focused native/UI tests and actual OpenGL screenshots. See
+  reports/VALIDATION_V239.txt. No Python, geography or asset regeneration changes.
+
+World Conquest Godot v238 - 2026-12-09
+
+- Move the mapmode selector from the centered map footer into the bottom status
+  bar's left corner. Status messages continue beside it; the map gains the space
+  previously used by its footer. Mode choices and synchronization are unchanged.
+- Native OpenGL targeted layout test: PASS 6 checks; screenshot inspected.
+  See reports/VALIDATION_V238.txt. No simulation, DLL, scenario or save changes.
+
+World Conquest Godot v237 - 2026-12-09
+
+Gameplay/UI parity follow-up; no geography, IDs, assets or save-format changes.
+- Connect the native war planner to coalition/CB/goal/strength/cost previews.
+  Add incoming player-war notices, retained flag banners and vertical summaries.
+  Own strength is known; foreign military details remain observation-safe.
+- Record actual land-battle casualties per participant/declaration, with daily
+  Morning/Noon/Dusk reports. Missing historical counters remain unknown.
+- Fix both dangling-else warnings: coalition peace closes subject pairs correctly
+  and preserves separate wars. Reconcile legal capitals inside the atomic peace
+  commit, before repatriating armies. Occupation never relocates legal capitals.
+- Peace building pauses the clock; closing resumes its prior state only when safe.
+- Restore full Military roster/general controls; filter private leader records,
+  and clear stale labels when generals move between armies or retire.
+- Orders waiting for a background day retain their clicked target and are
+  discarded if the campaign has since changed. Foreign orders stay disabled.
+- Add themed Society charts/tables, acceptance controls, two fixed estate tabs,
+  privilege icons and effects, rich clickable-flag diplomacy, and a 4x5 build grid.
+- Restore strict province artwork/blank-space behavior, environmental icons with
+  moddable flavor tooltips, ownership/occupation/core/claim flags and project status.
+- Render visible tactical roles, Trade goods icons and Markets-only centres.
+  Keep unknown foreign morale grey; keep army plaques legible at the 1x zoom cap.
+- Fit cached curved country labels using cached native point-in-polygon tests;
+  province/Area label caches and original geometry/picking data remain unchanged.
+- Apply Navy/Gold-Parchment and Light Brown/Silver themes to campaign dialogs,
+  visible borders and controls. Add setup theme selector and visible Menu button.
+  Finance retains its established navy/gold artwork.
+
+Validation: 62 native assertions, 28 headless UI assertions, 33 native OpenGL UI
+assertions, 23 retained prior UI assertions, and all three campaign smoke tests.
+See reports/VALIDATION_V237.txt. No GT510 or manual long-campaign acceptance claim.
+Geometry editor migration is outside this pass. Python v235 stays unchanged.
+
+World Conquest Godot v236 - 2026-12-09
+
+Godot/C++ development continues from the imported Python v235 reference.
+No scenario geometry, IDs, assets, ownership setup or save format changed.
+
+Confirmed port regressions corrected:
+- Events honor inclusive past_date deadlines; max_date remains a supported alias.
+- Starting, selected and loaded government definitions supply the manpower bonus
+  to both the summary and actual daily reserve recovery.
+- Selecting a province deselects the army. Selecting an army preserves it while
+  inspecting its province. Visible foreign armies use the same inspector with
+  Unknown strength/composition/leader, and cannot receive player orders.
+- Observation snapshots classify friendly/hostile armies and redact unknown
+  military details. Marker backgrounds are green/red/white; routes and selected
+  borders use the corresponding diplomatic relationship.
+
+Requested changes:
+- Maximum zoom is 1x, including wheel/buttons, fit, focus and campaign start.
+- Country short names are enabled in Political/Ownership modes, fitted over the
+  largest connected holding. Layout changes only when observed ownership changes.
+- Provinces and Areas mapmodes show their names. Text, anchors and text metrics
+  are cached once per map load, independent of daily, camera and political updates.
+  The existing optional Province Names toggle also remains available.
+- Mapmode selector is centered below the map; F2 remains an alternate menu.
+- Campaign popups start at one-third of viewport height, grow for their content,
+  and scroll before exceeding the viewport. Finance uses content-driven sizing.
+- Occupation preserves the legal capital. Losing ownership relocates it to the
+  highest-development owned inhabitable province; elimination clears it. Capital
+  changes reach map markers even through compact daily snapshots.
+- New separate nation_ai.hpp restores monthly AI coring, adjacent claims and
+  general hiring/assignment through the existing validated commands. Affordability,
+  subject restrictions, active projects and persisted monthly receipts apply.
+
+Validation: 31 native checks, 23 Godot UI checks, all three campaign smoke tests,
+and automated native OpenGL UI execution/screenshots. See reports/VALIDATION_V236.txt.
+The Python application and outstanding unrelated parity gaps are unchanged.

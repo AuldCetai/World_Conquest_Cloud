@@ -1,4 +1,6 @@
 extends VBoxContainer
+signal nation_focus(tag: String)
+signal nation_diplomacy(tag: String)
 ## Read-only, compact province information. Main owns every action button below.
 ## The image stays bounded; only the text scrolls when the sidebar is short.
 
@@ -24,7 +26,10 @@ var _title: Label
 var _empty: Label
 var _scroll: ScrollContainer
 var _body: VBoxContainer
-var _stats: VBoxContainer
+var _tabs: TabContainer
+var _pages: Dictionary = {}
+var _page_scrolls: Dictionary = {}
+var _inhabited_rows: Array[Control] = []
 var _fields: Dictionary = {}
 var _buildings: VBoxContainer
 var _building_grid: GridContainer
@@ -35,6 +40,30 @@ var _cultures: VBoxContainer
 var _culture_rows: Dictionary = {}
 var _religions: VBoxContainer
 var _religion_rows: Dictionary = {}
+var _army_details: RichTextLabel
+var _environment_icons: Dictionary = {}
+var _tooltip_catalog: Dictionary = {}
+var _title_rows: Dictionary = {}
+var _title_cache: Dictionary = {}
+var _project_status: Label
+var _charts: Dictionary = {}
+var _social_rows: Dictionary = {}
+var _social: VBoxContainer
+
+func show_army(army: Dictionary, own: bool) -> void:
+	_ensure_ui()
+	_army_details.visible = not army.is_empty()
+	if army.is_empty(): return
+	var lines := PackedStringArray([str(army.get("name", "Army")) + " — " + str(army.get("owner", "")),
+		"Status: " + str(army.get("status", "Unknown"))])
+	if own:
+		lines.append("%d men · %s formation · leader %s" % [army.get("men", 0), army.get("formation", "line"), army.get("general_id", "None")])
+		for regiment: Dictionary in army.get("regiments", []):
+			lines.append("%s: %d men · morale %.0f%% · fortitude %.0f%%" % [regiment.get("unit", "Unit"), regiment.get("men", 0),
+				100.0 * float(regiment.get("morale", 1)), 100.0 * float(regiment.get("fortitude", 1))])
+	else:
+		lines.append("Troops: Unknown\nComposition: Unknown\nLeader: Unknown")
+	_army_details.text = "\n".join(lines)
 
 
 func show_province(view: Dictionary) -> void:
@@ -54,16 +83,23 @@ func show_province(view: Dictionary) -> void:
 	_render_count += 1
 	_empty.hide()
 	_title.show()
-	_scroll.show()
+	_tabs.show()
+	if not same_location:
+		for page: ScrollContainer in _page_scrolls.values(): page.scroll_vertical = 0
 	_title.text = str(province.get("name", province.get("id", "Location")))
 	_update_preview(province)
-	var terrain := str(province.get("terrain", ""))
-	var vegetation := str(province.get("vegetation", ""))
-	_put("environment", terrain + (" · " + vegetation if not vegetation.is_empty() else ""))
-	for key: String in ["region", "area", "owner", "controller", "market", "resource"]:
+	_update_environment_icons(province)
+	for key: String in ["region", "area", "market", "resource"]:
 		_put(key, _text(province.get(key)))
-	var inhabited := bool(province.get("habitable", not province.get("water", false)))
-	_stats.visible = inhabited
+	_sync_titles(province)
+	var projects := PackedStringArray()
+	for project: Dictionary in view.get("projects", []):
+		projects.append("%s: %d / %d days%s" % [str(project.get("kind", "Project")).capitalize(), project.get("progress", 0),
+			project.get("required_days", 0), " (paused during occupation)" if project.get("kind") == "core" and province.get("controller") != province.get("owner") else ""])
+	_project_status.text = "\n".join(projects)
+	_project_status.visible = not projects.is_empty()
+	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
+	for row: Control in _inhabited_rows: row.visible = inhabited
 	if inhabited:
 		var urban: Variant = province.get("urban")
 		var rural: Variant = province.get("rural")
@@ -83,11 +119,16 @@ func show_province(view: Dictionary) -> void:
 		var demographics: Dictionary = province.get("demographics", {})
 		_sync_parts(_cultures, _culture_rows, demographics.get("cultures", {}))
 		_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
+		_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
+		for kind: String in _charts:
+			_charts[kind].configure(demographics.get(kind, {}))
+		_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
 	else:
 		_buildings.hide()
 		_jobs.hide()
 		_cultures.hide()
 		_religions.hide()
+		_social.hide()
 	if is_inside_tree():
 		_restore_scroll.call_deferred(position, _revision)
 	else:
@@ -96,6 +137,7 @@ func show_province(view: Dictionary) -> void:
 
 func clear_details(message: String = "Select a location on the map.") -> void:
 	_ensure_ui()
+	_army_details.hide()
 	if _last_view.is_empty() and _last_message == message:
 		return
 	_last_view.clear()
@@ -103,7 +145,7 @@ func clear_details(message: String = "Select a location on the map.") -> void:
 	_revision += 1
 	_preview.hide()
 	_title.hide()
-	_scroll.hide()
+	_tabs.hide()
 	_empty.text = message
 	_empty.show()
 
@@ -135,6 +177,19 @@ func _ensure_ui() -> void:
 	_image.custom_minimum_size.y = PREVIEW_HEIGHT
 	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_preview.add_child(_image)
+	var icons := HBoxContainer.new()
+	icons.name = "EnvironmentIcons"
+	icons.position = Vector2(6, 6)
+	_image.add_child(icons)
+	_tooltip_catalog = JSON.parse_string(FileAccess.get_file_as_string("res://data/content/location_icon_tooltips.json"))
+	for kind: String in ["terrain", "vegetation", "weather", "climate"]:
+		var icon := TextureRect.new()
+		icon.texture = _asset("res://assets/ui/location_icons/" + kind + ".png")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.custom_minimum_size = Vector2(26, 26)
+		icons.add_child(icon)
+		_environment_icons[kind] = icon
 	_title = _label("", 22, true)
 	_title.name = "ProvinceName"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -143,32 +198,50 @@ func _ensure_ui() -> void:
 	_empty.name = "EmptySelection"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_empty)
-	_scroll = ScrollContainer.new()
-	_scroll.name = "ProvinceTextScroll"
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_scroll.custom_minimum_size.y = 72
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	add_child(_scroll)
-	_body = VBoxContainer.new()
-	_body.name = "ProvinceFacts"
-	_body.add_theme_constant_override("separation", 3)
-	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.add_child(_body)
-	var environment := _label("", 17)
-	environment.name = "Environment"
-	environment.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body.add_child(environment)
-	_fields["environment"] = environment
+	_tabs = TabContainer.new()
+	_tabs.name = "LocationTabs"
+	_tabs.add_theme_font_size_override("font_size", 14)
+	_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
+	_tabs.get_tab_bar().scrolling_enabled = false
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_tabs)
+	for section: String in ["Details", "Buildings", "Society", "Goods", "Recruitment"]:
+		var scroll := ScrollContainer.new()
+		scroll.name = section
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size.y = 72
+		_tabs.add_child(scroll)
+		var content := VBoxContainer.new()
+		content.name = section + "Facts"
+		content.add_theme_constant_override("separation", 3)
+		content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.add_child(content)
+		_pages[section] = content
+		_page_scrolls[section] = scroll
+	compact_tabs()
+	_scroll = _page_scrolls.Details
+	_body = _pages.Details
+	_army_details = RichTextLabel.new()
+	_army_details.name = "ArmyDetails"
+	_army_details.fit_content = true
+	_army_details.scroll_active = false
+	_army_details.add_theme_color_override("default_color", INK)
+	_army_details.hide()
+	_body.add_child(_army_details)
+
 	_pair(_body, "Region", "region", "Area", "area")
-	_pair(_body, "Owner", "owner", "Controller", "controller")
-	_pair(_body, "Market", "market", "Trade good", "resource")
-	_stats = VBoxContainer.new()
-	_stats.add_theme_constant_override("separation", 2)
-	_body.add_child(_stats)
+	for role: String in ["Ownership", "Cores", "Claims"]:
+		var row := HFlowContainer.new()
+		_body.add_child(row)
+		_title_rows[role] = row
+	_project_status = _label("")
+	_project_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_body.add_child(_project_status)
+	_pair(_pages.Goods, "Market", "market", "Trade good", "resource")
 	var population := HBoxContainer.new()
 	population.add_theme_constant_override("separation", 12)
-	_stats.add_child(population)
+	_pages.Society.add_child(population)
+	_inhabited_rows.append(population)
 	_cell(population, "Population", "population", true)
 	var split := VBoxContainer.new()
 	split.add_theme_constant_override("separation", 0)
@@ -180,22 +253,55 @@ func _ensure_ui() -> void:
 	var rural := HBoxContainer.new()
 	split.add_child(rural)
 	_cell(rural, "Rural", "rural", true)
-	_pair(_stats, "Agriculture", "Agriculture", "Commerce", "Commerce", true)
-	_pair(_stats, "Infrastructure", "Infrastructure", "Unrest", "unrest", true)
-	_pair(_stats, "Production", "gross", "Upkeep", "upkeep", true)
-	_pair(_stats, "Net", "net", "Focus", "focus", false)
-	_buildings = _group("Buildings", "development")
+	_pair(_pages.Goods, "Agriculture", "Agriculture", "Commerce", "Commerce", true)
+	_inhabited_rows.append(_pages.Goods.get_child(-1))
+	_pair(_pages.Buildings, "Infrastructure", "Infrastructure", "Focus", "focus")
+	_inhabited_rows.append(_pages.Buildings.get_child(-1))
+	var unrest := HBoxContainer.new()
+	_pages.Society.add_child(unrest)
+	_cell(unrest, "Unrest", "unrest", true)
+	_inhabited_rows.append(unrest)
+	_pair(_pages.Goods, "Production", "gross", "Upkeep", "upkeep", true)
+	_inhabited_rows.append(_pages.Goods.get_child(-1))
+	var net := HBoxContainer.new()
+	_pages.Goods.add_child(net)
+	_cell(net, "Net", "net", true)
+	_inhabited_rows.append(net)
+	_buildings = _group("Built levels", "development", "Buildings")
 	_building_grid = GridContainer.new()
 	_building_grid.columns = 2
 	_building_grid.add_theme_constant_override("h_separation", 12)
 	_building_grid.add_theme_constant_override("v_separation", 1)
 	_buildings.add_child(_building_grid)
-	_jobs = _group("Construction", "development")
-	_cultures = _group("Cultures", "culture")
-	_religions = _group("Religions")
+	_jobs = _group("Construction", "development", "Buildings")
+	_cultures = _group("Cultures", "culture", "Society")
+	_religions = _group("Religions", "", "Society")
+	_social = _group("Social status", "", "Society")
+	for entry: Array in [["cultures", _cultures], ["religions", _religions], ["social_groups", _social]]:
+		var chart := preload("res://ui/share_chart.gd").new()
+		chart.name = str(entry[0]) + "Chart"
+		chart.custom_minimum_size = Vector2(130, 130)
+		chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		entry[1].add_child(chart)
+		entry[1].move_child(chart, 1)
+		_charts[entry[0]] = chart
 	_preview.hide()
 	_title.hide()
-	_scroll.hide()
+	_tabs.hide()
+
+
+func page_body(section: String) -> VBoxContainer:
+	_ensure_ui()
+	return _pages[section]
+
+
+func compact_tabs() -> void:
+	if not is_instance_valid(_tabs): return
+	for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:
+		var box := get_theme_stylebox(role, "TabContainer").duplicate() as StyleBox
+		box.content_margin_left = 6
+		box.content_margin_right = 6
+		_tabs.add_theme_stylebox_override(role, box)
 
 
 func _label(text: String, px: int = 16, bold: bool = false) -> Label:
@@ -230,10 +336,10 @@ func _cell(parent: HBoxContainer, title: String, key: String, numeric: bool) -> 
 	_fields[key] = value
 
 
-func _group(title: String, symbol: String = "") -> VBoxContainer:
+func _group(title: String, symbol: String = "", section: String = "Details") -> VBoxContainer:
 	var group := VBoxContainer.new()
 	group.add_theme_constant_override("separation", 1)
-	_body.add_child(group)
+	_pages[section].add_child(group)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 6)
 	group.add_child(heading)
@@ -315,7 +421,7 @@ func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary) -> 
 		var entry: Dictionary = cache[name]
 		(entry.node as Control).show()
 		(entry.value as Label).text = "%.1f%%" % float(parts[name]) if _numeric(parts[name]) else "—"
-		group.move_child(entry.node, index + 1)
+		group.move_child(entry.node, index + 2)
 	for name: String in cache:
 		if not parts.has(name):
 			(cache[name].node as Control).hide()
@@ -338,18 +444,58 @@ func _named_row(parent: VBoxContainer, name: String) -> Dictionary:
 
 
 func _update_preview(province: Dictionary) -> void:
-	var water := bool(province.get("water", false)) or str(province.get("continent", "")) in ["Ocean", "Sea Zone"]
-	if water:
-		_preview.hide()
-		return
 	var terrain := str(province.get("terrain", ""))
 	var vegetation := str(province.get("vegetation", ""))
 	var path := _terrain_art(terrain, vegetation)
-	_preview.visible = not path.is_empty()
+	_preview.show()
 	if path != _image_path:
 		_image_path = path
 		_image.texture = _asset(path) if not path.is_empty() else null
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
+
+func _update_environment_icons(province: Dictionary) -> void:
+	for kind: String in _environment_icons:
+		var value := str(province.get(kind, "Not simulated (TODO)"))
+		var definition: Dictionary = _tooltip_catalog.get(kind, {})
+		_environment_icons[kind].tooltip_text = "%s: %s\n%s\n%s" % [kind.capitalize(), value,
+			definition.get("description", ""), definition.get("values", {}).get(value, "")]
+
+func _sync_titles(province: Dictionary) -> void:
+	var roles := {"Ownership": {str(province.get("owner", "Neutral")): {}}, "Cores": province.get("cores", {}), "Claims": province.get("claims", {})}
+	var owner := str(province.get("owner", "Neutral"))
+	var controller := str(province.get("controller", owner))
+	if controller != owner: roles.Ownership[controller] = {"occupation_since": province.get("occupation_since", "Unknown")}
+	for role: String in roles:
+		var entries: Dictionary = roles[role]
+		if _title_cache.get(role) == entries: continue
+		_title_cache[role] = entries.duplicate(true)
+		var row: HFlowContainer = _title_rows[role]
+		for child: Node in row.get_children():
+			row.remove_child(child)
+			child.queue_free()
+		row.visible = role == "Ownership" or not entries.is_empty()
+		row.add_child(_label("Owned / occupied" if role == "Ownership" else role))
+		for tag: String in entries:
+			if role == "Ownership" and tag != owner: row.add_child(_label("/"))
+			var button := Button.new()
+			button.custom_minimum_size = Vector2(50, 30)
+			button.icon = _asset("res://assets/flags/countries/" + tag + ".png")
+			button.expand_icon = true
+			button.add_theme_constant_override("icon_max_width", 28)
+			if button.icon == null: button.text = tag
+			var dated: Variant = entries[tag]
+			button.tooltip_text = tag
+			if dated is Dictionary:
+				if dated.has("occupation_since"): button.tooltip_text += "\nOccupied since day " + str(dated.occupation_since)
+				if dated.has("since_day"): button.tooltip_text += "\nSince day " + str(dated.since_day)
+				if dated.has("expires_day") and dated.expires_day != null: button.tooltip_text += "\nExpires day " + str(dated.expires_day)
+				elif role in ["Cores", "Claims"]: button.tooltip_text += "\nNo expiry"
+			button.pressed.connect(func(): nation_focus.emit(tag))
+			button.gui_input.connect(func(event: InputEvent):
+				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and event.shift_pressed:
+					nation_diplomacy.emit(tag)
+					button.accept_event())
+			row.add_child(button)
 
 
 static func _terrain_art(terrain: String, vegetation: String) -> String:
@@ -361,12 +507,6 @@ static func _terrain_art(terrain: String, vegetation: String) -> String:
 	var candidates: Array[String] = []
 	if not land.contains("/") and not land.contains("\\") and not cover.contains("/") and not cover.contains("\\") and not land.contains("..") and not cover.contains(".."):
 		candidates.append(land + "-" + cover)
-		if cover == "grassland": candidates.append(land + "-grasslands")
-		if cover == "grasslands": candidates.append(land + "-grassland")
-		var family := "highlands" if land in ["mountains", "highlands"] else "desert" if land == "desert" else "hills"
-		candidates.append(family + "-" + cover)
-		candidates.append(family + ("-grasslands" if family == "highlands" else "-grassland"))
-	candidates.append("desert-none")
 	var path := ""
 	for candidate: String in candidates:
 		var source := ART_DIRECTORY + candidate + ".png"

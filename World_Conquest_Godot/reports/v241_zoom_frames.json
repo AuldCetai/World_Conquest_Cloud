@@ -1,0 +1,52 @@
+{
+	"layout": {
+		"binary_geometry": true,
+		"country_label_jobs": 233,
+		"country_label_layout_ms": 1739.284,
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 1508,
+		"label_outline_mib": 2.06488037109375,
+		"meshes": 3082,
+		"offset": "(-1181.0, 162.5)",
+		"original_border_segments": 554845,
+		"outline_points": 1136179,
+		"provinces": 3598,
+		"selected": "WLD-002457",
+		"triangle_vertices": 3812853,
+		"zoom": 1.0
+	},
+	"samples": {
+		"Areas_1.0": {
+			"median_ms": 49.555,
+			"n": 30,
+			"p95_ms": 51.311
+		},
+		"Areas_16.0": {
+			"median_ms": 16.539,
+			"n": 30,
+			"p95_ms": 32.763
+		},
+		"Areas_4.0": {
+			"median_ms": 33.062,
+			"n": 30,
+			"p95_ms": 34.063
+		},
+		"Political_1.0": {
+			"median_ms": 34.21,
+			"n": 30,
+			"p95_ms": 50.483
+		},
+		"Political_16.0": {
+			"median_ms": 33.874,
+			"n": 30,
+			"p95_ms": 50.583
+		},
+		"Political_4.0": {
+			"median_ms": 34.82,
+			"n": 30,
+			"p95_ms": 51.02
+		}
+	},
+	"scope": "Isolated native World panning frames near Sweden; includes frame scheduling/vsync, not GPU-only or whole-game acceptance"
+}

@@ -9,22 +9,33 @@
 #include "military.hpp"
 #include "society.hpp"
 #include "nation.hpp"
+#include "nation_ai.hpp"
 #include "events.hpp"
 #include "peace.hpp"
 #include "intelligence.hpp"
+#include "presentation.hpp"
+#include "developer.hpp"
 
 namespace wc {
 class Simulation {
 public:
     json request(const json& in) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 241}, {"native", true}};
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if (state.empty()) return fail("Start or load a campaign first.");
         const auto player = state.at("player_tag").get<std::string>();
         const auto id = in.value("province", std::string{});
         if (command == "snapshot") return snapshot();
+        if (command == "developer_option") {
+            const auto option=in.value("option",std::string{});
+            if(option!="reveal_map"&&option!="accept_player_peace")return fail("Unknown developer option.");
+            if(!in.contains("enabled")||!in.at("enabled").is_boolean())return fail("Developer option requires a boolean.");
+            state["developer"][option]=in.at("enabled");
+            return good("Developer testing option updated.");
+        }
+        if (command == "developer_neighbour_wars") return record(developer_neighbour_wars(state));
         if (command == "save") return {{"ok", true}, {"format", "world-conquest-godot-1"}, {"state", state}};
         if (command == "advance") {
             const int count = std::clamp(in.value("days", 1), 1, 120);
@@ -97,18 +108,44 @@ public:
         if (command == "recruit") return record(military_queue_recruit(state, player, id, in.at("unit"), in.value("quantity", 1)));
         if (command == "cancel_recruit") return record(military_cancel_recruitment(state, player));
         if (command == "move") return record(military_order_move(state, player, in.at("army"), id));
-        if (command == "stop_move") return record(stop_move(player, in.at("army")));
+        if (command == "army_group") {
+            const auto action=in.value("action",std::string{});
+            if(action!="move"&&action!="stop")return fail("Unknown group order.");
+            if(!in.contains("armies")||!in.at("armies").is_array()||in.at("armies").empty())return fail("Select armies first.");
+            std::set<std::string> ids;
+            const auto& armies=economy_detail::object(economy_detail::object(state,"military"),"armies");
+            for(const auto& value:in.at("armies")) {
+                if(!value.is_string())return fail("Invalid selected army.");
+                auto key=value.get<std::string>();
+                if(!ids.insert(key).second||!armies.contains(key)||armies.at(key).value("owner",std::string{})!=player)
+                    return fail("Select unique armies belonging to the player.");
+            }
+            // Validate and apply on a staged world: a locked or inaccessible
+            // member cannot leave half the selected group with changed orders.
+            auto staged=state;
+            for(const auto& key:ids) {
+                auto result=action=="move"?military_order_move(staged,player,key,id):stop_move(staged,player,key);
+                if(!result.value("ok",false))return result;
+            }
+            state=std::move(staged);
+            return record(good("Group order applied to "+std::to_string(ids.size())+" armies."));
+        }
+        if (command == "stop_move") return record(stop_move(state,player, in.at("army")));
         if (command == "replenish") return record(military_replenish(state, player, in.at("army")));
         if (command == "retreat") return record(military_retreat(state, player, in.at("army")));
         if (command == "formation") return record(military_set_formation(state, player, in.at("army"), in.at("formation")));
         if (command == "merge_armies") return record(military_merge(state, player, in.at("armies").get<std::vector<std::string>>()));
         if (command == "split_army") return record(military_split(state, player, in.at("army"), in.at("composition")));
         if (command == "war_options") return {{"ok", true}, {"options", military_war_options(state, player, in.at("country"))}};
+        if (command == "war_preview") return military_war_preview(state,player,in.at("country"),in.value("casus_belli",std::string{}),in.value("goal",json()),in.value("allies",json::array()));
+        if (command == "diplomacy") return diplomacy_view(state,player,in.at("country"));
+        if (command == "war_report") return war_report(state,player,in.at("declaration"));
         if (command == "declare_war") return record(military_declare_war(state, player, in.at("country"),
             in.value("casus_belli", std::string("no_cb")), in.value("goal", json()), in.value("allies", json::array())));
         if (command == "white_peace") {
             const auto target = in.at("country").get<std::string>();
-            return record(peace_commit(state, peace_empty_offer(player, target), month_index(), peace_unconditional(state, player, target)));
+            return record(peace_commit(state, peace_empty_offer(player, target), month_index(), peace_unconditional(state, player, target),
+                economy_detail::flag(economy_detail::object(state,"developer"),"accept_player_peace")));
         }
         if (command == "peace_offer") {
             const auto target = in.at("country").get<std::string>();
@@ -120,9 +157,12 @@ public:
             const auto& offer = in.at("offer");
             if (offer.at("parties").at(0) != player) return fail("Peace terms must include the player as proposer.");
             const bool unconditional = peace_unconditional(state, player, offer.at("parties").at(1));
-            if (command == "peace_preview") return peace_preview(state, offer, unconditional);
-            auto result = peace_commit(state, offer, month_index(), unconditional);
-            if (result.value("ok", false)) intelligence_update(state);
+            const bool force_accept=economy_detail::flag(economy_detail::object(state,"developer"),"accept_player_peace");
+            if (command == "peace_preview") return peace_preview(state, offer, unconditional,force_accept);
+            auto result = peace_commit(state, offer, month_index(), unconditional,force_accept);
+            if (result.value("ok", false)) {
+                intelligence_update(state);
+            }
             return record(result);
         }
         if (command == "treaty") return record(military_treaty(state, player, in.at("country"), in.at("action")));
@@ -202,6 +242,10 @@ private:
         incoming["map_id"] = incoming.at("id");
         incoming["map_path"] = in.value("map_path", std::string{});
         incoming["day"] = 1;
+        const auto difficulty=in.value("difficulty",std::string{"Normal"});
+        if(difficulty!="Easy"&&difficulty!="Normal"&&difficulty!="Hard")return fail("Unknown difficulty.");
+        incoming["difficulty"]=difficulty;
+        incoming.erase("developer");
         incoming["economy_mode"] = "trade_type_1";
         incoming["log"] = json::array();
         int country_index = 0;
@@ -224,10 +268,14 @@ private:
         for (auto& country : incoming["countries"]) {
             country["budget"] = {{"taxation", 50}, {"army_maintenance", 75}, {"diplomatic", 25}, {"cultural", 25}, {"development", 50}};
             country["governance"] = "tribal_council";
+            for(const auto& government:content_rules.at("governments"))if(government.at("id")=="tribal_council")country["government"]=government;
             country["technologies"] = json::array();
         }
         initialize_society_identities(incoming);
         seed_economy(incoming, economy_rules);
+        validate_social_status(incoming);
+        initialize_social_status(incoming);
+        military_reconcile_capitals(incoming);
         military_initialize(incoming);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
@@ -247,6 +295,12 @@ private:
         auto save = exact_input(in, "save");
         if (save.value("format", std::string{}) != "world-conquest-godot-1") return fail("This save uses a different campaign format.");
         auto restored = std::move(save.at("state"));
+        if(restored.contains("developer")) {
+            if(!restored.at("developer").is_object())return fail("Invalid saved developer settings.");
+            for(const auto& item:restored.at("developer").items())
+                if((item.key()!="reveal_map"&&item.key()!="accept_player_peace")||!item.value().is_boolean())
+                    return fail("Invalid saved developer setting.");
+        }
         const auto map = exact_input(in, "map");
         if (restored.at("id") != map.at("id") || restored.at("provinces").size() != map.at("provinces").size() ||
             !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
@@ -255,7 +309,16 @@ private:
         }
         assign_rules(in);
         validate_economy_state(restored, economy_rules);
+        validate_social_status(restored);
         seed_economy(restored, economy_rules);
+        // Explicit additive upgrade: preserve saved settlement counts and any
+        // authored profile; legacy saves default to 1.5% elite / no owned nomads.
+        const bool social_upgrade = !restored.contains("social_model_version");
+        initialize_social_status(restored);
+        if (social_upgrade) restored["log"].push_back("Social population model upgraded to version 1; total population preserved.");
+        military_reconcile_capitals(restored);
+        for(auto& country:restored["countries"])for(const auto& government:content_rules.at("governments"))
+            if(government.at("id")==country.value("governance",std::string("tribal_council")))country["government"]=government;
         military_initialize(restored);
         if (!war_rules.empty()) military_configure_war(restored, war_rules);
         nation_initialize(restored, nation_rules);
@@ -289,7 +352,10 @@ private:
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month);
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
             if (tag == player && finances.value("ok", false)) log("Monthly economy settled.");
-            if (tag != player) economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules);
+            if (tag != player) {
+                nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"));
+                economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules);
+            }
         }
     }
 
@@ -311,7 +377,8 @@ private:
         monthly_maintenance();
         military_tick(state, next, state.at("date").at("day") == 1);
         military_ai_step(state, state.at("player_tag"), true);
-        nation_resolve_rebellions_ready(state, nation_rules, next);
+        const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
+        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {military_reconcile_capitals(state);break;}
         const auto outcomes = peace_ai_step(state, state.at("player_tag"), month_index());
         for (const auto& surrender : outcomes.value("new_surrenders", json::array())) {
             if (surrender.value("requires_player_terms", false)) {
@@ -325,20 +392,20 @@ private:
         check_victory();
     }
 
-    json stop_move(const std::string& owner, const std::string& id) {
-        auto& armies = state.at("military").at("armies");
+    json stop_move(json& world,const std::string& owner, const std::string& id) {
+        auto& armies = world.at("military").at("armies");
         auto at = armies.find(id);
         if (at == armies.end() || at->at("owner") != owner || at->at("status") != "moving")
             return fail("Select an army moving along a route.");
         const auto movement = at->value("movement", json::object());
         const auto source = movement.value("source", std::string{});
         const int time = movement.value("arrival_day", 0) - movement.value("departure_day", 0);
-        const int elapsed = std::max(0, state.at("day").get<int>() - movement.value("departure_day", 0));
-        if (time <= 0 || elapsed * 2 >= time || !state.at("provinces").contains(source))
+        const int elapsed = std::max(0, world.at("day").get<int>() - movement.value("departure_day", 0));
+        if (time <= 0 || elapsed * 2 >= time || !world.at("provinces").contains(source))
             return fail("The current leg is already locked.");
         at->erase("movement");
         (*at)["province"] = source;
-        (*at)["status"] = state.at("provinces").at(source).at("controller") == owner ? "stationed" : "visiting";
+        (*at)["status"] = world.at("provinces").at(source).at("controller") == owner ? "stationed" : "visiting";
         return good("Movement stopped at its source.");
     }
 
@@ -374,10 +441,20 @@ private:
         if (!intelligence_explored(state, id, player)) return fail("This location has not been explored.");
         auto p = state.at("provinces").at(id);
         const auto& memory = intelligence_detail::state(state, player);
-        p["owner"] = intelligence_detail::object(memory, "seen_owners").value(id, p.at("owner"));
-        p["controller"] = intelligence_detail::object(memory, "seen_controllers").value(id, p.at("controller"));
+        if(!intelligence_detail::developer_reveal(state,player)) {
+            p["owner"] = intelligence_detail::object(memory, "seen_owners").value(id, p.at("owner"));
+            p["controller"] = intelligence_detail::object(memory, "seen_controllers").value(id, p.at("controller"));
+        }
+        for(const auto role:{"cores","claims"}) {
+            auto active=json::object();for(const auto& title:economy_detail::object(p,role).items())
+                if(nation_detail::title(p,role,title.key(),state.at("day")))active[title.key()]=title.value();
+            p[role]=std::move(active);
+        }
         const auto& jobs = economy_detail::object(economy_detail::object(state, "building_projects"), id);
-        return {{"ok", true}, {"province", p}, {"economy", province_economy(p, economy_rules)}, {"jobs", jobs}};
+        auto projects=json::array();for(const auto& job:economy_detail::object(economy_detail::object(state,"nation"),"projects"))
+            if(job.value("province",std::string{})==id&&job.value("owner",std::string{})==player)projects.push_back(job);
+        refresh_social_status(p);
+        return {{"ok", true}, {"province", p}, {"economy", province_economy(p, economy_rules)}, {"jobs", jobs},{"projects",projects}};
     }
 
     json map_layer(const std::string& mode) const {
@@ -388,13 +465,15 @@ private:
         const auto& seen_owners = intelligence_detail::object(memory, "seen_owners");
         const auto visibility = mode == "Army strength" ? intelligence_view(state, player) : json::object();
         std::map<std::string, std::size_t> regiments;
+        std::set<std::string> unknown_strength;
         if (mode == "Army strength") for (const auto& army : visibility.at("armies")) {
-            regiments[army.at("province").get<std::string>()] += army.at("regiments").size();
+            if(army.value("known_strength",false))regiments[army.at("province").get<std::string>()] += army.at("regiments").size();
+            else unknown_strength.insert(army.at("province").get<std::string>());
         }
         for (const auto& [id, p] : state.at("provinces").items()) {
             if (p.at("water")) continue;
             if (p.value("impassable", false)) { result[id] = "#50524e"; continue; }
-            const auto owner = uses_owner ? intelligence_detail::str(seen_owners, id, intelligence_detail::owner(p)) : std::string{};
+            const auto owner = uses_owner ? (intelligence_detail::developer_reveal(state,player)?intelligence_detail::owner(p):intelligence_detail::str(seen_owners, id, intelligence_detail::owner(p))) : std::string{};
             if (mode == "Development") {
                 int score = 0;
                 for (const auto& level : p.at("development")) score += level.get<int>();
@@ -415,7 +494,7 @@ private:
                     military_detail::war(state, owner, player) ? "#f14d5d" : relation.value("status", std::string{}) == "alliance" ? "#35c979" : "#a6b2c1";
             } else if (mode == "Army strength") {
                 const auto n = regiments[id];
-                result[id] = visibility.at("visibility").at(id) != 2 ? "#596579" : n >= 15 ? "#8b1e1e" :
+                result[id] = visibility.at("visibility").at(id) != 2 || unknown_strength.count(id) ? "#596579" : n >= 15 ? "#8b1e1e" :
                     n >= 8 ? "#d97706" : n >= 4 ? "#e6c86e" : "#91a7b8";
             } else if (mode == "Primary Culture") {
                 const auto shares = p.at("demographics").value("cultures", json::object());
@@ -443,15 +522,19 @@ private:
         const auto& countries = state.at("countries");
         if (compact) {
             auto& labels = types["countries"];
-            for (const auto& [tag, country] : countries.items()) labels[tag] = {{"name", country.value("name", tag)}};
+            for (const auto& [tag, country] : countries.items()) labels[tag] = {{"name", country.value("name", tag)}, {"capital", country.value("capital", std::string{})}};
             labels[player] = countries.at(player);
         } else {
             types["countries"] = countries;
         }
         types["military"] = military_summary(state, player);
+        types["war_banners"] = war_banners(state,player);
+        types["developer"]=economy_detail::object(state,"developer");
+        types["difficulty"]=state.value("difficulty",std::string{"Normal"});
         types["events"] = state.at("events").at("pending");
         types["game_over"] = state.value("game_over", false);
         auto observed = intelligence_view(state, player, !compact);
+        types["map_markers"] = tactical_markers(state,player,observed);
         for (auto& [key, value] : observed.items()) types[key] = std::move(value);
         return types;
     }

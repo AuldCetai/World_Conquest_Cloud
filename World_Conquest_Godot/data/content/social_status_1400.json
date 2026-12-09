@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "elite_share": 0.015,
+  "note": "Gameplay approximations around 1400, not historical census estimates. Neutral inhabited land uses 100% Nomads by requested rule. Settlement/labor totals are unchanged.",
+  "nomad_culture_shares": {
+    "Mongol": 0.8,
+    "Turkic Steppe": 0.65,
+    "Tatar": 0.5,
+    "Saharan": 0.55,
+    "Sami": 0.3,
+    "Samoyedic": 0.4,
+    "Khanty-Mansi": 0.3,
+    "Sakha": 0.3,
+    "Siberian Turkic": 0.35,
+    "Tungusic": 0.3,
+    "Chukchi": 0.4,
+    "Khoisan": 0.4,
+    "Cushitic": 0.2,
+    "Tibetan": 0.15,
+    "Pashtun": 0.15,
+    "Kurdish": 0.12,
+    "Berber": 0.15
+  },
+  "desert_culture_shares": {
+    "Arabic": 0.5,
+    "Maghrebi Arabic": 0.25,
+    "Berber": 0.4
+  },
+  "sources": [
+    "https://afe.easia.columbia.edu/mongols/pastoral/pastoral.htm",
+    "https://www.cambridge.org/core/books/abs/nomads-in-the-middle-east/introduction/B02C2A4466AEC64AFD09C8917A11EA67",
+    "https://www.iranicaonline.org/articles/geography-ii/"
+  ]
+}

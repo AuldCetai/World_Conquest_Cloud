@@ -73,6 +73,27 @@ static func frame(kind: String) -> PanelContainer:
 	result.add_theme_stylebox_override("panel", _frame_box(kind).duplicate() as StyleBox)
 	return result
 
+static func dialog_theme(light_theme: Theme = null) -> Theme:
+	var result := (parchment_theme() if light_theme == null else light_theme).duplicate(true) as Theme
+	var panel := _paper_box(true).duplicate() as StyleBox if light_theme == null else light_theme.get_stylebox("panel", "PanelContainer").duplicate() as StyleBox
+	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]: panel.set_content_margin(side, 12.0)
+	result.set_stylebox("panel", "AcceptDialog", panel)
+	var border := StyleBoxFlat.new()
+	border.bg_color = NAVY if light_theme == null else Color("#cec5b6")
+	border.border_color = GOLD if light_theme == null else Color("#78634c")
+	border.set_border_width_all(2)
+	border.set_corner_radius_all(3)
+	border.set_expand_margin(SIDE_TOP, 30.0)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]: border.set_expand_margin(side, 4.0)
+	border.set_content_margin(SIDE_TOP, 30.0)
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_BOTTOM]: border.set_content_margin(side, 6.0)
+	result.set_stylebox("embedded_border", "Window", border)
+	result.set_stylebox("embedded_unfocused_border", "Window", border)
+	result.set_color("title_color", "Window", INK if light_theme == null else PAPER_INK)
+	result.set_font("title_font", "Window", result.default_font)
+	result.set_font_size("title_font_size", "Window", 18)
+	return result
+
 static func parchment_theme() -> Theme:
 	if _parchment != null:
 		return _parchment

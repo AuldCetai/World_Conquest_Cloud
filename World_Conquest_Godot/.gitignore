@@ -8,6 +8,7 @@ native/*.lib
 native/*.pdb
 bin/*.pdb
 reports/*.log
+reports/*.exe
 editor/configurations/*
 *.wcport
 __pycache__/

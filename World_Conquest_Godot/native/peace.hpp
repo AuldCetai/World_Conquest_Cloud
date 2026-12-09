@@ -3,6 +3,7 @@
 // Every preview is read-only. Commit prepares a complete JSON copy, then publishes
 // it only after validation, ownership, finances and military repatriation succeed.
 #include "military.hpp"
+#include "social_status.hpp"
 #include <functional>
 #include <limits>
 #include <sstream>
@@ -52,7 +53,7 @@ inline json resolve_nations(const json& w,const json& terms,const std::string& p
 }
 inline std::set<std::string> ended_pairs(const json& w,const std::string& a,const std::string& b){
     const auto& m=object(w,"military");const auto& current=object(object(m,"wars"),pair(a,b));const auto identifier=str(current,"declaration_id");const auto& decl=object(object(m,"declarations"),identifier);const auto leader=str(decl,"attacker"),defender=str(decl,"defender"),target=str(decl,"target");std::set<std::string> ended;
-    if(!decl.empty()&&((a==leader&&(b==defender||b==target))||(b==leader&&(a==defender||a==target))))for(const auto& wi:object(m,"wars").items())if(str(wi.value(),"declaration_id")==identifier&&war(w,str(wi.value(),"a"),str(wi.value(),"b")))ended.insert(wi.key());
+    if(!decl.empty()&&((a==leader&&(b==defender||b==target))||(b==leader&&(a==defender||a==target)))) {for(const auto& wi:object(m,"wars").items())if(str(wi.value(),"declaration_id")==identifier&&war(w,str(wi.value(),"a"),str(wi.value(),"b")))ended.insert(wi.key());}
     else {const auto first=participants(w,a),second=participants(w,b);for(const auto& x:first)for(const auto& y:second)if(war(w,x,y))ended.insert(pair(x,y));}
     if(ended.empty())ended.insert(pair(a,b));return ended;
 }
@@ -127,12 +128,13 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
     try {json staged=w;peace_initialize(staged);const auto a=offer["parties"][0].get<std::string>(),b=offer["parties"][1].get<std::string>();const auto ended=ended_pairs(w,a,b);std::set<std::string> parties{a,b};for(const auto& key:ended){const auto& wi=object(object(object(w,"military"),"wars"),key);parties.insert(str(wi,"a"));parties.insert(str(wi,"b"));}
         for(const auto& payer:{a,b}){const auto recipient=payer==a?b:a;const auto& terms=offer["concessions"][payer];auto& from=staged["countries"][payer];auto& to=staged["countries"][recipient];const auto gold=terms["gold"].get<long long>();from["treasury"]=real(from,"treasury")-gold;to["treasury"]=real(to,"treasury")+gold;
             for(const auto& item:terms["goods"].items()){const auto amount=item.value().get<long long>();from["resources"][item.key()]=real(from["resources"],item.key())-amount;to["resources"][item.key()]=real(to["resources"],item.key())+amount;}
-            for(const auto& pv:terms["provinces"])staged["provinces"][pv.get<std::string>()]["owner"]=recipient;
-            const auto& nations=preview["nation_plans"][payer];for(const auto& assignment:nations["assignments"].items()){auto& p=staged["provinces"][assignment.key()];p["owner"]=assignment.value();const auto prior=controller(w["provinces"][assignment.key()]);if(prior==a||prior==b)p["controller"]=assignment.value();}
+            for(const auto& pv:terms["provinces"]){auto& p=staged["provinces"][pv.get<std::string>()];p["owner"]=recipient;refresh_social_status(p);}
+            const auto& nations=preview["nation_plans"][payer];for(const auto& assignment:nations["assignments"].items()){auto& p=staged["provinces"][assignment.key()];p["owner"]=assignment.value();refresh_social_status(p);const auto prior=controller(w["provinces"][assignment.key()]);if(prior==a||prior==b)p["controller"]=assignment.value();}
             const auto amount=terms["reparations"].get<long long>();if(amount)staged["peace"]["obligations"].push_back({{"payer",payer},{"recipient",recipient},{"amount",amount},{"remaining",terms["months"]},{"paid",0},{"arrears",0},{"next_month",month_index+1}});
         }
         for(const auto& item:w["provinces"].items()){const auto prior=str(item.value(),"owner"),host=controller(item.value());if((prior==a||prior==b)&&(host==a||host==b))staged["provinces"][item.key()]["controller"]=str(staged["provinces"][item.key()],"owner");}
         for(auto& p:staged["provinces"].items())if(ended.count(pair(str(p.value(),"owner"),controller(p.value()))))p.value()["controller"]=str(p.value(),"owner");
+        military_reconcile_capitals(staged);
         prepare_military(staged,w,ended,parties);
         for(const auto& payer:{a,b})for(const auto& tagv:preview["nation_plans"][payer]["liberated"]){const auto tag=tagv.get<std::string>();if(staged.contains("nation")&&staged["nation"].contains("subjects"))staged["nation"]["subjects"].erase(tag);staged["military"]["subjects"].erase(tag);staged["countries"][tag].erase("overlord");staged["countries"][tag].erase("subject_kind");staged["countries"][tag]["eliminated"]=false;staged["military"]["relations"][pair(payer,tag)]["truce_until"]=day(staged)+730;event(staged,"Liberated "+tag+" from "+payer+".");}
         for(auto& c:staged["countries"].items()){c.value()["monthly_army_upkeep"]=military_monthly_upkeep(staged,c.key());const auto cap=limits(staged,c.key());c.value()["manpower_capacity"]=cap.first;c.value()["manpower_daily"]=cap.second;c.value()["army_capacity"]=force_capacity(staged,c.key());}

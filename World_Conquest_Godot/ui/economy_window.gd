@@ -7,7 +7,6 @@ var _title_label: Label
 var _frame: PanelContainer
 var _body: ScrollContainer
 var _page: Control
-var _preferred_height := 854
 
 
 func _init() -> void:
@@ -80,7 +79,7 @@ func _ready() -> void:
 	column.add_child(close_button)
 
 
-func display_page(page: Control, heading: String, preferred_height: int) -> void:
+func display_page(page: Control, heading: String) -> void:
 	if is_instance_valid(_page):
 		_body.remove_child(_page)
 		_page.queue_free()
@@ -91,7 +90,6 @@ func display_page(page: Control, heading: String, preferred_height: int) -> void
 	_body.scroll_vertical = 0
 	title = heading
 	_title_label.text = heading
-	_preferred_height = preferred_height
 	if visible:
 		fit_to_parent()
 	else:
@@ -110,8 +108,10 @@ func fit_to_parent() -> void:
 
 func _page_dimensions() -> Vector2i:
 	var available := Vector2i(get_parent().get_window().get_visible_rect().size)
+	var content_height := _page.get_combined_minimum_size().y + 156.0 if is_instance_valid(_page) else 260.0
+	var desired_height := maxf(float(available.y) / (3.0 * WINDOW_SCALE), content_height)
 	var layout_size := Vector2(maxi(300, mini(1220, available.x - 52)),
-		maxi(260, mini(_preferred_height, available.y - 36)))
+		minf(desired_height, float(available.y - 56) / WINDOW_SCALE))
 	_frame.size = layout_size
 	return Vector2i((layout_size * WINDOW_SCALE).round())
 

@@ -1,0 +1,15 @@
+World Conquest Godot v238 - 2026-12-09
+
+UI-only layout change: mapmode selector is first in the bottom status bar,
+left aligned, with status text following it. Remove the empty old map footer.
+Update the earlier positional assertion to reflect the requested location.
+Simulation/native DLL remains v237; geography, save format and mode logic unchanged.
+
+Targeted native test:
+engine/Godot.exe --path . --script res://tools/regression_v238.gd -- --smoke --capture
+PASS 6 checks, process exit0: campaign start, correct parent/order, left alignment,
+placement below map, mode synchronization and no status-text overlap.
+Log: v238_bottom_bar.log. Screenshot: v238_bottom_bar.png, visually inspected.
+Godot4.7.2, compatibility OpenGL3.3, Intel Iris Xe. Existing certificate-store
+warning persists. No performance benchmark or GT510 acceptance claim; no full
+simulation suite run for this isolated UI layout change.

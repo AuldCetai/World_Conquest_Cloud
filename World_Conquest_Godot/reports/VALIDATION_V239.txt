@@ -1,0 +1,99 @@
+World Conquest Godot v239 validation - 2026-12-09
+
+Scope
+Requested location tabs plus the next outstanding gameplay/UI controls from the
+Python/Godot audit. No geography, scenario IDs, ownership setup, source art or
+Python application changes. Save format remains world-conquest-godot-1 (.wcport).
+Developer flags are optional in old saves, default off for a new campaign, and
+validated on load. Keybindings are separate user settings (user://keybindings.cfg).
+Python .wcgame import, Linux builds and geometry editing remain unimplemented.
+
+Location organization
+Shared terrain art, environmental icons and location name stay above four tabs:
+Details: Region/Area, ownership/occupation, multiple cores/claims, own project
+progress and selected-army details.
+Buildings: Infrastructure/focus, built levels, current construction jobs and all
+4x5 build/remove controls.
+Society: total/urban/rural population, unrest, culture and religion percentages.
+Goods: market, primary trade good, Agriculture/Commerce, gross production, upkeep,
+net and development focus controls.
+Each page scrolls independently; widgets/current tab are retained on refresh.
+New-location selection resets scroll offsets; empty selection hides every page.
+Water and uninhabitable locations do not retain stale inhabited statistics.
+Tabs fit the sidebar without overflowing into navigation arrows.
+
+Restored controls
+Game Menu: keyboard binding editor (save/reload, conflict rejection, reset);
+Developer Options: remove FoW/TI, AI accepts valid player peace terms, neighbour
+wars. Reveal is a read-only presentation override: real exploration/memory stays
+intact and disabling the toggle restores normal sight. Enemy strength remains
+unknown. Neighbour declarations keep normal costs, subject and treaty rules;
+blocked pairs are counted rather than silently bypassing war validation.
+Peace override bypasses AI acceptance only, not ownership, occupation, available
+goods, treasury or valid treaty requirements. It also applies to white peace.
+Setup exposes Easy/Normal/Hard through the existing military-AI difficulty rules.
+Mouse gestures remain fixed; editable shortcuts cover pause, menus, fit, stop,
+deselect and four camera directions. Modified camera keys are rejected.
+Recruitment: select all own armies in province; Ctrl-click own markers changes
+the group. Right-click moves the group, Stop/its shortcut stops it; right-click
+the shared source also stops it when all members are moving from there.
+Army Commands offers selected-group merge. Details identify the lead army.
+Group move/stop stages changes and rejects the whole order if one member fails;
+province selection clears the whole group. Dead/merged members are pruned.
+
+Native build
+tools/build_native_portable.ps1 -Compiler <llvm-mingw clang++.exe> -RunRegression
+Official portable llvm-mingw20261202 ucrt x86_64, C++20 -O2 -static (-shared DLL).
+PASS 31 current behavior assertions in regression_v236.cpp, 31 in v237, 27 new in
+v239: 89 total, exit0, no compiler warnings. Log: v239_build_native.log.
+New native coverage: selected difficulty and invalid values, typed developer
+options, complete reveal without mutating real memory, exact fog restoration,
+normal/forced peace acceptance, affordability, optional settings save/load,
+malformed-settings rollback, white peace override, valid group move/stop,
+locked-member atomic rollback, duplicate rejection, neighbour-war creation and
+idempotence, new-campaign reset. Historical test filenames retain current behavior
+coverage; no broad Python suite or unrelated geography tests were run.
+
+Focused Godot checks
+tools/regression_v239.gd -- --smoke: 40 checks, headless and native OpenGL.
+Logs: v239_ui.log and v239_native_ui.log. All process exits0.
+Checks verify field ancestry (no duplicate location rows), page retention,
+all-tab fit, construction through the relocated button, water/land/empty-state
+transitions, actual map visibility on/off, developer controls, editable binding
+save/reload/conflicts/reset without changing user bindings, local group selection,
+both marker selections, lead detail and clearing group selection.
+Retained tools/regression_v237.gd: PASS28 checks, exit0; v239_previous_ui.log.
+Its DLL assertion now accepts compatible later revisions. These checks cover
+selection/privacy, declarations, popups, charts, estate controls and peace pause.
+Japan tools/smoke.gd: PASS setup,663 locations, modal events, clock/Space input,
+Finance/Trade Routes keyboard interactions, construction, society, first month,
+map layers, save/load, movement/stop, declaration/peace; v239_smoke_japan.log.
+No repeated World/North America benchmark was needed for this UI/command change.
+All11 maintained scenario data/geometry files match BASELINE_V238.json hashes.
+
+Graphical evidence
+Godot4.7.2 compatibility OpenGL3.3, Intel Iris Xe driver32.0.101.7085.
+Native run captures v239_details.png, buildings.png, society.png, goods.png,
+developer.png and keybindings.png (all v239_ prefix). Inspected actual Buildings,
+Society, Goods and Keybindings screenshots. This is automated native GUI testing,
+not manual campaign playtesting or Nvidia GT510 certification. No speedup or
+graphics-budget acceptance is inferred. Group-order staging is command work,
+not an added daily simulation stage; no performance claim made for large groups.
+
+Issues found during implementation
+Introduced C++ helper qualification and GDScript type-inference errors were fixed
+before the final build. Screenshot review caught tab overflow and a stale tab
+scroll offset; compact fonts and a non-scrolling fitted tab bar correct them.
+The initial build-control test tried to build in a fully employed capital; its
+fixture now removes one Farm through the real command before rebuilding. An
+incorrect parent-visibility assertion was corrected. Default sandbox user-profile
+access blocked test configuration writes; final config/native GUI tests use an
+isolated writable APPDATA profile. The existing root-certificate-store warning
+remains in logs; no final assertion, compiler or GDScript errors remain.
+
+Remaining parity limits
+Geometry merge/split/manual border authoring and regional rebuild tools remain
+outside the agreed gameplay/UI scope. Python saves need an explicit converter;
+Linux native builds remain future work. Clock presets are still the accepted
+Godot four-level pacing. This is not exhaustive cross-engine or long-campaign
+behavioral acceptance. No ZIP, commit or push was requested or produced.

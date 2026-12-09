@@ -1,0 +1,864 @@
+{
+  "world_1400": [
+    {
+      "province": "WLD-000795",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000796",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000797",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000798",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000799",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000800",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000801",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000802",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000803",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000804",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001854",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002013",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002014",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002015",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002816",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002267",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001458",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001505",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001446",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002341",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003191",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000924",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002070",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003483",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002254",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002467",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002569",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002460",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001523",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003209",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002500",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000793",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000794",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001692",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002462",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001704",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000998",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003132",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003251",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001694",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003138",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000999",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003141",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001751",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003019",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003228",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003095",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000792",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001690",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002408",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001639",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001606",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002519",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001698",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002637",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001562",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001923",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003502",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002233",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001003",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002428",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003279",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001675",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002165",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002402",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002585",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001908",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002570",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002367",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001899",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003515",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003611",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003224",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002301",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001626",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003201",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002866",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000991",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001614",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003505",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002638",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001650",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003418",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003189",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003628",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003231",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001629",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003537",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001598",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003642",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001636",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002589",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001659",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003643",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003644",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001597",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003195",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000764",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002873",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003405",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001565",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002326",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003079",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002127",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002337",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002897",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002088",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003083",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000926",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002143",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001581",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001419",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002203",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000950",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000979",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003030",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002655",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001916",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003145",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002122",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002351",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002185",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002361",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002288",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003021",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002483",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001414",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003153",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003588",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001406",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002042",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003375",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002372",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002216",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002827",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002218",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001367",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003601",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-003606",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002883",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-002037",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-000943",
+      "removed": [
+        "Uninhabited"
+      ]
+    },
+    {
+      "province": "WLD-001377",
+      "removed": [
+        "Uninhabited"
+      ]
+    }
+  ],
+  "north_america": [],
+  "japan_1400": []
+}

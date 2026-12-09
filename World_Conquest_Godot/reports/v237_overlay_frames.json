@@ -1,0 +1,20 @@
+{
+	"samples": {
+		"curved": {
+			"median_ms": 17.072,
+			"n": 40,
+			"p95_ms": 17.585
+		},
+		"flat_control": {
+			"median_ms": 16.291,
+			"n": 40,
+			"p95_ms": 17.824
+		},
+		"flat_repeat": {
+			"median_ms": 16.805,
+			"n": 40,
+			"p95_ms": 17.579
+		}
+	},
+	"scope": "Isolated Japan panning frame latency; includes frame scheduling and vsync, not GPU-only timing"
+}

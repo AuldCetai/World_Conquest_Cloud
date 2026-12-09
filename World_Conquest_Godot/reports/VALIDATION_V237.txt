@@ -1,0 +1,84 @@
+World Conquest Godot v237 validation - 2026-12-09
+
+Scope and compatibility
+Godot/C++ gameplay/UI and recorded code warnings, per the user's clarification.
+No province geometry editing, merge/split or authoring migration. Python v235 is
+unchanged. All maintained scenario files match BASELINE_V236.json SHA256 values.
+Save format remains world-conquest-godot-1 (.wcport), including older campaigns.
+New casualty fields are optional: old missing history is unknown, not zero.
+Python .wcgame import and Linux native build support remain unavailable.
+
+Native build and regression
+tools/build_native_portable.ps1 -Compiler <llvm-mingw clang++.exe> -RunRegression
+Built the DLL and both focused executables using the same official portable
+llvm-mingw 20261202 ucrt x86_64 toolchain as v236, C++20 -O2 -static.
+PASS 31 retained v236 assertions + 31 new v237 assertions; exit 0. No compiler
+warnings. Log: v237_build_native.log. MSVC tools are still absent on this PC.
+Fixtures cover coalition peace with/without declarations, independent subject
+wars, atomic legal-capital handling, coalition previews/calls, incoming notices,
+report authorization/unknown totals, casualty conservation/declaration attribution,
+three daily rounds and log reports, visibility for all four tactical roles,
+private projects/expired claims, own weighted morale and general reassignment.
+
+Godot focused UI tests
+engine/Godot.exe --headless --path . --script res://tools/regression_v237.gd -- --smoke
+PASS 28 assertions, exit 0; v237_regression.log.
+Retained tools/regression_v236.gd: PASS 23 assertions, exit 0;
+v237_previous_ui.log. Checks still cover max1x zoom, static label cache lifetime,
+selection/foreign inspection, ownership-only label updates and adaptive popups.
+New tests cover declaration previews, themes, visible Menu, 4x5 building controls,
+strict artwork lookup, icon flavor tooltips, title flags, mode-specific markers,
+society proportions, fixed foreign-estate tab/privilege picker, diplomacy flags,
+retained war banner, vertical summary, paused/resumed peace and queued target safety.
+
+Native graphical execution
+Repeated v237 UI tests without --headless, adding --capture: PASS 33 assertions,
+exit 0; v237_native_gui.log. Five extra checks verify readable army plaque size
+and actual rendered pixels for 55/25/20 pie wedges and a filled 100% circle.
+Godot 4.7.2, compatibility OpenGL3.3, Intel Iris Xe driver32.0.101.7085.
+Captured v237_trade.png, markets.png, declaration.png, declaration_light.png,
+society.png, privileges.png, war_summary.png and mixed_chart.png (v237_ prefix).
+Inspected actual final privilege and war-summary screenshots, and the declaration
+header/theme screenshots during implementation. This is automated native GUI
+testing, not manual gameplay or Nvidia GT510 verification.
+
+Campaign smoke tests
+tools/smoke.gd with --smoke and optional --scenario=<id>:
+Japan PASS: setup, 663 locations, modal events, clock, Finance/Trade Routes,
+construction, society, first monthly tick, layers, save/load, movement/stop,
+war declaration and peace. Repeated after final UI command/theme edits.
+World PASS:3598 locations/3082 meshes/554845 original border segments;
+capital picking, 35 days and save/load. Observed5963ms startup/5345ms35 days.
+North America PASS:826 locations/496 meshes/90730 original border segments;
+capital picking, 35 days and save/load. Observed1060ms startup/406ms35 days.
+Logs: v237_smoke_japan.log, v237_smoke_world.log, v237_smoke_north_america.log.
+These are isolated smoke observations, not controlled whole-game speed claims.
+
+Rendering evidence and limits
+Initial curved-label fitting caused a World startup spike (~7463ms in one run).
+Replacing interpreted full-ring picking with a separate native float-ring cache
+reduced label-layout time to215.713ms (152 cached outlines) and the later World
+startup sample to5963ms. Original geometry, meshes and picking rings are untouched.
+Earlier v236 startup sample5893ms is not a controlled comparator; do not claim a
+speedup. Startup samples included variable warm-cache/scheduling conditions.
+Final standalone native Japan panning probe, tools/overlay_frame_probe.gd:
+40 measured frames per condition after10 warmups; median/p95 in milliseconds:
+  flat control16.291/17.824; curved17.072/17.585; flat repeat16.805/17.579.
+Includes frame scheduling/vsync, not GPU-only timing; no whole-map or GT510 budget
+acceptance is inferred. Raw data: v237_overlay_frames.json.
+
+Failures corrected and remaining limitations
+The two PRE-EXISTING dangling-else warnings documented in v236 were real coalition
+bugs, now fixed with independent cases. New tests caught incomplete historical
+casualty totals, popup header/icon sizing, and stale general labels; all corrected.
+A peace-resume test initially left a starting objective pending; its fixture now
+acknowledges it, preserving the correct production rule that pending events pause.
+Final runs have no assertion/script failures. The existing sandbox root-certificate
+store warning remains in Godot logs. Native probes used an isolated writable
+APPDATA profile to avoid restricted user shader-cache creation warnings.
+Land-combat casualty counters do not reconstruct old battles or include separate
+fort-garrison losses. Weather/climate remain explicit placeholders. Small-country
+labels can still crowd at low zoom. Finance retains its established navy/gold
+artwork while campaign dialogs follow the selected theme.
+No ZIP, commit or push was requested or produced. All current sources, campaign
+assets/data, rebuilt DLL and its runtime license remain together in the project.

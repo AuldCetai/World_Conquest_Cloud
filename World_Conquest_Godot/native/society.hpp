@@ -1,5 +1,6 @@
 #pragma once
 
+#include "social_status.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -130,9 +131,7 @@ inline void monthly_society(json& world, const std::string& tag) {
                 }
             }
         }
-        double total = p.value("urban", 0) + p.value("rural", 0);
-        if (total > 0) demographics["social_groups"] = {{"Urban", 100 * p.value("urban", 0) / total},
-                                                         {"Rural", 100 * p.value("rural", 0) / total}};
+        refresh_social_status(p);
     }
     const double penalty = std::floor(country.value("war_exhaustion", 0.0) / 25.0);
     country["stability"] = std::clamp(country.value("stability", 75.0) - penalty, 0.0, 100.0);
