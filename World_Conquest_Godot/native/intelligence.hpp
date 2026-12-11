@@ -193,6 +193,8 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;
         auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;
+        view.erase("reinforce_retry_day");
+        if(owner(a)!=tag)view.erase("reinforce_army");
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
         view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly||(tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_information"));
         if(view["known_strength"].get<bool>())view["morale"]=military_detail::morale(a);

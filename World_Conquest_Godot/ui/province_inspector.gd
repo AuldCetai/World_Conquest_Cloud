@@ -318,6 +318,14 @@ func page_body(section: String) -> VBoxContainer:
 	return _pages[section]
 
 
+func buildings_selected() -> bool:
+	return _tabs.get_tab_control(_tabs.current_tab) == _page_scrolls["Buildings"]
+
+
+func building_preview(building: String) -> Dictionary:
+	return _last_view.get("building_previews", {}).get(building, {})
+
+
 func compact_tabs() -> void:
 	if not is_instance_valid(_tabs): return
 	for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:

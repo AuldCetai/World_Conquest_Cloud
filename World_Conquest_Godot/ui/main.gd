@@ -11,6 +11,7 @@ const TradeRoutesMenu = preload("res://ui/trade_routes_menu.gd")
 const SpeedControl = preload("res://ui/speed_control.gd")
 const CampaignStyle = preload("res://ui/campaign_style.gd")
 const ProvinceInspector = preload("res://ui/province_inspector.gd")
+const BuildingButton = preload("res://ui/building_button.gd")
 const PopupLayout = preload("res://ui/popup_layout.gd")
 const WarDeclaration = preload("res://ui/war_declaration.gd")
 const WarSummary = preload("res://ui/war_summary.gd")
@@ -429,13 +430,17 @@ func _build_interface() -> void:
 	buildings.name = "BuildingIcons"
 	buildings.columns = 4
 	building_page.add_child(buildings)
-	var durations := Native.read_json("res://data/content/construction.json")
 	var building_catalog: Dictionary = Native.read_json("res://data/content/trade_type_1.json").get("buildings", {})
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
 		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Wineyard": "wine"}
 	for kind: String in building_catalog:
 		var definition: Dictionary = building_catalog[kind]
-		var button := _button(buildings, "", func(): _act("build", {"province": selected_province, "building": kind}), false)
+		var button := BuildingButton.new()
+		button.name = "Build_" + kind.replace(" ", "_")
+		button.building = kind
+		button.get_preview = _province_inspector.building_preview
+		button.pressed.connect(func(): _act("build", {"province": selected_province, "building": kind}))
+		buildings.add_child(button)
 		button.custom_minimum_size = Vector2(94, 32)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var path := "res://assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
@@ -445,7 +450,7 @@ func _build_interface() -> void:
 		button.text = kind if button.icon == null else ""
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 24)
-		button.tooltip_text = "%s - %d gold - %d days\nBase price, before inflation. Right-click to remove a level" % [kind, definition.get("cost", 0), durations.get("buildings", {}).get(kind, 30)]
+		button.tooltip_text = kind
 		button.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 				_act("remove_building", {"province": selected_province, "building": kind})
@@ -455,6 +460,8 @@ func _build_interface() -> void:
 		slot.disabled = true
 		slot.custom_minimum_size = Vector2(94, 32)
 		buildings.add_child(slot)
+	_province_inspector._tabs.tab_changed.connect(func(_index: int):
+		if _province_inspector.buildings_selected(): _render_inspection(selected_province))
 
 	var province_actions := HBoxContainer.new()
 	_province_inspector.page_body("Details").add_child(province_actions)
@@ -1215,7 +1222,7 @@ func _render_inspection(province: String) -> void:
 		return
 	if _advancing:
 		return
-	var view := Native.invoke("inspect", {"province": province})
+	var view := Native.invoke("inspect", {"province": province, "building_previews": _province_inspector.buildings_selected()})
 	if not view.get("ok", false):
 		_province_inspector.clear_details(view.get("message", "This location is unavailable."))
 		return

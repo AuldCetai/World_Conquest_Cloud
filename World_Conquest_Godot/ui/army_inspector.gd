@@ -1,6 +1,8 @@
 ﻿extends VBoxContainer
 const Native=preload("res://ui/native_campaign.gd")
 const Province=preload("res://ui/province_inspector.gd")
+const RECRUIT_TYPES := ["infantry", "cavalry", "artillery"]
+const RECRUIT_LIMIT := 5
 var app: Control
 var image: TextureRect
 var frame: PanelContainer
@@ -10,6 +12,16 @@ var rows: Dictionary={}
 static var art_catalog: Dictionary={}
 var image_path: String=""
 var missing_image: Label
+var _recruit_button: Button
+var _recruit_panel: VBoxContainer
+var _recruit_rows: Dictionary = {}
+var _recruit_status: Label
+var _recruit_sites: Label
+var _recruit_commit: Button
+var _recruit_army := ""
+var _recruit_generation := -1
+var _recruit_draft: Dictionary = {}
+var _recruit_submitting := false
 
 func configure(host: Control) -> void:
 	app=host;name="ArmyInspector";theme=preload("res://ui/campaign_style.gd").parchment_theme()
@@ -24,7 +36,103 @@ func configure(host: Control) -> void:
 	var stop: Button=app._button(actions,"Stop Movement",app._stop_selected_armies,false);stop.name="StopMovement";app._army_order_buttons.append(stop)
 	app._army_order_buttons.append(app._button(actions,"Generals",app._open_generals,false))
 	app._army_order_buttons.append(app._button(actions,"Army Commands",app._open_army_commands,false))
+	_recruit_button = Button.new()
+	actions.add_child(_recruit_button)
+	_recruit_button.name = "RecruitRegiments"
+	_recruit_button.text = "Recruit Regiments"
+	_recruit_button.toggle_mode = true
+	_recruit_button.disabled = true
+	_recruit_button.toggled.connect(func(open: bool):
+		_recruit_panel.visible = open
+		if open: _refresh_recruitment())
+	_recruit_panel = VBoxContainer.new()
+	_recruit_panel.name = "RecruitRegimentList"
+	add_child(_recruit_panel)
+	_recruit_panel.hide()
+	for kind: String in RECRUIT_TYPES:
+		var row := HBoxContainer.new()
+		_recruit_panel.add_child(row)
+		app._label(row, kind.capitalize()).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var minus: Button = app._button(row, "−", _adjust_recruitment.bind(kind, -1), false)
+		minus.name = kind.capitalize() + "Minus"
+		var quantity: Label = app._label(row, "0")
+		quantity.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		quantity.custom_minimum_size.x = 24
+		var plus: Button = app._button(row, "+", _adjust_recruitment.bind(kind, 1), false)
+		plus.name = kind.capitalize() + "Plus"
+		_recruit_rows[kind] = {"minus": minus, "plus": plus, "quantity": quantity}
+	_recruit_commit = app._button(_recruit_panel, "Queue Reinforcements", _queue_reinforcements, false)
+	_recruit_commit.name = "QueueReinforcements"
+	_recruit_status = app._label(_recruit_panel)
+	_recruit_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_recruit_sites = app._label(_recruit_panel)
+	_recruit_sites.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cards=VBoxContainer.new();cards.name="SelectedArmyCards";add_child(cards)
+
+
+func _adjust_recruitment(kind: String, delta: int) -> void:
+	_recruit_draft[kind] = clampi(int(_recruit_draft.get(kind, 0)) + delta, 0, RECRUIT_LIMIT)
+	_refresh_recruitment()
+
+
+func _refresh_recruitment() -> void:
+	var total := 0
+	for quantity: int in _recruit_draft.values():
+		total += quantity
+	var military: Dictionary = app.state.get("military", {})
+	var queue_slots := int(military.get("recruitment_queue_slots", RECRUIT_LIMIT))
+	var army_slots := int(military.get("recruitment_army_slots", RECRUIT_LIMIT))
+	var available := mini(queue_slots, army_slots)
+	var training: Dictionary = military.get("recruitment_training", {})
+	var assignments := PackedStringArray()
+	for order: Dictionary in military.get("recruitment_queue", []):
+		if order.get("reinforce_army") == _recruit_army:
+			var site := str(order.get("province", ""))
+			var province: Dictionary = app.map_catalog.get("provinces", {}).get(site, {})
+			var progress: Dictionary = training.get(site, {})
+			var line := "%s · %s · %d/%d days" % [str(order.get("unit", "")).capitalize(),
+				province.get("name", site), order.get("training_days", 0), progress.get("days", 0)]
+			var reason := str(progress.get("reason", ""))
+			if not reason.is_empty():
+				line += "\n" + reason
+			assignments.append(line)
+	var limit_hint := "National queue slots remaining: %d." % queue_slots
+	if army_slots < queue_slots:
+		limit_hint = "Army capacity for %d more regiment(s). Build Armories for more capacity." % army_slots
+	for kind: String in RECRUIT_TYPES:
+		var row: Dictionary = _recruit_rows[kind]
+		var quantity := int(_recruit_draft.get(kind, 0))
+		row.quantity.text = str(quantity)
+		row.minus.disabled = _recruit_submitting or quantity == 0
+		row.plus.disabled = _recruit_submitting or total >= available
+		row.minus.tooltip_text = "No %s selected to remove." % kind if quantity == 0 else "Request one fewer regiment."
+		row.plus.tooltip_text = limit_hint if total >= available else "Request one more regiment."
+	_recruit_commit.disabled = _recruit_submitting or total == 0 or total > available
+	_recruit_commit.tooltip_text = "Choose at least one regiment. " + limit_hint if total == 0 else limit_hint
+	_recruit_sites.text = "\n".join(assignments)
+	_recruit_sites.visible = not assignments.is_empty()
+
+
+func _queue_reinforcements() -> void:
+	if _recruit_submitting or _recruit_army.is_empty():
+		return
+	var army := _recruit_army
+	var generation := _recruit_generation
+	var quantities := _recruit_draft.duplicate()
+	_recruit_submitting = true
+	_refresh_recruitment()
+	await app._after_day(self, func():
+		if generation != app._campaign_generation or army != app.selected_army:
+			return
+		var response := Native.invoke("recruit_for_army", {"army": army, "quantities": quantities})
+		_recruit_status.text = response.get("message", "Could not queue reinforcements.")
+		app._message(_recruit_status.text)
+		if response.get("ok", false):
+			_recruit_draft.clear()
+			app._render_state(Native.invoke("snapshot")))
+	_recruit_submitting = false
+	_refresh_recruitment()
+
 
 static func expected_art(year: int,region: String) -> String:
 	var period: String="early" if year<1480 else "middle" if year<=1560 else "late"
@@ -41,6 +149,25 @@ func show_selection(selected: Array) -> void:
 	var active: Dictionary={}
 	if selected.is_empty():return
 	var first: Dictionary=selected[0]
+	var lead: Dictionary = app._player_army(app.selected_army)
+	var lead_id := str(lead.get("id", ""))
+	var generation: int = app._campaign_generation
+	if lead_id != _recruit_army or generation != _recruit_generation:
+		_recruit_army = lead_id
+		_recruit_generation = generation
+		_recruit_draft.clear()
+		_recruit_status.text = ""
+		_recruit_button.set_pressed_no_signal(false)
+		_recruit_panel.hide()
+	_recruit_button.disabled = lead_id.is_empty() or lead.has("reinforce_army")
+	if lead_id.is_empty():
+		_recruit_button.tooltip_text = "Select one of your armies to recruit."
+	elif lead.has("reinforce_army"):
+		_recruit_button.tooltip_text = "This detachment is delivering reinforcements. Select its receiving army to recruit more."
+	else:
+		_recruit_button.tooltip_text = "Recruit for " + str(lead.get("name", "the selected army"))
+	if _recruit_panel.visible:
+		_refresh_recruitment()
 	var tag: String=str(first.get("owner",""));var capital: String=str(app.state.countries.get(tag,{}).get("capital",""))
 	var region: String=str(app.world_map.data.provinces.get(capital,{}).get("region",""))
 	var path:=art_path(int(app.state.date.year),region)
@@ -67,6 +194,11 @@ func show_selection(selected: Array) -> void:
 			if known and army.get("movement",{}).has("arrival_day"):lines.append("Next arrival: %d days" % maxi(0,int(army.movement.arrival_day)-int(app.state.day)))
 		if known:
 			lines.append("%d men | Formation: %s" % [army.get("men",0),army.get("formation","line")])
+			if army.has("reinforce_army"):
+				var recipient: Dictionary = app._player_army(str(army.reinforce_army))
+				lines.append("Reinforcing " + str(recipient.get("name", army.reinforce_army)))
+				if army.get("status") in ["stationed", "visiting"]:
+					lines.append("Waiting for a safe route or for the receiving army to halt.")
 			var leader: String=str(army.get("general_id",""));var general: String="None"
 			if not leader.is_empty():
 				general=leader

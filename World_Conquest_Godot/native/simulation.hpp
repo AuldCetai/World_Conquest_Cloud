@@ -63,7 +63,7 @@ public:
             systems::refresh_if_needed(state);
             return result.at("ok") ? snapshot() : result;
         }
-        if (command == "inspect") return inspect(id);
+        if (command == "inspect") return inspect(id,in.value("building_previews",false));
         if (command == "map_layer") return map_layer(in.value("mode", std::string{}));
         if (command == "finance") {
             auto market = economy_snapshot(state, economy_rules);
@@ -138,6 +138,7 @@ public:
         if (command == "trade_policy") return record(economy_set_trade_preferences(state, in.at("market"), player,
             in.value("manual", true), in.value("shares", json::object())));
         if (command == "recruit") return record(military_queue_recruit(state, player, id, in.at("unit"), in.value("quantity", 1)));
+        if (command == "recruit_for_army") return record(military_queue_army_recruits(state, player, in.at("army"), in.at("quantities")));
         if (command == "cancel_recruit") return record(military_cancel_recruitment(state, player));
         if (command == "move") return record(military_order_move(state, player, in.at("army"), id));
         if (command == "army_group") {
@@ -490,7 +491,7 @@ private:
         state["events"]["pending"].push_back({{"type", "notice"}, {"heading", heading}, {"title", heading}, {"description", description}});
     }
 
-    json inspect(const std::string& id) const {
+    json inspect(const std::string& id,bool include_buildings=false) const {
         const auto player = state.at("player_tag").get<std::string>();
         if (!intelligence_explored(state, id, player)) return fail("This location has not been explored.");
         auto p = state.at("provinces").at(id);
@@ -508,7 +509,9 @@ private:
         auto projects=json::array();for(const auto& job:economy_detail::object(economy_detail::object(state,"nation"),"projects"))
             if(job.value("province",std::string{})==id&&job.value("owner",std::string{})==player)projects.push_back(job);
         refresh_social_status(p);
-        return {{"ok", true}, {"province", p}, {"economy", province_economy(p, economy_rules)}, {"jobs", jobs},{"projects",projects}};
+        json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules)},{"jobs",jobs},{"projects",projects}};
+        if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules);
+        return result;
     }
 
     json map_layer(const std::string& mode) const {

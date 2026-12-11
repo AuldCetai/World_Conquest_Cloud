@@ -570,7 +570,10 @@ inline std::string economy_workforce_message(const json& world,const json& confi
         const auto& other=object(object(config,"buildings"),it.key());
         if(str(other,"workforce","")==kind) labor+=num(other,"workers");
     }
-    return labor+num(spec,"workers")>num(p,kind)?"Insufficient free "+kind+" workforce (including construction reservations).":"";
+    const auto needed=integer(spec,"workers");
+    const auto free=std::max(0,integer(p,kind)-static_cast<int>(labor));
+    if(free>=needed)return "";
+    return "Needs "+std::to_string(needed)+" "+kind+" workers. Free workers after construction reservations: "+std::to_string(free)+".";
 }
 inline int economy_construction_days(const json& config,const std::string& building,const json& construction_rules=json()) {
     using namespace economy_detail;
@@ -582,22 +585,82 @@ inline int economy_construction_days(const json& config,const std::string& build
     if(building=="Mine"||building=="Market") return 60;
     return building=="Fort"?120:90;
 }
-inline json construction_start_ready(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json()) {
+inline json construction_check(const json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,const json& construction_rules) {
     using namespace economy_detail;
     auto fail=[](const std::string& s){return json{{"ok",false},{"message",s}};};
-    if(!world["provinces"].contains(id)) return fail("Unknown province.");
-    const auto& p=world["provinces"][id];
-    if(owner(p)!=tag||!controlled(p)) return fail("Construction requires owned and controlled land.");
-    if(!object(config,"buildings").contains(building)) return fail("Unknown building.");
+    const auto& provinces=object(world,"provinces");
+    const auto p=provinces.find(id);
+    if(p==provinces.end())return fail("Unknown province.");
+    if(!habitable(*p))return fail("Construction requires inhabitable land.");
+    if(owner(*p)!=tag)return fail("You do not own this province.");
+    if(!controlled(*p))return fail("This province is occupied.");
+    const auto& catalog=object(config,"buildings");
+    const auto spec=catalog.find(building);
+    if(spec==catalog.end())return fail("Unknown building.");
     if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.");
-    if(building=="Fort"&&num(levels(p),building)>0) return fail("Fort already exists.");
+    if(building=="Fort"&&num(levels(*p),building)>0) return fail("Fort already exists.");
     auto error=economy_workforce_message(world,config,id,building);if(!error.empty()) return fail(error);
-    if(!world["countries"].contains(tag)) return fail("Unknown country.");
-    if(state_finance::development(p)<num(config["buildings"][building],"minimum_development"))return fail("This building requires at least 5 total development.");
-    if(num(config["buildings"][building],"max_level",1.e9)<=num(levels(p),building))return fail("Building maximum level reached.");
-    double cost=state_finance::price(world,tag,num(config["buildings"][building],"cost"));auto& country=world["countries"][tag];
-    if(num(country,"treasury")<cost) return fail("Insufficient treasury.");
-    int days=economy_construction_days(config,building,construction_rules);
+    const auto& countries=object(world,"countries");
+    if(!countries.contains(tag))return fail("Unknown country.");
+    const auto minimum=integer(*spec,"minimum_development");
+    if(state_finance::development(*p)<minimum)return fail("Requires "+std::to_string(minimum)+" total development.");
+    if(num(*spec,"max_level",1.e9)<=num(levels(*p),building))return fail("Building maximum level reached.");
+    const double cost=state_finance::price(world,tag,num(*spec,"cost"));
+    if(num(countries.at(tag),"treasury")<cost)
+        return fail("Insufficient treasury. Available gold: "+json(economy_money(num(countries.at(tag),"treasury"))).dump()+".");
+    return {{"ok",true},{"cost",cost},{"days",economy_construction_days(config,building,construction_rules)}};
+}
+
+inline std::string construction_removal_blocker(const json& world,const std::string& id,const std::string& building,const std::string& tag) {
+    using namespace economy_detail;
+    const auto& provinces=object(world,"provinces");
+    const auto province=provinces.find(id);
+    if(province==provinces.end())return "Unknown province.";
+    if(owner(*province)!=tag)return "You do not own this province.";
+    if(!controlled(*province))return "This province is occupied.";
+    if(object(object(world,"building_projects"),id).contains(building))return "The current project must finish before removal.";
+    if(integer(object(*province,"buildings"),building)<=0)return "There is no completed level to remove.";
+    return "";
+}
+
+inline json construction_previews(const json& world,const json& config,const json& province,const std::string& id,
+    const std::string& tag,const json& construction_rules) {
+    using namespace economy_detail;
+    json previews=json::object();
+    json operating_province=province;
+    // Estimate a completed level at current authority and weather. Eligibility
+    // separately reports ownership, occupation and other present constraints.
+    operating_province["active"]=true;
+    const auto before=province_economy(operating_province,config);
+    const auto existing=levels(operating_province);
+    operating_province["buildings"]=existing;
+    for(const auto& [building,spec]:object(config,"buildings").items()){
+        const auto level=integer(existing,building);
+        operating_province["buildings"][building]=level+1;
+        const auto after=province_economy(operating_province,config);
+        if(existing.contains(building))operating_province["buildings"][building]=existing.at(building);
+        else operating_province["buildings"].erase(building);
+        const auto eligibility=construction_check(world,config,id,building,tag,construction_rules);
+        const auto removal=construction_removal_blocker(world,id,building,tag);
+        auto delta=[&](const std::string& key){return economy_money(num(after,key)-num(before,key));};
+        previews[building]={{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
+            {"cost",state_finance::price(world,tag,num(spec,"cost"))},{"days",economy_construction_days(config,building,construction_rules)},
+            {"level",level+1},{"gross",delta("gross")},{"upkeep",delta("operating")},{"net",delta("net")},
+            {"workers",integer(spec,"workers")},{"workforce",str(spec,"workforce","urban")},
+            {"army_capacity",num(spec,"army_capacity")},{"export_capacity",num(spec,"export_capacity")},
+            {"craft_bonus",num(spec,"craft_levels")*num(object(config,"rules"),"craft_bonus_per_level")*100.},
+            {"trade_good",str(province,"resource","none")}};
+    }
+    return previews;
+}
+
+inline json construction_start_ready(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json()) {
+    using namespace economy_detail;
+    const auto check=construction_check(world,config,id,building,tag,construction_rules);
+    if(!flag(check,"ok"))return check;
+    const double cost=num(check,"cost");
+    const int days=integer(check,"days");
+    auto& country=world["countries"][tag];
     country["treasury"]=economy_money(num(country,"treasury")-cost);
     if(!world.contains("building_projects")||!world["building_projects"].is_object()) world["building_projects"]=json::object();
     world["building_projects"][id][building]={{"owner",tag},{"start_day",day},{"last_day",day},{"progress",0},{"days",days}};
@@ -634,14 +697,11 @@ inline json construction_advance(json& world,const json& config,int day) {
 }
 inline json construction_remove_level(json& world,const std::string& id,const std::string& building,const std::string& tag) {
     using namespace economy_detail;
-    if(!object(world,"provinces").contains(id)) return {{"ok",false},{"message","Unknown province."}};
+    const auto reason=construction_removal_blocker(world,id,building,tag);
+    if(!reason.empty())return {{"ok",false},{"message",reason}};
     auto& p=world["provinces"][id];
-    if(owner(p)!=tag||!controlled(p)) return {{"ok",false},{"message","Requires owned and controlled land."}};
-    if(object(object(world,"building_projects"),id).contains(building)) return {{"ok",false},{"message","Finish or lose the current project first."}};
-    int n=integer(object(p,"buildings"),building);
-    if(n<=0) return {{"ok",false},{"message","No level to remove."}};
-    p["buildings"][building]=n-1;
-    return {{"ok",true},{"message","Removed one level; workforce freed, no refund."}};
+    p["buildings"][building]=integer(object(p,"buildings"),building)-1;
+    return {{"ok",true},{"message","Removed one level and freed its workers. Construction costs are not refunded."}};
 }
 
 inline double economy_army_capacity(const json& world,const json& config,const std::string& tag,const ProvinceIds* owned=nullptr) {
