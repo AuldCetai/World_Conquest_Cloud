@@ -1,4 +1,5 @@
 #pragma once
+#include "manpower.hpp"
 #include "world_systems.hpp"
 
 #include <algorithm>
@@ -100,7 +101,12 @@ inline std::string apply(json& country, const json& effect, const json& prices,i
     const int stability = effect.value("stability", 0), manpower = effect.value("manpower", 0);
     if (treasury != 0) country["treasury"] = std::round(std::max(0.0, country.value("treasury", 0.0) + treasury) * 100) / 100;
     if (stability != 0) country["stability"] = std::clamp(country.value("stability", 75.0) + stability, 0.0, 100.0);
-    if (manpower != 0) country["manpower"] = std::clamp(country.value("manpower", 0) + manpower, 0, country.value("manpower_capacity", 0));
+    if (manpower != 0) {
+        const int before = country.value("manpower", 0);
+        const int after = std::clamp(before + manpower, 0, country.value("manpower_capacity", 0));
+        country["manpower"] = after;
+        if (manpower < 0) wc::manpower::record_spending(country, day, before - after);
+    }
     if(effect.contains("prestige"))country["prestige"]=std::clamp(systems::num(country,"prestige")+systems::num(effect,"prestige"),-100.,100.);
     for(const auto key:{"corruption","inflation"})if(effect.contains(key))country[key]=std::clamp(systems::num(country,key)+systems::num(effect,key),0.,std::string(key)=="inflation"?1000.:100.);
     if(effect.contains("infamy"))country["infamy"]=std::max(0.,systems::num(country,"infamy")+systems::num(effect,"infamy"));

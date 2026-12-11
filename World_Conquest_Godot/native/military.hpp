@@ -6,6 +6,7 @@
 // Fidelity note: retreating transit continues fighting at its origin, matching
 // v235 physical-presence rules. CB validation, coalition/subject calls and
 // configured treaty behavior are native; negotiated settlement is in peace.hpp.
+#include "manpower.hpp"
 #include "province_index.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -107,7 +108,7 @@ inline bool value_economy(const json& w) {return str(w,"economy_mode","trade_typ
 inline int government_manpower(const json& country) {
     return std::max(0,number(object(country,"government"),"manpower_bonus",number(country,"manpower_bonus")))*5;
 }
-inline std::pair<int,int> limits(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
+inline std::pair<int,int> base_reserve_limits(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
     int capacity=0,gain=0;
     const auto& provinces = object(w,"provinces");
     auto add = [&](const json& province) {
@@ -121,7 +122,14 @@ inline std::pair<int,int> limits(const json& w,const std::string& tag,const Prov
         for (const auto& province : provinces) if (province_owner(province) == tag) add(province);
     }
     const auto& c=object(w,"countries");auto it=c.find(tag);if(it!=c.end())gain+=government_manpower(*it);
-    return {capacity,static_cast<int>(gain*real(object(object(w,"countries"),tag),"law_manpower_multiplier",1.))};
+    return {capacity,gain};
+}
+inline int law_manpower_rate(const json& country,int gain) {
+    return static_cast<int>(gain*real(country,"law_manpower_multiplier",1.));
+}
+inline std::pair<int,int> limits(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
+    const auto [capacity,gain]=base_reserve_limits(w,tag,owned);
+    return {capacity,law_manpower_rate(object(object(w,"countries"),tag),gain)};
 }
 inline int national_men(const json& w,const std::string& tag) {
     int n=0;for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==tag&&live(a.value()))n+=men(a.value());
@@ -792,7 +800,9 @@ inline json military_replenish(json& w,const std::string& tag,const std::string&
     if(str(a,"owner")!=tag||str(a,"status")!="stationed"||!w["provinces"].contains(p)||str(w["provinces"][p],"owner")!=tag||controller(w["provinces"][p])!=tag)return result(false,"Replenish a stationary army in controlled homeland.");
     int missing=0;for(const auto& r:a["regiments"])if(number(r,"men")>0)missing+=200-number(r,"men");if(!missing)return result(false,"Regiments are already full.");auto& c=w["countries"][tag];const int food=(missing+199)/200;const double gold=state_finance::price(w,tag,(missing+99)/100);
     if(number(c,"manpower")<missing||real(c,"treasury")<gold||(!value_economy(w)&&number(c["resources"],"food")<food))return result(false,"Insufficient manpower, gold or provisions.");
-    c["manpower"]=number(c,"manpower")-missing;c["treasury"]=state_finance::money(real(c,"treasury")-gold);if(!value_economy(w))c["resources"]["food"]=number(c["resources"],"food")-food;for(auto& r:a["regiments"])if(number(r,"men")>0)r["men"]=200;update(a);return result(true,"Surviving regiments replenished.");
+    c["manpower"]=number(c,"manpower")-missing;
+    manpower::record_spending(c,day(w),missing);
+    c["treasury"]=state_finance::money(real(c,"treasury")-gold);if(!value_economy(w))c["resources"]["food"]=number(c["resources"],"food")-food;for(auto& r:a["regiments"])if(number(r,"men")>0)r["men"]=200;update(a);return result(true,"Surviving regiments replenished.");
 }
 
 inline json military_retreat(json& w,const std::string& tag,const std::string& key) {
@@ -1010,6 +1020,7 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
             if(number(*order,"training_days")<rule.training){++order;continue;}
             c["treasury"]=state_finance::money(real(c,"treasury")-gold);
             c["manpower"]=number(c,"manpower")-regiment_size;
+            manpower::record_spending(c,current_day,regiment_size);
             if(uses_value_economy)personnel[tag]+=regiment_size;
             else{
                 c["resources"]["food"]=number(c["resources"],"food")-rule.food;
@@ -1092,8 +1103,13 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
 }
 
 inline json military_summary(const json& w,const std::string& tag) {
-    using namespace military_detail;const auto bounds=limits(w,tag);json out={{"manpower_capacity",bounds.first},{"manpower_daily",bounds.second},{"army_capacity",force_capacity(w,tag)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},{"armies",json::array()},{"wars",json::array()}};
-    const auto& cs=object(w,"countries");auto ci=cs.find(tag);out["manpower"]=ci==cs.end()?0:number(*ci,"manpower");out["recruitment_queue"]=ci==cs.end()?json::array():array(*ci,"recruitment_queue");
+    using namespace military_detail;
+    const auto& country=object(object(w,"countries"),tag);
+    const auto [reserve_capacity,recovery]=base_reserve_limits(w,tag);
+    json out={{"manpower_capacity",reserve_capacity},{"manpower_daily",law_manpower_rate(country,recovery)},
+        {"manpower_recovery",recovery},{"manpower",number(country,"manpower")},{"manpower_spent_today",manpower::spent_today(country,day(w))},
+        {"army_capacity",force_capacity(w,tag)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},
+        {"armies",json::array()},{"wars",json::array()},{"recruitment_queue",array(country,"recruitment_queue")}};
     const int manpower_used=number(out,"men"),capacity=number(out,"army_capacity");
     int queued=0;
     json training=json::object();
@@ -1102,14 +1118,15 @@ inline json military_summary(const json& w,const std::string& tag) {
         if(!order.contains("reinforce_army"))continue;
         const auto site=str(order,"province"),type=str(order,"unit");
         const auto rule=unit(type);
-        const double price=recruitment_price(w,*ci,tag,type,rule);
-        std::string reason=recruitment_supply_blocker(w,*ci,rule,price,manpower_used,capacity);
+        const double price=recruitment_price(w,country,tag,type,rule);
+        std::string reason=recruitment_supply_blocker(w,country,rule,price,manpower_used,capacity);
         const auto& province=object(object(w,"provinces"),site);
         if(province.empty()||str(province,"owner")!=tag)reason="The recruitment province was lost.";
         else if(controller(province)!=tag)reason="Training suspended while the province is occupied.";
         training[site]={{"days",rule.training},{"gold",price},{"reason",reason}};
     }
     out["recruitment_training"]=std::move(training);
+    out["manpower_queued"]=queued*regiment_size;
     out["recruitment_queue_slots"]=std::max(0,recruitment_limit-queued);
     out["recruitment_army_slots"]=value_economy(w)?std::max(0,(capacity-manpower_used)/regiment_size-queued):recruitment_limit;
     for(const auto& a:object(object(w,"military"),"armies").items())if(str(a.value(),"owner")==tag&&live(a.value()))out["armies"].push_back(a.value());

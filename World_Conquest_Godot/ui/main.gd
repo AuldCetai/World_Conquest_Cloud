@@ -327,6 +327,9 @@ func _build_interface() -> void:
 	treasury_label = _hud_stat(strip, "Gold —", "income")
 	_hud_divider(strip)
 	manpower_label = _hud_stat(strip, "Manpower —", "manpower")
+	manpower_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	manpower_label.get_parent().name = "ManpowerStat"
+	manpower_label.get_parent().mouse_filter = Control.MOUSE_FILTER_PASS
 	_hud_divider(strip)
 	stability_label = _hud_stat(strip, "Stability —", "scale")
 	_hud_divider(strip)
@@ -1085,7 +1088,7 @@ func _render_state(next: Dictionary) -> void:
 	var country: Dictionary = state.countries[state.player_tag]
 	treasury_label.text = "Gold\n%.2f" % country.get("treasury", 0.0)
 	stability_label.text = "Stability\n%d" % country.get("stability", 0)
-	manpower_label.text = "Manpower\n%d / %d" % [state.military.manpower, state.military.manpower_capacity]
+	_refresh_manpower(state.military)
 	prestige_label.text = "Prestige\n%.1f" % country.get("prestige", 0.)
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
@@ -1115,6 +1118,29 @@ func _render_state(next: Dictionary) -> void:
 		_message("The historical campaign concludes.")
 	if "--smoke" not in OS.get_cmdline_user_args():
 		_defer_next_event()
+
+
+func _refresh_manpower(military: Dictionary) -> void:
+	var reserve := int(military.manpower)
+	var reserve_limit := int(military.manpower_capacity)
+	var daily := int(military.manpower_recovery)
+	var next_gain := mini(daily, maxi(0, reserve_limit - reserve))
+	var spent := int(military.manpower_spent_today)
+	var queued := int(military.manpower_queued)
+	manpower_label.text = "Manpower\n%d / %d" % [reserve, reserve_limit]
+	var lines := PackedStringArray([
+		"Manpower reserves  %d / %d" % [reserve, reserve_limit],
+		"Daily recovery  +%d" % daily,
+	])
+	if next_gain < daily:
+		lines.append("Next day  +%d (reserve cap)" % next_gain)
+	lines.append("Spent today  " + ("−%d" % spent if spent > 0 else "0"))
+	lines.append("Queued recruitment  " + ("−%d on completion" % queued if queued > 0 else "0"))
+	lines.append("Army size / limit  %d / %d" % [military.men, military.army_capacity])
+	var tooltip := "\n".join(lines)
+	var stat := manpower_label.get_parent() as HBoxContainer
+	if stat.tooltip_text != tooltip:
+		stat.tooltip_text = tooltip
 
 
 func _defer_next_event() -> void:
