@@ -1,5 +1,4 @@
 using System;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -7,6 +6,8 @@ using System.IO.Compression;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
+
+[assembly: System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.7.2")]
 
 internal sealed class StandaloneLauncher : Form
 {
@@ -70,7 +71,7 @@ internal sealed class StandaloneLauncher : Form
                 string local = Environment.GetEnvironmentVariable("LOCALAPPDATA");
                 if (String.IsNullOrEmpty(local))
                     local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-                string destination = Path.Combine(local, "WorldConquest", "Portable", version.Substring(0, 20));
+                string destination = Path.GetFullPath(Path.Combine(local, "WorldConquest", "Portable", version.Substring(0, 20)));
                 if (IsReady(destination))
                 {
                     StartGame(destination);
@@ -130,16 +131,24 @@ internal sealed class StandaloneLauncher : Form
 
     private static void ShowError(Exception error)
     {
+        Console.Error.WriteLine(error);
         MessageBox.Show("A World Conquest indítása sikertelen.\r\n\r\n" + error.Message,
             "World Conquest", MessageBoxButtons.OK, MessageBoxIcon.Error);
     }
 
     private static bool IsReady(string directory)
     {
-        if (!File.Exists(Path.Combine(directory, "ready"))) return false;
+        if (!File.Exists(WindowsPath(Path.Combine(directory, "ready")))) return false;
         foreach (string file in RequiredFiles)
-            if (!File.Exists(Path.Combine(directory, file))) return false;
+            if (!File.Exists(WindowsPath(Path.Combine(directory, file)))) return false;
         return true;
+    }
+
+    private static string WindowsPath(string absolutePath)
+    {
+        return absolutePath.StartsWith(@"\\", StringComparison.Ordinal)
+            ? @"\\?\UNC\" + absolutePath.Substring(2)
+            : @"\\?\" + absolutePath;
     }
 
     private static void StartGame(string directory)
@@ -165,7 +174,7 @@ internal sealed class StandaloneLauncher : Form
         string parent = Path.GetDirectoryName(destination);
         string scratch = Path.Combine(parent, ".extract-" + Guid.NewGuid().ToString("N"));
         string prefix = scratch + Path.DirectorySeparatorChar;
-        Directory.CreateDirectory(scratch);
+        Directory.CreateDirectory(WindowsPath(scratch));
         try
         {
             using (var payload = new PayloadStream(File.OpenRead(executable), payloadOffset, payloadLength))
@@ -182,9 +191,9 @@ internal sealed class StandaloneLauncher : Form
                     string path = Path.GetFullPath(Path.Combine(scratch, entry.FullName));
                     if (!path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || entry.Name.Length == 0)
                         throw new InvalidDataException("Érvénytelen fájlútvonal a játékcsomagban.");
-                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    Directory.CreateDirectory(WindowsPath(Path.GetDirectoryName(path)));
                     using (var input = entry.Open())
-                    using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+                    using (var output = new FileStream(WindowsPath(path), FileMode.CreateNew, FileAccess.Write))
                     {
                         int count;
                         while ((count = input.Read(buffer, 0, buffer.Length)) != 0)
@@ -198,7 +207,7 @@ internal sealed class StandaloneLauncher : Form
                     if (percent != last) updates.Report(last = percent);
                 }
             }
-            File.WriteAllText(Path.Combine(scratch, "ready"), "World Conquest\r\n");
+            File.WriteAllText(WindowsPath(Path.Combine(scratch, "ready")), "World Conquest\r\n");
             if (!IsReady(scratch)) throw new InvalidDataException("A játékcsomagból szükséges fájlok hiányoznak.");
             token.ThrowIfCancellationRequested();
             using (var mutex = new Mutex(false, @"Local\WorldConquest-" + Path.GetFileName(destination)))
@@ -209,9 +218,9 @@ internal sealed class StandaloneLauncher : Form
                 {
                     if (!IsReady(destination))
                     {
-                        if (Directory.Exists(destination))
-                            Directory.Move(destination, destination + ".incomplete-" + Guid.NewGuid().ToString("N"));
-                        Directory.Move(scratch, destination);
+                        if (Directory.Exists(WindowsPath(destination)))
+                            Directory.Move(WindowsPath(destination), WindowsPath(destination + ".incomplete-" + Guid.NewGuid().ToString("N")));
+                        Directory.Move(WindowsPath(scratch), WindowsPath(destination));
                     }
                 }
                 finally { mutex.ReleaseMutex(); }
@@ -219,7 +228,7 @@ internal sealed class StandaloneLauncher : Form
         }
         finally
         {
-            if (Directory.Exists(scratch)) Directory.Delete(scratch, true);
+            if (Directory.Exists(WindowsPath(scratch))) Directory.Delete(WindowsPath(scratch), true);
         }
     }
 
