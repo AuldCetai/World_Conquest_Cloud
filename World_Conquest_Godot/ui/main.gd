@@ -19,7 +19,7 @@ const NationManagement = preload("res://ui/nation_management.gd")
 const ECONOMY_BACKDROP = preload("res://ui/economy_backdrop.gdshader")
 const PALETTE := {"bg": "#ded6c9", "panel": "#cec5b6", "field": "#f3eee6", "text": "#302d29", "muted": "#625c53", "accent": "#78634c", "button": "#c0b9ad", "hover": "#ece6db", "selected": "#a89d8b"}
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
-const DAY_INTERVALS := [6.0, 3.0, 1.0, 0.12]
+const DAY_INTERVALS := [4.0, 2.0, 2.0 / 3.0, 0.08]
 const MAX_SPEED_BATCH_MS := 250.0
 const MAX_SPEED_BATCH_DAYS := 8
 const NATIVE_MAP_MODES := ["Local Culture", "Primary Culture", "Religion", "Development",
@@ -75,6 +75,8 @@ var editor_view: Control
 var _clock_level := 1
 var _max_speed_running := false
 var _max_speed_day_ms := 0.0
+var _clock_tick_due := false
+var _quitting := false
 var _resume_after_event := false
 var current_map_mode := "Political"
 var _advancing := false
@@ -113,6 +115,8 @@ var _setup_revision := 0
 func _ready() -> void:
 	Keybindings.install()
 	set_process(false)
+	get_tree().auto_accept_quit = false
+	get_tree().root.close_requested.connect(_request_exit)
 	_build_interface()
 	resized.connect(_resize_economy_window)
 	rule_data = Native.rules()
@@ -202,9 +206,9 @@ func _button(parent: Node, title: String, action: Callable, wait_for_day: bool =
 
 
 func _after_day(source: Object, action: Callable) -> void:
-	while _advancing:
+	while _advancing and not _quitting:
 		await day_advanced
-	if is_instance_valid(source) and not source.is_queued_for_deletion() and action.is_valid():
+	if not _quitting and is_instance_valid(source) and not source.is_queued_for_deletion() and action.is_valid():
 		action.call()
 
 
@@ -280,7 +284,7 @@ func _build_interface() -> void:
 	add_child(toolbar)
 	toolbar.hide()
 	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Logs", "Advance One Day", "Interface Theme", "Keybindings", "Developer Options", "Exit"],
-		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, func(): get_tree().quit()])
+		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, _request_exit])
 	var mode_names := ["Political", "Provinces", "Terrain", "Vegetation", "Trade goods", "Areas", "Regions",
 		"Markets", "Local Culture", "Primary Culture", "Religion", "Development", "Claims", "Authority", "Unrest",
 		"Relations", "Economy"]
@@ -485,8 +489,8 @@ func _build_interface() -> void:
 	notice.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	timer = Timer.new()
 	timer.timeout.connect(func():
-		if not _advancing and state.get("events", []).is_empty():
-			advance(1))
+		_clock_tick_due = true
+		_advance_on_clock())
 	add_child(timer)
 	_refresh_clock_indicator()
 
@@ -631,6 +635,9 @@ func _show_setup(preferred_map: String = "") -> void:
 	var dialog := setup_window
 	dialog.canceled.connect(func():
 		if setup_window == dialog:
+			if state.is_empty() and not is_instance_valid(editor_view):
+				_request_exit()
+				return
 			_setup_revision += 1
 			_discard_world_preload())
 	var body := VBoxContainer.new()
@@ -692,7 +699,7 @@ func _show_setup(preferred_map: String = "") -> void:
 
 
 func _start_from_setup() -> void:
-	if scenario_menu.selected < 0 or country_menu.selected < 0:
+	if _quitting or scenario_menu.selected < 0 or country_menu.selected < 0:
 		return
 	var dialog := setup_window
 	var entry: Dictionary = scenario_menu.get_item_metadata(scenario_menu.selected)
@@ -898,9 +905,9 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 	if is_instance_valid(_nation_panel) and _nation_panel.bodies.Country.get_child_count()>0:
 		country_tab=_nation_panel.bodies.Country.get_child(0).current_tab
 	var generation := _campaign_generation
-	while _advancing:
+	while _advancing and not _quitting:
 		await day_advanced
-	if state.is_empty() or generation != _campaign_generation:
+	if _quitting or state.is_empty() or generation != _campaign_generation:
 		return
 	var response := Native.invoke(command, payload)
 	_message(response.get("message", response.get("reason", "")))
@@ -923,9 +930,9 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 
 
 func advance(days: int) -> void:
-	while _advancing:
+	while _advancing and not _quitting:
 		await day_advanced
-	if state.is_empty():
+	if _quitting or state.is_empty():
 		return
 	var mode := current_map_mode if current_map_mode in NATIVE_MAP_MODES else ""
 	var response := Native.invoke("advance_background", {"days": days, "map_overlay": mode, "compact_snapshot": true})
@@ -943,9 +950,39 @@ func _process(_delta: float) -> void:
 		return
 	set_process(false)
 	_advancing = false
+	if _quitting:
+		day_advanced.emit()
+		return
 	_finish_advance(response)
 	day_advanced.emit()
+	_advance_on_clock.call_deferred()
 	_queue_max_speed()
+
+
+func _request_exit() -> void:
+	if _quitting:
+		return
+	_quitting = true
+	_setup_revision += 1
+	_pause_clock()
+	var preload_task := _world_preload
+	if is_instance_valid(preload_task):
+		preload_task.discard()
+	_message("Closing World Conquest…")
+	if _advancing:
+		Native.invoke("cancel_advance")
+		await day_advanced
+	if is_instance_valid(preload_task) and preload_task.running:
+		await preload_task.finished
+	get_tree().quit()
+
+
+func _advance_on_clock() -> void:
+	if _quitting or timer.is_stopped() or not _clock_tick_due or _advancing:
+		return
+	_clock_tick_due = false
+	if not state.get("game_over", false) and state.get("events", []).is_empty():
+		advance(1)
 
 
 func _finish_advance(response: Dictionary) -> void:
@@ -978,6 +1015,9 @@ func _toggle_clock() -> void:
 
 
 func _run_clock() -> void:
+	if _quitting:
+		return
+	_clock_tick_due = false
 	_max_speed_running = _clock_level == SpeedControl.MAX_LEVEL
 	if _max_speed_running:
 		timer.stop()
@@ -988,6 +1028,7 @@ func _run_clock() -> void:
 
 
 func _pause_clock() -> void:
+	_clock_tick_due = false
 	_max_speed_running = false
 	timer.stop()
 	_refresh_clock_indicator()
@@ -1072,7 +1113,7 @@ func _defer_next_event() -> void:
 
 
 func _show_next_event() -> void:
-	if not is_inside_tree() or is_instance_valid(event_dialog) or state.get("events", []).is_empty():
+	if _quitting or not is_inside_tree() or is_instance_valid(event_dialog) or state.get("events", []).is_empty():
 		return
 	if is_instance_valid(editor_view):
 		if not editor_view.tree_exited.is_connected(_defer_next_event):
@@ -1648,9 +1689,9 @@ func _open_trade_routes(hub: String, destination: String = "") -> void:
 
 func _set_finance_budget(kind: String, value: int) -> void:
 	var generation := _campaign_generation
-	while _advancing:
+	while _advancing and not _quitting:
 		await day_advanced
-	if generation != _campaign_generation:
+	if _quitting or generation != _campaign_generation:
 		return
 	_act("budget", {"kind": kind, "value": value})
 	if is_instance_valid(_finance_menu):

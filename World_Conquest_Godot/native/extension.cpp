@@ -1,6 +1,7 @@
 #include "vendor/gdextension_interface.h"
 #include "simulation.hpp"
 
+#include <atomic>
 #include <chrono>
 #include <exception>
 #include <future>
@@ -25,6 +26,7 @@ GDExtensionPtrDestructor drop_name, drop_string;
 wc::Simulation campaign;
 std::mutex request_mutex;
 std::future<std::string> pending_advance;
+std::atomic_bool cancel_advance{false};
 
 template <typename T>
 T api(const char* label) { return reinterpret_cast<T>(lookup(label)); }
@@ -40,7 +42,7 @@ std::string error_response(const std::exception& error) {
 
 std::string advance_on_worker(const wc::json& request) {
     try {
-        return campaign.request(request).dump();
+        return campaign.request(request, &cancel_advance).dump();
     } catch (const std::exception& error) {
         return error_response(error);
     }
@@ -61,9 +63,14 @@ std::string dispatch(const void* input) {
                 return R"({"ok":true,"pending":true})";
             return pending_advance.get();
         }
+        if (command == "cancel_advance") {
+            cancel_advance.store(true, std::memory_order_relaxed);
+            return R"({"ok":true})";
+        }
         if (pending_advance.valid()) return R"({"ok":false,"message":"The campaign is advancing."})";
         if (command == "advance_background") {
             request["command"] = "advance";
+            cancel_advance.store(false, std::memory_order_relaxed);
             pending_advance = std::async(std::launch::async, advance_on_worker, std::move(request));
             return R"({"ok":true})";
         }
@@ -144,6 +151,7 @@ void initialize(void*, GDExtensionInitializationLevel level) {
 void deinitialize(void*, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
     if (pending_advance.valid()) {
+        cancel_advance.store(true, std::memory_order_relaxed);
         pending_advance.wait();
         pending_advance = {};
     }

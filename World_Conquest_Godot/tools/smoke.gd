@@ -37,6 +37,7 @@ func _verify() -> void:
 	if app.state.is_empty():
 		fail("Campaign did not start: " + app.notice.text)
 		return
+	app.setup_window.show()
 	app._show_next_event()
 	if is_instance_valid(app.event_dialog):
 		fail("Campaign event opened over the exclusive setup window")
@@ -56,7 +57,7 @@ func _verify() -> void:
 		fail("Campaign event dialogs did not open and close in order")
 		return
 	if not verify_clock_controls(app):
-		fail("The four-level clock or Space pause did not work")
+		fail("The five-level clock or Space pause did not work")
 		return
 	var budget := Native.invoke("budget", {"kind": "taxation", "value": 55})
 	var project := Native.invoke("build", {"province": "JPN-000632", "building": "Armory"})
@@ -95,10 +96,6 @@ func _verify() -> void:
 			return
 		app._choose_map_mode(mode)
 	app._choose_map_mode("Political")
-	var peace := Native.invoke("peace_offer", {"country": "JHOS"})
-	if peace.get("offer", {}).get("truce_days", 0) != 730:
-		fail("Could not build peace offer")
-		return
 	var army: Dictionary = continued.military.armies[0]
 	var army_id: String = army.army_id
 	var origin: String = army.province
@@ -119,6 +116,10 @@ func _verify() -> void:
 		return
 	if not Native.invoke("declare_war", {"country": "JHOS", "casus_belli": "no_cb"}).get("ok", false):
 		fail("Could not declare war using a valid casus belli")
+		return
+	var peace := Native.invoke("peace_offer", {"country": "JHOS"})
+	if peace.get("offer", {}).get("truce_days", 0) != 730:
+		fail("Could not build peace offer after war declaration")
 		return
 	var agreement: Dictionary = peace.offer
 	agreement.truce_days = 730
@@ -150,7 +151,7 @@ func _verify() -> void:
 			fail("Could not capture viewport: " + error_string(capture_status))
 			return
 		print("Saved screenshot to " + capture)
-	print("PASS native library, setup, original Japan map, inspect, modal events, four-level clock, Finance and Trade Routes, buildings, society, monthly economy, map layers, save/load, right-click movement/stop, declaration and peace")
+	print("PASS native library, setup, original Japan map, inspect, modal events, five-level clock, Finance and Trade Routes, buildings, society, monthly economy, map layers, save/load, right-click movement/stop, declaration and peace")
 	print("Japan locations: %d; JASH treasury: %.2f -> %.2f" % [app.state.territory_owner.size(), start_gold, app.state.countries.JASH.treasury])
 	quit()
 
@@ -173,18 +174,23 @@ func verify_event_dialogs(app) -> bool:
 func verify_clock_controls(app) -> bool:
 	if not app.timer.is_stopped():
 		return false
-	for level in range(1, 5):
+	var intervals := [4.0, 2.0, 2.0 / 3.0, 0.08]
+	for level in range(1, 6):
 		app.speed.speed_requested.emit(level)
 		if app._clock_level != level or not app.timer.is_stopped():
 			return false
-	app.speed.speed_requested.emit(5)
-	if app._clock_level != 4:
-		return false
+		app.speed.pause_requested.emit()
+		if level < 5 and (app.timer.is_stopped() or not is_equal_approx(app.timer.wait_time, intervals[level - 1])):
+			return false
+		if level == 5 and (not app.timer.is_stopped() or not app._max_speed_running):
+			return false
+		app.speed.pause_requested.emit()
+	app.speed.speed_requested.emit(4)
 	var key := InputEventKey.new()
 	key.keycode = KEY_SPACE
 	key.pressed = true
 	app._input(key)
-	if app.timer.is_stopped() or not is_equal_approx(app.timer.wait_time, 0.12):
+	if app.timer.is_stopped() or not is_equal_approx(app.timer.wait_time, 0.08):
 		return false
 	key.echo = true
 	app._input(key)

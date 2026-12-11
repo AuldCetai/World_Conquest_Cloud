@@ -15,7 +15,14 @@ static func attach(dialog: AcceptDialog, body: VBoxContainer) -> void:
 static func _queue_fit(dialog: AcceptDialog) -> void:
 	if not is_instance_valid(dialog) or not dialog.visible or dialog.get_meta("fit_queued", false): return
 	dialog.set_meta("fit_queued", true)
-	fit.call_deferred(dialog)
+	_fit_if_visible.call_deferred(dialog)
+
+static func _fit_if_visible(dialog: AcceptDialog) -> void:
+	if not is_instance_valid(dialog):
+		return
+	dialog.set_meta("fit_queued", false)
+	if dialog.visible:
+		fit(dialog)
 
 static func fit(dialog: AcceptDialog) -> void:
 	if not is_instance_valid(dialog): return

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <random>
 #include <set>
@@ -22,7 +23,7 @@
 namespace wc {
 class Simulation {
 public:
-    json request(const json& in) {
+    json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
         if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
         if (command == "start") return start(in);
@@ -42,7 +43,11 @@ public:
         if (command == "save") return {{"ok", true}, {"format", "world-conquest-godot-1"}, {"state", state}};
         if (command == "advance") {
             const int count = std::clamp(in.value("days", 1), 1, 120);
-            for (int i = 0; i < count && state["events"]["pending"].empty() && !state.value("game_over", false); ++i) advance_day();
+            for (int i = 0; i < count && state["events"]["pending"].empty() && !state.value("game_over", false); ++i) {
+                if (cancel && cancel->load(std::memory_order_relaxed)) break;
+                advance_day();
+            }
+            if (cancel && cancel->load(std::memory_order_relaxed)) return {{"ok", true}, {"cancelled", true}};
             auto result = snapshot(in.value("compact_snapshot", false));
             if (const auto mode = in.value("map_overlay", std::string{}); !mode.empty()) {
                 result["map_overlay"] = {{"mode", mode}, {"colors", map_layer(mode).at("colors")}};
