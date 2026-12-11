@@ -630,6 +630,8 @@ func _show_setup(preferred_map: String = "") -> void:
 		setup_window.queue_free()
 	setup_window = AcceptDialog.new()
 	_theme_dialog(setup_window)
+	# An exclusive child suppresses the title bar's close request on Windows.
+	setup_window.exclusive = false
 	setup_window.title = "World Conquest Setup"
 	setup_window.ok_button_text = "Start Game"
 	var dialog := setup_window
@@ -1120,7 +1122,7 @@ func _show_next_event() -> void:
 			editor_view.tree_exited.connect(_defer_next_event, CONNECT_ONE_SHOT)
 		return
 	for window: Window in find_children("*", "Window", true, false):
-		if window.visible and window.exclusive:
+		if window.visible and (window.exclusive or window == setup_window):
 			if not window.visibility_changed.is_connected(_defer_next_event):
 				window.visibility_changed.connect(_defer_next_event, CONNECT_ONE_SHOT)
 			if not window.tree_exited.is_connected(_defer_next_event):
