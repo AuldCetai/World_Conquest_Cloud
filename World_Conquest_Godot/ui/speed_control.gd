@@ -4,7 +4,9 @@ extends Control
 signal speed_requested(level: int)
 signal pause_requested
 
-const BASE_SIZE := Vector2(184, 40)
+const MAX_LEVEL := 5
+const BASE_SIZE := Vector2(217, 40)
+const PAUSE_RECT := Rect2(176, 2, 39, 36)
 const GOLD := Color("#d9b469")
 const HIGHLIGHT := Color("#f8df9a")
 static var _grain: Texture2D
@@ -28,9 +30,12 @@ func _ready() -> void:
 				image.set_pixel(x, y, Color(value, value, value))
 		_grain = ImageTexture.create_from_image(image)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	for index in range(4):
+	for index in range(MAX_LEVEL):
 		var requested := index + 1
-		var button := _hit_button("Speed %d" % requested)
+		var tooltip := "Speed %d" % requested
+		if requested == MAX_LEVEL:
+			tooltip += " · As fast as the simulation can run"
+		var button := _hit_button(tooltip)
 		button.name = "Speed%d" % requested
 		button.pressed.connect(func(): speed_requested.emit(requested))
 		_speed_buttons.append(button)
@@ -45,7 +50,7 @@ func _get_minimum_size() -> Vector2:
 	return BASE_SIZE
 
 func set_clock(level: int, paused: bool) -> void:
-	_level = clampi(level, 1, 4)
+	_level = clampi(level, 1, MAX_LEVEL)
 	_paused = paused
 	if is_instance_valid(_pause_button):
 		_pause_button.tooltip_text = "Resume (Space)" if paused else "Pause (Space)"
@@ -77,39 +82,38 @@ func _layout_buttons() -> void:
 		_speed_buttons[index].position = rect.position * factor
 		_speed_buttons[index].size = rect.size * factor
 	if is_instance_valid(_pause_button):
-		_pause_button.position = Vector2(143, 2) * factor
-		_pause_button.size = Vector2(39, 36) * factor
+		_pause_button.position = PAUSE_RECT.position * factor
+		_pause_button.size = PAUSE_RECT.size * factor
 	queue_redraw()
 
 func _draw() -> void:
 	if size.x <= 0.0 or size.y <= 0.0:
 		return
 	draw_set_transform(Vector2.ZERO, 0.0, size / BASE_SIZE)
-	var bezel := PackedVector2Array([Vector2(2, 14), Vector2(7, 10), Vector2(146, 2),
-		Vector2(179, 2), Vector2(182, 5), Vector2(182, 35), Vector2(179, 38), Vector2(6, 38), Vector2(2, 34)])
+	var bezel := PackedVector2Array([Vector2(2, 14), Vector2(7, 10), Vector2(179, 2),
+		Vector2(212, 2), Vector2(215, 5), Vector2(215, 35), Vector2(212, 38), Vector2(6, 38), Vector2(2, 34)])
 	_fill(bezel, Color("#1b2b35"), Color("#070e14"))
 	_outline(bezel, Color("#775426"), 2.5)
 	_outline(bezel, GOLD, 1.0)
-	draw_line(Vector2(7, 11), Vector2(144, 3), HIGHLIGHT, 0.8, true)
-	draw_line(Vector2(6, 36.5), Vector2(146, 36.5), Color("#f4cd7d"), 0.75, true)
-	for index in range(4):
+	draw_line(Vector2(7, 11), Vector2(177, 3), HIGHLIGHT, 0.8, true)
+	draw_line(Vector2(6, 36.5), Vector2(179, 36.5), Color("#f4cd7d"), 0.75, true)
+	for index in range(MAX_LEVEL):
 		var active := index < _level
 		var hot := index < _speed_buttons.size() and _speed_buttons[index].is_hovered()
 		var down := index < _speed_buttons.size() and _speed_buttons[index].is_pressed()
 		_plate(_segment_rect(index), active, hot, down)
 	var hot := is_instance_valid(_pause_button) and _pause_button.is_hovered()
 	var down := is_instance_valid(_pause_button) and _pause_button.is_pressed()
-	_plate(Rect2(143, 2, 39, 36), true, hot, down)
-	var shift := Vector2(0, 0.8) if down else Vector2.ZERO
+	_plate(PAUSE_RECT, true, hot, down)
+	var center := PAUSE_RECT.get_center() + (Vector2(0, 0.8) if down else Vector2.ZERO)
 	if _paused:
-		var triangle := PackedVector2Array([Vector2(158, 12), Vector2(158, 28), Vector2(171, 20)])
-		for index in range(triangle.size()): triangle[index] += shift
+		var triangle := PackedVector2Array([center + Vector2(-4.5, -8), center + Vector2(-4.5, 8), center + Vector2(8.5, 0)])
 		draw_colored_polygon(triangle, Color("#f9e9b5"))
 		_outline(triangle, Color("#8b642a"), 0.8)
 		draw_line(triangle[0], triangle[1], HIGHLIGHT, 0.8, true)
 	else:
-		for x in [155.5, 165.0]:
-			var bar := Rect2(Vector2(x, 12) + shift, Vector2(5, 16))
+		for x in [-7.0, 2.5]:
+			var bar := Rect2(center + Vector2(x, -8), Vector2(5, 16))
 			draw_rect(bar.grow(0.7), Color("#86612d"))
 			draw_rect(bar, Color("#f9e9b5"))
 			draw_line(bar.position, bar.position + Vector2(0, bar.size.y), Color("#fff4ce"), 0.8, true)

@@ -20,6 +20,8 @@ const ECONOMY_BACKDROP = preload("res://ui/economy_backdrop.gdshader")
 const PALETTE := {"bg": "#ded6c9", "panel": "#cec5b6", "field": "#f3eee6", "text": "#302d29", "muted": "#625c53", "accent": "#78634c", "button": "#c0b9ad", "hover": "#ece6db", "selected": "#a89d8b"}
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 const DAY_INTERVALS := [6.0, 3.0, 1.0, 0.12]
+const MAX_SPEED_BATCH_MS := 250.0
+const MAX_SPEED_BATCH_DAYS := 8
 const NATIVE_MAP_MODES := ["Local Culture", "Primary Culture", "Religion", "Development",
 	"Claims", "Authority", "Unrest", "Relations", "Economy"]
 
@@ -71,6 +73,8 @@ var target_country := ""
 var event_dialog: AcceptDialog
 var editor_view: Control
 var _clock_level := 1
+var _max_speed_running := false
+var _max_speed_day_ms := 0.0
 var _resume_after_event := false
 var current_map_mode := "Political"
 var _advancing := false
@@ -791,6 +795,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_resume_after_event = false
 	_pause_clock()
 	_campaign_generation += 1
+	_max_speed_day_ms = 0.0
 	for child: Node in get_children():
 		if child is AcceptDialog and child != setup_window:
 			child.hide()
@@ -911,6 +916,7 @@ func _process(_delta: float) -> void:
 	_advancing = false
 	_finish_advance(response)
 	day_advanced.emit()
+	_queue_max_speed()
 
 
 func _finish_advance(response: Dictionary) -> void:
@@ -922,19 +928,19 @@ func _finish_advance(response: Dictionary) -> void:
 
 
 func _set_clock_level(level: int) -> void:
-	if level < 1 or level > DAY_INTERVALS.size() or level == _clock_level:
+	if level < 1 or level > SpeedControl.MAX_LEVEL or level == _clock_level:
 		return
 	_clock_level = level
-	if timer.is_stopped():
-		_refresh_clock_indicator()
-	else:
+	if _clock_running():
 		_run_clock()
+	else:
+		_refresh_clock_indicator()
 
 
 func _toggle_clock() -> void:
 	if state.is_empty() or state.get("game_over", false):
 		return
-	if not timer.is_stopped():
+	if _clock_running():
 		_pause_clock()
 	elif state.get("events", []).is_empty():
 		_run_clock()
@@ -943,17 +949,50 @@ func _toggle_clock() -> void:
 
 
 func _run_clock() -> void:
-	timer.start(DAY_INTERVALS[_clock_level - 1])
+	_max_speed_running = _clock_level == SpeedControl.MAX_LEVEL
+	if _max_speed_running:
+		timer.stop()
+		_queue_max_speed()
+	else:
+		timer.start(DAY_INTERVALS[_clock_level - 1])
 	_refresh_clock_indicator()
 
 
 func _pause_clock() -> void:
+	_max_speed_running = false
 	timer.stop()
 	_refresh_clock_indicator()
 
 
 func _refresh_clock_indicator() -> void:
-	speed.set_clock(_clock_level, timer.is_stopped())
+	speed.set_clock(_clock_level, not _clock_running())
+
+
+func _clock_running() -> bool:
+	return _max_speed_running or not timer.is_stopped()
+
+
+func _queue_max_speed() -> void:
+	# Let any orders waiting on day_advanced run before requesting more days.
+	if _max_speed_running:
+		_advance_at_capacity.call_deferred()
+
+
+func _advance_at_capacity() -> void:
+	if not _max_speed_running or _advancing or state.is_empty() or state.get("game_over", false) or not state.get("events", []).is_empty():
+		return
+	var days := 1
+	if _max_speed_day_ms > 0.0:
+		days = clampi(floori(MAX_SPEED_BATCH_MS / _max_speed_day_ms), 1, MAX_SPEED_BATCH_DAYS)
+	var generation := _campaign_generation
+	var before := int(state.day)
+	var started := Time.get_ticks_usec()
+	await advance(days)
+	var completed := int(state.get("day", before)) - before
+	if generation != _campaign_generation or completed <= 0:
+		return
+	var sample_ms := (Time.get_ticks_usec() - started) / (completed * 1000.0)
+	_max_speed_day_ms = sample_ms if _max_speed_day_ms <= 0.0 else lerpf(_max_speed_day_ms, sample_ms, 0.35)
 
 
 func _render_state(next: Dictionary) -> void:
@@ -1018,7 +1057,7 @@ func _show_next_event() -> void:
 				window.tree_exited.connect(_defer_next_event, CONNECT_ONE_SHOT)
 			return
 	var item: Dictionary = state.events[0]
-	if not timer.is_stopped():
+	if _clock_running():
 		_resume_after_event = true
 		_pause_clock()
 	event_dialog = AcceptDialog.new()
@@ -1361,7 +1400,7 @@ func _open_peace(target: String) -> void:
 		PopupLayout.show_body(_peace_dialog.get_meta("content"));return
 	var result:=Native.invoke("peace_offer",{"country":target})
 	if not result.get("ok",false) or target.is_empty():return
-	var was_running: bool=not timer.is_stopped() or (is_instance_valid(_peace_dialog) and _peace_restore_running)
+	var was_running: bool=_clock_running() or (is_instance_valid(_peace_dialog) and _peace_restore_running)
 	_close_battle();_close_diplomacy();_close_peace()
 	var body:=_dialog("Peace Terms - "+str(state.countries.get(target,{}).get("name",target)))
 	_pause_clock()
