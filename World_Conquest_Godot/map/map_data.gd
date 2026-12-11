@@ -28,8 +28,8 @@ var background: Texture2D
 var flag_cache: Dictionary = {}
 var errors: Array[String] = []
 
-func load_files(map_path: String, polygon_path: String, with_background: bool = true) -> bool:
-	scenario = _read_json(map_path)
+func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}) -> bool:
+	scenario = _read_json(map_path) if catalog.is_empty() else catalog
 	if scenario.is_empty():
 		return false
 	provinces = scenario.get("provinces", {}).duplicate(true)

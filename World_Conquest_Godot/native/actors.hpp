@@ -10,29 +10,71 @@ inline const json& array(const json& j,const std::string& k){static const json e
 inline bool has(const json& a,const std::string& id){return a.is_array()&&std::find(a.begin(),a.end(),id)!=a.end();}
 inline std::string skill(const std::string& role){return role=="adventurer"?"military":role=="priest"?"administrative":"diplomatic";}
 inline bool living(const json& w,const std::string& id){const auto& rs=obj(obj(w,"people"),"records");return rs.contains(id)&&people::alive(rs[id]);}
+inline bool living_record(const json& records, std::string_view id) {
+    const auto it = records.find(id);
+    return it != records.end() && people::alive(*it);
+}
 inline void release_project(json& w,const std::string& id){auto& ps=w["nation"]["projects"];for(auto it=ps.begin();it!=ps.end();)if(text(it.value(),"advisor")==id)it=ps.erase(it);else ++it;}
 inline void refresh(json& w,const std::string& only=""){
  auto& records=w["people"]["records"];
- auto& jobs=w["actors"]["tasks"];for(auto it=jobs.begin();it!=jobs.end();)if(!living(w,text(it.value(),"person"))){state_finance::log(w,text(it.value(),"owner"),"Agent assignment cancelled: assignee died.");it=jobs.erase(it);}else ++it;
+ auto& jobs=w["actors"]["tasks"];
+ std::map<std::string_view,std::map<std::string_view,int>> busy;
+ for (auto it=jobs.begin(); it!=jobs.end();) {
+  const auto tag=state_finance::text_view(it.value(),"owner");
+  if (!living_record(records,state_finance::text_view(it.value(),"person"))) {
+   state_finance::log(w,std::string(tag),"Agent assignment cancelled: assignee died.");
+   it=jobs.erase(it);
+   continue;
+  }
+  ++busy[tag][state_finance::text_view(it.value(),"role")];
+  ++it;
+ }
+ const auto& projects=obj(obj(w,"nation"),"projects");
  for(auto& c:w["countries"].items()){
   auto& v=c.value();if(!only.empty()&&c.key()!=only)continue;if(c.key()=="Neutral"||num(v,"governed_territories")==0)continue;
-  if(!v.contains("employed_advisors")){v["employed_advisors"]=json::array();for(const auto& id:array(v,"court_people"))if(living(w,id)&&has(records[id.get<std::string>()]["roles"],"advisor")&&v["employed_advisors"].size()<3)people::add(v["employed_advisors"],id);}
-  json employed=json::array();double income=1,upkeep=1,decay=0;
-  for(const auto& raw:v["employed_advisors"]){const auto id=raw.get<std::string>();if(!living(w,id)){release_project(w,id);continue;}people::add(employed,id);auto& p=records[id];
+  if(!v.contains("employed_advisors")){v["employed_advisors"]=json::array();for(const auto& id:array(v,"court_people"))if(living_record(records,id.get_ref<const std::string&>())&&has(records[id.get<std::string>()]["roles"],"advisor")&&v["employed_advisors"].size()<3)people::add(v["employed_advisors"],id);}
+  auto& employed = v["employed_advisors"];
+  double income=1,upkeep=1,decay=0;
+  for(auto it=employed.begin(); it!=employed.end();){
+   const auto& id=it->get_ref<const std::string&>();
+   auto record = records.find(id);
+   if(record==records.end()||!people::alive(*record)){
+    release_project(w,id);
+    it=employed.erase(it);
+    continue;
+   }
+   auto& p=*record;
    if(!p.contains("advisor_trait")){const auto office=text(p,"office");p["advisor_trait"]=office=="administrative"?"steward":office=="military"?"quartermaster":office=="diplomatic"?"negotiator":num(obj(p,"skills"),"diplomatic")>std::max(num(obj(p,"skills"),"administrative"),num(obj(p,"skills"),"military"))?"negotiator":num(obj(p,"skills"),"administrative")>=num(obj(p,"skills"),"military")?"steward":"quartermaster";}
    const auto trait=text(p,"advisor_trait");if(trait=="steward")income+=.01*(1+num(p["skills"],"administrative"));else if(trait=="quartermaster")upkeep-=.01*(1+num(p["skills"],"military"));else decay+=.05*(1+num(p["skills"],"diplomatic"));
-   const auto task=text(p,"advisor_task");if(!task.empty()&&!obj(obj(w,"nation"),"projects").contains(task))p.erase("advisor_task");
-  }v["employed_advisors"]=employed;v["advisor_income_multiplier"]=income;v["advisor_army_upkeep_multiplier"]=upkeep;v["advisor_infamy_decay"]=decay;
+   ++it;
+  }
+  v["advisor_income_multiplier"]=income;v["advisor_army_upkeep_multiplier"]=upkeep;v["advisor_infamy_decay"]=decay;
   if(!v.contains("agent_capacity"))v["agent_capacity"]={{"adventurer",1},{"merchant",1},{"priest",1}};
-  if(!v.contains("agent_pool"))v["agent_pool"]=json::object();v["agent_summary"]=json::object();
+  if(!v.contains("agent_pool"))v["agent_pool"]=json::object();
+  auto& summary = v["agent_summary"];
+  if (!summary.is_object() || summary.size() != 3) summary=json::object();
+  const auto assignments = busy.find(c.key());
   for(const auto role:{"adventurer","merchant","priest"}){
-   auto& pool=v["agent_pool"][role];if(!pool.is_array())pool=json::array();json alive=json::array();for(const auto& id:pool)if(living(w,id))people::add(alive,id);pool=alive;
+   auto& pool=v["agent_pool"][role];
+   if(!pool.is_array())pool=json::array();
+   for (auto it=pool.begin(); it!=pool.end();) {
+    if (!living_record(records,it->get_ref<const std::string&>())) it=pool.erase(it);
+    else ++it;
+   }
    const int cap=static_cast<int>(num(v["agent_capacity"],role,1));while(pool.size()<static_cast<std::size_t>(cap)){const auto id=people::create(w,c.key(),std::string(role)+" "+std::to_string(w["people"]["next_id"].get<int>()),"agent",people::year(w)-25,"Service family of "+c.key());records[id]["agent_role"]=role;records[id]["traits"]=json::array({"trained_"+std::string(role)});pool.push_back(id);people::add(v["court_people"],id);}
-   int busy=0;for(const auto& t:obj(obj(w,"actors"),"tasks"))if(text(t,"owner")==c.key()&&text(t,"role")==role)++busy;v["agent_summary"][role]={{"available",std::max(0,cap-busy)},{"max",cap}};
+   int assigned = 0;
+   if (assignments != busy.end()) {
+    const auto found = assignments->second.find(role);
+    if (found != assignments->second.end()) assigned = found->second;
+   }
+   auto& count = summary[role];
+   if (!count.is_object() || count.size() != 2) count=json::object();
+   count["available"]=std::max(0,cap-assigned);
+   count["max"]=cap;
   }
  }
  // Clear obsolete advisor reservations also for former employees and eliminated countries.
- for(auto& p:records){const auto task=text(p,"advisor_task");if(!task.empty()&&!obj(obj(w,"nation"),"projects").contains(task))p.erase("advisor_task");}
+ for(auto& p:records){const auto task=state_finance::text_view(p,"advisor_task");if(!task.empty()&&!projects.contains(task))p.erase("advisor_task");}
 }
 inline void initialize(json& w){
  const bool upgrade=!w.contains("actors");if(upgrade)w["actors"]={{"version",1},{"next_id",1},{"last_day",-1},{"tasks",json::object()}};
@@ -84,7 +126,7 @@ inline json start(json& w,const std::string& tag,const std::string& type,const s
 inline json cancel(json& w,const std::string& tag,const std::string& id){auto& tasks=w["actors"]["tasks"];if(!tasks.contains(id)||text(tasks[id],"owner")!=tag)return systems::result(false,"Unknown assignment.");tasks.erase(id);refresh(w,tag);return systems::result(true,"Assignment cancelled; agent is available. Costs are not refunded.");}
 inline void daily(json& w){
  auto& model=w["actors"];if(num(model,"last_day",-1)>=num(w,"day"))return;model["last_day"]=w["day"];auto& tasks=model["tasks"];
- for(auto it=tasks.begin();it!=tasks.end();){const auto t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool foreign=type=="improve_relations";
+ for(auto it=tasks.begin();it!=tasks.end();){const auto& t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool foreign=type=="improve_relations";
   bool valid=living(w,text(t,"person"))&&num(c,"governed_territories")>0;
   if(!foreign)valid=valid&&obj(w,"provinces").contains(target)&&text(w["provinces"][target],"owner")==text(t,"target_owner");
   if(type=="improve_claim")valid=valid&&nation_detail::title(w["provinces"][target],"claims",tag,static_cast<int>(num(w,"day")));

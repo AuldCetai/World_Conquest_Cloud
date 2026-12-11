@@ -1,6 +1,7 @@
 #pragma once
 #include "value_requirements.hpp"
 #include "world_systems.hpp"
+#include "province_index.hpp"
 // Native C++17 port of v235 core/trade_type1. No Python runtime is used.
 // Monetary arithmetic, simultaneous offers, labor reservations and monthly
 // receipts follow the original value-economy-1 model. Public state is JSON.
@@ -60,8 +61,11 @@ inline bool habitable(const json& p) {
     std::string terrain = str(p,"terrain","");
     return terrain != "Ocean" && terrain != "Sea Zone" && !flag(p,"impassable") && !flag(p,"uninhabited");
 }
-inline std::string owner(const json& p) { return str(p,"owner","Neutral"); }
-inline bool controlled(const json& p) { return str(p,"controller",owner(p)) == owner(p); }
+inline const std::string& owner(const json& p) { return province_owner(p); }
+inline bool controlled(const json& p) {
+    const auto host = p.find("controller");
+    return host == p.end() || !host->is_string() || host->get_ref<const std::string&>() == owner(p);
+}
 inline const json& levels(const json& p) {
     if(p.contains("buildings") && p["buildings"].is_object() && p.contains("urban") && p.contains("rural")) return p["buildings"];
     const auto& nested = object(p,"trade_type_1");
@@ -271,11 +275,19 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         region["demand"]=num(region,"population")/1000.*num(rules,"demand_per_1000")*(1.+num(region,"attraction_bonus"));
         region["craft_bonus"]=std::min(num(rules,"maximum_craft_bonus"),num(region,"crafts")*num(rules,"craft_bonus_per_level"));
     }
+    std::map<std::string,std::vector<std::string>> routes_by_source;
+    std::map<std::string,double> factors;
+    for (const auto& route : model["routes"].items()) {
+        routes_by_source[str(route.value(),"source","")].push_back(route.key());
+        factors[route.key()] = economy_route_factor(route.value(),regions);
+    }
     for(auto ri=regions.begin();ri!=regions.end();++ri) {
         const auto& source=ri.value();
-        std::vector<std::string> routes;
+        const auto group = routes_by_source.find(ri.key());
+        if (group == routes_by_source.end()) continue;
+        const auto& routes = group->second;
         std::map<std::string,double> requested;
-        for(auto r=model["routes"].begin();r!=model["routes"].end();++r) if(str(r.value(),"source","")==ri.key()) {routes.push_back(r.key());requested[r.key()]=0.;}
+        for (const auto& id : routes) requested.emplace(id, 0.);
         double available=std::min(num(source,"pool"),num(source,"export_capacity"));
         if(flag(model["regions"].at(ri.key()),"player_controlled")) {
             for(const auto& id:routes) {
@@ -285,12 +297,12 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         } else {
             auto ranked=routes;
             std::sort(ranked.begin(),ranked.end(),[&](const std::string& a,const std::string& b) {
-                double fa=economy_route_factor(model["routes"][a],regions),fb=economy_route_factor(model["routes"][b],regions);
+                const double fa=factors.at(a),fb=factors.at(b);
                 return fa==fb?a<b:fa>fb;
             });
             for(const auto& id:ranked) {
                 const auto& r=model["routes"][id];
-                if(economy_route_factor(r,regions)<=1.) continue;
+                if(factors.at(id)<=1.) continue;
                 double amount=std::min(available,num(regions.at(str(r,"target","")),"demand"));
                 requested[id]=amount;available-=amount;
             }
@@ -300,7 +312,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         double scale=total?std::min(1.,cap/total):1.;
         for(const auto& id:routes) {
             const auto& r=model["routes"][id];double amount=requested[id]*scale;
-            offers[id]={{"requested",requested[id]},{"offered",amount},{"factor",economy_route_factor(r,regions)}};
+            offers[id]={{"requested",requested[id]},{"offered",amount},{"factor",factors.at(id)}};
             incoming[str(r,"target","")]+=amount;
         }
     }
@@ -318,7 +330,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         rows[it.key()]=std::move(row);
     }
     for(auto& value:income) value=economy_money(num(value));
-    return {{"regions",regions},{"routes",rows},{"income",income}};
+    return {{"regions",std::move(regions)},{"routes",std::move(rows)},{"income",std::move(income)}};
 }
 
 inline void seed_economy(json& world,const json& config) {
@@ -455,7 +467,7 @@ inline json economy_snapshot(const json& world,const json& config) {
         r["cost"]=num(r,"upkeep")+std::max(0.,-trade);r["net"]=base+trade;
         for(auto& v:r) v=economy_money(num(v));
     }
-    return {{"model",model},{"forecast",forecast},{"owners",owners},{"centres",centres}};
+    return {{"model",std::move(model)},{"forecast",std::move(forecast)},{"owners",std::move(owners)},{"centres",std::move(centres)}};
 }
 
 inline double economy_military_upkeep(const json& world,const std::string& tag) {
@@ -483,7 +495,7 @@ inline double economy_military_upkeep(const json& world,const std::string& tag) 
     return std::ceil(sum-1.e-9);
 }
 
-inline json economy_totals(const json& world,const json& config,const std::string& tag,const json& summary=json(),double military_upkeep=-1.) {
+inline json economy_totals(const json& world,const json& config,const std::string& tag,const json& summary=json(),double military_upkeep=-1.,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     json snap,base=summary;
     if(base.is_null()) {snap=economy_snapshot(world,config);base=object(snap["owners"],tag);}
@@ -498,7 +510,8 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     income*=stability<25?.90:stability>=80?1.05:1.;income*=num(country,"law_income_multiplier",1.)*num(country,"advisor_income_multiplier",1.);
     if(military_upkeep<0) military_upkeep=economy_military_upkeep(world,tag);
     double cost=num(base,"cost")+military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.);
-    int count=0;for(const auto& p:object(world,"provinces")) if(owner(p)==tag) ++count;
+    int count = owned ? static_cast<int>(owned->size()) : 0;
+    if (!owned) for (const auto& p : object(world,"provinces")) if (owner(p)==tag) ++count;
     cost+=(budget("diplomatic",25.)+budget("cultural",25.))*std::max(1,count)/250.;
     cost=state_finance::price(world,tag,cost)+state_finance::interest(country);
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
@@ -520,12 +533,12 @@ inline void freeze_economy_ready(json& world,const json& config,int month) {
 inline void freeze_economy(json& world,const json& config,int month) {
     seed_economy(world,config);freeze_economy_ready(world,config,month);
 }
-inline json collect_economy_country_ready(json& world,const json& config,const std::string& tag,int month) {
+inline json collect_economy_country_ready(json& world,const json& config,const std::string& tag,int month,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     freeze_economy_ready(world,config,month);auto& state=world["economy"];
     if(contains_tag(state["paid"],tag)) return {{"ok",false},{"message","Already settled this month."}};
     if(!object(world,"countries").contains(tag)) return {{"ok",false},{"message","Unknown country."}};
-    json totals=economy_totals(world,config,tag,object(state["frozen"],tag));auto& country=world["countries"][tag];
+    json totals=economy_totals(world,config,tag,object(state["frozen"],tag),-1.,owned);auto& country=world["countries"][tag];
     const double actual_interest=state_finance::interest_due(world,country),adjustment=actual_interest-num(totals,"loan_interest");
     for(const auto key:{"upkeep","cost"})totals[key]=economy_money(num(totals,key)+adjustment);totals["net"]=economy_money(num(totals,"net")-adjustment);totals["loan_interest"]=actual_interest;
     for(auto& loan:country["loans"])loan["last_interest_day"]=world.at("day");
@@ -631,11 +644,22 @@ inline json construction_remove_level(json& world,const std::string& id,const st
     return {{"ok",true},{"message","Removed one level; workforce freed, no refund."}};
 }
 
-inline double economy_army_capacity(const json& world,const json& config,const std::string& tag) {
+inline double economy_army_capacity(const json& world,const json& config,const std::string& tag,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     double result=num(config,"base_army_capacity",600.);
-    for(const auto& p:object(world,"provinces")) if(owner(p)==tag && controlled(p))
-        for(auto it=levels(p).begin();it!=levels(p).end();++it) result+=num(object(object(config,"buildings"),it.key()),"army_capacity")*num(it.value());
+    const auto& provinces = object(world,"provinces");
+    const auto& catalog = object(config,"buildings");
+    auto add_capacity = [&](const json& province) {
+        if (!controlled(province)) return;
+        const auto& buildings = levels(province);
+        for (auto it=buildings.begin(); it!=buildings.end(); ++it)
+            result += num(object(catalog,it.key()),"army_capacity") * num(it.value());
+    };
+    if (owned) {
+        for (const auto& id : *owned) add_capacity(provinces.at(id));
+    } else {
+        for (const auto& p : provinces) if (owner(p)==tag) add_capacity(p);
+    }
     return result;
 }
 inline double economy_military_men(const json& world,const std::string& tag) {
@@ -652,12 +676,12 @@ inline double economy_military_men(const json& world,const std::string& tag) {
     }
     return result;
 }
-inline bool economy_can_recruit(const json& world,const json& config,const std::string& tag,int additional=200,bool queued=false) {
+inline bool economy_can_recruit(const json& world,const json& config,const std::string& tag,int additional=200,bool queued=false,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     double extra=0.;const auto& country=object(object(world,"countries"),tag);
     if(queued&&country.contains("recruitment_queue")&&country["recruitment_queue"].is_array())
         for(const auto& order:country["recruitment_queue"]) extra+=num(order,"remaining")*200.;
-    return economy_military_men(world,tag)+extra+additional<=economy_army_capacity(world,config,tag);
+    return economy_military_men(world,tag)+extra+additional<=economy_army_capacity(world,config,tag,owned);
 }
 inline double economy_food_allowance(const json& world,const std::string& tag) {
     using namespace economy_detail;
@@ -687,21 +711,33 @@ inline json economy_set_trade_preferences(json& world,const std::string& hub,con
     world["economy"]["preferences"][hub]={{"owner",tag},{"manual",manual},{"shares",shares}};
     return {{"ok",true},{"message","Export allocation updated for the next unsettled month."}};
 }
-inline json economy_ai_build_ready(json& world,const json& config,const std::string& tag,int day,int month,const json& construction_rules=json()) {
+inline json economy_ai_build_ready(json& world,const json& config,const std::string& tag,int day,int month,const json& construction_rules=json(),const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     auto& state=world.at("economy");
     if(object(state,"last_build").contains(tag)&&state["last_build"][tag]==month) return {{"ok",false},{"message","AI construction already considered this month."}};
     state["last_build"][tag]=month;
-    std::vector<std::string> choices=economy_can_recruit(world,config,tag)?
+    const auto& provinces = object(world,"provinces");
+    const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces,tag);
+    const auto& holdings = owned ? *owned : local_ids;
+    const auto& country = object(object(world,"countries"),tag);
+    const auto& catalog = object(config,"buildings");
+    const auto& projects = object(world,"building_projects");
+    const double balance = num(country,"treasury");
+    std::vector<std::string> choices=economy_can_recruit(world,config,tag,200,false,&holdings)?
         std::vector<std::string>{"Smithy","Market","Farm","Mine","Armory"}:
         std::vector<std::string>{"Armory","Smithy","Market","Farm","Mine"};
-    const auto& country=object(object(world,"countries"),tag);if(num(country,"governed_territories")>num(country,"administrative_capacity",50)||num(country,"corruption")>10)choices.insert(choices.begin(),"Courthouse");
-    for(const auto& building:object(config,"buildings").items())if(std::find(choices.begin(),choices.end(),building.key())==choices.end())choices.push_back(building.key());
-    for(const auto& b:choices) for(auto it=world["provinces"].begin();it!=world["provinces"].end();++it) {
-        if(owner(it.value())!=tag||object(object(world,"building_projects"),it.key()).contains(b)||!economy_workforce_message(world,config,it.key(),b).empty()) continue;
-        double cost=state_finance::price(world,tag,num(object(object(config,"buildings"),b),"cost"));
-        if(num(object(object(world,"countries"),tag),"treasury")<cost+30.) continue;
-        auto result=construction_start_ready(world,config,it.key(),b,tag,day,construction_rules);if(result.value("ok",false)) return result;
+    if(num(country,"governed_territories")>num(country,"administrative_capacity",50)||num(country,"corruption")>10)choices.insert(choices.begin(),"Courthouse");
+    for (const auto& building : catalog.items())
+        if (std::find(choices.begin(), choices.end(), building.key()) == choices.end()) choices.push_back(building.key());
+    for (const auto& building : choices) {
+        const auto spec = catalog.find(building);
+        if (spec == catalog.end() || balance < state_finance::price(world,tag,num(*spec,"cost")) + 30.) continue;
+        for (const auto& id : holdings) {
+            if (!controlled(provinces.at(id)) || object(projects,id).contains(building)) continue;
+            if (!economy_workforce_message(world,config,id,building).empty()) continue;
+            auto result = construction_start_ready(world,config,id,building,tag,day,construction_rules);
+            if (result.value("ok",false)) return result;
+        }
     }
     return {{"ok",false},{"message","No affordable staffed AI construction."}};
 }

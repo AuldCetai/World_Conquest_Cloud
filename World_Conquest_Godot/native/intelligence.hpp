@@ -127,9 +127,17 @@ inline json intelligence_update(json& world,const std::string& observer="") {
     if(!all.contains("observers")||!all["observers"].is_object())all["observers"]=json::object();
     auto& s=all["observers"][tag];if(!s.is_object())s=json::object();
     const auto& ps=object(world,"provinces");auto known=strings(array(s,"known")),before=known,old_visible=strings(array(s,"visible"));
-    auto contracts=subjects(world);std::set<std::string> sources,visible,changed;
-    for(auto it=ps.begin();it!=ps.end();++it)if(related(world,str(it.value(),"controller",owner(it.value())),tag,contracts))sources.insert(it.key());
-    for(const auto& a:object(object(world,"military"),"armies"))if(live(a)&&related(world,owner(a),tag,contracts)) {
+    const auto contracts=subjects(world);
+    std::set<std::string> sources,visible,changed;
+    std::map<std::string_view,bool> shares_sight;
+    auto shares = [&](std::string_view controller) {
+        auto [entry, added] = shares_sight.try_emplace(controller,false);
+        if (added) entry->second = related(world,std::string(controller),tag,contracts);
+        return entry->second;
+    };
+    for (auto it=ps.begin(); it!=ps.end(); ++it)
+        if (shares(state_finance::text_view(it.value(),"controller",owner(it.value())))) sources.insert(it.key());
+    for(const auto& a:object(object(world,"military"),"armies"))if(live(a)&&shares(owner(a))) {
         auto id=location(a);if(ps.contains(id))sources.insert(id);
     }
     visible=sources;
@@ -144,7 +152,7 @@ inline json intelligence_update(json& world,const std::string& observer="") {
             if(!home.empty())for(auto it=ps.begin();it!=ps.end();++it)
                 if(regions.count(str(it.value(),"region",""))&&!ocean(it.value()))known.insert(it.key());
             for(const auto& id:array(object(world,"initial_known_water"),home))if(id.is_string()&&ps.contains(str(id))&&!ocean(ps.at(str(id))))known.insert(str(id));
-        }else for(auto it=ps.begin();it!=ps.end();++it)if(!ocean(it.value()))known.insert(it.key());
+        }
         s["initialized"]=true;
     }
     known.insert(visible.begin(),visible.end());

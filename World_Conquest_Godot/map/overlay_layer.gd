@@ -1,6 +1,7 @@
 extends Control
 const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
+const StaticLabels = preload("res://map/static_location_labels.gd")
 const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
 ## Screen-space retained overlay layer: original PNG sprites/flags, original
 ## plaque arrangement, province/country text, and explicit simulation routes.
@@ -18,7 +19,8 @@ var font: Font
 var sprite_cache: Dictionary = {}
 var country_centers: Dictionary = {}
 var label_mode := "Political"
-var static_labels = preload("res://map/static_location_labels.gd").new()
+var static_labels = StaticLabels.new()
+var _static_label_budget: LoadBudget
 var country_label_builds := 0
 var country_layout_jobs := 0
 var _country_cache: Dictionary = {}
@@ -39,6 +41,7 @@ var capital_batch: MeshInstance2D
 func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
 	data = value
+	_reset_static_labels()
 	_country_cache.clear()
 	_previous_owners.clear()
 	_label_rings.clear()
@@ -59,9 +62,38 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	await rebuild_country_centers(budget)
 	if budget != null and budget.cancelled:
 		return
-	await static_labels.build(self, budget)
-	if budget != null and budget.cancelled: return
 	rebuild_markers()
+	_request_static_labels()
+	queue_redraw()
+
+func _reset_static_labels() -> void:
+	if _static_label_budget != null:
+		_static_label_budget.cancelled = true
+		_static_label_budget = null
+	static_labels = StaticLabels.new()
+
+func invalidate_static_labels() -> void:
+	_reset_static_labels()
+	_request_static_labels()
+
+func set_label_mode(mode: String) -> void:
+	label_mode = mode
+	_request_static_labels()
+	queue_redraw()
+
+func _request_static_labels() -> void:
+	if data == null or label_mode not in ["Provinces", "Areas"] or static_labels.builds != 0 or _static_label_budget != null:
+		return
+	_static_label_budget = LoadBudget.new()
+	_build_static_labels.call_deferred(static_labels, _static_label_budget)
+
+func _build_static_labels(labels, budget: LoadBudget) -> void:
+	if budget.cancelled:
+		return
+	await labels.build(self, budget)
+	if budget.cancelled:
+		return
+	_static_label_budget = null
 	queue_redraw()
 
 func rebuild_markers() -> void:
@@ -183,7 +215,8 @@ func rebuild_country_centers(budget: LoadBudget = null) -> void:
 		var cached: Dictionary = _country_cache.get(tag, {})
 		# Discovery may enlarge support, but only a real ownership transfer may
 		# move an already drawn name. Camera, control and fog never lay it out.
-		if not dirty.has(tag) and cached.get("text") == text and cached.get("ids", []).all(func(id): return id in ids):
+		var cached_ids: Array = cached.get("ids", [])
+		if not dirty.has(tag) and cached.get("text") == text and (cached_ids == ids or cached_ids.all(func(id): return id in ids)):
 			cached.ids = ids.duplicate()
 			country_centers[tag] = cached.records
 			continue
@@ -191,9 +224,9 @@ func rebuild_country_centers(budget: LoadBudget = null) -> void:
 		var remaining: Dictionary = {}
 		for id: String in ids: remaining[id] = true
 		var components: Array = []
-		while not remaining.is_empty():
-			var component: Array = [remaining.keys()[0]]
-			remaining.erase(component[0])
+		for start: String in ids:
+			if not remaining.erase(start): continue
+			var component: Array = [start]
 			var index := 0
 			var area := 0.0
 			while index < component.size():

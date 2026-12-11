@@ -392,6 +392,7 @@ private:
         const int month = month_index();
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
+        const ProvinceOwners ownership(state.at("provinces"));
         std::set<std::string> active;
         for (const auto& province : state.at("provinces")) {
             if (province.at("habitable")) active.insert(province.at("owner").get<std::string>());
@@ -400,20 +401,21 @@ private:
             if (tag == "Neutral" || !active.count(tag)) continue;
             const int pay_day = tag == player ? 1 : std::clamp(tag.front() - 'A' + 1, 1, 26);
             if (pay_day != calendar_day) continue;
-            monthly_society(state, tag);society_changed=true;
+            const auto& owned = ownership.owned(tag);
+            monthly_society(state, tag, &owned);society_changed=true;
             country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
-            const auto finances = collect_economy_country_ready(state, economy_rules, tag, month);
+            const auto finances = collect_economy_country_ready(state, economy_rules, tag, month, &owned);
             if(finances.value("ok",false))systems::settle_estates(state,tag,finances);
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
             state_finance::settle(state,tag);
             if (tag == player && finances.value("ok", false)) log("Monthly economy settled.");
             if (tag != player) {
-                nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"));
-                economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules);
+                nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"), &owned);
+                economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules, &owned);
             }
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
-            {ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month);country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);}
+            {ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);}
         if(society_changed)systems::refresh_religion(state);
     }
 

@@ -33,15 +33,26 @@ inline void ai_tactical_capabilities(json& w,const std::string& player){
         const auto target=systems::text(object(a,"movement"),"target");if(w["provinces"].contains(target)&&systems::effect(w["provinces"][target],"attrition",0.)>=.003)ai_receipt(w,systems::text(a,"owner"),"stop_move",military_stop_move(w,systems::text(a,"owner"),key));
     }
 }
-inline void ai_country_month(json& w,const json& nation_rules,const json& content,const json& economy,const std::string& tag,int month){
+inline void ai_country_month(json& w,const json& nation_rules,const json& content,const json& economy,const std::string& tag,int month,const ProvinceIds* holdings=nullptr){
     using namespace nation_detail;
     if(tag==systems::text(w,"player_tag")||!known(w,tag))return;
     auto& ledger=w["ai_capabilities"];ledger["version"]=1;
     if(!ledger.contains("months"))ledger["months"]=json::object();
     if(ledger["months"].value(tag,-1)>=month)return;ledger["months"][tag]=month;
-    auto& c=w["countries"][tag];const int day=integer(w,"day");std::vector<std::string> owned;std::set<std::string> neighbours;
-    for(const auto& p:w["provinces"].items())if(owner(p.value())==tag&&habitable(p.value())){
-        owned.push_back(p.key());for(const auto& n:p.value().value("neighbors",json::array()))if(n.is_string()&&w["provinces"].contains(n.get<std::string>())){const auto other=owner(w["provinces"][n.get<std::string>()]);if(other!=tag&&known(w,other))neighbours.insert(other);}
+    auto& c=w["countries"][tag];const int day=integer(w,"day");ProvinceIds owned;std::set<std::string> neighbours;
+    auto& provinces = w.at("provinces");
+    const auto local_ids = holdings ? ProvinceIds{} : owned_province_ids(provinces,tag);
+    for (const auto& id : holdings ? *holdings : local_ids) {
+        const auto& province = provinces.at(id);
+        if (!habitable(province)) continue;
+        owned.push_back(id);
+        for (const auto& neighbour : military_detail::array(province,"neighbors")) {
+            if (!neighbour.is_string()) continue;
+            const auto next = provinces.find(neighbour.get_ref<const std::string&>());
+            if (next == provinces.end()) continue;
+            const auto& other = owner(*next);
+            if (other != tag && known(w,other)) neighbours.insert(other);
+        }
     }
     if(owned.empty())return;
     bool fighting=false;for(const auto& other:neighbours)if(military_detail::war(w,tag,other))fighting=true;
@@ -61,17 +72,17 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
         if(w["provinces"].contains(id)&&owner(w["provinces"][id])==tag)ai_receipt(w,tag,"trade_policy",economy_set_trade_preferences(w,hub.key(),tag,false,json::object()));
     }
     if(num(c,"religious_unity",100)<20&&!c.contains("national_religion")){
-        const auto religions=society_shares(w,tag,"religions");std::string preferred;double largest=70.;
+        const auto religions=society_shares(w,tag,"religions",holdings);std::string preferred;double largest=70.;
         for(const auto& faith:religions.items())if(faith.value().get<double>()>largest){largest=faith.value();preferred=faith.key();}
         if(!preferred.empty())ai_receipt(w,tag,"national_religion",country_set_religion(w,tag,preferred));
     }
-    const auto shares=nation_culture_shares(w,tag);
-    for(const auto& culture:shares.items())if(culture.key()!=systems::text(c,"primary_culture")&&num(culture.value(),"percentage")>=5&&culture_index(c,culture.key())<3){ai_receipt(w,tag,"culture",nation_change_acceptance_ready(w,nation_rules,tag,culture.key(),1,day));break;}
+    const auto shares=nation_culture_shares(w,tag,"cultures",holdings);
+    for(const auto& culture:shares.items())if(culture.key()!=systems::text(c,"primary_culture")&&num(culture.value(),"percentage")>=5&&culture_index(c,culture.key())<3){ai_receipt(w,tag,"culture",nation_change_acceptance_ready(w,nation_rules,tag,culture.key(),1,day,&shares));break;}
     if(object(c,"foreign_estates").size()>=4){std::string suspended;for(const auto& e:object(c,"foreign_estates").items())if(!systems::active(c,"foreign_estates",e.key(),e.value())){suspended=e.key();break;}
         if(!suspended.empty())ai_receipt(w,tag,"foreign_estates",systems::estate_action(w,tag,"foreign_estates:"+suspended,"suspend"));}
     for(const auto& culture:object(c,"culture_acceptance").items())if(str(culture.value())=="Accepted"||str(culture.value())=="Integrated"){
         const auto key=culture.key()+" Burghers";
-        if(!object(c,"foreign_estates").contains(key))ai_receipt(w,tag,"foreign_estates",nation_accept_foreign_estate_ready(w,nation_rules,tag,culture.key(),"burghers"));break;
+        if(!object(c,"foreign_estates").contains(key))ai_receipt(w,tag,"foreign_estates",nation_accept_foreign_estate_ready(w,nation_rules,tag,culture.key(),"burghers",&shares));break;
     }
     for(const auto group:{"estates","foreign_estates"}){
         std::vector<std::string> names;for(const auto& e:object(c,group).items())names.push_back(e.key());

@@ -42,6 +42,11 @@ func verify() -> void:
 	check(Native.invoke("ping").port_revision >= 243, "updated native library loaded")
 	var overlay = app.world_map.overlay_layer
 	var labels = overlay.static_labels
+	check(labels.builds == 0, "Default political view skips fitting province and area names")
+	app._choose_map_mode("Provinces")
+	var deadline := Time.get_ticks_msec() + 15000
+	while labels.build_usec == 0 and Time.get_ticks_msec() < deadline:
+		await process_frame
 	check(labels.builds == 1 and not labels.provinces.is_empty() and not labels.areas.is_empty(), "immutable province/area label records fitted once")
 	var cached: Array = labels.provinces.duplicate(true)
 	for mode: String in ["Provinces", "Areas", "Political", "Provinces"]:

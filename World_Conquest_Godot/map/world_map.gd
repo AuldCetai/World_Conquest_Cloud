@@ -96,9 +96,9 @@ func _keyboard_pan_allowed() -> bool:
 			return false
 	return true
 
-func load_scenario(map_path: String, polygon_path: String) -> bool:
+func load_scenario(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> bool:
 	var candidate := MapData.new()
-	if not candidate.load_files(map_path, polygon_path):
+	if not candidate.load_files(map_path, polygon_path, true, catalog):
 		var message := "\n".join(candidate.errors)
 		if message.is_empty():
 			message = "The original scenario contains no usable province geometry."
@@ -186,8 +186,7 @@ func set_selected_province(id: String) -> void:
 	highlight_layer.queue_redraw()
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
-	overlay_layer.label_mode = mode
-	overlay_layer.queue_redraw()
+	overlay_layer.set_label_mode(mode)
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
 	if political_layer.mode == normalized:
 		var previous: Dictionary = political_layer.mode_values
@@ -325,6 +324,7 @@ func refresh_after_metadata_edit() -> void:
 	# The editor may replace the underlying dictionaries before notifying us.
 	# Explicitly invalidate retained appearance and metadata dependent markers.
 	_territory_snapshot.clear()
+	overlay_layer.invalidate_static_labels()
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:

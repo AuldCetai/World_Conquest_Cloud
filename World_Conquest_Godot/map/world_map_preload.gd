@@ -11,13 +11,15 @@ var ready_map: WCWorldMap
 var _map_path := ""
 var _polygon_path := ""
 var _modified_at := 0
+var _catalog: Dictionary = {}
 var _reader: Thread
 var _budget := LoadBudget.new()
 
-func start(map_path: String, polygon_path: String) -> void:
+func start(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> void:
 	_map_path = map_path
 	_polygon_path = polygon_path
 	_modified_at = FileAccess.get_modified_time(map_path)
+	_catalog = catalog
 	running = true
 	_prepare.call_deferred()
 
@@ -37,9 +39,9 @@ func _exit_tree() -> void:
 	if _reader != null and _reader.is_started():
 		_reader.wait_to_finish()
 
-static func _read_map(map_path: String, polygon_path: String) -> MapData:
+static func _read_map(map_path: String, polygon_path: String, catalog: Dictionary) -> MapData:
 	var candidate := MapData.new()
-	if not candidate.load_files(map_path, polygon_path, false):
+	if not candidate.load_files(map_path, polygon_path, false, catalog):
 		return null
 	return candidate
 
@@ -50,7 +52,7 @@ func _prepare() -> void:
 		_complete()
 		return
 	_reader = Thread.new()
-	if _reader.start(_read_map.bind(_map_path, _polygon_path), Thread.PRIORITY_LOW) != OK:
+	if _reader.start(_read_map.bind(_map_path, _polygon_path, _catalog), Thread.PRIORITY_LOW) != OK:
 		_reader = null
 		_complete()
 		return

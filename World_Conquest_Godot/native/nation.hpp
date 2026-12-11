@@ -57,11 +57,20 @@ inline double disloyalty(const json& country,const json& rules) {
         value+=std::max(0.,40.-loyalty(e,str(e,"type",""),rules))*num(e,"power")/100.;
     return value;
 }
-inline double cultural_unrest(const json& country,const json& parts) {
-    double total=0.,value=0.;for(auto it=parts.begin();it!=parts.end();++it) {
-        double n=std::max(0.,num(it.value()));total+=n;value+=n*unrest[culture_index(country,it.key())];
+template<class Modifier>
+inline double weighted_cultural_unrest(const json& parts, Modifier modifier) {
+    double total = 0., value = 0.;
+    for (const auto& culture : parts.items()) {
+        const double amount = std::max(0.,num(culture.value()));
+        total += amount;
+        value += amount * modifier(culture.key());
     }
-    return total?value/total:0.;
+    return total ? value / total : 0.;
+}
+inline double cultural_unrest(const json& country,const json& parts) {
+    return weighted_cultural_unrest(parts,[&](const std::string& culture) {
+        return unrest[culture_index(country,culture)];
+    });
 }
 inline double development(const json& p) {double n=0.;for(const auto& v:object(p,"development")) n+=std::max(0.,num(v));return n;}
 inline std::string title_case(std::string s) {if(!s.empty()&&s[0]>='a'&&s[0]<='z')s[0]=static_cast<char>(s[0]-'a'+'A');return s;}
@@ -141,10 +150,13 @@ inline void nation_initialize(json& world,const json& rules) {
     for(auto& p:world["provinces"]) for(const auto& k:{"cores","claims"}) if(!p.contains(k))p[k]=json::object();
 }
 
-inline json nation_culture_shares(const json& world,const std::string& tag,const std::string& group="cultures") {
+inline json nation_culture_shares(const json& world,const std::string& tag,const std::string& group="cultures",const ProvinceIds* owned=nullptr) {
     using namespace nation_detail;std::map<std::string,double> totals;double total=0.;
-    for(const auto& p:object(world,"provinces")) {
-        if(owner(p)!=tag||!habitable(p)||str(p,"resource","")=="none") continue;
+    const auto& provinces = object(world,"provinces");
+    const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces,tag);
+    for (const auto& id : owned ? *owned : local_ids) {
+        const auto& p = provinces.at(id);
+        if(!habitable(p)||str(p,"resource","")=="none") continue;
         double weight=development(p);if(!weight) continue;
         const auto& parts=object(object(p,"demographics"),group);double denominator=0.;for(const auto& v:parts)denominator+=std::max(0.,num(v));
         if(!denominator)continue;
@@ -174,9 +186,11 @@ inline void nation_promote_estates(json& c,const std::string& culture,const std:
         incoming.erase("culture");incoming.erase("type");c["estates"][kind]=incoming;
     }nation_limit_foreign_estates(c);systems::estate_weights(c);
 }
-inline json nation_change_acceptance_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day) {
+inline json nation_change_acceptance_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day,const json* shares=nullptr) {
     using namespace nation_detail;
-    if(!known(world,tag)||!nation_culture_shares(world,tag).contains(culture)||(direction!=1&&direction!=-1))return result(false,"Choose a culture present in your country.");
+    if(!known(world,tag)||(direction!=1&&direction!=-1)||
+       !(shares ? shares->contains(culture) : nation_culture_shares(world,tag).contains(culture)))
+        return result(false,"Choose a culture present in your country.");
     auto& c=world["countries"][tag];int cooldown=integer(rules,"culture_status_cooldown_days",3);
     int remaining=integer(c,"culture_change_day",-cooldown)+cooldown-day;
     if(remaining>0)return result(false,"Culture status can change again in "+std::to_string(remaining)+" days.");
@@ -191,11 +205,12 @@ inline json nation_change_acceptance_ready(json& world,const json& rules,const s
     return result(true,culture+": "+levels[old]+" -> "+levels[next]+".");
 }
 inline json nation_change_acceptance(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day) { nation_initialize(world,rules);return nation_change_acceptance_ready(world,rules,tag,culture,direction,day); }
-inline json nation_accept_foreign_estate_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,const std::string& kind) {
+inline json nation_accept_foreign_estate_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,const std::string& kind,const json* known_shares=nullptr) {
     using namespace nation_detail;
     if(!known(world,tag))return result(false,"Unknown country.");auto& c=world["countries"][tag];
     if(flag(c,"nomadic"))return result(false,"Nomadic nations use Clansmen instead of foreign estates.");
-    auto shares=nation_culture_shares(world,tag);
+    const auto local_shares = known_shares ? json{} : nation_culture_shares(world,tag);
+    const auto& shares = known_shares ? *known_shares : local_shares;
     if(!shares.contains(culture)||!object(rules,"estates").contains(kind)||kind=="crown"||kind=="clansmen")return result(false,"Choose a present foreign culture and a social estate.");
     int status=culture_index(c,culture);if(status!=3&&status!=4)return result(false,"Foreign estates require Accepted or Integrated status.");
     const auto id=culture+" "+title_case(kind);
@@ -364,24 +379,55 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
             events.push_back({{"type",kind},{"province",id},{"owner",tag}});it=n["projects"].erase(it);
         }else ++it;
     }
-    std::map<std::string,double> disloyal;
+    struct UnrestInputs {
+        json* country = nullptr;
+        double exhaustion = 0.;
+        double stability = 0.;
+        double taxes = 0.;
+        double estates = 0.;
+        std::map<std::string_view,double> cultures;
+    };
+    std::map<std::string_view,UnrestInputs> inputs;
+    auto& countries = world.at("countries");
+    const double threshold = num(rules,"rebellion_threshold",100.);
     const auto stationed=garrison_index(world);
-    for(auto it=world["provinces"].begin();it!=world["provinces"].end();++it) {
-        auto& p=it.value();auto tag=owner(p);if(tag=="Neutral"){nation_clear_neutral_province(world,it.key(),p);continue;}if(!habitable(p)||str(p,"resource","")=="none"||!known(world,tag))continue;
-        const auto& c=world["countries"][tag];if(!disloyal.count(tag))disloyal[tag]=disloyalty(c,rules);
-        double acceptance=cultural_unrest(c,object(object(p,"demographics"),"cultures"));
-        double tax=num(object(c,"budget"),"taxation",50.);
-        double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+num(c,"war_exhaustion")*.45+
-            std::max(0.,60.-num(c,"stability",75.))*.5+std::max(0.,tax-50.)*.25+disloyal[tag]+acceptance+
+    auto& provinces = world.at("provinces");
+    auto& rebellions = n["rebellions"];
+    auto& progress_by_province = n["rebel_progress"];
+    for(auto it=provinces.begin();it!=provinces.end();++it) {
+        auto& p=it.value();const auto& tag=owner(p);
+        if(tag=="Neutral"){nation_clear_neutral_province(world,it.key(),p);continue;}
+        if(!habitable(p)||state_finance::text_view(p,"resource")=="none")continue;
+        auto [row, added] = inputs.try_emplace(tag);
+        auto& input = row->second;
+        if (added) {
+            const auto country = countries.find(tag);
+            if (country != countries.end()) {
+                input.country = &*country;
+                input.exhaustion = num(*country,"war_exhaustion")*.45;
+                input.stability = std::max(0.,60.-num(*country,"stability",75.))*.5;
+                input.taxes = std::max(0.,num(object(*country,"budget"),"taxation",50.)-50.)*.25;
+                input.estates = disloyalty(*country,rules);
+            }
+        }
+        if (!input.country) continue;
+        const double acceptance = weighted_cultural_unrest(object(object(p,"demographics"),"cultures"),
+            [&](const std::string& culture) {
+                auto [effect, inserted] = input.cultures.try_emplace(culture,0.);
+                if (inserted) effect->second = unrest[culture_index(*input.country,culture)];
+                return effect->second;
+            });
+        double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
+            input.stability+input.taxes+input.estates+acceptance+
             (controlled(p)?0.:15.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,it.key(),tag)*3.),0.,100.);
         double current=num(p,"unrest");p["unrest"]=round3(std::clamp(current+(target-current)/60.,0.,100.));
-        if(n["rebellions"].contains(it.key()))continue;
-        double progress=num(n["rebel_progress"],it.key());progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
-        n["rebel_progress"][it.key()]=progress;
-        if(progress>=num(rules,"rebellion_threshold",100.)) {
-            int regiments=systems::rebel_regiments(world["countries"][tag],std::clamp(2+static_cast<int>(development(p)/5.),3,10));
-            n["rebellions"][it.key()]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
-            n["rebel_progress"][it.key()]=0.;events.push_back({{"type","rebellion"},{"province",it.key()},{"owner",tag},{"regiments",regiments}});
+        if(rebellions.contains(it.key()))continue;
+        double progress=num(progress_by_province,it.key());progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
+        progress_by_province[it.key()]=progress;
+        if(progress>=threshold) {
+            int regiments=systems::rebel_regiments(*input.country,std::clamp(2+static_cast<int>(development(p)/5.),3,10));
+            rebellions[it.key()]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
+            progress_by_province[it.key()]=0.;events.push_back({{"type","rebellion"},{"province",it.key()},{"owner",tag},{"regiments",regiments}});
         }
     }
     for(auto& leader:n["leaders"])if(day>=integer(leader,"until_day"))leader["retired"]=true;

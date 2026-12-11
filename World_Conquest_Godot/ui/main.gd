@@ -104,6 +104,10 @@ var _selection_kind := "province"
 var sidebar: ScrollContainer
 var minimap: Control
 var _world_preload: WorldMapPreload
+var _setup_map_text := ""
+var _setup_map_path := ""
+var _setup_map_modified := 0
+var _setup_revision := 0
 
 
 func _ready() -> void:
@@ -624,6 +628,11 @@ func _show_setup(preferred_map: String = "") -> void:
 	_theme_dialog(setup_window)
 	setup_window.title = "World Conquest Setup"
 	setup_window.ok_button_text = "Start Game"
+	var dialog := setup_window
+	dialog.canceled.connect(func():
+		if setup_window == dialog:
+			_setup_revision += 1
+			_discard_world_preload())
 	var body := VBoxContainer.new()
 	body.custom_minimum_size = Vector2(620, 135)
 	add_child(setup_window)
@@ -690,10 +699,11 @@ func _start_from_setup() -> void:
 	var chosen: Dictionary = country_menu.get_item_metadata(country_menu.selected)
 	if _world_preload != null and _world_preload.running and _world_preload.matches(entry):
 		var generation := _campaign_generation
+		var revision := _setup_revision
 		_world_preload.prioritize()
 		_message("Preparing map…")
 		await _world_preload.finished
-		if setup_window != dialog or generation != _campaign_generation or is_instance_valid(editor_view):
+		if setup_window != dialog or generation != _campaign_generation or revision != _setup_revision or is_instance_valid(editor_view):
 			return
 		_message("")
 	if is_instance_valid(dialog): dialog.hide()
@@ -701,11 +711,17 @@ func _start_from_setup() -> void:
 
 
 func _setup_map_selected(index: int) -> void:
+	_setup_revision += 1
 	country_menu.clear()
 	for child: Node in recommended_flags.get_children():
 		recommended_flags.remove_child(child); child.queue_free()
 	var entry: Dictionary = scenario_menu.get_item_metadata(index)
-	_setup_catalog = Native.read_json(entry.map)
+	_setup_map_path = str(entry.map)
+	_setup_map_modified = FileAccess.get_modified_time(_setup_map_path)
+	_setup_map_text = FileAccess.get_file_as_string(_setup_map_path)
+	var parsed = JSON.parse_string(_setup_map_text)
+	_setup_catalog = parsed if parsed is Dictionary else {}
+	_prepare_setup_map(entry)
 	_setup_all_countries = _setup_catalog.get("countries", {})
 	var active: Dictionary = {}
 	for province: Dictionary in _setup_catalog.get("provinces", {}).values():
@@ -731,6 +747,18 @@ func _setup_map_selected(index: int) -> void:
 		flag.pressed.connect(func(): _choose_setup_tag(tag))
 	if country_menu.item_count > 0:
 		country_menu.select(0); _setup_country_selected(0)
+
+func _prepare_setup_map(entry: Dictionary) -> void:
+	if _world_preload != null and not _world_preload.matches(entry):
+		_discard_world_preload()
+	if _world_preload != null or not state.is_empty() or entry.id != "world_1400" or not entry.ready or "--smoke" in OS.get_cmdline_user_args():
+		return
+	_world_preload = WorldMapPreload.new()
+	add_child(_world_preload)
+	_world_preload.start(entry.map, entry.polygons, _setup_catalog)
+
+func _setup_catalog_matches(entry: Dictionary) -> bool:
+	return str(entry.map) == _setup_map_path and FileAccess.get_modified_time(_setup_map_path) == _setup_map_modified
 
 func _choose_setup_tag(tag: String) -> void:
 	if not _setup_all_countries.has(tag): return
@@ -770,7 +798,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	if _world_preload != null and not _world_preload.matches(entry):
 		_discard_world_preload()
 	var payload := rule_data.duplicate()
-	payload.map_json = FileAccess.get_file_as_string(entry.map)
+	payload.map_json = _setup_map_text if _setup_catalog_matches(entry) else FileAccess.get_file_as_string(entry.map)
 	payload.map_path = ProjectSettings.localize_path(str(entry.map))
 	payload.country = country
 	payload.difficulty = _difficulty
@@ -790,7 +818,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 		_use_prepared_map(prepared)
 	_discard_world_preload()
 	if prepared == null:
-		if not world_map.load_scenario(entry.map, entry.polygons):
+		var catalog := _setup_catalog if _setup_catalog_matches(entry) else {}
+		if not world_map.load_scenario(entry.map, entry.polygons, catalog):
 			return false
 	_resume_after_event = false
 	_pause_clock()
@@ -983,7 +1012,7 @@ func _advance_at_capacity() -> void:
 		return
 	var days := 1
 	if _max_speed_day_ms > 0.0:
-		days = clampi(floori(MAX_SPEED_BATCH_MS / _max_speed_day_ms), 1, MAX_SPEED_BATCH_DAYS)
+		days = clampi(roundi(MAX_SPEED_BATCH_MS / _max_speed_day_ms), 1, MAX_SPEED_BATCH_DAYS)
 	var generation := _campaign_generation
 	var before := int(state.day)
 	var started := Time.get_ticks_usec()

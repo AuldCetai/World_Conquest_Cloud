@@ -7,14 +7,19 @@
 #include <functional>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 // Shared by actions and AI; no UI dependency and no duplicate monthly service.
 namespace wc::state_finance {
 using json=nlohmann::json;
-inline const json& obj(const json& j,const std::string& k){static const json empty=json::object();auto it=j.find(k);return it!=j.end()&&it->is_object()?*it:empty;}
-inline double num(const json& j,const std::string& k,double d=0){auto it=j.find(k);return it!=j.end()&&it->is_number()?it->get<double>():d;}
-inline std::string text(const json& j,const std::string& k,const std::string& d=""){auto it=j.find(k);return it!=j.end()&&it->is_string()?it->get<std::string>():d;}
+inline const json& obj(const json& j,std::string_view k){static const json empty=json::object();auto it=j.find(k);return it!=j.end()&&it->is_object()?*it:empty;}
+inline double num(const json& j,std::string_view k,double d=0){auto it=j.find(k);return it!=j.end()&&it->is_number()?it->get<double>():d;}
+inline std::string_view text_view(const json& j,std::string_view k,std::string_view fallback={}){
+    const auto it=j.find(k);
+    return it!=j.end()&&it->is_string()?std::string_view(it->get_ref<const std::string&>()):fallback;
+}
+inline std::string text(const json& j,std::string_view k,const std::string& d=""){return std::string(text_view(j,k,d));}
 inline const json& rules(const json& w){return obj(obj(w,"world_systems_rules"),"governance");}
 inline double setting(const json& w,const std::string& key,double fallback){return num(rules(w),key,fallback);}
 inline double money(double v){return std::round(v*100.)/100.;}
@@ -59,40 +64,119 @@ inline void initialize(json& w,bool new_campaign=false){
 // O(provinces + provinces * own authority sources); called on structural changes
 // or month ticks, not on camera/UI requests. No pathfinding or graph mutation.
 inline void refresh_authority(json& w){
-    const auto& ps=obj(w,"provinces");
-    struct Source{double x,y,strength;};std::map<std::string,std::vector<Source>> sources;
-    std::map<std::string,int> counts,courts;std::map<std::string,double> dev;
+    auto& provinces = w.at("provinces");
+    const auto& settings = rules(w);
+    const int today = day(w);
+    const double court_strength = num(settings,"courthouse_source_strength",85);
+    const double base_capacity = num(settings,"administrative_base_capacity",50);
+    const double development_capacity = num(settings,"administrative_capacity_per_development",.5);
+    const double court_capacity = num(settings,"courthouse_capacity",5);
+    const double distance_scale = num(settings,"distance_authority_scale",22);
+    const double distance_exponent = num(settings,"distance_authority_exponent",4);
+    const double corruption_penalty = num(settings,"corruption_authority_penalty",.5);
     const double diagonal=std::max(1.,std::hypot(num(w,"width",2000),num(w,"height",1200)));
-    for(const auto& c:obj(w,"countries").items()){auto cap=text(c.value(),"capital");if(ps.contains(cap)&&text(ps.at(cap),"owner")==c.key())sources[c.key()].push_back({num(ps.at(cap),"x"),num(ps.at(cap),"y"),100.});}
-    for(const auto& p:ps.items())if(land(p.value())&&text(p.value(),"owner")!="Neutral"){
-        const auto tag=text(p.value(),"owner");++counts[tag];dev[tag]+=development(p.value());const int level=static_cast<int>(num(obj(p.value(),"buildings"),"Courthouse"));courts[tag]+=level;
-        if(level>0&&text(p.value(),"controller",tag)==tag)sources[tag].push_back({num(p.value(),"x"),num(p.value(),"y"),setting(w,"courthouse_source_strength",85)});
+    struct Source { double x, y, strength; };
+    struct Location { json* province; double x, y; bool occupied; };
+    struct CountryAuthority {
+        std::vector<Source> sources;
+        std::vector<Location> locations;
+        double development = 0.;
+        int courts = 0;
+        double corruption = 0.;
+        double religion = 0.;
+    };
+    std::map<std::string_view,CountryAuthority> countries;
+    for (auto& entry : w.at("countries").items()) {
+        auto& country = countries[entry.key()];
+        const auto& state = entry.value();
+        const auto capital = provinces.find(text_view(state,"capital"));
+        if (capital != provinces.end() && text_view(*capital,"owner") == entry.key())
+            country.sources.push_back({num(*capital,"x"),num(*capital,"y"),100.});
+        country.corruption = -num(state,"corruption") * corruption_penalty;
+        country.religion = (num(state,"effective_authority",100)-100.)*.15;
     }
-    for(auto& c:w["countries"].items()){auto& v=c.value();v["governed_territories"]=counts[c.key()];v["administrative_capacity"]=money(std::max(1.,setting(w,"administrative_base_capacity",50)+dev[c.key()]*setting(w,"administrative_capacity_per_development",.5)+courts[c.key()]*setting(w,"courthouse_capacity",5)+num(v,"administrative_capacity_modifier")));v["courthouse_count"]=courts[c.key()];}
-    for(auto& p:w["provinces"]){const auto tag=text(p,"owner");if(!land(p)||tag=="Neutral"){p["authority"]=0.;continue;}
-        const auto& c=obj(obj(w,"countries"),tag);double reach=0.;for(const auto& source:sources[tag]){const double d=std::hypot(num(p,"x")-source.x,num(p,"y")-source.y)/diagonal;reach=std::max(reach,source.strength-setting(w,"distance_authority_scale",22)*std::expm1(std::min(12.,d*setting(w,"distance_authority_exponent",4))));}
-        double temporary=0;for(const auto& m:p["authority_modifiers"])if(num(m,"expires_day")>day(w))temporary+=num(m,"amount");
-        const double distance=reach-100,corruption=-num(c,"corruption")*setting(w,"corruption_authority_penalty",.5),occupation=text(p,"controller",tag)==tag?0:-30.;
-        const double religion=(num(c,"effective_authority",100)-100.)*.15;
-        const double target=money(std::clamp(num(p,"base_authority",100)+distance+corruption+occupation+religion+num(p,"authority_local_modifier")+temporary,0.,100.));
-        if(!p.contains("authority_owner")){p["authority_owner"]=tag;p["authority_recovering"]=false;p["authority_day"]=day(w);}
-        if(text(p,"authority_owner")!=tag){p["authority_owner"]=tag;p["authority"]=0.;p["authority_recovering"]=true;p["authority_day"]=day(w);}
-        p["authority_target"]=target;
-        if(text(p,"controller",tag)!=tag){p["authority"]=0.;p["authority_recovering"]=true;p["authority_day"]=day(w);}
-        else p["authority"]=p.value("authority_recovering",false)?std::min(num(p,"authority"),target):target;
-        p["authority_breakdown"]={{"base",num(p,"base_authority",100)},{"distance",money(distance)},{"corruption",corruption},{"occupation",occupation},{"religious_unity",religion},{"local",num(p,"authority_local_modifier")},{"temporary",temporary}};
+    for (auto& province : provinces) {
+        const auto owner = text_view(province,"owner");
+        if (!land(province) || owner == "Neutral") {
+            province["authority"] = 0.;
+            continue;
+        }
+        auto& country = countries[owner];
+        const double x = num(province,"x"), y = num(province,"y");
+        const bool occupied = text_view(province,"controller",owner) != owner;
+        const int courts = static_cast<int>(num(obj(province,"buildings"),"Courthouse"));
+        country.locations.push_back({&province,x,y,occupied});
+        country.development += development(province);
+        country.courts += courts;
+        if (courts > 0 && !occupied) country.sources.push_back({x,y,court_strength});
+    }
+    for (auto& entry : w.at("countries").items()) {
+        const auto& country = countries.at(entry.key());
+        auto& state = entry.value();
+        state["governed_territories"] = country.locations.size();
+        state["administrative_capacity"] = money(std::max(1.,base_capacity
+            + country.development*development_capacity + country.courts*court_capacity
+            + num(state,"administrative_capacity_modifier")));
+        state["courthouse_count"] = country.courts;
+    }
+    for (const auto& [owner, country] : countries) for (const auto& location : country.locations) {
+        auto& p = *location.province;
+        double reach = 0.;
+        for (const auto& source : country.sources) {
+            const double d = std::hypot(location.x-source.x,location.y-source.y)/diagonal;
+            reach = std::max(reach,source.strength-distance_scale*std::expm1(std::min(12.,d*distance_exponent)));
+        }
+        double temporary = 0.;
+        for (const auto& modifier : p["authority_modifiers"])
+            if (num(modifier,"expires_day") > today) temporary += num(modifier,"amount");
+        const double base = num(p,"base_authority",100);
+        const double local = num(p,"authority_local_modifier");
+        const double distance = reach-100;
+        const double occupation = location.occupied ? -30. : 0.;
+        const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+local+temporary,0.,100.));
+        if (!p.contains("authority_owner")) {
+            p["authority_owner"] = owner;
+            p["authority_recovering"] = false;
+            p["authority_day"] = today;
+        }
+        if (text_view(p,"authority_owner") != owner) {
+            p["authority_owner"] = owner;
+            p["authority"] = 0.;
+            p["authority_recovering"] = true;
+            p["authority_day"] = today;
+        }
+        p["authority_target"] = target;
+        if (location.occupied) {
+            p["authority"] = 0.;
+            p["authority_recovering"] = true;
+            p["authority_day"] = today;
+        } else {
+            p["authority"] = p.value("authority_recovering",false) ? std::min(num(p,"authority"),target) : target;
+        }
+        auto& details = p["authority_breakdown"];
+        if (!details.is_object()) details = json::object();
+        details["base"] = base;
+        details["distance"] = money(distance);
+        details["corruption"] = country.corruption;
+        details["occupation"] = occupation;
+        details["religious_unity"] = country.religion;
+        details["local"] = local;
+        details["temporary"] = temporary;
     }
 }
 
 inline void refresh_if_needed(json& w){
+    const int today = day(w);
     std::size_t signature=0;
     auto mix=[&](std::size_t value){signature^=value+0x9e3779b9+(signature<<6)+(signature>>2);};
-    auto word=[&](const std::string& value){mix(std::hash<std::string>{}(value));};
+    auto word=[&](std::string_view value){mix(std::hash<std::string_view>{}(value));};
     auto scalar=[&](double value){mix(std::hash<double>{}(value));};
-    for(const auto& item:obj(w,"provinces").items()){const auto& p=item.value();if(!land(p))continue;word(item.key());word(text(p,"owner"));word(text(p,"controller",text(p,"owner")));
+    for(const auto& item:obj(w,"provinces").items()){const auto& p=item.value();if(!land(p))continue;
+        const auto owner = text_view(p,"owner");word(item.key());word(owner);word(text_view(p,"controller",owner));
         scalar(num(p,"base_authority",100));scalar(num(p,"authority_local_modifier"));scalar(num(p,"x"));scalar(num(p,"y"));scalar(num(obj(p,"buildings"),"Courthouse"));scalar(development(p));
-        if(p.contains("authority_modifiers"))for(const auto& m:p["authority_modifiers"])if(num(m,"expires_day")>day(w)){scalar(num(m,"amount"));scalar(num(m,"expires_day"));}}
-    for(const auto& item:obj(w,"countries").items()){const auto& c=item.value();word(item.key());word(text(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));}
+        const auto modifiers = p.find("authority_modifiers");
+        if(modifiers != p.end()) for(const auto& m:*modifiers){const double expiry = num(m,"expires_day");if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}}}
+    for(const auto& item:obj(w,"countries").items()){const auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));}
     auto& receipt=w["governance_finance"];
     if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){refresh_authority(w);receipt["authority_signature"]=signature;}
 }

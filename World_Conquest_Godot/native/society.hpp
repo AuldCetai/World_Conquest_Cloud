@@ -1,6 +1,7 @@
 #pragma once
 
 #include "social_status.hpp"
+#include "province_index.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -12,11 +13,14 @@ using json = nlohmann::json;
 
 inline constexpr std::array development_types{"Agriculture", "Commerce", "Infrastructure"};
 
-inline json society_shares(const json& world, const std::string& owner, const std::string& group) {
+inline json society_shares(const json& world, const std::string& owner, const std::string& group, const ProvinceIds* owned = nullptr) {
     json shares = json::object();
     double weighted_total = 0;
-    for (const auto& p : world.at("provinces")) {
-        if (p.at("owner") != owner || !p.at("habitable")) continue;
+    const auto& provinces = world.at("provinces");
+    const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces, owner);
+    for (const auto& id : owned ? *owned : local_ids) {
+        const auto& p = provinces.at(id);
+        if (!p.at("habitable")) continue;
         const auto parts = p.at("demographics").value(group, json::object());
         double weight = 0, sum = 0;
         for (const auto& d : p.at("development")) weight += d.get<double>();
@@ -54,7 +58,9 @@ inline void initialize_society_identities(json& world) {
         return best == parts.end() ? fallback : best.key();
     };
     auto& provinces = world.at("provinces");
+    const ProvinceOwners ownership(provinces);
     for (auto& [tag, country] : world.at("countries").items()) {
+        const auto& owned = ownership.owned(tag);
         auto primary = country.value("primary_culture", std::string("Local culture"));
         for (const auto& alias : aliases) if (primary == alias.first) { primary = alias.second; break; }
         auto capital = provinces.end();
@@ -65,33 +71,61 @@ inline void initialize_society_identities(json& world) {
                 break;
             }
         }
-        if (capital == provinces.end()) for (auto it = provinces.begin(); it != provinces.end(); ++it) {
-            if (it->value("owner", std::string{}) == tag && it->value("habitable", true)) { capital = it; break; }
+        if (capital == provinces.end()) for (const auto& id : owned) {
+            auto it = provinces.find(id);
+            if (it->value("habitable", true)) { capital = it; break; }
         }
         const auto local = capital == provinces.end() ? json::object() : capital->value("demographics", json::object());
         const auto cultures = local.value("cultures", json::object());
-        const auto shares = society_shares(world, tag, "cultures");
+        const auto shares = society_shares(world, tag, "cultures", &owned);
         if (!shares.contains(primary)) {
             primary = cultures.empty() ? dominant(shares, primary) : dominant(cultures, primary);
         }
         country["primary_culture"] = primary;
-        country["primary_religion"] = country.value("national_religion",country.value("primary_religion",dominant([&] { json people=json::object(); for(const auto& p:provinces)if(p.value("owner",std::string{})==tag&&p.value("habitable",false)){const double pop=p.value("urban",0.)+p.value("rural",0.);const auto parts=p.at("demographics").value("religions",json::object());double total=0.;for(const auto& v:parts)if(v.is_number())total+=v.get<double>();if(total>0)for(const auto& faith:parts.items())if(faith.value().is_number())people[faith.key()]=people.value(faith.key(),0.)+pop*faith.value().get<double>()/total;}return people;}(), "Local religious traditions")));
+        if (country.contains("national_religion")) {
+            country["primary_religion"] = country.at("national_religion").get<std::string>();
+        } else if (!country.contains("primary_religion")) {
+            json people = json::object();
+            for (const auto& id : owned) {
+                const auto& p = provinces.at(id);
+                if (!p.value("habitable", false)) continue;
+                const double population = p.value("urban", 0.) + p.value("rural", 0.);
+                const auto parts = p.at("demographics").value("religions", json::object());
+                double total = 0.;
+                for (const auto& value : parts) if (value.is_number()) total += value.get<double>();
+                if (total <= 0.) continue;
+                for (const auto& faith : parts.items())
+                    if (faith.value().is_number())
+                        people[faith.key()] = people.value(faith.key(), 0.) + population * faith.value().get<double>() / total;
+            }
+            country["primary_religion"] = dominant(people, "Local religious traditions");
+        }
     }
 }
 
-inline void monthly_society(json& world, const std::string& tag) {
+inline void monthly_society(json& world, const std::string& tag, const ProvinceIds* owned = nullptr) {
     if(tag=="Neutral")return;
     auto& country = world.at("countries").at(tag);
     const auto& budget = country.at("budget");
     const int dev_budget = budget.value("development", 50);
     const int cultural_budget = budget.value("cultural", 25);
     const double progress = .018 + std::clamp(dev_budget, 0, 100) * .00055;
-    for (auto& p : world.at("provinces")) {
-        if (p.at("owner") != tag || !p.at("habitable")) continue;
+    auto& provinces = world.at("provinces");
+    const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces, tag);
+    const auto focus_stability = country.value("stability", 75.0);
+    const double unrest_change = focus_stability < 35 ? .8 : focus_stability < 55 ? .35 : -.25;
+    const auto identities = std::array{
+        std::pair{"cultures", country.value("primary_culture", std::string("Local culture"))},
+        std::pair{"religions", country.value("primary_religion", std::string("Local faith"))}
+    };
+    for (const auto& id : owned ? *owned : local_ids) {
+        auto& p = provinces.at(id);
+        if (!p.at("habitable")) continue;
+        const auto focus = p.value("development_focus", std::string("Agriculture"));
         for (const auto* kind : development_types) {
             auto& level = p.at("development").at(kind);
             if (level.get<int>() >= 10) continue;
-            const auto focused = kind == p.value("development_focus", std::string("Agriculture"));
+            const auto focused = kind == focus;
             auto& track = p["development_progress"][kind];
             const double advance = (track.is_number() ? track.get<double>() : 0.0) + progress * (focused ? 2.2 : .22);
             track = advance;
@@ -102,13 +136,10 @@ inline void monthly_society(json& world, const std::string& tag) {
             if (std::string(kind) == "Commerce") p["urban"] = p.value("urban", 0) + 1000;
         }
         auto& demographics = p.at("demographics");
-        const auto diversity = std::max(0, static_cast<int>(demographics.value("cultures", json::object()).size()) - 1);
-        const double stability = country.value("stability", 75.0);
-        double change = stability < 35 ? .8 : stability < 55 ? .35 : -.25;
-        p["unrest"] = std::clamp(std::nearbyint(p.value("unrest", 0.0) + change + diversity * .12 - cultural_budget * .012), 0.0, 100.0);
-        for (const auto& [group, target] : std::array{
-                 std::pair{"cultures", country.value("primary_culture", std::string("Local culture"))},
-                 std::pair{"religions", country.value("primary_religion", std::string("Local faith"))}}) {
+        const auto culture_parts = demographics.find("cultures");
+        const auto diversity = culture_parts == demographics.end() ? 0 : std::max(0, static_cast<int>(culture_parts->size()) - 1);
+        p["unrest"] = std::clamp(std::nearbyint(p.value("unrest", 0.0) + unrest_change + diversity * .12 - cultural_budget * .012), 0.0, 100.0);
+        for (const auto& [group, target] : identities) {
             auto& parts = demographics[group];
             if (parts.empty()) parts = {{target, 100.0}};
             if (!parts.contains(target)) parts[target] = 0.0;

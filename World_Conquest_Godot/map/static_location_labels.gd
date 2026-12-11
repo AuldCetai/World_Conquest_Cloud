@@ -14,13 +14,15 @@ func build(overlay: Control, budget = null) -> void:
 	builds += 1
 	provinces.clear(); areas.clear()
 	var groups: Dictionary = {}
+	var height: float = overlay.font.get_height(16)
+	var ascent: float = overlay.font.get_ascent(16)
 	for id: String in overlay.data.province_ids:
 		if budget != null:
 			await budget.yield_if_needed(overlay.get_tree())
 			if budget.cancelled: return
 		if overlay.data.is_water(id): continue
 		var province: Dictionary = overlay.data.provinces[id]
-		var record := _record(overlay, str(province.get("name", id)), [id], 4.0)
+		var record := _record(overlay, str(province.get("name", id)), [id], 4.0, height, ascent)
 		if not record.is_empty(): provinces.append(record)
 		var area_id := str(province.get("area", province.get("area_id", "")))
 		if not area_id.is_empty():
@@ -32,13 +34,13 @@ func build(overlay: Control, budget = null) -> void:
 			if budget.cancelled: return
 		var entry: Variant = overlay.data.scenario.get("areas", {}).get(id, {})
 		var text := str(entry.get("name", id)) if entry is Dictionary else str(entry)
-		var record := _record(overlay, text, groups[id], 2.0)
+		var record := _record(overlay, text, groups[id], 2.0, height, ascent)
 		if not record.is_empty(): areas.append(record)
 	_province_cells = _index(provinces)
 	_area_cells = _index(areas)
 	build_usec = Time.get_ticks_usec() - started
 
-func _record(overlay: Control, text: String, ids: Array, threshold: float) -> Dictionary:
+func _record(overlay: Control, text: String, ids: Array, threshold: float, height: float, ascent: float) -> Dictionary:
 	# Fit in the largest member's interior rather than an area bounding box that
 	# could bridge water, a foreign area or a concavity. Containment is exact.
 	var anchor: String = ids[0]
@@ -47,17 +49,20 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float) -> Di
 	var point: Vector2 = overlay.data.centers[anchor]
 	var box: Rect2 = overlay.data.bounds[anchor]
 	var metric: Vector2 = overlay.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16)
-	var height: float = overlay.font.get_height(16)
 	var fit := minf(box.size.x * .8 / maxf(metric.x, 1), box.size.y * .6 / maxf(height, 1))
+	if maxf(threshold, 11.0 / maxf(16 * fit, .001)) > 16:
+		return {}
+	overlay._label_geometry(anchor)
+	var support := [anchor]
 	for attempt in range(10):
+		var minimum := maxf(threshold, 11.0 / maxf(16 * fit, .001))
+		if minimum > 16:
+			return {}
 		var extent := Vector2(metric.x, height) * fit
 		var rect := Rect2(point - extent / 2, extent)
 		var quad := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
-		overlay._label_geometry(anchor)
-		if overlay.country_layout.covered(quad, [anchor]):
-			var minimum := maxf(threshold, 11.0 / maxf(16 * fit, .001))
-			if minimum > 16: return {}
-			return {"text": text, "point": point, "scale": fit, "size": metric, "ascent": overlay.font.get_ascent(16), "height": height, "min_zoom": minimum, "ids": ids.duplicate()}
+		if overlay.country_layout.covered(quad, support):
+			return {"text": text, "point": point, "scale": fit, "size": metric, "ascent": ascent, "height": height, "min_zoom": minimum, "ids": ids.duplicate()}
 		fit *= .8
 	return {}
 

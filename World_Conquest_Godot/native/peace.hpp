@@ -188,17 +188,24 @@ inline json peace_build_ai_offer(const json& w,const std::string& winner,const s
 
 inline json peace_ai_step(json& w,const std::string& human,int month_index){
     using namespace peace_detail;const auto valid=peace_validate_state(w);if(!valid.value("ok",false))return valid;if(month_index<0)return failed("Invalid peace payment month.");peace_initialize(w);auto payments=peace_pay_reparations(w,month_index);if(!payments.value("ok",false))return payments;auto& ai=w["peace"]["ai"];const int today=day(w);auto out=result(true,"AI peace processed.");out["payments"]=payments["payments"];out["new_surrenders"]=json::array();out["settlements"]=json::array();if(number(ai,"last_day",-1)==today)return out;ai["last_day"]=today;
+    const auto& military = object(w,"military");
+    const auto& relations = object(military,"relations");
+    std::vector<std::string> wars;
+    for (const auto& entry : object(military,"wars").items())
+        if (entry.value().value("active",false)) wars.push_back(entry.key());
+    if (wars.empty() && ai["surrenders"].empty() && ai["defeated_since"].empty()
+        && object(object(w,"nation"),"rebellions").empty()
+        && std::none_of(relations.begin(),relations.end(),[](const auto& relation){return str(relation,"status")=="war";}))
+        return out;
     { // Observation is read-only with respect to ownership; settlements below
       // must run after this scope releases its capital and personnel indexes.
-    const CapitalScope capital_scope(w);std::map<std::string,int> personnel;
-    for(const auto& army:object(object(w,"military"),"armies").items())if(live(army.value()))personnel[str(army.value(),"owner")]+=men(army.value());
-    for(const auto& garrison:object(object(w,"military"),"garrisons").items())personnel[str(garrison.value(),"owner")]+=men(garrison.value());
+    const CapitalScope capital_scope(w);
+    auto personnel = men_by_owner(w);
     std::vector<std::string> owners;for(const auto& country:w["countries"].items())if(country.key()!=human&&!neutral(country.key())&&!is_military_subject(str(object(subjects(w),country.key()),"kind")))owners.push_back(country.key());
     for(const auto& owner:owners){const auto cap=capital(w,owner);const auto captor=cap.empty()?"":controller(object(object(w,"provinces"),cap));if(ai["surrenders"].contains(owner)){const auto victor=str(ai["surrenders"][owner],"victor");if(!war(w,owner,victor)){ai["surrenders"].erase(owner);ai["defeated_since"].erase(owner);w["countries"][owner]["unconditional_surrender"]=false;w["countries"][owner].erase("surrender_to");}else continue;}
         if(personnel[owner]>0||cap.empty()||captor.empty()||captor==owner||!war(w,owner,captor)){ai["defeated_since"].erase(owner);continue;}auto& record=ai["defeated_since"][owner];if(!record.is_object()||str(record,"victor")!=captor)record={{"victor",captor},{"since",today}};
         if(today-number(record,"since")>=3){ai["surrenders"][owner]={{"victor",captor},{"day",today}};w["countries"][owner]["unconditional_surrender"]=true;w["countries"][owner]["surrender_to"]=captor;json notice={{"victor",captor},{"loser",owner},{"day",today},{"requires_player_terms",captor==human}};out["new_surrenders"].push_back(notice);event(w,owner+" unconditionally surrendered to "+captor+" after 3 days without armies while its capital was occupied.");}
     }}
-    std::vector<std::string> wars;for(const auto& wi:w["military"]["wars"].items())if(wi.value().value("active",false))wars.push_back(wi.key());
     for(const auto& key:wars){if(!w["military"]["wars"].contains(key)||!w["military"]["wars"][key].value("active",false))continue;const auto wi=w["military"]["wars"][key];auto a=str(wi,"a"),b=str(wi,"b");if(a==human||b==human||is_military_subject(str(object(subjects(w),a),"kind"))||is_military_subject(str(object(subjects(w),b),"kind")))continue;const bool forced=peace_unconditional(w,a,b)||peace_unconditional(w,b,a);const int first=number(object(object(w,"countries"),a),"index",military_ai_pay_day(a)),second=number(object(object(w,"countries"),b),"index",military_ai_pay_day(b));if(!forced&&(today-number(wi,"start_day")<30||(today+first+second)%7))continue;double score=war_score(w,a,b);if(peace_unconditional(w,b,a)||(!forced&&score<0.)){std::swap(a,b);score=-score;}if(!forced&&std::abs(score)<15.&&std::max(real(object(object(w,"countries"),a),"war_exhaustion"),real(object(object(w,"countries"),b),"war_exhaustion"))<25.)continue;
         const auto offer=peace_build_ai_offer(w,a,b,forced);if(offer.is_null())continue;const auto settled=peace_commit(w,offer,month_index,forced);if(settled.value("ok",false))out["settlements"].push_back({{"winner",a},{"loser",b},{"offer",offer},{"unconditional",forced}});
     }return out;

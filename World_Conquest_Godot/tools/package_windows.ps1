@@ -43,9 +43,11 @@ try {
         Copy-Item -LiteralPath (Join-Path $project $file) -Destination (Join-Path $game $file)
     }
     Copy-Item -LiteralPath (Join-Path $project 'native/vendor/nlohmann/LICENSE.MIT') -Destination (Join-Path $game 'bin/nlohmann-LICENSE.MIT')
-    $runtimeLicense = Join-Path $project 'bin/llvm-mingw-LICENSE.TXT'
-    if (Test-Path -LiteralPath $runtimeLicense) {
-        Copy-Item -LiteralPath $runtimeLicense -Destination (Join-Path $game 'bin/llvm-mingw-LICENSE.TXT')
+    foreach ($notice in 'llvm-mingw-LICENSE.TXT', 'mingw-w64-runtime-LICENSE.txt') {
+        $runtimeLicense = Join-Path $project "bin/$notice"
+        if (Test-Path -LiteralPath $runtimeLicense) {
+            Copy-Item -LiteralPath $runtimeLicense -Destination (Join-Path $game "bin/$notice")
+        }
     }
 
     $launcher = Join-Path $distribution 'World Conquest.exe'

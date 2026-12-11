@@ -6,7 +6,7 @@ namespace wc {
 // Missing domestic decisions from Python NationRuntime.ai_month. Keep planning
 // separate from maintenance, using the same validated commands as the player.
 // Receipts survive save/load; treasury is checked again after every purchase.
-inline void nation_ai_month_ready(json& world,const json& rules,const std::string& tag,int month,int day) {
+inline void nation_ai_month_ready(json& world,const json& rules,const std::string& tag,int month,int day,const ProvinceIds* holdings=nullptr) {
     using namespace nation_detail;
     if(tag==systems::text(world,"player_tag","")||!known(world,tag))return;
     auto& receipts=world["nation"]["receipts"];
@@ -15,8 +15,8 @@ inline void nation_ai_month_ready(json& world,const json& rules,const std::strin
     receipts[receipt]=month;
     auto& country=world["countries"][tag];
     const auto& provinces=object(world,"provinces");
-    std::vector<std::string> owned;
-    for(const auto& item:provinces.items())if(owner(item.value())==tag&&habitable(item.value()))owned.push_back(item.key());
+    auto owned = holdings ? *holdings : owned_province_ids(provinces,tag);
+    std::erase_if(owned,[&](const auto& id){return !habitable(provinces.at(id));});
     if(owned.empty())return;
     std::sort(owned.begin(),owned.end(),[&](const auto& a,const auto& b){
         const auto av=num(provinces.at(a),"base_income"),bv=num(provinces.at(b),"base_income");return av==bv?a<b:av>bv;
@@ -29,7 +29,7 @@ inline void nation_ai_month_ready(json& world,const json& rules,const std::strin
     for(const auto& job:object(object(world,"nation"),"projects"))if(systems::text(job,"owner","")==tag&&systems::text(job,"kind","")=="claim")claiming=true;
     if(num(country,"treasury")>=150.&&!claiming) {
         std::set<std::string> candidates;
-        for(const auto& id:owned)for(const auto& neighbour:provinces.at(id).value("neighbors",json::array())) {
+        for(const auto& id:owned)for(const auto& neighbour:military_detail::array(provinces.at(id),"neighbors")) {
             if(!neighbour.is_string())continue;const auto target=neighbour.get<std::string>();auto p=provinces.find(target);
             if(p!=provinces.end()&&habitable(*p)&&owner(*p)!=tag&&known(world,owner(*p))&&systems::text(*p,"resource","")!="none")candidates.insert(target);
         }
