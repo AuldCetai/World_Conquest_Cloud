@@ -1,0 +1,119 @@
+VALIDATION v244 - 2026-12-10
+
+Scope
+In-place update to World_Conquest_Godot_v241_Windows_x64/World Conquest/game.
+Native revision244. Canonical Godot/Python folders were not changed. All three
+campaigns retain v243 hashes for map.json, polygons.json, geometry.bin and
+borders.bin: no province IDs, geography, ownership or counts changed.
+
+Build and focused acceptance
+Portable Windows x64 clang++ C++20/O2/static DLL build: PASS (exit0).
+AI build gate: PASS,50 native commands have explicit planner/interface decisions.
+The MSVC entry script calls the same PowerShell gate; MSVC was not run here.
+Python offline authoring/check scripts compile with py_compile.
+
+Native regression_v244.cpp:59 assertions PASS, exit0. Covers climate constraints,
+hemisphere seasons, same-month idempotency, saved RNG,5000 synthetic monthly
+transitions, rare extreme jumps, population-weighted unity, heretic/heathen unrest,
++5 tolerance, neutral exclusion, supply/Authority, Prestige/Infamy clamps/opinion,
+diet costs/cooldowns, audits, conserved estate wealth/rebel spending, policies and
+exact-day temporary expiry, weather travel/production/battle casualties/attrition,
+homeland immunity, actual AI research/government/planning/player immunity,
+Accept/Decline proposals, scheduling bounds/distribution, initialized action parity,
+deferred policy invalidation, new/legacy save load, AI receipt round-trip, and
+rejection of malformed RNG/religious modifiers/planning state.
+The5000 transition iterations are one bounded stochastic fixture, not5000 tests.
+Retained regression_v243.cpp:25 native peace/neutral-unrest checks PASS, exit0.
+
+Native Godot UI regression_v244.gd:33 checks PASS on Japan and33 on World.
+Confirmed the real Other nations button -> pregenerated picker -> Play flow,
+capital picking, four modes/retained selection, no live map before confirmation,
+HUD/date/speed fit, removed top layout row,111px sidebar charts, two-column merged
+Estates/Crown/tooltips/interactions, real diet action, religious controls and
+actual weather tooltip effects. The final DLL was additionally run through the
+same33-check Japan native UI probe after final save-validation changes.
+Retained regression_v243.gd:47 UI checks PASS, including immutable names,
+inspector, bilateral peace caps/Max, transaction and window closure.
+Native renderer used Intel Iris Xe, Compatibility OpenGL3.3 at1400x900.
+Actual screenshots inspected: v244_{japan,world}_{nation_picker,hud_society,
+estates,religion}.png. This was scripted native GUI testing, not manual play.
+
+Offline test_v244_data.py:3 unittest cases PASS, exit0. Reject missing/empty future
+AI decisions; verify preview source SHA256/IDs/picking ranges/image caps on all
+three maps; verify recommended nations are active playable owners.
+PowerShell may wrap unittest stderr in NativeCommandError despite exit0/OK; it is
+not a test failure. New/changed preview import passed in26.597s; the following
+unchanged check took2.500s and needs_import=false. Runtime needs no Python/Pillow;
+only offline preview regeneration does.
+
+Compatibility and rules
+Save format remains world-conquest-godot-1. Missing world_systems explicitly
+upgrades to version1, logs the upgrade, and initializes new data without resetting
+old economy settlements, population, ownership or wars. Current saves keep monthly
+receipts, RNG, weather, Prestige/Infamy, estate wealth, cooldowns and timed policies.
+Malformed new fields/unsupported versions covered above are rejected.
+Authored national faith overrides majority; otherwise initialization uses owned
+population-weighted faith. Current scenario files have no national-faith fields,
+so they use the documented majority fallback. No new historical assignments were
+invented. Climate/latitude fits and allowed weather sets are approximate gameplay
+rules; authors can override province climate/latitude. Law/idea/value/amnesty
+policies are separate sources, with timed event support. Authority is stored and
+penalized by disunity; an Authority-spending system was not part of this update.
+
+Simulation costs and remaining risk
+reports/v244_simulation_timings.json:90 daily advances per map, seed235, ending
+day91. Includes current AI/combat/simulation and compact snapshot object creation;
+excludes JSON string transport, thread handoff, GUI/GL, and event responses.
+Random campaign events excluded; AI proposals declined outside timed advances.
+No preset pacing or graphics-budget changes.
+
+                    Japan             World
+Locations           663               3598
+Active NPC tags     33                222
+Native start ms     71.301            1609.372
+Day mean ms         18.128            206.429
+Day median ms       16.473            184.273
+Day p95 ms          30.814            371.778
+Day max ms          78.293            687.732
+New month mean ms   3.567              35.183 (3 isolated samples)
+New AI/country mean 0.340              6.558ms
+New AI/country max  0.717              26.199ms
+New AI/month total  11.231             1455.905ms
+Max scheduled new
+AI review batch ms  1.543              94.648
+
+The new AI month total is distributed over28 calendar-safe days using a stable
+per-tag hash, independently of unchanged settlement paydays. Ready action variants
+avoid repeated global initialization while keeping their transaction validation.
+Early implementation evidence v244_simulation_before_scheduling.json had a396.080ms
+maximum new-AI batch on World and all Japan reviews on one day. The later maximum
+was94.648ms. These are isolated estimates from per-country reviews, not measured
+whole-frame latency or a proven v243 release speedup. Compilation/load variation
+and different AI schedules affected the two runs; do not interpret their whole-day
+differences as an attributable percentage improvement.
+
+WARNING: these mechanics add measurable monthly work. World still reached688ms
+for a day calculation in this short run. The new month-wide weather/faith batch
+alone averaged35ms, and new AI work totals roughly1.46s per World month. Do not
+claim unchanged turn cost or office-PC acceptance. Long campaigns, different
+seeds, wars, hardware and data may cost more. The AI remains heuristic; registry
+coverage is not optimal strategy or proof of every possible decision path.
+Future mechanics must follow AI_MECHANICS_CONTRACT.txt and add real planning,
+behavior/save fixtures and scheduling measurements, not merely a registry entry.
+
+Existing versus introduced failures
+Final focused builds/tests have no unresolved new failures. The recurring Godot
+'Failed to read the root certificate store' warning existed in previous releases
+and remains an environment warning. Early development checks exposed an obsolete
+exact revision assertion, an Other nations caption mismatch and the inherited
+field/fallback str-overload trap in new AI calls; corrected and rerun. No claim
+of manual playtesting, GT510/fullscreen/long-campaign acceptance or new GPU
+frame/zoom/pan benchmarking. North America preview/data are checked, but its live
+campaign GUI was not separately exercised in this pass.
+
+Evidence
+v244_build.log, v244_native.log, v244_regression_build.log,
+v244_japan_ui_final.log, v244_world_ui_final.log, v244_final_dll_ui.log,
+v244_retained_native.log, v244_retained_ui.log, v244_data_tests.log,
+v244_assets_final.log, v244_assets_check.log, v244_simulation_timings.json/.log,
+v244_simulation_before_scheduling.json/.log; all under reports/.

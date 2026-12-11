@@ -39,8 +39,8 @@ static func make_theme() -> Theme:
 			box.set_content_margin(SIDE_TOP, 6.0)
 			box.set_content_margin(SIDE_BOTTOM, 6.0)
 			result.set_stylebox(state, type, box)
-		result.set_color("font_pressed_color", type, INK)
-		result.set_color("font_hover_color", type, Color("#fff0c8"))
+		result.set_color("font_pressed_color", type, Color.WHITE)
+		result.set_color("font_hover_color", type, Color.WHITE)
 		result.set_constant("h_separation", type, 8)
 	for type: String in ["TabContainer", "TabBar"]:
 		var selected := Economy.make_theme().get_stylebox("normal", "EconomyGoldButton").duplicate() as StyleBox
@@ -125,6 +125,10 @@ static func parchment_theme() -> Theme:
 	var vertical := divider.duplicate() as StyleBoxLine
 	vertical.vertical = true
 	result.set_stylebox("separator", "VSeparator", vertical)
+	for kind: String in ["Button", "MenuButton", "OptionButton", "CheckBox", "CheckButton", "PopupMenu", "EconomyGoldButton"]:
+		for state_name: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+			result.set_color(state_name, kind, Color.WHITE)
+	result.set_color("font_color", "TooltipLabel", Color.WHITE)
 	_parchment = result
 	return result
 
@@ -187,3 +191,10 @@ static func _paper_box(bordered: bool) -> StyleBoxTexture:
 		box.set_content_margin(side, 9.0 if bordered else 4.0)
 	_paper_boxes[bordered] = box
 	return box
+
+static func white_tooltip(control: Control) -> void:
+	control.modulate = Color.WHITE
+	control.add_theme_color_override("font_color", Color.WHITE)
+	control.add_theme_color_override("default_color", Color.WHITE)
+	for child: Node in control.get_children():
+		if child is Control: white_tooltip(child)

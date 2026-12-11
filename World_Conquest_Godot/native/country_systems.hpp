@@ -1,0 +1,77 @@
+#pragma once
+#include "nation.hpp"
+namespace wc {
+inline void country_shift_values(json& c,const json& shifts){for(const auto& item:shifts.items())c["values_base"][item.key()]=std::clamp(systems::num(systems::obj(c,"values_base"),item.key())+item.value().get<double>(),-5.,5.);}
+inline void country_law_effects(json& w,const std::string& tag){
+    auto& c=w["countries"][tag];const auto& rules=systems::obj(w,"country_rules");json values=systems::obj(c,"values_base"),effects=json::object();
+    for(const auto& axis:rules.at("axes"))if(!values.contains(axis.at("id")))values[axis.at("id").get<std::string>()]=0;
+    for(auto& value:values)value=std::clamp(value.get<double>(),-5.,5.);c["values"]=values;
+    double income=1,upkeep=1,manpower=1;c["inactive_laws"]=json::array();c["inactive_reforms"]=json::array();
+    auto apply=[&](const json& spec){const auto& e=systems::obj(spec,"effects");income*=systems::num(e,"income_multiplier",1);upkeep*=systems::num(e,"army_upkeep_multiplier",1);manpower*=systems::num(e,"manpower_multiplier",1);for(const auto key:{"heretic_tolerance","heathen_tolerance","authority_bonus"})effects[key]=systems::num(effects,key)+systems::num(e,key);};
+    for(const auto& chosen:systems::obj(c,"enacted_laws").items()){
+        const auto& catalog=systems::obj(systems::obj(systems::obj(rules,"categories"),chosen.key()),"laws");if(!chosen.value().is_string()||!catalog.contains(chosen.value().get<std::string>()))throw std::invalid_argument("Unknown saved law.");const auto& law=catalog[chosen.value().get<std::string>()];
+        if(meets_values(c,law))apply(law);else c["inactive_laws"].push_back(chosen.value());
+    }
+    const auto& tiers=systems::obj(systems::obj(rules,"government_reforms"),systems::text(c,"government_type"));bool prior=true;
+    for(int tier=1;tier<=3;++tier){const auto key=std::to_string(tier),choice=systems::text(systems::obj(c,"reforms"),key);const auto& spec=systems::obj(systems::obj(tiers,key),choice);if(choice.empty()){prior=false;continue;}if(spec.empty())throw std::invalid_argument("Invalid reform for government family.");if(prior&&meets_values(c,spec))apply(spec);else{c["inactive_reforms"].push_back(choice);prior=false;}}
+    c["laws"]=effects;c["law_income_multiplier"]=income;c["law_army_upkeep_multiplier"]=upkeep;c["law_manpower_multiplier"]=manpower;c["religious_dirty"]=true;
+}
+inline std::string country_reform_block(const json& w,const std::string& tag,int tier,const std::string& choice){
+    const auto& c=systems::obj(systems::obj(w,"countries"),tag);const auto& config=systems::obj(w,"country_rules");const auto& spec=systems::obj(systems::obj(systems::obj(systems::obj(config,"government_reforms"),systems::text(c,"government_type")),std::to_string(tier)),choice);
+    if(tier<1||tier>3||spec.empty())return "Reform is unavailable to this government type.";
+    for(int prior=1;prior<tier;++prior){const auto previous=systems::text(systems::obj(c,"reforms"),std::to_string(prior));const auto& earlier=systems::obj(systems::obj(systems::obj(systems::obj(config,"government_reforms"),systems::text(c,"government_type")),std::to_string(prior)),previous);if(previous.empty()||earlier.empty()||!meets_values(c,earlier))return "An active previous reform tier is required.";}
+    if(!meets_values(c,spec))return "Required national Values are not met.";
+    if(systems::text(systems::obj(c,"reforms"),std::to_string(tier))==choice)return "Already enacted.";
+    if(systems::num(w,"day")<systems::num(systems::obj(c,"reform_days"),std::to_string(tier),-365)+365)return "This tier has a365-day cooldown.";
+    if(systems::num(c,"treasury")<state_finance::price(w,tag,systems::num(spec,"gold"))||systems::num(c,"prestige")<state_finance::power(w,tag,systems::num(spec,"prestige")))return "Insufficient gold or prestige.";
+    return "";
+}
+inline json country_reform(json& w,const std::string& tag,int tier,const std::string& choice,bool refresh=true){
+    const auto reason=country_reform_block(w,tag,tier,choice);if(!reason.empty())return systems::result(false,reason);
+    auto& c=w["countries"][tag];const auto& spec=w["country_rules"]["government_reforms"][c["government_type"].get<std::string>()][std::to_string(tier)][choice];
+    c["treasury"]=state_finance::money(systems::num(c,"treasury")-state_finance::price(w,tag,systems::num(spec,"gold")));systems::reputation(w,tag,-state_finance::power(w,tag,systems::num(spec,"prestige")),0);c["reforms"][std::to_string(tier)]=choice;c["reform_days"][std::to_string(tier)]=w["day"];country_shift_values(c,systems::obj(spec,"values"));country_law_effects(w,tag);if(refresh)systems::refresh_religion(w);return systems::result(true,"Government reform enacted.");
+}
+inline void country_initialize(json& w,const json& rules){
+    if(!rules.is_object()||rules.value("version",0)!=1)throw std::invalid_argument("Country rules version unsupported.");
+    if(w.contains("country_model")&&(!w["country_model"].is_object()||w["country_model"].value("version",0)!=1))throw std::invalid_argument("Saved country model unsupported.");
+    if(w.contains("government_model")&&(!w["government_model"].is_object()||w["government_model"].value("version",0)!=1))throw std::invalid_argument("Unsupported saved government model.");
+    const bool upgrade=!w.contains("country_model"),government_upgrade=!w.contains("government_model");w["country_rules"]=rules;w["country_model"]={{"version",1}};
+    for(auto& item:w["countries"].items()){auto& c=item.value();
+        if(!c.contains("professionalism"))c["professionalism"]=0.;
+        for(const auto key:{"enacted_laws","law_days","values_base","reforms","reform_days"}){if(!c.contains(key))c[key]=json::object();if(!c[key].is_object())throw std::invalid_argument("Invalid country law/value state.");}
+        for(const auto& value:c["values_base"])if(!value.is_number()||value.get<double>()<-5||value.get<double>()>5)throw std::invalid_argument("Invalid national value.");
+        if(!c.contains("household")){auto authored=systems::obj(systems::obj(rules,"households"),item.key());c["household"]=authored;for(const auto key:{"ruler","heir","consort"})if(!c["household"].contains(key))c["household"][key]=systems::text(c,key,"Not recorded (TODO)");}
+        if(!c["household"].is_object())throw std::invalid_argument("Invalid saved household.");
+        for(const auto& day:c["law_days"])if(!day.is_number_integer()||day.get<int>()<0)throw std::invalid_argument("Invalid saved law cooldown.");
+        if(government_upgrade&&c.contains("values"))c["values_base"]=c["values"];
+        if(!c.contains("government_type")){
+            auto kind=systems::text(c,"governance");const auto& overrides=systems::obj(rules,"government_type_by_tag");
+            c["government_type"]=overrides.contains(item.key())?overrides[item.key()]:json(kind.find("republic")!=std::string::npos?"republic":c.value("nomadic",false)?"tribal":"monarchy");
+            if(kind=="tribal_council"){const auto type=c["government_type"].get<std::string>();c["governance"]=type=="republic"?"council_republic":type=="theocracy"?"theocracy":type=="tribal"?"tribal_council":"feudal_monarchy";c["government"]=systems::obj(systems::obj(rules,"government_bases"),type);}
+        }
+        for(const auto& item:systems::obj(c,"reforms").items())if((item.key()!="1"&&item.key()!="2"&&item.key()!="3")||!item.value().is_string())throw std::invalid_argument("Invalid saved reform tier.");
+        if(!systems::obj(rules,"government_reforms").contains(c["government_type"].get<std::string>()))throw std::invalid_argument("Unknown saved government type.");
+                nation_limit_foreign_estates(c);systems::estate_weights(c);country_law_effects(w,item.key());
+    }
+    w["government_model"]={{"version",1}};if(government_upgrade)w["log"].push_back("Government model1 initialized: four families, reforms and persistent signed Values.");
+    if(upgrade)w["log"].push_back("Country model v1 initialized: Values/Laws and household records; foreign estates capped at four with excess kept dormant.");
+}
+inline json country_enact_law(json& w,const std::string& tag,const std::string& category,const std::string& law,bool refresh=true){
+    const auto& config=systems::obj(w,"country_rules");const auto& catalog=systems::obj(systems::obj(systems::obj(config,"categories"),category),"laws");
+    if(!catalog.contains(law))return systems::result(false,"Unknown law/category.");auto& c=w["countries"][tag];const int day=static_cast<int>(systems::num(w,"day"));
+    if(systems::text(systems::obj(c,"enacted_laws"),category)==law)return systems::result(false,"This law is already enacted.");
+    if(day<systems::num(systems::obj(c,"law_days"),category,-365)+systems::num(config,"law_cooldown_days",365))return systems::result(false,"This category has a 365-day cooldown.");
+    const auto& spec=catalog[law];if(!meets_values(c,spec))return systems::result(false,"Required Values or government type are not met.");const double gold=state_finance::price(w,tag,systems::num(spec,"gold")),prestige=state_finance::power(w,tag,systems::num(spec,"prestige"));if(systems::num(c,"treasury")<gold||systems::num(c,"prestige")<prestige)return systems::result(false,"Insufficient gold or prestige.");
+    c["treasury"]=state_finance::money(systems::num(c,"treasury")-gold);systems::reputation(w,tag,-prestige,0);c["enacted_laws"][category]=law;c["law_days"][category]=day;
+    country_shift_values(c,systems::obj(spec,"values"));country_law_effects(w,tag);if(refresh)systems::refresh_religion(w);return systems::result(true,"Enacted "+systems::text(spec,"name")+".");
+}
+inline void country_ai_laws(json& w,const std::string& tag){
+    auto& c=w["countries"][tag];if(tag==systems::text(w,"player_tag")||systems::num(c,"treasury")<130||systems::num(c,"prestige")<10)return;
+    for(const auto& category:systems::obj(systems::obj(w,"country_rules"),"categories").items()){
+        if(systems::obj(c,"enacted_laws").contains(category.key()))continue;std::string preferred;double best=-1e30;
+        for(const auto& law:systems::obj(category.value(),"laws").items()){if(!meets_values(c,law.value()))continue;const auto& e=systems::obj(law.value(),"effects");double score=(systems::num(e,"income_multiplier",1)-1)*100+(systems::num(e,"manpower_multiplier",1)-1)*60+(1-systems::num(e,"army_upkeep_multiplier",1))*50+(100-systems::num(c,"religious_unity",100))*.1*(systems::num(e,"heretic_tolerance")+systems::num(e,"heathen_tolerance"));if(score>best){best=score;preferred=law.key();}}
+        if(preferred.empty())continue;auto answer=country_enact_law(w,tag,category.key(),preferred,false);ai_receipt(w,tag,"laws",answer);if(answer.value("ok",false))break;
+    }
+}
+inline void country_ai_reforms(json& w,const std::string& tag){if(tag==systems::text(w,"player_tag"))return;const auto type=systems::text(w["countries"][tag],"government_type");for(int tier=1;tier<=3;++tier){if(systems::obj(w["countries"][tag],"reforms").contains(std::to_string(tier)))continue;for(const auto& option:systems::obj(systems::obj(systems::obj(systems::obj(w,"country_rules"),"government_reforms"),type),std::to_string(tier)).items())if(country_reform_block(w,tag,tier,option.key()).empty()){ai_receipt(w,tag,"government_reforms",country_reform(w,tag,tier,option.key(),false));return;}break;}}
+} // namespace wc

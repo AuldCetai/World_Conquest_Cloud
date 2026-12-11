@@ -1,0 +1,107 @@
+﻿AUTHORITY, COUNCIL, AGENTS AND DECISIONS - v249
+Applied in place to the v241 Windows x64 game package, 2026-12-11.
+
+Ownership and Authority
+Authority has a saved owner receipt, daily receipt, recovery flag, current value
+and computed target. The target still includes fixed base, source reach,
+corruption, religion, local and expiring modifiers. Source reach is the strongest
+capital/Courthouse result. With d = source distance / map diagonal, distance loss
+is scale * expm1(exponent*d); exponent4, scale22 by default. This is not a new
+pathfinding system. Capital ownership rules remain unchanged.
+
+Initial owned provinces keep their calculated opening Authority. Legal ownership
+changes and colonization start at0, then recover0.25 points/day to the target.
+No duplicate same-day recovery. Occupation has0 effective Authority and pauses
+recovery; returning control does not instantly refill it. Target reductions cap
+current Authority. Default recovery to100 takes400 days. Source invalidation is
+structural/monthly; inspection does not run source searches or refill Authority.
+Neutral, water and impassable locations retain0 Authority. Mod settings live in
+world_systems.json/governance. The new Authority mapmode uses five green-red bins.
+
+Actors and assignments
+native/actors.hpp owns Council employment and counted agent tasks; it reuses
+people.hpp identities/skills/ages/mortality and the existing daily/monthly clock.
+It does not create a second timer, simulate daily weather, or animate entity
+positions between provinces. Actor model v1 is saved in the existing save envelope.
+Older Godot saves receive a logged additive upgrade, preserve existing person IDs
+and projects, employ up to3 existing court advisors, and seed agents for active
+countries. Existing claims retain their old quality/lifetime defaults. Invalid
+references, duplicate reservations, task sequences and Council/capacity data reject
+load rather than silently rerolling valid actors.
+
+Council employs at most3 living advisors. Available living former advisors may
+be re-employed; new hires use the existing inflation-adjusted hire price. Trait
+is fixed when first employed: office matches Steward/Negotiator/Quartermaster;
+new generic advisors use their highest skill. Steward adds1% country income per
+ADM+1, Negotiator adds0.05 monthly Infamy decay per DIP+1, Quartermaster reduces
+army upkeep1% per MIL+1. Bonuses apply while employed, even on an assignment.
+Firing cancels the advisor's project without refund but retains their person.
+Death ends employment and the project. AI uses the same hire cap/actions.
+
+Claim starts accept an employed, living, unassigned advisor ID or explicit none.
+No advisor gives quality1 (Weak), duration unchanged, lifetime365 days. DIP2..3
+quality2/5years, DIP4..6 quality3/10years; DIP0..1 remains Weak. Advisor duration
+is ceil(base/(1+0.15*DIP)), minimum10 days. Claims still cannot target own/subject/
+overlord land; acquisition by claimant cancels fabrication. Coring behavior is
+unchanged. Advisor reservation clears when the project completes/cancels. Quality
+and dates appear on claim flag tooltips; this does not add a new CB cost formula.
+
+Adventurer, Merchant, Priest start with capacity1 each. Agent people have three
+0..6 skills, role trait, age and the existing monthly mortality. Each assignment
+reserves one living agent until completion/cancellation; death and target changes
+cancel it. Vacancies are automatically filled by newly identified people, keeping
+old person/death records. Max can be increased by the one-time agent-corps
+Decision (+1 each); saved capacities can be extended by future authored mechanics.
+
+Tasks in country_governance.json/actors/tasks (days and gold are moddable):
+- Adventurer: improve an unexpired claim one quality tier (max3), reset its
+  quality lifetime; undermine enemy Fort while at war (+25% siege progress for
+ 180 days); colonize adjacent, explored, habitable Neutral land.
+- Merchant: local attraction +0.10 up to1; peace-time bilateral opinion +20 up
+  to200; local supply capacity +0.15 up to1. Attraction is population-weighted
+  into market demand and incoming trade profitability. Market membership and
+  authored routes remain unchanged; no synthetic goods/currency are introduced.
+- Priest: shift20 population percentage points toward national faith, normalize
+  the rest; lower local unrest15 (floor0); add1 Infrastructure (cap20).
+Task time = ceil(base/(1+0.08*relevant skill)); Adventurer MIL, Merchant DIP,
+Priest ADM. Costs use inflation; cancellation does not refund them. Task ownership
+and continued eligibility are checked at completion. Shared native gates protect
+against UI bypass/double-booking. AI samples at most64 province candidates per
+staggered monthly review, checks role availability, and uses the same task API.
+Monthly mortality uses the existing scheduler. All-province actor summaries are
+not rebuilt on camera requests. Council and Decisions poll only while visible,
+then reconcile their contents only when relevant data actually changes.
+
+Decisions and presentation
+Country/Reforms replaces Government; no direct form buttons remain. Technology
+contains Economy/Military/Governance trees for the existing five technologies.
+Native research still enforces cross-tree prerequisites and Values. Tooltips show
+monthly gains, actual reform prices, percent multipliers and named Value shifts.
+
+Decisions are one-time, per-country, native-validated actions. Initial catalog:
+six government forms, Expand agent corps, Form Russia. Russia requires an eligible
+Russian tag, independence,12 owned land locations, Moscow+Novgorod,200 base gold
+and25 base prestige. Formation changes name/short_name to Russia and records its
+identity, preserving stable internal IDs, ownership/army/war/save links. It is not
+a mass retag operation, new map tag or historical guarantee. Old AI government
+changes now use the same Decision gate/cost/receipt instead of the free helper.
+
+Recruitment contains no army selector; Select all local armies is in Details.
+Province/army sidebars use a circle-X in the top-right. Selected-army cards have
+borders, known destination and next-leg ETA, without exposing hidden routes.
+Curves use a small bounded quadratic arc for a single leg, rounded corners for
+multiple legs and one final arrow. Armies remain physically at their source until
+arrival. Environment badges are96px SVGs displayed30px; agent icons are separate
+editable64px SVGs. No map raster/geometry/border assets were regenerated.
+
+Infamy is nonnegative, flat and uncapped at100, with existing diplomatic maluses
+and monthly decay; the Negotiator can improve decay. Prestige remains -100..100.
+Tooltips retain white text on a dark background in both themes.
+
+Acceptance and workload
+See reports/VALIDATION_V249.txt. Targeted real Windows/Godot UI checks and scoped
+native simulation tests do not establish GT510 performance or campaign balance.
+The World fixture grows from the earlier recorded1103 to1772 people (+60.65%).
+New monthly lifecycle work is therefore larger; full-turn performance must be
+measured separately before claiming an unchanged frame/turn budget. The focused
+actor-service timing excludes the rest of the simulation/render pipeline.

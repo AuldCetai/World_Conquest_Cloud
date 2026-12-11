@@ -1,0 +1,61 @@
+﻿VALIDATION - v247 tracked people, courts and dynasties
+2026-12-10; applied in place to the v241 Windows x64 package. Same launcher.
+
+Build and focused acceptance
+- tools/build_native_portable.ps1 with llvm-mingw20261202 clang++, C++20/O2/static:
+  exit0. AI registry59 commands; reports/v247_build.log.
+- tools/regression_v247.cpp compiled and ran: exit0,38 focused native checks.
+  reports/v247_test_build.log and reports/v247_native.log.
+- Native Godot Compatibility UI tools/regression_v247.gd -- --capture:
+  exit0,20 checks. Japan setup -> Court and independent developer toggles;
+  World exact-save load -> separate Lancaster family window. Native UI executed
+  on Intel Iris Xe, OpenGL3.3; no GT510 or manual whole-campaign acceptance claim.
+  reports/v247_ui.log / .err. Screenshots actually inspected:
+  reports/v247_japan_court.png, reports/v247_lancaster_family.png.
+- python -m unittest discover -s tools -p test_v244_data.py -v:
+  exit0,3 tests; registry future-command gate and setup/picking data integrity.
+- Headless Godot editor import/parse: exit0. v247_parse_final.log / .err.
+  Final UI run also loaded all final changed GDScript and final v247 DLL.
+
+Behavior covered
+Historical/shared person identity, separate Japan/World initialization, exact
+birthday age, all initial0..6 skills, hidden/default and developer mortality,
+read-only views, general hire/link/assignment/death-command cleanup, actual
+advisor/admiral hires, foreign army count masking/reveal/restoration without
+fog changes, diplomatic army totals, Burgundy/Korea opening sovereign fixes,
+cross-country family links, births/parentage/skills, saved RNG determinism,
+monthly receipts, heir succession, explicit old-person-model initialization,
+save/load preservation, invalid skill rejection, forced monthly mortality,
+family validity after succession, no start-day life roll, paid AI replacement,
+no repeat advisor spam and no AI spending player funds. UI verifies retained
+Court row identities across daily refresh, both tooltip themes white, controls
+and percentages, five Country tabs, separate family cards and parent/spouse links.
+
+Performance scope
+This adds monthly simulation work. Final isolated person lifecycle sample:
+1103 people,20 World copies (copy time excluded), mean27.42522ms,max31.0841ms.
+Birth/death rolls set to zero to isolate predictable lifecycle cost; simulated
+spouse creation remains included. Native UI validation ran concurrently during
+this final sample, so it is not an idle-machine latency bound. Earlier runs of
+the same stage reported means17.61..17.93ms and maxima22.52..23.22ms. These are
+isolated unpaired stage timings, not whole-turn speed, renderer latency, memory
+or hardware-budget acceptance. No graphics budget or renderer pipeline changed.
+Report: reports/v247_person_timings.json. No generic speedup claim is made.
+
+Compatibility and data
+Save envelope world-conquest-godot-1 retained; explicit additive logged person
+model1 initialization for older Godot campaigns. Existing person records and RNG
+round-trip without reroll. Scenario map/polygon/geometry/border hashes match v246
+for all3 campaigns. No location IDs, links, ownership, demographics or markets
+were edited. Governance data contains38 sourced persons across19 court seeds;
+other scenario rulers are clearly unverified; generated people/estimated ages
+are marked. Skills and all future life events are simulated. Naval commands and
+advisor skill bonuses are outside this personnel implementation.
+
+Failures versus baseline
+New issues caught and fixed during this work: wrong string-helper overload in
+army-info masking; loader whitelist missing the two new developer toggles.
+A UI test fixture initially omitted its required World map payload; corrected.
+Final runs have no failing assertions/script errors. Existing environment warning
+'Failed to read the root certificate store' persists in Godot import/UI stderr.
+No broad historical suite or full90-day engine benchmark was rerun for this scope.

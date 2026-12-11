@@ -43,7 +43,7 @@ static func make_theme() -> Theme:
 	theme.set_stylebox("hover", "EconomyGoldButton", _plate("gold_hover"))
 	theme.set_stylebox("pressed", "EconomyGoldButton", _plate("gold_pressed"))
 	for color_type: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
-		theme.set_color(color_type, "EconomyGoldButton", Color("#161b1b"))
+		theme.set_color(color_type, "EconomyGoldButton", Color.WHITE)
 	theme.set_color("font_shadow_color", "EconomyGoldButton", Color(1.0, 0.88, 0.56, 0.3))
 	for color_type: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"]:
 		theme.set_color(color_type, "EconomyGoldButton", Color("#25291d"))
@@ -102,6 +102,9 @@ static func make_theme() -> Theme:
 	theme.set_constant("separation", "HBoxContainer", 12)
 	theme.set_color("font_color", "TooltipLabel", Color.WHITE)
 	theme.set_stylebox("panel", "TooltipPanel", _rail(Color("#17212b"), Color("#b4b1a8"), 8))
+	for kind: String in ["Button", "MenuButton", "OptionButton", "CheckBox", "CheckButton", "PopupMenu", "EconomyGoldButton"]:
+		for state_name: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
+			theme.set_color(state_name, kind, Color.WHITE)
 	_cached_theme = theme
 	return theme
 

@@ -27,11 +27,11 @@
     }
   },
   "weather": {
-    "description": "Local weather is planned for a future update. No current weather is simulated here.",
+    "description": "Average weather for this month; updated once per calendar month. Affects travel time, battle effectiveness, supply, attrition and production.",
     "values": {}
   },
   "climate": {
-    "description": "Climate describes the long-term pattern of temperature, rainfall and seasons. Province climate data is planned for a future update.",
+    "description": "Climate constrains the possible monthly weather. Seasonal transitions favor adjacent weather categories; extreme jumps are rare.",
     "values": {}
   }
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include "world_systems.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -92,7 +93,7 @@ inline bool eligible(const json& world, const std::string& tag, const json& requ
            regiments >= requirement.value("armies_at_least", 0);
 }
 
-inline std::string apply(json& country, const json& effect, const json& prices) {
+inline std::string apply(json& country, const json& effect, const json& prices,int day=1) {
     int treasury = effect.value("treasury", 0);
     const auto resources = effect.value("resources", json::object());
     for (const auto& [good, amount] : resources.items()) treasury += amount.get<int>() * prices.value(good, 0);
@@ -100,6 +101,13 @@ inline std::string apply(json& country, const json& effect, const json& prices) 
     if (treasury != 0) country["treasury"] = std::round(std::max(0.0, country.value("treasury", 0.0) + treasury) * 100) / 100;
     if (stability != 0) country["stability"] = std::clamp(country.value("stability", 75.0) + stability, 0.0, 100.0);
     if (manpower != 0) country["manpower"] = std::clamp(country.value("manpower", 0) + manpower, 0, country.value("manpower_capacity", 0));
+    if(effect.contains("prestige"))country["prestige"]=std::clamp(systems::num(country,"prestige")+systems::num(effect,"prestige"),-100.,100.);
+    for(const auto key:{"corruption","inflation"})if(effect.contains(key))country[key]=std::clamp(systems::num(country,key)+systems::num(effect,key),0.,std::string(key)=="inflation"?1000.:100.);
+    if(effect.contains("infamy"))country["infamy"]=std::max(0.,systems::num(country,"infamy")+systems::num(effect,"infamy"));
+    if(effect.contains("heretic_tolerance")||effect.contains("heathen_tolerance")){
+        country["religious_modifiers"][effect.value("modifier_id",std::string("event_tolerance"))]={{"source","temporary_event"},{"heretic",systems::num(effect,"heretic_tolerance")},{"heathen",systems::num(effect,"heathen_tolerance")},{"expires_day",day+std::max(1,effect.value("tolerance_days",365))}};
+        country["religious_dirty"]=true;
+    }
     return "Treasury " + std::to_string(treasury) + " ducats, stability " + std::to_string(stability) + ", manpower " + std::to_string(manpower) + ".";
 }
 
@@ -150,7 +158,7 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 const auto effect = event.value("effect", json::object());
                 std::string outcome;
                 for (auto& [tag, country] : world["countries"].items()) if (tag != "Neutral" && facts(geography, tag).territories > 0) {
-                    outcome = apply(country, effect, prices);
+                    outcome = apply(country, effect, prices, world.at("day"));
                 }
                 event["description"] = event.value("description", std::string{}) + "\n\nWorld-wide effect: " + outcome;
                 event["type"] = "notice";
@@ -176,16 +184,17 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 event["heading"] = "National Event";
                 events["pending"].push_back(event);
             } else {
-                const auto option = event.at("options").at(sample(events, event.at("options").size()));
+                auto option = event.at("options").at(0);double best=-1e30;
+                for(const auto& candidate:event.at("options")){const auto effect=candidate.value("effect",json::object());double score=systems::num(effect,"treasury")+systems::num(effect,"stability")*(country.value("stability",75.)<50?8:3)+systems::num(effect,"manpower")*.03+systems::num(effect,"prestige")*4-systems::num(effect,"infamy")*4;if(score>best){best=score;option=candidate;}}
                 std::string description;
-                apply(country, option_effect(events, option, description), prices);
+                apply(country, option_effect(events, option, description), prices, world.at("day"));
             }
         }
     }
     for (auto& [tag, status] : events["objectives"].items()) if (!status.value("completed", false) && facts(geography, tag).territories > 0) {
         for (const auto& goal : rules.at("secret_objectives")) if (goal.at("id") == status.at("id") && eligible(world, tag, goal.value("requirements", json::object()), &geography)) {
             status["completed"] = true;
-            const auto result = apply(world["countries"][tag], goal.value("reward", json::object()), prices);
+            const auto result = apply(world["countries"][tag], goal.value("reward", json::object()), prices, world.at("day"));
             if (tag == player) events["pending"].push_back({{"type", "notice"}, {"heading", "Secret Objective Completed"},
                 {"title", goal.at("title")}, {"description", result}});
             break;
@@ -205,7 +214,7 @@ inline json acknowledge(json& world, int option_index, const json& prices) {
         std::string description;
         const auto effect = option_effect(events, option, description);
         const auto player = world.at("player_tag").get<std::string>();
-        const auto outcome = apply(world["countries"][player], effect, prices);
+        const auto outcome = apply(world["countries"][player], effect, prices, world.at("day"));
         pending.erase(pending.begin());
         pending.insert(pending.begin(), json{{"type", "notice"}, {"heading", "Event Outcome"},
             {"title", option.value("label", std::string("Event Outcome"))}, {"description", description + "\n\n" + outcome}});

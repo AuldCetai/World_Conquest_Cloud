@@ -21,6 +21,7 @@ var _revision := 0
 var _render_count := 0
 var _image_path := ""
 var _preview: PanelContainer
+var _missing_image: Label
 var _image: TextureRect
 var _title: Label
 var _empty: Label
@@ -47,6 +48,10 @@ var _title_rows: Dictionary = {}
 var _title_cache: Dictionary = {}
 var _project_status: Label
 var _charts: Dictionary = {}
+var _part_columns: Dictionary = {}
+var _image_frame: StyleBoxFlat
+var _image_dark := true
+static var _art_catalog: Dictionary = {}
 var _social_rows: Dictionary = {}
 var _social: VBoxContainer
 
@@ -87,11 +92,13 @@ func show_province(view: Dictionary) -> void:
 	if not same_location:
 		for page: ScrollContainer in _page_scrolls.values(): page.scroll_vertical = 0
 	_title.text = str(province.get("name", province.get("id", "Location")))
+	_set_impassable(bool(province.get("impassable",false)))
 	_update_preview(province)
 	_update_environment_icons(province)
 	for key: String in ["region", "area", "market", "resource"]:
 		_put(key, _text(province.get(key)))
 	_sync_titles(province)
+	_set_details_actions(_pages.Details,bool(province.get("impassable",false)))
 	var projects := PackedStringArray()
 	for project: Dictionary in view.get("projects", []):
 		projects.append("%s: %d / %d days%s" % [str(project.get("kind", "Project")).capitalize(), project.get("progress", 0),
@@ -110,7 +117,12 @@ func show_province(view: Dictionary) -> void:
 		for key: String in ["Agriculture", "Commerce", "Infrastructure"]:
 			_put(key, _number(development.get(key)))
 		_put("focus", _text(province.get("development_focus")))
-		_put("unrest", _number(province.get("unrest"), 1))
+		_put("unrest", _number(maxf(0,float(province.get("unrest",0))), 1))
+		_put("authority", _number(province.get("authority", 0), 1) + "%")
+		_fields.authority.mouse_filter = Control.MOUSE_FILTER_STOP
+		_fields.authority.tooltip_text = "Authority recovers by 0.25 points/day after conquest toward the calculated limit. Distance from capital/courthouse has an exponential penalty. Lower Authority reduces Crown income.\nCalculated limit: %.1f%%" % float(province.get("authority_target",0))
+		var authority_names := {"base":"Fixed base", "distance":"Distance from authority source", "corruption":"Corruption", "occupation":"Occupation", "religious_unity":"Religious unity", "local":"Local modifier", "temporary":"Temporary modifiers"}
+		for key: String in province.get("authority_breakdown", {}): _fields.authority.tooltip_text += "\n%s: %+.2f points" % [authority_names.get(key,key),province.authority_breakdown[key]]
 		var economy: Dictionary = view.get("economy", {})
 		for key: String in ["gross", "upkeep", "net"]:
 			_put(key, _number(economy.get(key), 2))
@@ -161,9 +173,10 @@ func _ensure_ui() -> void:
 	_preview.name = "TerrainPreview"
 	_preview.clip_contents = true
 	var frame := StyleBoxFlat.new()
-	frame.bg_color = Color("#b9a98a")
-	frame.border_color = Color("#f6edd6")
-	frame.set_border_width_all(1)
+	_image_frame = frame
+	frame.bg_color = Color("#b9a98a") if _image_dark else Color("#cec5b6")
+	frame.border_color = Color("#d9ad62") if _image_dark else Color("#78634c")
+	frame.set_border_width_all(2)
 	frame.set_corner_radius_all(3)
 	frame.content_margin_left = 3
 	frame.content_margin_right = 3
@@ -187,7 +200,7 @@ func _ensure_ui() -> void:
 		icon.texture = _asset("res://assets/ui/location_icons/" + kind + ".png")
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.custom_minimum_size = Vector2(26, 26)
+		icon.custom_minimum_size = Vector2(30, 30)
 		icons.add_child(icon)
 		_environment_icons[kind] = icon
 	_title = _label("", 22, true)
@@ -258,8 +271,9 @@ func _ensure_ui() -> void:
 	_pair(_pages.Buildings, "Infrastructure", "Infrastructure", "Focus", "focus")
 	_inhabited_rows.append(_pages.Buildings.get_child(-1))
 	var unrest := HBoxContainer.new()
-	_pages.Society.add_child(unrest)
+	_pages.Details.add_child(unrest)
 	_cell(unrest, "Unrest", "unrest", true)
+	_cell(unrest, "Authority", "authority", true)
 	_inhabited_rows.append(unrest)
 	_pair(_pages.Goods, "Production", "gross", "Upkeep", "upkeep", true)
 	_inhabited_rows.append(_pages.Goods.get_child(-1))
@@ -280,10 +294,19 @@ func _ensure_ui() -> void:
 	for entry: Array in [["cultures", _cultures], ["religions", _religions], ["social_groups", _social]]:
 		var chart := preload("res://ui/share_chart.gd").new()
 		chart.name = str(entry[0]) + "Chart"
-		chart.custom_minimum_size = Vector2(130, 130)
+		chart.custom_minimum_size = Vector2(111, 111)
 		chart.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		entry[1].add_child(chart)
-		entry[1].move_child(chart, 1)
+		var row := HBoxContainer.new()
+		row.name = str(entry[0]) + "Distribution"
+		entry[1].add_child(row)
+		var text_column := VBoxContainer.new()
+		text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		row.add_child(text_column)
+		row.add_child(chart)
+		chart.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		_part_columns[entry[0]] = text_column
+		entry[1].set_meta("text_column", text_column)
 		_charts[entry[0]] = chart
 	_preview.hide()
 	_title.hide()
@@ -339,7 +362,15 @@ func _cell(parent: HBoxContainer, title: String, key: String, numeric: bool) -> 
 func _group(title: String, symbol: String = "", section: String = "Details") -> VBoxContainer:
 	var group := VBoxContainer.new()
 	group.add_theme_constant_override("separation", 1)
-	_pages[section].add_child(group)
+	if section == "Society":
+		var frame := PanelContainer.new()
+		frame.name = title.replace(" ", "") + "Border"
+		var style := StyleBoxFlat.new(); style.bg_color = Color(0.85,0.80,0.71,0.18)
+		style.border_color = Color("#8b744b"); style.set_border_width_all(1); style.set_content_margin_all(7)
+		frame.add_theme_stylebox_override("panel", style)
+		_pages[section].add_child(frame); frame.add_child(group)
+		group.visibility_changed.connect(func(): frame.visible = group.visible)
+	else: _pages[section].add_child(group)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 6)
 	group.add_child(heading)
@@ -375,6 +406,7 @@ func _sync_buildings(levels: Dictionary) -> void:
 			var caption := _label(name)
 			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 			row.add_child(caption)
 			var value := _label("")
 			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -414,14 +446,15 @@ func _sync_jobs(jobs: Dictionary) -> void:
 func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary) -> void:
 	var names := parts.keys()
 	names.sort()
+	var text_column: VBoxContainer = group.get_meta("text_column", group)
 	for index in names.size():
 		var name := str(names[index])
 		if not cache.has(name):
-			cache[name] = _named_row(group, name)
+			cache[name] = _named_row(text_column, name)
 		var entry: Dictionary = cache[name]
 		(entry.node as Control).show()
 		(entry.value as Label).text = "%.1f%%" % float(parts[name]) if _numeric(parts[name]) else "—"
-		group.move_child(entry.node, index + 2)
+		text_column.move_child(entry.node, index)
 	for name: String in cache:
 		if not parts.has(name):
 			(cache[name].node as Control).hide()
@@ -430,14 +463,17 @@ func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary) -> 
 
 func _named_row(parent: VBoxContainer, name: String) -> Dictionary:
 	var row := HBoxContainer.new()
+	row.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_theme_constant_override("separation", 10)
 	parent.add_child(row)
 	var caption := _label(name)
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(caption)
 	var value := _label("")
 	value.custom_minimum_size.x = 64
+	value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(value)
 	return {"node": row, "value": value}
@@ -451,14 +487,23 @@ func _update_preview(province: Dictionary) -> void:
 	if path != _image_path:
 		_image_path = path
 		_image.texture = _asset(path) if not path.is_empty() else null
+	if _missing_image==null:_missing_image=missing_art_label(_image)
+	_missing_image.visible=_image.texture==null
+	_missing_image.text="Missing image:\nassets/ui/terrain/"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
 
 func _update_environment_icons(province: Dictionary) -> void:
 	for kind: String in _environment_icons:
 		var value := str(province.get(kind, "Not simulated (TODO)"))
+		var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".svg"
+		_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://assets/ui/location_icons/"+kind+".png")
 		var definition: Dictionary = _tooltip_catalog.get(kind, {})
 		_environment_icons[kind].tooltip_text = "%s: %s\n%s\n%s" % [kind.capitalize(), value,
 			definition.get("description", ""), definition.get("values", {}).get(value, "")]
+		if kind == "weather" and province.has("weather_effects"):
+			var effects: Dictionary = province.weather_effects
+			_environment_icons[kind].tooltip_text += "\nTravel time x%.2f | Battle x%.2f | Production x%.2f\nSupply x%.2f | Field attrition +%.2f%%/day" % [effects.movement, effects.battle, effects.production, effects.supply, float(effects.attrition)*100]
+		if kind == "climate": _environment_icons[kind].tooltip_text += "\nSeason: " + str(province.get("season", "Unknown"))
 
 func _sync_titles(province: Dictionary) -> void:
 	var roles := {"Ownership": {str(province.get("owner", "Neutral")): {}}, "Cores": province.get("cores", {}), "Claims": province.get("claims", {})}
@@ -488,6 +533,7 @@ func _sync_titles(province: Dictionary) -> void:
 			if dated is Dictionary:
 				if dated.has("occupation_since"): button.tooltip_text += "\nOccupied since day " + str(dated.occupation_since)
 				if dated.has("since_day"): button.tooltip_text += "\nSince day " + str(dated.since_day)
+				if role == "Claims": button.tooltip_text += "\n"+["Weak","Standard","Strong"][clampi(int(dated.get("quality",2))-1,0,2)]+" claim"
 				if dated.has("expires_day") and dated.expires_day != null: button.tooltip_text += "\nExpires day " + str(dated.expires_day)
 				elif role in ["Cores", "Claims"]: button.tooltip_text += "\nNo expiry"
 			button.pressed.connect(func(): nation_focus.emit(tag))
@@ -498,25 +544,28 @@ func _sync_titles(province: Dictionary) -> void:
 			row.add_child(button)
 
 
+static func _art_token(value: String) -> String:
+	return value.strip_edges().to_lower().replace("_", "-").replace(" ", "-").replace("grasslands", "grassland").replace("wetlands", "wetland")
+
 static func _terrain_art(terrain: String, vegetation: String) -> String:
-	var key := terrain + "|" + vegetation
-	if _art_cache.has(key):
-		return str(_art_cache[key])
-	var land := terrain.strip_edges().to_lower().replace(" ", "-")
-	var cover := vegetation.strip_edges().to_lower().replace(" ", "-")
-	var candidates: Array[String] = []
-	if not land.contains("/") and not land.contains("\\") and not cover.contains("/") and not cover.contains("\\") and not land.contains("..") and not cover.contains(".."):
-		candidates.append(land + "-" + cover)
-	var path := ""
-	for candidate: String in candidates:
-		var source := ART_DIRECTORY + candidate + ".png"
-		if ResourceLoader.exists(source) or FileAccess.file_exists(source):
-			path = source
-			break
-	if _art_cache.size() >= 64:
-		_art_cache.erase(_art_cache.keys()[0])
+	var land := _art_token(terrain)
+	var cover := _art_token(vegetation)
+	if land.contains("/") or land.contains("\\") or land.contains("..") or cover.contains("/") or cover.contains("\\") or cover.contains(".."): return ""
+	var key := land + "-" + cover
+	if _art_cache.has(key): return str(_art_cache[key])
+	if _art_catalog.is_empty():
+		for filename: String in DirAccess.get_files_at(ART_DIRECTORY):
+			if filename.get_extension().to_lower() == "png":
+				_art_catalog[_art_token(filename.get_basename())] = ART_DIRECTORY + filename
+	var path := str(_art_catalog.get(key, ""))
 	_art_cache[key] = path
 	return path
+
+func set_image_theme(dark: bool) -> void:
+	_image_dark = dark
+	if _image_frame == null: return
+	_image_frame.border_color = Color("#d9ad62") if _image_dark else Color("#78634c") if dark else Color("#78634c")
+	_image_frame.bg_color = Color("#b9a98a") if _image_dark else Color("#cec5b6") if dark else Color("#cec5b6")
 
 
 static func _asset(path: String) -> Texture2D:
@@ -566,3 +615,26 @@ func _restore_scroll(position: int, revision: int) -> void:
 
 func get_debug_stats() -> Dictionary:
 	return {"render_count": _render_count, "texture_loads": _asset_loads, "terrain_path": _image_path, "preview_height": _preview.size.y if _built else 0.0}
+
+static func missing_art_label(parent: Control) -> Label:
+	var label:=Label.new();label.name="MissingImageFilename";parent.add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.offset_left=8;label.offset_right=-8;label.offset_top=34;label.offset_bottom=-8
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER;label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.add_theme_font_size_override("font_size",13)
+	label.add_theme_color_override("font_color",INK);label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	return label
+
+func _set_impassable(impassable: bool) -> void:
+	if impassable:_tabs.current_tab=0
+	for index in range(1,_tabs.get_tab_count()):_tabs.set_tab_hidden(index,impassable)
+	_set_details_actions(_pages.Details,impassable)
+
+func _set_details_actions(node: Node,hidden: bool) -> void:
+	for child: Node in node.get_children():
+		if child is BaseButton:
+			if hidden and not child.has_meta("impassable_visibility"):child.set_meta("impassable_visibility",child.visible)
+			if hidden:child.hide()
+			elif child.has_meta("impassable_visibility"):
+				child.visible=child.get_meta("impassable_visibility");child.remove_meta("impassable_visibility")
+		_set_details_actions(child,hidden)

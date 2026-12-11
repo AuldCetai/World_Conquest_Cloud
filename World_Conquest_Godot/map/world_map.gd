@@ -9,8 +9,11 @@ signal province_selected(province_id: String)
 signal province_hovered(province_id: String)
 signal province_context_requested(province_id: String)
 signal province_diplomacy_requested(province_id: String)
+signal battle_selected(province_id: String)
 signal army_selected(army_id: String)
+signal armies_box_selected(ids: Array[String], additive: bool)
 signal view_changed(zoom_value: float, offset_value: Vector2)
+signal presentation_changed
 signal scenario_loaded(province_count: int)
 signal load_failed(message: String)
 
@@ -34,6 +37,8 @@ var _drag_button := 0
 var _press_position := Vector2.ZERO
 var _drag_distance := 0.0
 var _context_diplomacy := false
+var _selection_end := Vector2.ZERO
+var _selection_additive := false
 var _fitted := false
 var _previous_size := Vector2.ZERO
 
@@ -263,12 +268,17 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.queue_redraw()
 	for tag: String in state.get("countries", {}):
 		var country: Dictionary = state.countries[tag]
+		for field: String in ["name","short_name"]:
+			if data.countries.has(tag) and country.has(field) and data.countries[tag].get(field,"")!=country[field]:
+				data.countries[tag][field]=country[field];owners_changed=true
 		if data.countries.has(tag) and country.has("capital") and data.countries[tag].get("capital", "") != country.capital:
 			data.countries[tag]["capital"] = country.capital
 			capitals_changed = true
 	if not changed.is_empty():
 		political_layer.refresh(PackedStringArray(changed.keys()))
 		highlight_layer.queue_redraw()
+	if owners_changed or visibility_changed:
+		presentation_changed.emit()
 	if owners_changed:
 		border_layer.rebuild()
 		overlay_layer.rebuild_country_centers()
@@ -348,12 +358,17 @@ func _gui_input(event: InputEvent) -> void:
 				_press_position = event.position
 				_drag_distance = 0.0
 				_context_diplomacy = event.shift_pressed
+				_selection_additive = event.ctrl_pressed
+				_selection_end = event.position
 			else:
 				if event.button_index != _drag_button:
 					return
 				if _drag_distance < 5.0:
 					var id := get_province_at_screen(event.position)
 					if event.button_index == MOUSE_BUTTON_LEFT:
+						var battle_id: String = overlay_layer.pick_battle(event.position)
+						if not battle_id.is_empty():
+							battle_selected.emit(battle_id); _drag_button = 0; accept_event(); return
 						var army_id: String = overlay_layer.pick_army(event.position)
 						if not army_id.is_empty():
 							army_selected.emit(army_id)
@@ -365,13 +380,19 @@ func _gui_input(event: InputEvent) -> void:
 							province_diplomacy_requested.emit(id)
 						else:
 							province_context_requested.emit(id)
+				elif _drag_button == MOUSE_BUTTON_LEFT:
+					_finish_army_box(event.position)
 				_drag_button = 0
+				_update_box()
 			accept_event()
 	elif event is InputEventMouseMotion:
 		if _drag_button != 0:
 			var was_dragging := _drag_distance >= 5.0
 			_drag_distance = maxf(_drag_distance, event.position.distance_to(_press_position))
-			if _drag_distance >= 5.0:
+			_selection_end = event.position
+			if _drag_button == MOUSE_BUTTON_LEFT:
+				_update_box()
+			elif _drag_distance >= 5.0:
 				offset += event.relative if was_dragging else event.position - _press_position
 				_fitted = false
 				_apply_camera()
@@ -403,3 +424,19 @@ func _on_resized() -> void:
 			offset += (size - _previous_size) / 2.0
 			_apply_camera()
 	_previous_size = size
+
+func armies_in_box(rect: Rect2) -> Array[String]:
+	var ids: Array[String] = []
+	for army: Dictionary in overlay_layer.armies:
+		if str(army.get("owner", "")) != player_tag: continue
+		var province := str(army.get("province", ""))
+		if int(data.visibility.get(province, 0)) < 2: continue
+		if rect.has_point(world_to_screen(data.centers.get(province, Vector2.ZERO))): ids.append(str(army.id))
+	return ids
+
+func _finish_army_box(end: Vector2) -> void:
+	armies_box_selected.emit(armies_in_box(Rect2(_press_position, end - _press_position).abs()), _selection_additive)
+
+func _update_box() -> void:
+	overlay_layer.selection_box = Rect2(_press_position, _selection_end - _press_position).abs() if _drag_button == MOUSE_BUTTON_LEFT and _drag_distance >= 5.0 else Rect2()
+	overlay_layer.queue_redraw()

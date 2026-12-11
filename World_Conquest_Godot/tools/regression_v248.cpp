@@ -1,0 +1,29 @@
+#include "native_test_support.hpp"
+int main()try{
+ auto cfg=rules();cfg["command"]="start";cfg["map"]=read("data/scenarios/world_1400/map.json");cfg["country"]="ENGR";wc::Simulation sim;check(sim.request(cfg).at("ok"),"World starts under new government model");auto w=sim.request({{"command","save"}})["state"];
+ check(w["countries"]["ENGR"]["government_type"]=="monarchy"&&w["countries"]["VENE"]["government_type"]=="republic"&&w["countries"]["PAPA"]["government_type"]=="theocracy","government family initialization");
+ auto g=w;auto& c=g["countries"]["ENGR"];c["treasury"]=10000.;c["prestige"]=100.;
+ auto before=g;check(!wc::country_reform(g,"ENGR",2,"crown_offices").at("ok")&&g==before,"cannot skip reform tier, rejected action is atomic");
+ check(wc::country_reform(g,"ENGR",1,"estate_crown").at("ok")&&c["values"]["authority"]==1,"tier1 shifts signed axis");
+ check(wc::country_reform(g,"ENGR",2,"crown_offices").at("ok")&&c["values"]["authority"]==2,"tier2 meets actual Value requirement");
+ check(wc::country_reform(g,"ENGR",3,"central_chancery").at("ok"),"tier3 progression");
+ wc::country_shift_values(c,{{"authority",-3}});wc::country_law_effects(g,"ENGR");check(c["values"]["authority"]==-1,"opposing Value gain removes previous pole");check(c["inactive_reforms"].size()==2,"unqualified reform benefits suspend including later tiers");
+ auto law_before=g;check(!wc::country_enact_law(g,"ENGR","administration","professional_offices").at("ok")||wc::meets_values(c,g["country_rules"]["categories"]["administration"]["laws"]["professional_offices"]),"law Value gate authoritative");
+ c["values_base"]["progress"]=-2;wc::country_law_effects(g,"ENGR");check(!c["inactive_laws"].empty(),"law effects suspend when Values fall below threshold");c["enacted_laws"].erase("administration");c["law_days"].erase("administration");wc::country_law_effects(g,"ENGR");law_before=g;check(!wc::country_enact_law(g,"ENGR","administration","professional_offices").at("ok")&&g==law_before,"insufficient Value rejects law without spending");
+ check(!wc::country_reform(g,"ENGR",1,"merchant_council").at("ok"),"wrong family reform rejected");
+ auto r=w;const auto ruler=r["countries"]["ENGR"]["household_people"]["ruler"].get<std::string>();r["countries"]["ENGR"]["prestige"]=100.;
+ check(wc::people::royal_marriage(r,"ENGR","FRAN").at("ok"),"Christian widower can arrange royal marriage");auto spouse=r["countries"]["ENGR"]["household_people"]["consort"].get<std::string>();check(!spouse.empty()&&r["people"]["records"][spouse]["partner"]==ruler&&r["people"]["records"][ruler]["partner"]==spouse,"royal marriage has reciprocal actual person links");
+ auto married=r;check(!wc::people::royal_marriage(r,"ENGR","CAST").at("ok")&&r==married,"living consort blocks duplicate marriage");check(!wc::people::royal_marriage(w,"ENGR","PAPA").at("ok"),"non-monarchy marriage blocked");check(!wc::people::royal_marriage(w,"ENGR","MING").at("ok"),"non-Christian marriage blocked");wc::people::validate(r);check(true,"marriage preserves valid saved family graph");
+ auto u=w;u["people"]["records"]["charles_vi"]["dynasty"]="Lancaster";u["people"]["records"]["charles_vi"]["branch"]="FRAN";u["countries"]["FRAN"]["dynasty"]="Lancaster";wc::people::kill(u,"henry_iv");wc::people::succession(u);check(!u["nation"]["subjects"].contains("ENGR"),"living heir prevents personal union");
+ u=w;u["people"]["records"]["charles_vi"]["dynasty"]="Lancaster";u["people"]["records"]["charles_vi"]["branch"]="FRAN";u["countries"]["FRAN"]["dynasty"]="Lancaster";wc::people::kill(u,"henry_wales");wc::people::kill(u,"henry_iv");wc::people::succession(u);wc::people::sync_households(u);
+ check(u["nation"]["subjects"].contains("ENGR")&&u["nation"]["subjects"]["ENGR"]["kind"]=="personal_union","heirless death can inherit from separate same-dynasty branch");
+ check(u["countries"]["ENGR"]["household_people"]["ruler"]=="charles_vi","union shares actual ruler identity");check(wc::nation_subject_root(u,"ENGR",true)=="FRAN","union follows military hierarchy");
+ auto participants=wc::nation_war_participants(u,"FRAN");check(std::find(participants.begin(),participants.end(),"ENGR")!=participants.end(),"union called with overlord in wars");check(wc::military_detail::access(u,"ENGR","FRAN"),"union grants hierarchy military access");
+ check(wc::intelligence_detail::subjects(u).at("ENGR")=="FRAN","union shares hierarchy sight");u["countries"]["ENGR"]["treasury"]=100.;check(wc::nation_tribute(u,cfg["nation_rules"],"ENGR",7,100.)>0,"union pays vassal tribute");wc::people::validate(u);check(true,"union family references remain valid");
+ auto load=cfg;load["command"]="load";load["save"]={{"format","world-conquest-godot-1"},{"state",u}};auto loaded=sim.request(load);if(!loaded.at("ok"))std::cerr<<loaded.dump()<<'\n';check(loaded.at("ok"),"personal union and reform schema save loads");
+ auto legacy=w;legacy.erase("government_model");for(auto& tag:legacy["countries"])tag.erase("government_type");auto oldvalues=legacy["countries"]["ENGR"]["values"];wc::country_initialize(legacy,cfg["country_rules"]);check(legacy["countries"]["ENGR"]["values"]==oldvalues,"older government upgrade preserves Values positions");
+ auto ai=w;ai["countries"]["FRAN"]["treasury"]=1000.;ai["countries"]["FRAN"]["prestige"]=100.;wc::country_ai_reforms(ai,"FRAN");check(ai["countries"]["FRAN"]["reforms"].size()==1,"AI adopts eligible reform through shared action");
+ wc::people::kill(ai,"isabeau");ai["countries"]["FRAN"]["household_people"]["consort"]="";wc::people::ai(ai,"FRAN");check(!wc::systems::text(ai["countries"]["FRAN"]["household_people"],"consort").empty(),"AI arranges eligible royal marriage");
+ std::ofstream("reports/v248_world_fixture.wcport")<<json({{"format","world-conquest-godot-1"},{"state",w}}).dump();
+ std::cout<<"PASS "<<checks<<" focused v248 native checks\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<": "<<e.what()<<'\n';return 1;}

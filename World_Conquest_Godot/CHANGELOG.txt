@@ -1,3 +1,189 @@
+World Conquest Godot v250 packaged update - 2026-12-11
+
+- Floor loaded province unrest at0, retain reducing modifiers/Neutral exemption.
+- Make battle/diplomacy/peace context singleton; close battle on resolution and
+  matching diplomacy after peace; preserve peace negotiation pause/resume state.
+- Show exact missing sidebar art paths. Army periods: early before1480,
+  middle1480..1560 inclusive, late from1561; replace century-based lookup.
+- Show only Details for impassable locations, without province action buttons;
+  restore ordinary tabs/actions on normal selection.
+- Remove Crown private wealth/embellishment/diversion/rebellion funding and
+  accounting actions. Logged accounts model2 returns old Crown wealth to treasury
+  once; preserve all other estate accounts, privileges and loyalty/power.
+- Put loyalty equilibrium/monthly drift in tooltip, colour current loyalty red
+  below33% and green above66%. Preserve white tooltip text.
+- Focused compilation/native/GUI results in reports/VALIDATION_V250.txt. Existing
+  package/launcher, complete assets, unchanged geography/budgets; no ZIP generated.
+
+World Conquest Godot v249 packaged update - 2026-12-11
+
+- Add Authority mapmode, exponential source-distance loss, saved conquest recovery
+  and zero effective Authority while occupied. Move Authority/Unrest to Details.
+- Remove army selection from Recruitment; add circle-X sidebar close controls,
+  bordered army cards, destination/next-arrival ETA and curved movement routes.
+- Replace government form buttons with one-time gated Decisions. Rename Country
+  Government to Reforms; Technology now contains three prerequisite trees.
+- Format actual reform prices, multiplier gains and named Value-pole shifts.
+- Add Council employment, max3, persistent advisor traits/passive bonuses and
+  advisor-selected claim speed/quality. Unassisted claims are Weak/365days.
+- Add three tracked agent roles, busy/free counters, nine real task effects,
+  capacity expansion, cancellation, death replacement and shared AI actions.
+- Add Russian formation display identity (stable internal tag). AI government
+  actions now obey the same decision gates/costs/one-time receipts as players.
+- Make Infamy uncapped/nonnegative/flat; upgrade environment badge artwork to
+  editable96px SVGs. Preserve white tooltips and protected foreign information.
+- Add logged additive actor save model with reference/reservation validation.
+  Preserve scenario geometry, IDs, assets, save envelope and graphics budgets.
+- Focused validation and scoped actor service timings are recorded in reports/
+  VALIDATION_V249.txt. Applied in place; no ZIP or Legacy work.
+
+World Conquest Godot v248 packaged update - 2026-12-11
+
+- Separate province/army sidebars, retain selection groups, hide foreign details
+  and load optional army artwork by century and owner capital Region.
+- Remove requested mapmode selectors; rename Terrain type; add Vegetation colors.
+- Add32 editable SVG environment badges and select them per province.
+- Remove direct Society tolerance buttons and approximate-age UI indicators.
+- Add four government families / three reform tiers with two choices each;
+  signed persistent Values, shared prerequisite gates and suspended benefits.
+- Add Christian royal marriages and heirless same-dynasty branch personal unions;
+  share person identity and integrate vassal hierarchy/access/sight/tribute/peace.
+- Add AI reform/marriage choices using shared actions. Preserve player consent.
+- Refresh an invalidated open Nation page and restore its selected Country subtab.
+- Explicit additive government model1 upgrade; keep existing Value positions,
+  person IDs, map geometry and campaign save envelope. No ZIP generated.
+
+World Conquest Godot v247 packaged update - 2026-12-10
+
+- Add independent saved developer controls for hidden visible-army information
+  and monthly person mortality; preserve fog and command-authority boundaries.
+- Introduce saved person model v1: stable IDs, age, three0..6 skills, role/court
+  references, dynasties, parents/spouses and provenance. Link all hired generals.
+- Seed38 sourced people /19 starting courts, correcting Burgundy and Korea's
+  opening sovereigns. Clearly mark unverified scenario rulers/generated courts.
+- Add monthly deaths, command retirement, succession, simulated spouses/births,
+  saved deterministic RNG and idempotent monthly receipts. Keep historic dead kin.
+- Add advisor/admiral hires and AI advisor replacement; admirals are personnel
+  only until naval mechanics exist. Keep existing general combat stats intact.
+- Add Country Court/Dynasties pages and a separate scrollable family graph.
+  Retain Court rows during refresh and update visible ages after day completion.
+- Add explicit additive older-save person initialization and strict person-state
+  validation. Preserve map geometry, IDs, campaigns and rendering budgets.
+
+World Conquest Godot v246 packaged update - 2026-12-10
+
+- Enforce white tooltip text, including custom recommendation tooltips, and save
+  the standing rule in MEMORY.md.
+- Restore left-drag own-army group selection with Ctrl-add; right/middle drag pan.
+- Resolve battles once/day with random Morning/Noon/Dusk time modifiers and icons.
+- Make estate loyalty approach a 50-base equilibrium; privileges modify target.
+- Add saved province Authority with source distance/local/temporary breakdowns,
+  Courthouse construction and Authority-scaled production/Crown tax.
+- Add Administrative Capacity and monthly excess-territory corruption; show
+  Corruption in the infobar and apply it to non-money power costs.
+- Add inflation-adjusted monetary purchases/upkeep and event modifier support.
+- Add loan ledgers, daily-accrued/monthly-serviced interest, repayment, yearly
+  credit review, overdue grace and bankruptcy; expose controls in Finance.
+- Apply shared costs, courthouse priority and debt servicing to AI countries.
+- Explicit additive save initialization; no map/geometry/province-ID changes.
+- Focused native/UI/data tests and current timing evidence: VALIDATION_V246.txt.
+
+World Conquest Godot v245 packaged update - 2026-12-10
+
+Applied in place to the v241 Windows x64 package; native revision245.
+- Replace visible nation dropdown with flag recommendations, sourced/qualified
+  1400 notes and unique-content tooltip space; zoom/pan the baked selection map.
+- Border the three sidebar Society distributions; separate national culture
+  acceptance status into its own column with six distinct editable status icons.
+- Transfer promoted-culture foreign estates into basic estates with privileges
+  intact. Limit foreign estate cards to four, preserving excess/suspended records.
+- Restore Country/Household; add octagonal Values and categorized icon/tooltip
+  Laws with costs, cooldowns and real modifiers. Integrate AI law/estate choices.
+- Replace the old per-army attack loop with shared saved formation combat:
+  2/5/2 front, artillery back, reserves, stable regiment refs, D10 attacks,
+  nearest targets, morale withdrawal, flank shocks, rout penalties and capitals.
+- Freeze founding command stats; choose counterable stratagems per daily phase.
+  Keep leveling, new abilities, preferences and general death effects as TODOs.
+- Add visible/recent battle flag plaques and an interactive battle board with
+  paged reserves/retreated units, snapshots and visibility-safe reports.
+- Make AI recover morale before renewed offensive orders. Keep existing war,
+  peace, siege, weather, recruitment, movement locks and UI color schemes.
+- Explicit additive country/combat save upgrade; no scenario/geometry/ID changes.
+- Focused compilation/native/UI/data checks and measured costs are recorded in
+  reports/VALIDATION_V245.txt. Graphics budgets remain unchanged.
+
+World Conquest Godot v244 packaged update - 2026-12-10
+
+Applied in place to v241 Windows x64 package; native library revision244.
+- Move date beside speed, remove empty top bar; add Prestige and Infamy to HUD,
+  diplomacy costs/acceptance/opinion, conquest/hostile-action reputation changes.
+- Add recommended nations and a source-hashed, pregenerated four-mode nation picker
+  for all maintained maps. Actual campaign/map loads after confirmation only.
+- Merge basic/foreign Estates into two scrolling columns. Move flavor to tooltips;
+  add Embellishment, conserved wealth, rebel financing, diets and interactions.
+  Preserve privilege icons, foreign acceptance and exclusive nomadic estates.
+- Add inferred/overridable climate, hemispheric seasons and saved monthly weather
+  with gradual climate-constrained transitions and shared gameplay effects.
+- Add population-weighted religious unity, Authority penalty, heretic/heathen
+  unrest and supply, baseline-5 tolerance, and law/idea/value/temporary policies.
+- Expand NPC planning through shared validated commands: budgets, development,
+  research, government, trade policy, culture/estates/privileges, religion,
+  diplomacy/subjects, generals, recruitment mix, reinforcement, formations,
+  supply splits, weather stops and deficit management. Keep human offers optional.
+- Spread new AI reviews over28days; add ready variants for initialized estate/
+  culture actions without duplicating their validation. Record monthly receipts.
+- Add build-time AI integration inventory and documented future-mechanic contract.
+- Reduce sidebar pies130->111px (~15%). Preserve the existing color schemes.
+- Explicit additive save upgrade; preserve format/province IDs, maps and geometry.
+- Focused native/UI/data tests and short-run timings: reports/VALIDATION_V244.txt.
+  World spikes remain; no claim of faster whole-game performance or GT510 testing.
+
+World Conquest Godot v243 packaged update - 2026-12-10
+
+Applied in place to the v241 Windows x64 package; native library revision 243.
+- Move Menu into the removed Advance One Day HUD button's position and anchor
+  its popup there. Preserve the manual step command inside Menu.
+- Restore Provinces mapmode and Area names. Cache immutable text/fitting and
+  spatial indexes once per map; draw only nearby, readable, explored labels.
+  Preserve country-name ownership-based invalidation and zoom range 1x-16x.
+- Import the missing terrain assets, resolve underscore/plural filename aliases,
+  and check assets/import artifacts at startup from both CMD and outer EXE.
+  Reimport only on changes; failed imports never publish a ready manifest.
+- Put Society pies in a column next to the retained demographic text and add
+  a theme-aware border to the province image, including initial light-theme use.
+- Extract the bilateral peace editor into ui/peace_panel.gd. Show both sides,
+  remove the Months control, use fixed 24-month payments, add Max buttons and
+  cap gold/payment amounts by actual treasury and available monthly finances.
+  Native validation enforces monthly affordability; successful Send Terms
+  commits then closes. Keep atomic failures and pause/resume behavior.
+- Make active button/menu text white across the current theme variants.
+- Skip neutral unrest/rebellion calculations; clear stale neutral records at
+  start/load and immediately on secession, preserving owned-province rebellions.
+- Keep scenario files, province IDs, geometry, native ABI and save format.
+  Existing treaty durations remain loadable. No ZIP or canonical-source update.
+- Focused native/UI/asset checks and paired label frame measurements are recorded
+  in reports/VALIDATION_V243.txt. No turn-speed or GT510 acceptance is claimed.
+
+World Conquest Godot v242 UI update - 2026-12-10
+
+Applied to the existing v241 Windows x64 package, retaining its launcher path.
+- Fix fullscreen/maximized aspect handling with canvas_items + expand; the
+  previous fixed aspect ratio left unused display width.
+- Replace the map/sidebar split with a full-width map stage. Retain the sidebar
+  as an overlay without shrinking or resizing the map when it opens/closes.
+- Bound the sidebar above the minimap with a scroll wrapper so smaller windows
+  or minimum control sizes cannot cover the minimap. Keep all province tabs.
+- Reserve space beside the minimap for wrapping war banners.
+- Hide the sidebar without a province/army selection; add Close selection and
+  reuse the same clearing path for the existing deselect key and empty clicks.
+- Add a bottom-right navigable political minimap. Cache campaign geometry and a
+  <=384x192 raster, mask Terra Incognita and darken fogged last-observed ownership.
+  Coalesce ownership/visibility invalidations; panning only redraws the camera
+  rectangle. No second simulation or full map renderer runs in the minimap.
+- Validate native Japan/World fullscreen at 2560x1440, pointer routing, cache
+  retention and retained inspector controls. Record isolated World frame costs.
+  This is presentation-only: native DLL, scenario assets and save format stay v241.
+
 World Conquest Godot v241 - 2026-12-09
 
 - Replace the old label pipeline with a Godot port of the Python country-label

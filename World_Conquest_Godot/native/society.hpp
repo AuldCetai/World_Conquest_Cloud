@@ -75,11 +75,12 @@ inline void initialize_society_identities(json& world) {
             primary = cultures.empty() ? dominant(shares, primary) : dominant(cultures, primary);
         }
         country["primary_culture"] = primary;
-        country["primary_religion"] = dominant(local.value("religions", json::object()), "Local religious traditions");
+        country["primary_religion"] = country.value("national_religion",country.value("primary_religion",dominant([&] { json people=json::object(); for(const auto& p:provinces)if(p.value("owner",std::string{})==tag&&p.value("habitable",false)){const double pop=p.value("urban",0.)+p.value("rural",0.);const auto parts=p.at("demographics").value("religions",json::object());double total=0.;for(const auto& v:parts)if(v.is_number())total+=v.get<double>();if(total>0)for(const auto& faith:parts.items())if(faith.value().is_number())people[faith.key()]=people.value(faith.key(),0.)+pop*faith.value().get<double>()/total;}return people;}(), "Local religious traditions")));
     }
 }
 
 inline void monthly_society(json& world, const std::string& tag) {
+    if(tag=="Neutral")return;
     auto& country = world.at("countries").at(tag);
     const auto& budget = country.at("budget");
     const int dev_budget = budget.value("development", 50);
@@ -101,8 +102,7 @@ inline void monthly_society(json& world, const std::string& tag) {
             if (std::string(kind) == "Commerce") p["urban"] = p.value("urban", 0) + 1000;
         }
         auto& demographics = p.at("demographics");
-        const auto diversity = std::max(0, static_cast<int>(demographics.value("cultures", json::object()).size()) - 1) +
-                               std::max(0, static_cast<int>(demographics.value("religions", json::object()).size()) - 1);
+        const auto diversity = std::max(0, static_cast<int>(demographics.value("cultures", json::object()).size()) - 1);
         const double stability = country.value("stability", 75.0);
         double change = stability < 35 ? .8 : stability < 55 ? .35 : -.25;
         p["unrest"] = std::clamp(std::nearbyint(p.value("unrest", 0.0) + change + diversity * .12 - cultural_budget * .012), 0.0, 100.0);

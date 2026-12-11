@@ -1,0 +1,283 @@
+{
+  "schema": 1,
+  "latitude_profiles": {
+    "world_1400": [
+      81.474614,
+      -0.11049114
+    ],
+    "japan_1400": [
+      45.796658,
+      -0.0067065767
+    ],
+    "north_america": [
+      74.731579,
+      -0.041454137
+    ]
+  },
+  "latitude_note": "Approximate affine latitude fits from existing authored capital coordinates. Province latitude/climate overrides take precedence. Not a historical climate reconstruction.",
+  "weather_names": [
+    "Heavy snow",
+    "Snow",
+    "Frost",
+    "Cool rain",
+    "Mild",
+    "Warm rain",
+    "Heat",
+    "Extreme heat"
+  ],
+  "climates": {
+    "Polar": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "Continental": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "Temperate": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "Tropical": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "Hot desert": [
+      4,
+      5,
+      6,
+      7
+    ],
+    "Highland": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "Marine": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ]
+  },
+  "climate_centres": {
+    "Polar": 1,
+    "Continental": 3,
+    "Temperate": 4,
+    "Tropical": 5,
+    "Hot desert": 6,
+    "Highland": 2,
+    "Marine": 4
+  },
+  "weather_effects": [
+    {
+      "movement": 1.65,
+      "battle": 0.7,
+      "supply": 0.65,
+      "production": 0.7,
+      "attrition": 0.004
+    },
+    {
+      "movement": 1.4,
+      "battle": 0.82,
+      "supply": 0.8,
+      "production": 0.85,
+      "attrition": 0.0025
+    },
+    {
+      "movement": 1.15,
+      "battle": 0.92,
+      "supply": 0.9,
+      "production": 0.93,
+      "attrition": 0.001
+    },
+    {
+      "movement": 1.2,
+      "battle": 0.88,
+      "supply": 0.95,
+      "production": 1.03,
+      "attrition": 0.0005
+    },
+    {
+      "movement": 1.0,
+      "battle": 1.0,
+      "supply": 1.0,
+      "production": 1.0,
+      "attrition": 0.0
+    },
+    {
+      "movement": 1.15,
+      "battle": 0.9,
+      "supply": 0.95,
+      "production": 1.05,
+      "attrition": 0.0008
+    },
+    {
+      "movement": 1.1,
+      "battle": 0.92,
+      "supply": 0.85,
+      "production": 0.9,
+      "attrition": 0.0015
+    },
+    {
+      "movement": 1.35,
+      "battle": 0.78,
+      "supply": 0.65,
+      "production": 0.65,
+      "attrition": 0.004
+    }
+  ],
+  "extreme_jump_probability": 0.001,
+  "religion_families": {
+    "Three Teachings and folk traditions": "Three Teachings and folk traditions",
+    "Shia Islam": "Islam",
+    "Andean traditions": "Andean traditions",
+    "Hindu traditions": "Hindu traditions",
+    "Buddhist-Confucian traditions": "Buddhist",
+    "Buddhist-Shinto syncretism": "Buddhist",
+    "Ethiopian Christianity": "Christian",
+    "Baltic traditions": "Baltic traditions",
+    "Coptic Christianity": "Christian",
+    "Mesoamerican traditions": "Mesoamerican traditions",
+    "Sunni Islam": "Islam",
+    "Tengrism": "Tengrism",
+    "Bon": "Bon",
+    "No established religion": "No established religion",
+    "Inuit traditions": "Inuit traditions",
+    "Eastern Christianity": "Christian",
+    "Judaism": "Judaism",
+    "Sami traditions": "Sami traditions",
+    "Hindu-Buddhist traditions": "Buddhist",
+    "Maya traditions": "Maya traditions",
+    "Theravada Buddhism": "Buddhist",
+    "Tibetan Buddhism": "Buddhist",
+    "Buddhist traditions": "Buddhist",
+    "Catholic Christianity": "Christian",
+    "Local religious traditions": "Local religious traditions",
+    "Eastern Orthodox Christianity": "Christian",
+    "Zoroastrianism": "Zoroastrianism",
+    "Jain traditions": "Jain traditions",
+    "Arctic traditions": "Arctic traditions",
+    "Ainu traditions": "Ainu traditions",
+    "Siberian traditions": "Siberian traditions",
+    "Armenian Apostolic Christianity": "Christian"
+  },
+  "diplomacy_costs": {
+    "alliance": 5,
+    "access": 2,
+    "non_aggression": 3,
+    "improve_relations": 1,
+    "subject": 15
+  },
+  "religious_policies": {
+    "toleration_edict": {
+      "name": "Toleration edict",
+      "source": "law",
+      "heretic": 2,
+      "heathen": 2,
+      "gold": 40,
+      "prestige": 5
+    },
+    "freedom_of_conscience": {
+      "name": "Freedom of conscience",
+      "source": "national_idea",
+      "heretic": 3,
+      "heathen": 3,
+      "gold": 100,
+      "prestige": 10
+    },
+    "pluralism": {
+      "name": "Pluralist values",
+      "source": "values",
+      "heretic": 2,
+      "heathen": 2,
+      "gold": 30,
+      "prestige": 3
+    },
+    "religious_amnesty": {
+      "name": "Religious amnesty",
+      "source": "temporary_event",
+      "heretic": 3,
+      "heathen": 3,
+      "gold": 20,
+      "prestige": 2,
+      "days": 365
+    }
+  },
+  "recommended": {
+    "world_1400": [
+      "ENGR",
+      "FRAN",
+      "CAST",
+      "SWED",
+      "OTTO",
+      "MING",
+      "MOSC"
+    ],
+    "japan_1400": [
+      "JASH",
+      "JHOS",
+      "JHAT",
+      "JYAM",
+      "JOUC"
+    ],
+    "north_america": [
+      "AZTE",
+      "MAYA",
+      "TARA"
+    ]
+  },
+  "estate_flavor": {
+    "crown": "The ruling household and court. Loyalty represents household loyalty to the ruler; personal relationships are planned.",
+    "nobility": "Landed aristocrats and military households, guarding their wealth and privileges.",
+    "burghers": "Town merchants, artisans and commercial elites.",
+    "clergy": "Religious institutions and their senior members.",
+    "commoners": "Rural communities and ordinary working households.",
+    "clansmen": "Nomadic clan households and their leaders."
+  },
+  "governance": {
+    "version": 1,
+    "province_base_authority": 100,
+    "distance_authority_penalty": 180,
+    "corruption_authority_penalty": 0.5,
+    "courthouse_source_strength": 85,
+    "administrative_base_capacity": 50,
+    "administrative_capacity_per_development": 0.5,
+    "courthouse_capacity": 5,
+    "over_capacity_corruption": 1,
+    "corruption_recovery": 0.05,
+    "inflation_recovery": 0.01,
+    "annual_loan_rate": 0.15,
+    "minimum_annual_rate": 0.05,
+    "rate_reduction_per_credit": 0.001,
+    "loan_principal": 100,
+    "maximum_loans": 5,
+    "loan_inflation": 0.1,
+    "repayment_grace_days": 30,
+    "yearly_credit_gain": 2,
+    "distance_authority_scale": 22,
+    "distance_authority_exponent": 4,
+    "authority_recovery_per_day": 0.25
+  }
+}

@@ -1,0 +1,188 @@
+{
+	"samples": {
+		"Areas_1.0_off": {
+			"median_ms": 17.089,
+			"n": 30,
+			"p95_ms": 21.502
+		},
+		"Areas_1.0_off_repeat": {
+			"median_ms": 16.335,
+			"n": 30,
+			"p95_ms": 16.772
+		},
+		"Areas_1.0_on": {
+			"median_ms": 16.579,
+			"n": 30,
+			"p95_ms": 17.435
+		},
+		"Areas_1.0_on_repeat": {
+			"median_ms": 16.693,
+			"n": 30,
+			"p95_ms": 19.882
+		},
+		"Areas_16.0_off": {
+			"median_ms": 10.389,
+			"n": 30,
+			"p95_ms": 13.155
+		},
+		"Areas_16.0_off_repeat": {
+			"median_ms": 10.47,
+			"n": 30,
+			"p95_ms": 10.916
+		},
+		"Areas_16.0_on": {
+			"median_ms": 10.411,
+			"n": 30,
+			"p95_ms": 11.124
+		},
+		"Areas_16.0_on_repeat": {
+			"median_ms": 10.528,
+			"n": 30,
+			"p95_ms": 12.971
+		},
+		"Areas_4.0_off": {
+			"median_ms": 11.941,
+			"n": 30,
+			"p95_ms": 12.572
+		},
+		"Areas_4.0_off_repeat": {
+			"median_ms": 12.412,
+			"n": 30,
+			"p95_ms": 13.064
+		},
+		"Areas_4.0_on": {
+			"median_ms": 12.139,
+			"n": 30,
+			"p95_ms": 12.739
+		},
+		"Areas_4.0_on_repeat": {
+			"median_ms": 12.102,
+			"n": 30,
+			"p95_ms": 14.637
+		},
+		"Political_1.0_off": {
+			"median_ms": 17.083,
+			"n": 30,
+			"p95_ms": 19.518
+		},
+		"Political_1.0_off_repeat": {
+			"median_ms": 16.882,
+			"n": 30,
+			"p95_ms": 19.069
+		},
+		"Political_1.0_on": {
+			"median_ms": 16.883,
+			"n": 30,
+			"p95_ms": 19.377
+		},
+		"Political_1.0_on_repeat": {
+			"median_ms": 17.002,
+			"n": 30,
+			"p95_ms": 18.851
+		},
+		"Political_16.0_off": {
+			"median_ms": 12.947,
+			"n": 30,
+			"p95_ms": 13.747
+		},
+		"Political_16.0_off_repeat": {
+			"median_ms": 12.659,
+			"n": 30,
+			"p95_ms": 14.575
+		},
+		"Political_16.0_on": {
+			"median_ms": 13.046,
+			"n": 30,
+			"p95_ms": 15.223
+		},
+		"Political_16.0_on_repeat": {
+			"median_ms": 12.998,
+			"n": 30,
+			"p95_ms": 14.199
+		},
+		"Political_4.0_off": {
+			"median_ms": 14.397,
+			"n": 30,
+			"p95_ms": 15.469
+		},
+		"Political_4.0_off_repeat": {
+			"median_ms": 14.47,
+			"n": 30,
+			"p95_ms": 15.026
+		},
+		"Political_4.0_on": {
+			"median_ms": 15.228,
+			"n": 30,
+			"p95_ms": 21.428
+		},
+		"Political_4.0_on_repeat": {
+			"median_ms": 14.357,
+			"n": 30,
+			"p95_ms": 14.742
+		},
+		"Provinces_1.0_off": {
+			"median_ms": 16.594,
+			"n": 30,
+			"p95_ms": 18.742
+		},
+		"Provinces_1.0_off_repeat": {
+			"median_ms": 16.515,
+			"n": 30,
+			"p95_ms": 18.512
+		},
+		"Provinces_1.0_on": {
+			"median_ms": 16.57,
+			"n": 30,
+			"p95_ms": 18.066
+		},
+		"Provinces_1.0_on_repeat": {
+			"median_ms": 16.735,
+			"n": 30,
+			"p95_ms": 17.53
+		},
+		"Provinces_16.0_off": {
+			"median_ms": 10.506,
+			"n": 30,
+			"p95_ms": 12.214
+		},
+		"Provinces_16.0_off_repeat": {
+			"median_ms": 10.13,
+			"n": 30,
+			"p95_ms": 10.83
+		},
+		"Provinces_16.0_on": {
+			"median_ms": 11.058,
+			"n": 30,
+			"p95_ms": 12.986
+		},
+		"Provinces_16.0_on_repeat": {
+			"median_ms": 10.555,
+			"n": 30,
+			"p95_ms": 11.442
+		},
+		"Provinces_4.0_off": {
+			"median_ms": 12.046,
+			"n": 30,
+			"p95_ms": 13.709
+		},
+		"Provinces_4.0_off_repeat": {
+			"median_ms": 12.019,
+			"n": 30,
+			"p95_ms": 12.927
+		},
+		"Provinces_4.0_on": {
+			"median_ms": 12.459,
+			"n": 30,
+			"p95_ms": 12.954
+		},
+		"Provinces_4.0_on_repeat": {
+			"median_ms": 12.365,
+			"n": 30,
+			"p95_ms": 13.004
+		}
+	},
+	"scope": "Paired native World pan frames near Sweden; identical geometry, mode, camera and minimap; immutable text records temporarily hidden for off phases. Includes frame scheduling/vsync, not GPU-only, turn or GT510 acceptance.",
+	"static_label_builds": 1,
+	"static_label_builds_after": 1,
+	"static_label_ms": 1960.098
+}

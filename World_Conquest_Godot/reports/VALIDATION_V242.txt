@@ -1,0 +1,114 @@
+World Conquest v242 packaged Windows UI validation - 2026-12-10
+
+Target
+------
+C:/Riski/World_Conquest_Cloud/World_Conquest_Godot_v241_Windows_x64/World Conquest/game
+Updated this package in place. The containing folder and launcher were retained.
+The separate World_Conquest_Godot source checkout was not modified. No ZIP created.
+Native C++ DLL remains v241; .wcport format world-conquest-godot-1 is unchanged.
+SHA256 of the native DLL and every maintained scenario/border/geometry file
+matches the packaged BASELINE_V241.json. No save migration or map-data edit.
+
+Changes
+-------
+project.godot uses stretch aspect expand instead of the default keep. The logical
+viewport expands to the actual display ratio; the UI no longer pillarboxes on
+wider displays. The map stage replaces HSplitContainer and fills the central
+window under right-side selection/minimap controls. Opening/closing the sidebar
+never changes map dimensions. The sidebar is bounded above the minimap and can
+scroll if native fonts/control minimums exceed its available space.
+Close selection, the existing deselect key and empty-map clicks clear selection.
+Both province and army selections show the retained inspector; no selection hides
+it. A starting capital is still selected automatically, preserving prior behavior.
+War banners retain their map-column position and reserve right-hand space so
+they wrap beside the minimap rather than beneath it. The bottom-left mapmode
+selector and management controls remain in place.
+
+Minimap is presentation only, with political/last-observed owner colours. It
+masks unknown provinces and darkens fogged ones. Left click/drag recentres the
+main camera without changing selection, zoom, army orders or exploration. Its
+Control stops input reaching the underlying map. It rebinds when a preloaded map
+replaces the previous instance. Per-campaign rounded-pixel SVG paths are cached;
+a single bounded <=384x192 ImageTexture is uploaded only on map/observed owner/
+visibility invalidation. Deferred refresh coalesces repeated invalidations.
+Camera changes only draw the cached texture and viewport rectangle; geometry
+queries, SVG rasterization and texture upload do not occur during panning.
+Rounded minimap geometry is a display LOD, never written back to campaign files.
+
+Verification
+------------
+Actual packaged engine, Godot4.7.2, OpenGL3.3 compatibility, Intel Iris Xe.
+GDScript compilation is exercised by loading/running the changed main/minimap/map
+scripts in headless and native processes. No C++ source changed or rebuild needed;
+packaged native DLL verified byte-for-byte against v241.
+
+tools/regression_v242.gd:
+- Headless Japan:20 checks, exit0; reports/v242_final_headless.log.
+- Native Japan --capture:23 checks, exit0; reports/v242_final_japan.log.
+- Native World --world --capture:23 checks, exit0; reports/v242_final_world.log.
+Checks cover expanded aspect, map width, no-selection state, sidebar/minimap bounds,
+cache retention on camera changes, camera rectangle updates, real Viewport pointer
+input with no province click-through, camera target/zoom/selection preservation,
+province and army selection, all-TI dark raster, coalesced visibility refresh,
+owner-colour invalidation without geometry work, and actual fullscreen layout.
+Windowed1400x900 and native fullscreen2560x1440 exercised. Same test restores the
+prior window mode before exit. GUI execution is automated, not a manual playtest.
+GT510 was not tested.
+
+tools/regression_v239.gd --headless --smoke:40 retained inspector checks, exit0;
+reports/v242_inspector_retained.log. Province tabs, recruitment, details retention,
+assets, development controls and selection behavior remain covered. No unrelated
+turn-speed/full-suite benchmark was run for this presentation change.
+
+Native screenshots inspected:
+reports/v242_japan_windowed.png
+reports/v242_japan_fullscreen.png
+reports/v242_world_fullscreen.png
+reports/v242_world_fullscreen_no_selection.png
+Additional captures include each map's no-selection and windowed layouts.
+These are actual engine images. Campaign geometry was not changed.
+
+Failures found and resolved
+---------------------------
+The first native run found sidebar minimum height could overlap the minimap in a
+window. A bounded ScrollContainer now stops minimum-size propagation and keeps
+all contents reachable. Both native map checks now pass.
+A timing-instrumentation edit initially used inferred typing on a Variant-derived
+comparison, which Godot rejected. Explicit bool typing fixed it. The failed
+headless test process was stopped, its harness now checks complete UI startup,
+and final headless/native/probe runs report no application script errors.
+The known Windows root-certificate-store warning appears in all runs; it is an
+existing environment warning. Tests use an isolated writable APPDATA under
+C:/Riski/.tools/godot-validation-profile. No runtime fallback was introduced.
+
+Performance evidence and warning
+--------------------------------
+Source Python PERFORMANCE_BASELINE.txt and packaged v241 validation were consulted.
+The larger viewport intentionally increases visible map work; no graphics budget
+was raised. Measurements are isolated native frames including scheduling/vsync,
+not GPU-only cost, whole-game acceptance, turn speed or GT510 guarantees.
+No other compiler/GUI test ran concurrently during the frame probe.
+
+tools/minimap_frame_probe_v242.gd; World Political4x near Sweden,40 measured frames
+after10 warmup frames per phase. Same expanded map, minimap on/off:
+                      median ms / p95 ms / pan raster rebuilds
+Windowed off           14.278 / 15.461 /0
+Windowed on            14.183 / 14.839 /0
+Windowed off repeat    14.199 / 15.781 /0
+Windowed on repeat     14.257 / 14.865 /0
+Fullscreen on          44.563 / 45.802 /0
+Windowed map1380x721 logical at1400x900 pixels; fullscreen map1580x721 logical
+at2560x1440 pixels. The minimap-on/off median differences are <1% in these samples.
+Fullscreen is ~3.1x the windowed frame time in this probe because it draws much
+more physical screen area. This is a workload warning, not a claimed speedup.
+Old v241 frame samples use a narrower split map and different runs; no paired
+release-wide improvement is inferred from them. Raw reports/v242_minimap_frames.json
+and .log retain each phase, sizes, counters and timing.
+
+World minimap initial preparation245.946ms in frame probe; final native correctness
+run253.581ms (233.871ms geometry,16.564ms subsequent raster refresh sample). Japan
+first43.629ms, geometry32.869ms, subsequent refresh9.897ms. These are single samples,
+not worst-case bounds. Ownership/fog changes can still cause a short main-thread
+raster refresh; idle panning does not. Texture payload World244860bytes, Japan
+184320bytes, not total process/GPU memory. SVG path strings and CPU image storage
+are additional. Very high resolution fullscreen or slower hardware can take longer.

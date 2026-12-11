@@ -1,0 +1,62 @@
+PERSONS / COURTS / DYNASTIES - v247
+
+Target: the v241 Windows x64 package, updated in place; same launcher. No ZIP.
+No campaign geography or renderer change. Person implementation: native/people.hpp;
+UI: court_panel.gd, dynasty_window.gd, family_graph.gd, country_panel.gd.
+Data: country_governance.json / people. Existing general commands remain in nation.
+
+Person identity
+All active land-owning non-neutral tags get a court. Ruler/heir/consort references
+resolve to actual persons; historical sovereigns shared across countries use one
+ID. Historical dead relatives can appear in the graph. Court roles also include
+generals, advisors and admirals. Every person, including newborns, has generated
+ADM/DIP/MIL integer skills0..6. These are gameplay assessments. General fire,
+shock, maneuver and siege stats remain separate and retain existing effects.
+Admirals have no naval commands; advisors currently provide personnel records,
+not unrequested new modifiers. The AI replaces missing living advisors through
+the same priced hire command; it avoids hiring admirals without navy mechanics.
+
+Historical scope and uncertainty
+38 sourced people and19 court seeds are included. Each authored record stores its
+source URL and birth precision. Exact birthdays are used where sourced; year-only
+or estimated birthdays show ~. Other existing starting_ruler names are explicitly
+imported_scenario_unverified; collective council descriptions become a generated
+representative. Reconstructed spouses, staff and family names are not asserted
+historical. All future marriages, births, deaths and succession are simulations,
+with no forced historical death schedule or future historical marriage dates.
+Sources are in data/content/country_governance.json. Examples include Westminster
+Abbey (HenryIV/V), Spanish PARES (Castile/Aragon), Deutsche Biographie (Austria),
+National Palace Museum Korea (Jeongjong), JP Search (Ashikaga), and Flemish Canon
+(Burgundy). Jianwen's/Erik's approximate family details are labeled accordingly.
+The authored coverage is a foundation, not a fully researched worldwide dynasty
+catalogue; remaining courts can be replaced by sourced entries without new code.
+
+Monthly lifecycle
+Age is derived from current calendar date. Age bands give monthly mortality:
+0..1:0.5%,2..15:0.1%,16..49:0.07%,50..59:0.3%,60..69:0.8%,70..79:2%,80+:5%.
+These are tunable gameplay rates, not demographic research. Death retires linked
+commanders and clears their army command. Surviving designated heirs succeed;
+otherwise living same-house court members or a generated successor are used.
+Adult hereditary rulers without a surviving spouse can receive a generated
+partner. Eligible opposite-sex couples use a simplified2% monthly birth roll:
+female18..45, male18..70,12-month birth cooldown, no pregnancy subsystem. Newborns
+have both parent links, their own IDs/skills and can become heirs. Monthly receipts
+prevent duplicate processing; campaign day1 only stamps the receipt. A separate
+saved RNG avoids perturbing existing combat/weather random streams.
+
+Interface and privacy
+Country > Household shows current people, ages and skills. Court keeps Tree rows
+alive and refreshes only when visible after completed day work. Dynasties opens
+an independent scrollable family window; gold links are parent/child, blue links
+spouses, dashed links former spouses. Person tooltips show provenance/sources.
+All tooltip text stays white on dark backgrounds in both themes.
+Reveal hidden information exposes strengths of already visible foreign armies,
+diplomatic army totals, plus observed battle/war statistics; fog visibility and army command permission
+are unchanged. Existing Reveal map is separate. Show hidden monthly person death
+chances exposes mortality only; it is off by default. Both switches save/load.
+
+Persistence
+Save envelope stays world-conquest-godot-1. Additive person model version1 is
+explicitly initialized and logged for older Godot campaigns. Existing persons,
+skills, families, RNG and monthly receipts are preserved; invalid person states
+are rejected instead of rerolled. No Python .wcgame import is introduced.

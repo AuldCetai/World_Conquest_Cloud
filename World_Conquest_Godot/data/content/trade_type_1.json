@@ -150,6 +150,20 @@
       "army_capacity": 0,
       "export_capacity": 0,
       "craft_levels": 1
+    },
+    "Courthouse": {
+      "name": "Courthouse",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0,
+      "upkeep": 0.15,
+      "cost": 100,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0,
+      "minimum_development": 5,
+      "max_level": 1,
+      "icon_asset": "assets/ui/buildings/courthouse.svg"
     }
   },
   "initial_urban": 2000,

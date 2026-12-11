@@ -1,0 +1,57 @@
+AI integration requirement - v244
+
+Every future gameplay mechanic must include an AI decision policy or an explicit
+automatic/retained policy. This is a development requirement, not a claim that AI
+can automatically learn future code. Use data/content/ai_capabilities.json as the
+coverage inventory. Both native build scripts reject commands missing an entry.
+
+A registry entry alone is insufficient. New work must:
+1. Implement a planner using the same validated action as the player, with the
+   same gold/prestige/manpower costs, cooldowns, movement locks and war rules.
+2. Keep human decisions consensual. AI diplomatic offers to the player go through
+   an Accept/Decline event, never an imposed alliance or subject agreement.
+3. Add a focused decision fixture, save/load receipt coverage, and a negative case.
+4. Record scheduling cost on the maintained World workload. Avoid day-start bulk
+   scans and unbounded per-army/per-country planning. Do not raise graphics budgets.
+5. Classify read-only/setup/debug commands as interface operations, not strategy.
+
+Current planners
+native/military.hpp: recruitment, movement, concentration, war goals/CBs, ally
+strength, battles, siege, retreat and local merges; weather modifies shared rules.
+native/peace.hpp: bilateral AI settlement, core returns, liberation and surrender.
+native/nation_ai.hpp: claims, coring, hiring and assigning unassigned generals.
+native/ai_capabilities.hpp: research/government, budgets/development, automatic
+market allocation, culture acceptance/foreign estates/privileges, diet and estate
+interactions, religious policies, alliances/pacts/access/subjects, replenishment,
+formations, supply-based splitting, bankruptcy cancellation/removal, weather stops.
+native/events.hpp: NPC event choices score their available economic/state effects.
+
+The new strategic planner reviews each active NPC once per month on a stable
+tag-hashed day in1..28, independently of monthly income settlement. Receipts
+prevent duplicate purchases after reload. Existing domestic/economy paydays stay
+unchanged. Tactical weather reviews occur every3days and respect movement locks.
+Ready actions skip initialization only after campaign initialization; they retain
+the same gameplay validation and transaction bodies as player wrappers.
+
+This remains a heuristic AI. The fixtures demonstrate particular decisions, not
+optimal strategy, full human parity or long-campaign balance. Existing strategic
+AI knowledge rules are retained; this update does not add a new espionage model.
+
+V245 additions
+Country law planners share enactment validation/costs and scored effects. Inactive
+foreign estates can be suspended without deleting privileges/wealth. AI recovers
+morale before offensive movement. Formation deployment, reinforcement, reserves,
+regiment retreat, flank shock, rout and stratagem rules apply identically to AI
+and player armies. Battle-report/household commands are observation/UI adapters.
+
+V246 governance and finance
+All player/AI purchasing paths share state_finance::price/power. Prices scale by
+inflation; Prestige costs by corruption and bankruptcy. Nominal transfers, debt
+principal, interest rates and manpower are not purchase-price multipliers.
+Construction includes Courthouses with identical staffing/development/level gates;
+overcapacity/corrupt AI countries prioritize them. Shared staggered economy jobs
+service accrued interest. Deficits borrow within limits, surplus AI cash repays,
+maturity/grace deadlines and bankruptcy are shared. Yearly credit review and
+monthly corruption/loyalty/Authority apply to all countries. Battles use the same
+one-resolution/day formations and random time modifiers for all participants.
+Future commands still require an explicit AI planner/interface registry decision.

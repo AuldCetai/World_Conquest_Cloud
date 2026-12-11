@@ -1,0 +1,111 @@
+﻿GOVERNMENT / ROYAL DIPLOMACY / SELECTION - v248
+2026-12-11. Applied in place to the v241 Windows x64 package. Same launcher.
+
+Selection and map UI
+- A province selection opens its existing Details/Buildings/Society/Goods/
+  Recruitment sidebar; an army or army group opens a distinct Army sidebar in
+  the same screen rectangle. Selecting a province deselects armies. Drag/Ctrl
+  selection remains available. Closing selection hides both sidebars.
+- Army sidebar contains only selected armies, strength/regiment state, commander,
+  actions and one artwork frame. Foreign information/commands follow existing
+  visibility, strength and developer rules; selecting an enemy grants no orders.
+  Lead-only actions are labelled; Stop Movement applies to the selected group.
+- Optional art: assets/ui/armies/<period>_<capital_region>_army.png. Period is the
+  calendar century1400/1500/1600. Region comes from the owner's CURRENT capital.
+  Lowercase names, spaces/hyphens become underscores; filename matching ignores
+  case. Example1400_east_asia_army.png. Missing assets leave a blank136px frame,
+  sharing province preview height and available sidebar width. No fallback art.
+- Main mapmode selector removes the old plain Terrain view, Army strength,
+  Ownership(polygons), Infrastructure. Former Terrain type is now Terrain;
+  Vegetation has a separate palette. No mesh/geometry generation changes.
+-32 separate editable SVG badges cover8 terrain,9 vegetation,8 weather and7
+  climate types under assets/ui/location_icons/<category>/. The selected
+  province's values choose the asset; tooltips retain descriptions/effects and
+  white text. tools/generate_environment_icons.py reproduces the vector set.
+- Remove direct tolerance-policy buttons from Society/Religions; keep faith
+  statistics and national-faith choices. Law/reform/event tolerance remains.
+- Show integer person ages without age-uncertainty labels/markers. Original birth
+  precision/provenance stays in saved person data; skills remain simulated.
+
+Government and Values
+Country/Government contains four families: monarchy, republic, theocracy, tribal.
+Existing government forms are classified into families; add Theocracy. Known
+republic/theocracy tag overrides are moddable in country_governance.json; nomadic
+states default to tribal, others default to monarchy. Existing default Tribal
+Council placeholders are classified on upgrade with a log entry; nondefault
+existing forms keep their definition. This is a gameplay setup, not a fully
+researched constitution catalogue for every tag.
+
+Each family has3 reform tiers /2 options each. A previous active tier is required.
+Each option costs50 base gold /5 prestige, affected by existing inflation/power
+pricing. One reform per tier,365-day replacement cooldown. Switching government
+family clears selected reforms, keeps earned Values and tier cooldowns. UI shows
+requirements and disables unavailable options; native actions independently
+validate choices before spending. Source: country_reform_block/country_reform.
+
+Values are one saved signed position (-5..5) per opposing axis. A shift toward
+one pole first consumes the opposite pole, rather than accumulating both. Laws
+and reforms apply their shifts on adoption. Replacing a law removes that law's
+benefits but does not erase earned Value movement. Free subjects opposes Serfdom
+on the authority axis. Existing saved positions are imported without a reset.
+
+requires_values uses signed minimums: {authority:2} means at least2 Serfdom;
+{authority:-2} means at least2 Free subjects. Shared meets_values also accepts
+optional government_types. Native law, reform, government, technology and policy
+actions check these gates; corresponding law/reform/government/technology UI
+choices use the same interpretation. Enacted law/reform benefits suspend when
+requirements are lost. Later reform tiers suspend if their earlier chain is
+inactive. Selected choices stay saved and can reactivate once qualified. Active
+religious modifiers with Value requirements also suppress their effects when
+unqualified. New gated mechanics must use the shared check in their action/effect
+paths. No currently implemented technology has a new Value requirement added.
+
+AI adopts an eligible first missing reform tier, with the same costs and guards,
+through the existing staggered monthly reviews. AI reform effects set dirty flags
+and use the existing end-of-day religion refresh; no repeated global refresh for
+each AI choice. AI law selection skips options whose Values/types are not met.
+
+Royal marriages
+Royal Marriage is a dedicated diplomacy option for active independent Christian
+monarchies at peace with one another. Requesting ruler must be alive, adult18+
+and without a living consort. Requires nonnegative opinion and5 base prestige
+(existing power-cost scaling applies). A suitable unmarried opposite-sex dynastic
+courtier18..50 from the target court is preferred; direct first-degree relatives
+are excluded. If no suitable courtier exists, a distant dynastic spouse is
+created as an explicitly simulated person, with skills, age and branch identity.
+No invented historical parentage is asserted. Reciprocal marriage links, consort
+role, court membership and the inter-country marriage record persist. Existing
+consorts block repeated marriage. Player-facing AI marriage offers are not
+silently accepted; current AI planner arranges marriages among AI realms only.
+Automatic monthly spouse generation is disabled for Christian monarchies so
+royal marriage has a meaningful availability window. Existing spouses are kept.
+
+Personal unions
+On death, living children can fill an empty heir slot. A living designated heir
+succeeds normally. When no heir survives, an independent Christian monarchy can
+pass to a different living ruler of the same dynasty in another active,
+independent Christian monarchy. A distinct family branch is required; the same
+shared ruler cannot inherit from himself. Countries at war with one another
+cannot unite. Eligible senior partners rank by prestige+current army strength,
+with stable iteration for ties. If nobody qualifies, existing fallback succession
+continues. This initial model has no succession wars or force-union war goals.
+
+The junior keeps its tag, provinces/capital, economy and armies. It gains a
+personal_union subject contract, uses the senior's tracked ruler/heir/consort,
+and receives the same hierarchy access, sight, war participation, tribute and
+independent-war/separate-AI-peace restrictions as vassals. Diplomacy identifies
+the senior partner. Later senior succession synchronizes the junior's household.
+No province annexation or new geometry occurs. Existing subject/truce restrictions
+otherwise remain; junior internal reforms are handled like a vassal's autonomy.
+
+Persistence and limits
+Save envelope remains world-conquest-godot-1. Additive government_model version1
+is explicit/logged, preserves existing Value positions/law cooldowns and adds
+empty reform slots. Unknown government model versions/invalid reform tiers are
+rejected. Person model remains1; dynasty/branch/marriage/union records save with
+stable IDs. Old historical audit files and previous baselines are evidence, not
+current UI specifications. No ZIP/Legacy packaging work in this update.
+
+Scope of verification is in reports/VALIDATION_V248.txt. New AI/lifecycle work is
+not a claim of faster whole turns. Rendering geometry/counts/budgets are unchanged;
+no GT510 or long-campaign performance acceptance was inferred from UI probes.

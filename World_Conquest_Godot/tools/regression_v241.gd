@@ -148,13 +148,11 @@ func verify() -> void:
 	for skin: Theme in [app._classic_theme(), preload("res://ui/campaign_style.gd").make_theme(), preload("res://ui/campaign_style.gd").parchment_theme(), preload("res://ui/economy_style.gd").make_theme()]:
 		check(skin.get_color("font_color", "TooltipLabel") == Color.WHITE, "tooltip text is white in each theme")
 	await close_nation()
-	check(not overlay.has_method("build_static_labels"), "obsolete province/Area label construction removed")
-	var obsolete_mode := false
+	check(overlay.static_labels.builds == 1, "immutable province/Area names built once per map")
+	var province_mode := false
 	for index in app.mapmode_menu.item_count:
-		if app.mapmode_menu.get_item_text(index) == "Provinces": obsolete_mode = true
-	for index in app._map_actions.item_count:
-		if app._map_actions.get_item_text(index) == "Province Names": obsolete_mode = true
-	check(not obsolete_mode, "obsolete province-name mode/menu removed; Area colouring retained")
+		if app.mapmode_menu.get_item_text(index) == "Provinces": province_mode = true
+	check(province_mode, "province names mode restored")
 	var jobs: int = overlay.country_layout_jobs
 	var records: Dictionary = overlay.country_centers.duplicate(true)
 	map.offset += Vector2(30, 20); map._apply_camera()

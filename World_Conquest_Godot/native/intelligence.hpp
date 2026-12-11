@@ -45,9 +45,9 @@ inline std::map<std::string,std::string> subjects(const json& world) {
     }
     const auto& native=object(object(world,"nation"),"subjects");
     const auto& dynamic=native.empty()?object(object(world,"military"),"subjects"):native;
-    for(auto it=dynamic.begin();it!=dynamic.end();++it)if(str(it.value(),"kind","")=="vassal")out[it.key()]=str(it.value(),"overlord","");
+    for(auto it=dynamic.begin();it!=dynamic.end();++it)if(is_military_subject(str(it.value(),"kind","")))out[it.key()]=str(it.value(),"overlord","");
     for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it)
-        if(str(it.value(),"subject_kind","")=="vassal"&&!str(it.value(),"overlord","").empty())out[it.key()]=str(it.value(),"overlord","");
+        if(is_military_subject(str(it.value(),"subject_kind",""))&&!str(it.value(),"overlord","").empty())out[it.key()]=str(it.value(),"overlord","");
     return out;
 }
 inline std::set<std::string> ancestors(std::string tag,const std::map<std::string,std::string>& contracts) {
@@ -186,9 +186,9 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;
         auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
-        view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly;
-        if(friendly)view["morale"]=military_detail::morale(a);
-        if(!friendly) {
+        view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly||(tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_information"));
+        if(view["known_strength"].get<bool>())view["morale"]=military_detail::morale(a);
+        if(!view["known_strength"].get<bool>()) {
             for(const auto key:{"men","regiments","morale","fortitude","leader_skills","general_id","composition","label"})view.erase(key);
         }
         auto status=str(a,"status","");view["moving"]=status=="moving"||status=="returning";

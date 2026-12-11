@@ -76,6 +76,7 @@ func update_totals(finance: Dictionary) -> void:
 	var upkeep := float(finance.get("upkeep", finance.get("cost", 0.0)))
 	var net := float(finance.get("net", income - upkeep))
 	(_totals["income"] as Label).text = "%.2f" % income
+	(_totals["income"] as Label).tooltip_text = "After estate embellishment: %.2f diverted to estate wealth this month." % float(finance.get("estate_diversion", 0.0))
 	(_totals["upkeep"] as Label).text = "%.2f" % upkeep
 	var net_label := _totals["net"] as Label
 	net_label.text = "%.2f" % net

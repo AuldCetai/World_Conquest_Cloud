@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "nations": {
+    "ENGR": {
+      "situation": "Henry IV has recently taken the English throne (1399). Establishing the new dynasty is a central concern.",
+      "sources": [
+        "https://www.royal.uk/henry-iv?page=1"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "SWED": {
+      "situation": "Sweden is part of the Kalmar Union formed in1397 under Erik of Pomerania. The scenario approximates its territorial position; union politics are not fully simulated.",
+      "sources": [
+        "https://historiska.se/en/explore-history/history-hub/queen-margaret-and-the-union-of-kalmar/"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "MING": {
+      "situation": "The early Ming realm is ruled by the Jianwen emperor (1398-1402), during a disputed dynastic succession.",
+      "sources": [
+        "https://english.visitbeijing.com.cn/article/47OMjEbCBzA"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "JASH": {
+      "situation": "The Ashikaga shogunate governs from Kyoto. Yoshimochi holds the shogunal title, while the retired Yoshimitsu still exercises power.",
+      "sources": [
+        "https://jpsearch.go.jp/en/gallery/ndl-JVK2pJ3xwPu34K"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "AZTE": {
+      "situation": "Tenochtitlan under Huitzilihuitl is growing while still subordinate to Azcapotzalco. The later Triple Alliance does not yet exist in1400.",
+      "sources": [
+        "https://www.metmuseum.org/ja/toah/ht/07/cam"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "TARA": {
+      "situation": "The Tarascan state is expanding in western Mexico between the Lerma-Santiago and Balsas river systems.",
+      "sources": [
+        "https://www.metmuseum.org/ja/toah/ht/07/cam"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "JHOS": {
+      "situation": "A regional clan in Muromachi Japan, where Ashikaga authority coexists with powerful provincial military households. Territorial setup is approximate.",
+      "sources": [
+        "https://www.metmuseum.org/pt/essays/muromachi-period-1392-1573"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "JHAT": {
+      "situation": "A regional clan in Muromachi Japan, where Ashikaga authority coexists with powerful provincial military households. Territorial setup is approximate.",
+      "sources": [
+        "https://www.metmuseum.org/pt/essays/muromachi-period-1392-1573"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "JYAM": {
+      "situation": "A regional clan in Muromachi Japan, where Ashikaga authority coexists with powerful provincial military households. Territorial setup is approximate.",
+      "sources": [
+        "https://www.metmuseum.org/pt/essays/muromachi-period-1392-1573"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "JOUC": {
+      "situation": "A regional clan in Muromachi Japan, where Ashikaga authority coexists with powerful provincial military households. Territorial setup is approximate.",
+      "sources": [
+        "https://www.metmuseum.org/pt/essays/muromachi-period-1392-1573"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "FRAN": {
+      "situation": "The French kingdom has a broad territorial base but must manage competing regional powers. This is a scenario-position summary, not a reconstruction of every1400 diplomatic relationship.",
+      "sources": [
+        "data/scenarios/map.json (authored scenario)"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "CAST": {
+      "situation": "An Iberian crown with Atlantic and inland frontiers; expansion competes with internal consolidation. This is a scenario-position summary, not a reconstruction of every1400 diplomatic relationship.",
+      "sources": [
+        "data/scenarios/map.json (authored scenario)"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "OTTO": {
+      "situation": "An expanding Anatolian and Balkan power, with several neighboring rivals. This is a scenario-position summary, not a reconstruction of every1400 diplomatic relationship.",
+      "sources": [
+        "data/scenarios/map.json (authored scenario)"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "MOSC": {
+      "situation": "A northeastern Rus principality surrounded by other Rus powers and steppe neighbors. This is a scenario-position summary, not a reconstruction of every1400 diplomatic relationship.",
+      "sources": [
+        "data/scenarios/map.json (authored scenario)"
+      ],
+      "unique_content": "Unique content (TODO)"
+    },
+    "MAYA": {
+      "situation": "A Maya polity in the Yucatan; this scenario groups local rule approximately. This is a scenario-position summary, not a reconstruction of every1400 diplomatic relationship.",
+      "sources": [
+        "data/scenarios/map.json (authored scenario)"
+      ],
+      "unique_content": "Unique content (TODO)"
+    }
+  }
+}

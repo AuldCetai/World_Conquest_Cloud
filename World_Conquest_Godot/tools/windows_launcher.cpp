@@ -34,6 +34,18 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
             return error(L"The game is not completely extracted.\n\nExtract the entire ZIP into one folder, then start this launcher. Keep the game folder beside the launcher.\n\nMissing file:\n" + game + L"\\" + relative);
         }
     }
+    wchar_t system[MAX_PATH]{};
+    if (!GetSystemDirectoryW(system, MAX_PATH)) return error(L"Cannot locate Windows PowerShell for the asset check.");
+    const std::wstring powershell = std::wstring(system) + L"\\WindowsPowerShell\\v1.0\\powershell.exe";
+    std::wstring prepare = L"\"" + powershell + L"\" -NoProfile -ExecutionPolicy Bypass -File \"" + game + L"\\tools\\prepare_assets.ps1\" -ProductRoot \"" + game + L"\" -Engine \"" + engine + L"\"";
+    STARTUPINFOW check_start{}; check_start.cb = sizeof(check_start);
+    PROCESS_INFORMATION check_process{};
+    if (!CreateProcessW(powershell.c_str(), prepare.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, game.c_str(), &check_start, &check_process))
+        return error(L"Cannot run the game asset check. See game/tools/prepare_assets.ps1.");
+    WaitForSingleObject(check_process.hProcess, INFINITE);
+    DWORD check_code = 1; GetExitCodeProcess(check_process.hProcess, &check_code);
+    CloseHandle(check_process.hThread); CloseHandle(check_process.hProcess);
+    if (check_code != 0) return error(L"The asset check failed. See game/reports/godot-import.log.");
     std::wstring command = L"\"" + engine + L"\" --path \"" + game + L"\"";
     if (arguments && *arguments) command += L" " + std::wstring(arguments);
     STARTUPINFOW startup{};

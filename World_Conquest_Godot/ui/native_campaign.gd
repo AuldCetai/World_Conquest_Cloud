@@ -26,7 +26,7 @@ static func invoke_raw(command: String, arguments: Dictionary = {}) -> String:
 	return raw
 
 static func rules() -> Dictionary:
-	return {"economy_rules_json": FileAccess.get_file_as_string("res://data/content/trade_type_1.json"),
+	return {"battle_rules_json":FileAccess.get_file_as_string("res://data/content/battle_rules.json"), "country_rules_json":FileAccess.get_file_as_string("res://data/content/country_governance.json"), "world_systems_rules_json": FileAccess.get_file_as_string("res://data/content/world_systems.json"), "economy_rules_json": FileAccess.get_file_as_string("res://data/content/trade_type_1.json"),
 		"construction_rules_json": FileAccess.get_file_as_string("res://data/content/construction.json"),
 		"nation_rules_json": FileAccess.get_file_as_string("res://data/content/nation_systems.json"),
 		"war_rules_json": FileAccess.get_file_as_string("res://data/content/casus_belli.json"),

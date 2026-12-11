@@ -8,7 +8,7 @@ namespace wc {
 // Receipts survive save/load; treasury is checked again after every purchase.
 inline void nation_ai_month_ready(json& world,const json& rules,const std::string& tag,int month,int day) {
     using namespace nation_detail;
-    if(tag==str(world,"player_tag","")||!known(world,tag))return;
+    if(tag==systems::text(world,"player_tag","")||!known(world,tag))return;
     auto& receipts=world["nation"]["receipts"];
     const auto receipt="ai_nation:"+std::to_string(month)+":"+tag;
     if(receipts.contains(receipt))return;
@@ -26,23 +26,23 @@ inline void nation_ai_month_ready(json& world,const json& rules,const std::strin
         if(controlled(p)&&!title(p,"cores",tag,day)&&nation_start_project(world,rules,tag,id,"core",day).value("ok",false))break;
     }
     bool claiming=false;
-    for(const auto& job:object(object(world,"nation"),"projects"))if(str(job,"owner","")==tag&&str(job,"kind","")=="claim")claiming=true;
+    for(const auto& job:object(object(world,"nation"),"projects"))if(systems::text(job,"owner","")==tag&&systems::text(job,"kind","")=="claim")claiming=true;
     if(num(country,"treasury")>=150.&&!claiming) {
         std::set<std::string> candidates;
         for(const auto& id:owned)for(const auto& neighbour:provinces.at(id).value("neighbors",json::array())) {
             if(!neighbour.is_string())continue;const auto target=neighbour.get<std::string>();auto p=provinces.find(target);
-            if(p!=provinces.end()&&habitable(*p)&&owner(*p)!=tag&&known(world,owner(*p))&&str(*p,"resource","")!="none")candidates.insert(target);
+            if(p!=provinces.end()&&habitable(*p)&&owner(*p)!=tag&&known(world,owner(*p))&&systems::text(*p,"resource","")!="none")candidates.insert(target);
         }
         for(const auto& id:candidates)if(nation_start_project(world,rules,tag,id,"claim",day).value("ok",false))break;
     }
+    std::set<std::string> assigned;
+    for(const auto& assignment:object(object(world,"nation"),"assignments"))assigned.insert(str(assignment));
+    std::string candidate;int largest=0;
+    for(const auto& a:object(object(world,"military"),"armies").items())if(owner(a.value())==tag&&!object(object(world,"nation"),"assignments").contains(a.key())&&(systems::text(a.value(),"status")=="stationed"||systems::text(a.value(),"status")=="visiting")&&military_detail::men(a.value())>largest){candidate=a.key();largest=military_detail::men(a.value());}
+    if(candidate.empty())return;
     std::string leader;
-    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag&&!flag(item.value(),"retired")){leader=item.key();break;}
-    if(leader.empty()&&num(country,"treasury")>=250.) {
-        auto hired=nation_hire_general(world,rules,tag,day);if(hired.value("ok",false))leader=str(hired,"general","");
-    }
-    if(leader.empty())return;
-    for(const auto& assigned:object(object(world,"nation"),"assignments"))if(str(assigned)==leader)return;
-    for(const auto& army:object(object(world,"military"),"armies").items())if(owner(army.value())==tag&&military_detail::live(army.value())&&
-        !object(object(world,"nation"),"assignments").contains(army.key())&&nation_assign_general(world,rules,tag,army.key(),leader).value("ok",false))break;
+    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag&&!flag(item.value(),"retired")&&!assigned.count(item.key())){leader=item.key();break;}
+    if(leader.empty()&&num(country,"treasury")>=250.){auto hired=nation_hire_general(world,rules,tag,day);if(hired.value("ok",false))leader=systems::text(hired,"general","");}
+    if(!leader.empty())nation_assign_general(world,rules,tag,candidate,leader);
 }
 } // namespace wc

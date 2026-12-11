@@ -1,0 +1,114 @@
+VALIDATION v246 - 2026-12-10
+
+Scope / version / authored data
+Applied in place to World_Conquest_Godot_v241_Windows_x64/World Conquest/game;
+use the same launcher. Native revision 246. Canonical Godot/Python folders were
+not edited. No archive or ZIP was produced. All three campaign scenario hashes,
+province counts/IDs, ownership, geometry/borders and background assets remain
+identical to BASELINE_V245. Renderer budgets and zoom limits are unchanged.
+New Courthouse and battle time SVGs are included; future startup asset import
+continues using the existing inventory check.
+
+Focused build and acceptance
+Portable Windows x64 clang++ C++20/O2/static DLL: PASS, exit 0.
+AI integration registry: PASS, 56 commands. Registry coverage is not itself
+behavioral intelligence evidence; actual debt/cost/construction planners have
+focused fixtures. Native regression_v246.cpp: 69 checks PASS, exit 0, including
+adapted relevant formation/estate/law/save fixtures from v245. The obsolete
+three-resolution assertion is replaced with one-resolution/day acceptance;
+optional portable build regression list uses v246 instead of v245.
+No broad historical suite was run.
+
+Covered: persistent formation/reserve/retreated/back-promotion/founding-general
+rules, direct targeting/D10/flank shock/rout and hidden/public/frozen reports;
+one daily battle entry, same-day idempotency, all three time choices, exact saved
+combat RNG, low-morale AI recovery. Current loyalty starts at 50 and privileges
+shift equilibrium instead of instantly changing current loyalty; monthly movement
+toward target is verified. Capacity/Authority fixtures cover capital distance,
+Courthouse source/capacity, fixed base preservation, corruption, temporary expiry,
+monthly overcapacity idempotency, production loss and 5-development gating.
+Price/power tests distinguish inflation from corruption and verify actual law
+charges. Loan tests cover receipt/debt, 15% annual interest, exact 365-day accrual,
+principal plus unbilled-interest repayment, yearly credit/rate reduction,
+maturity/grace/bankruptcy/credit closure, surplus AI repayment, save round-trips
+and malformed loan rejection. Future daily battle models are rejected explicitly.
+
+Native UI regression_v246.gd: 38 checks PASS on Japan, 38 PASS on World, final DLL.
+Scripted native Godot Compatibility OpenGL 3.3, Intel Iris Xe, 1400x900. Screenshots
+inspected: final World army marquee, battle board/time icons, scrolled Finance
+credit controls and estate current->equilibrium cards; earlier Values/Society
+layout acceptance retained. White custom tooltip Labels and classic/parchment
+TooltipLabel colors are checked, including battle icon tooltip inheritance.
+The real startup -> Play flow, infobar width, provincial Authority, actual drag
+press/motion/release selection, own-only filtering, rectangle clearing, unchanged
+camera on left-drag, right-drag panning, real Take loan/Repay clicks, time icon
+assets/modifier text and retained board slots all pass. Map input is delivered
+through the control's GUI input handler in the scripted probe, not physical mouse
+play. Startup notices are acknowledged before interaction tests.
+Final battle window open plus six-frame settle: Japan 464.262 ms, World 871.0 ms.
+These include frame waits/layout/drawing and are not isolated CPU/frame benchmarks.
+No manual campaign, GT510 or other low-end-hardware acceptance is claimed.
+
+Offline test_v244_data.py: 3 current-data unittest cases PASS, exit 0. Checks the
+56-command requirement/future-command guard, all campaign preview source hashes,
+picking IDs/image bounds and playable recommendation owners. Python authoring/
+check tools compile. Godot editor parsing/import succeeds. Four new SVG assets
+imported in 25.886 s; subsequent inventory reports needs_import=false (9.748 s).
+The single known certificate-store warning remains present and did not block UI.
+
+Failures encountered and resolved
+A probe initially referenced centers on the catalog Dictionary instead of MapData;
+this was a test harness error, corrected. Its Japan fixture initially contained
+one friendly army while expecting multi-selection; a second synthetic own army
+was added using the native create helper. Initial notice handling was corrected
+to acknowledge the startup Secret Objective before screenshots/input checks.
+Final runs have no unresolved new failure. The Godot root-certificate-store warning
+was already present in prior releases. Unit-test stderr may be wrapped by
+PowerShell NativeCommandError despite exit 0/OK; acceptance uses exit/summary.
+
+Simulation timings / warning
+reports/v246_simulation_timings.json: final O2 native controlled profiler run,
+90 days each Japan/World, seed 235, compact snapshot generation included; renderer,
+JSON transport, thread handoff, random campaign events and event responses excluded.
+Both reach day 91. No build or GUI probe ran concurrently with the final timing
+run. These are unpaired current-build samples, not a causal release A/B result.
+
+                        Japan            World
+Start ms                143.614         1579.293
+Daily mean ms           22.191           223.263
+Daily median ms         16.392           214.052
+Daily p95 ms            39.187           390.538
+Daily maximum ms        82.957           495.002
+
+Recorded v245 daily samples: Japan mean 15.498/max 67.177 ms; World mean
+254.650/max 591.458 ms. Final World values are lower, but Japan mean is about
+43% higher. This is a performance warning: do not infer unchanged cost or a general
+speedup. An earlier v246 sample before direct Authority hashing was much higher:
+Japan mean 56.371/max 354.433; World mean 623.542/max 2042.015 ms. It is preserved
+as v246_simulation_timings_before_hash.json/.log. Authority invalidation no longer
+serializes province/building JSON. Host/workload variation also prevents attributing
+the entire difference to that optimization.
+
+Unchanged Authority signature check, 30 samples: Japan mean 0.720 ms,
+World mean 7.605 ms (World max 10.795). Detailed recomputation happens only
+on relevant changes/month ticks, with exact-day temporary expiry. Isolated
+32-regiment daily resolution, 20 samples: mean 0.784, p95 0.887, max 1.221 ms.
+No whole-game zoom/pan latency or exact-pixel comparison was re-benchmarked;
+geometry and ownership layers were untouched. Native selection/UI drawings were
+actually tested, as distinguished above. Long-campaign courthouse/source counts,
+AI fiscal balance, bankruptcy frequency and income balance need player testing.
+No 4000-land-province scaling or graphics-budget increase is accepted here.
+
+Persistence and limits
+.wcport keeps world-conquest-godot-1 with additive governance_finance.version=1
+and military.daily_battle_model=1; initialization is logged for earlier saves.
+New games start current estate loyalty at 50; older saves preserve current values
+and initialize the 50 base equilibrium. Fixed province Authority and local/datetime
+modifiers persist, as do loan dates/rates/last-service, debt/credit/receipts and
+bankruptcy expiry. Active battle formation model 2/history are retained. The next
+unprocessed day uses the one-resolution schedule. Existing monthly economy freeze/
+staggered-payment rules are retained; changed Authority is included in subsequent
+monthly freezes. Preview/renderer source caches are not recreated or bypassed.
+
+Defaults and formulas are in GOVERNANCE_FINANCE_V246.txt. White tooltip text is
+recorded as a standing UI rule in MEMORY.md. See BASELINE_V246.json for hashes.

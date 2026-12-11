@@ -165,7 +165,7 @@ func _make_header(parent: HBoxContainer, key: String, title: String, symbol: Str
 	button.flat = true
 	button.custom_minimum_size.y = 32
 	button.add_theme_font_size_override("font_size", 22)
-	button.add_theme_color_override("font_color", Style.INK)
+	button.add_theme_color_override("font_color", Color.WHITE)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL if key == "name" else Control.SIZE_FILL
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT if key == "name" else HORIZONTAL_ALIGNMENT_CENTER
 	button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

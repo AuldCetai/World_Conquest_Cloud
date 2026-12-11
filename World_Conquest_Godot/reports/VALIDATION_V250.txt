@@ -1,0 +1,62 @@
+﻿VALIDATION - v250 contextual windows, unrest floor and sidebar/estate refinements
+2026-12-11. Updated in place to the v241 Windows x64 game package, same launcher.
+
+Final focused results
+- Native DLL: tools/build_native_portable.ps1, llvm-mingw20261202 clang++, C++20
+  /O2/static, exit0; reports/v250_build.log. AI registry remains67 commands.
+- tools/regression_v250.cpp: compile /O1/static exit0, run exit0;21 checks.
+  reports/v250_test_build.log and reports/v250_native.log. No timing claims.
+- tools/regression_v250.gd: exit0 and explicit PASS32 native Windows UI checks.
+  reports/v250_ui.log / v250_ui.err. Final DLL and final scripts used.
+  Godot Compatibility OpenGL3.3, Intel Iris Xe. Not a GT510 hardware test.
+- Headless editor import/parse completed; final native UI run parsed final
+  changed GDScript. No Python implementation changes, unrelated suites not run.
+- Maintained scenario map/polygon/geometry/border hashes are unchanged from v249;
+  no map, raster, border, zoom or graphics budget edits.
+
+Native checks
+New game without Crown accounts; real old-save load with negative unrest and
+legacy Crown wealth; zero unrest floor; one-time treasury refund and idempotent
+save reload; daily reductions floor at0, cultural negative modifiers retained;
+Crown audit/levy reject without side effects; gift/diet do not recreate accounts;
+other estate accounts retained; no Crown income diversion or settlement wealth;
+Crown wealth cannot fund rebellions; actual native war declaration and active/
+resolved combat fixtures for window lifecycle tests. The resolved fixture advances
+both campaign and military clock receipts before native combat resolution.
+
+Native UI checks
+Period boundaries1479/1480/1560/1561 and case-normalized naming; correct existing
+art lookup; visible expected filename for missing army/province images; unrest
+nonnegative on display; impassable Details-only tabs/no visible action buttons;
+ordinary selection restores tabs/actions; Crown private-account text and audit/
+levy absent; loyalty equilibrium/monthly drift in tooltip; all colour thresholds;
+active battle opens, duplicate selection reuses it, native resolved battle closes
+it, resolved battle cannot reopen a live window; diplomacy replaces battle;
+actual accepted white peace closes matching diplomacy; peace-builder singleton,
+paused clock, actual Send Terms commits and closes builder; battle replaces peace;
+dismissing peace restores the prior running clock. Test fixtures cover Native
+responses and UI state; no scenario geography is edited.
+
+Inspected captures
+reports/v250_impassable_missing_art.png (synthetic inspected impassability and
+missing terrain combination, real native map beneath it) and v250_estates.png
+(real Native society data). Filenames remain inside the bounded image frame.
+Crown card keeps power/loyalty/privilege slots/gift; other cards keep their wealth.
+
+Compatibility and economic effect
+Save envelope world-conquest-godot-1 retained. Estate accounts model2 is an explicit,
+logged additive upgrade: return old Crown saved wealth to its country's treasury
+once, remove Crown account fields, recalculate diversion weights. Other estate
+wealth, power, loyalty and privileges are preserved. Future Crown power share
+stays in country income instead of private accounts. Old negative unrest floors
+at0 with a log entry, without removing unrest-reducing effects. No new campaign
+or structural province/tag/geometry migration required. Complete current files,
+assets and rebuilt DLL remain in the package; no ZIP or Legacy work.
+
+Failure attribution and scope
+No new failures remain in focused final runs. The first resolved-combat fixture
+failed because its military clock had not advanced with its campaign day; fixed
+in the test fixture, not by altering battle scheduling. The existing Windows
+certificate-store warning remains in Godot stderr, alongside explicit PASS32.
+No long campaign, broad historical suite, full-turn or renderer-performance
+benchmark was run; no whole-engine speed or hardware-budget claim is made.

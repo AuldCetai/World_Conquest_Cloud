@@ -10,18 +10,21 @@
 #include "society.hpp"
 #include "nation.hpp"
 #include "nation_ai.hpp"
+#include "ai_capabilities.hpp"
 #include "events.hpp"
 #include "peace.hpp"
 #include "intelligence.hpp"
 #include "presentation.hpp"
 #include "developer.hpp"
+#include "country_systems.hpp"
+#include "actors.hpp"
 
 namespace wc {
 class Simulation {
 public:
     json request(const json& in) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 241}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if (state.empty()) return fail("Start or load a campaign first.");
@@ -30,7 +33,7 @@ public:
         if (command == "snapshot") return snapshot();
         if (command == "developer_option") {
             const auto option=in.value("option",std::string{});
-            if(option!="reveal_map"&&option!="accept_player_peace")return fail("Unknown developer option.");
+            if(option!="reveal_map"&&option!="accept_player_peace"&&option!="reveal_information"&&option!="show_person_chances")return fail("Unknown developer option.");
             if(!in.contains("enabled")||!in.at("enabled").is_boolean())return fail("Developer option requires a boolean.");
             state["developer"][option]=in.at("enabled");
             return good("Developer testing option updated.");
@@ -46,8 +49,13 @@ public:
             }
             return result;
         }
+        if (command == "event" && !state["events"]["pending"].empty() && state["events"]["pending"][0].value("type",std::string{})=="ai_diplomacy") {
+            auto outcome=ai_diplomatic_answer(state,in.value("option",0));
+            if(outcome.value("ok",false)){record(outcome);intelligence_update(state);return snapshot();}return outcome;
+        }
         if (command == "event") {
             auto result = campaign_events::acknowledge(state, in.value("option", -1), prices);
+            systems::refresh_if_needed(state);
             return result.at("ok") ? snapshot() : result;
         }
         if (command == "inspect") return inspect(id);
@@ -83,6 +91,25 @@ public:
             }
             return {{"ok", true}, {"finance", std::move(finance)}, {"market", std::move(market)}};
         }
+        if (command == "estate_action")return record(systems::estate_action(state,player,in.value("estate",std::string{}),in.at("action")));
+        if (command == "religious_policy")return record(systems::religious_policy(state,player,in.at("policy")));
+        if(command=="take_loan")return record(state_finance::borrow(state,player));
+        if(command=="repay_loan")return record(state_finance::repay(state,player,in.value("loan",std::string{})));
+        if(command=="bankruptcy")return record(state_finance::bankrupt(state,player));
+        if(command=="actors")return actors::view(state,player,in.value("target",id));
+        if(command=="advisor")return record(actors::advisor(state,player,in.value("action",std::string{}),in.value("person",std::string{})));
+        if(command=="agent_task")return record(in.value("action",std::string("start"))=="cancel"?actors::cancel(state,player,in.value("task",std::string{})):actors::start(state,player,in.value("type",std::string{}),in.value("target",id)));
+        if(command=="decision")return record(actors::decision(state,content_rules,player,in.value("decision",std::string{})));
+        if(command=="persons")return people::court_view(state,in.value("country",player));
+        if(command=="dynasty")return people::dynasty_view(state,in.value("dynasty",economy_detail::str(state["countries"][player],"dynasty","")));
+        if(command=="royal_marriage")return record(people::royal_marriage(state,player,in.value("country",std::string{})));
+        if(command=="reform")return record(country_reform(state,player,in.value("tier",0),in.value("reform",std::string{})));
+        if(command=="reform_options"){json options=json::object();const auto type=systems::text(state["countries"][player],"government_type");for(const auto& tier:systems::obj(systems::obj(country_rules,"government_reforms"),type).items())for(const auto& item:tier.value().items())options[item.key()]={{"tier",std::stoi(tier.key())},{"reason",country_reform_block(state,player,std::stoi(tier.key()),item.key())}};return {{"ok",true},{"options",options}};}
+        if(command=="marriage_options")return {{"ok",true},{"reason",people::royal_marriage_block(state,player,in.value("country",std::string{}))}};
+        if(command=="hire_person")return record(people::hire(state,player,in.value("role",std::string{})));
+        if (command == "country")return {{"ok",true},{"country",state["countries"][player]},{"rules",country_rules}};
+        if (command == "enact_law")return record(country_enact_law(state,player,in.at("category"),in.at("law")));
+        if (command == "battle_report")return battle_report(state,player,id);
         if (command == "society") return {{"ok", true}, {"cultures", society_shares(state, player, "cultures")},
                                            {"religions", society_shares(state, player, "religions")},
                                            {"nation", nation_summary(state, nation_rules, player)}};
@@ -149,8 +176,10 @@ public:
         }
         if (command == "peace_offer") {
             const auto target = in.at("country").get<std::string>();
+            if(!peace_detail::known(state,target)||target==player||!military_detail::war(state,player,target))return fail("Choose a country currently at war with you.");
             return {{"ok", true}, {"offer", peace_empty_offer(player, target)},
                 {"unconditional", peace_unconditional(state, player, target)},
+                {"limits", peace_financial_limits(state, economy_rules, player, target, nation_rules)},
                 {"player_cores", peace_core_candidates(state, player)}, {"opponent_cores", peace_core_candidates(state, target)}};
         }
         if (command == "peace_preview" || command == "peace_commit") {
@@ -158,6 +187,13 @@ public:
             if (offer.at("parties").at(0) != player) return fail("Peace terms must include the player as proposer.");
             const bool unconditional = peace_unconditional(state, player, offer.at("parties").at(1));
             const bool force_accept=economy_detail::flag(economy_detail::object(state,"developer"),"accept_player_peace");
+            for (const auto& terms : offer.at("concessions").items()) {
+                if (terms.value().value("reparations", 0.) > 0.) {
+                    const auto limits = peace_financial_limits(state, economy_rules, player, offer.at("parties").at(1), nation_rules);
+                    if (terms.value().value("reparations", 0.) > limits.at(terms.key()).at("max_reparations").get<double>())
+                        return fail("Monthly payment exceeds the payer's available monthly income.");
+                }
+            }
             if (command == "peace_preview") return peace_preview(state, offer, unconditional,force_accept);
             auto result = peace_commit(state, offer, month_index(), unconditional,force_accept);
             if (result.value("ok", false)) {
@@ -165,28 +201,24 @@ public:
             }
             return record(result);
         }
-        if (command == "treaty") return record(military_treaty(state, player, in.at("country"), in.at("action")));
-        if (command == "project") return record(nation_start_project(state, nation_rules, player, id, in.at("kind"), state.at("day")));
+        if (command == "treaty") { auto outcome=military_treaty(state, player, in.at("country"), in.at("action")); if(outcome.value("ok",false))intelligence_update(state); return record(outcome); }
+        if (command == "project") return record(nation_start_project(state, nation_rules, player, id, in.at("kind"), state.at("day"),in.value("advisor",std::string("auto"))));
         if (command == "culture_status") return record(nation_change_acceptance(state, nation_rules, player, in.at("culture"), in.at("direction"), state.at("day")));
         if (command == "foreign_estate") return record(nation_accept_foreign_estate(state, nation_rules, player, in.at("culture"), in.at("kind")));
         if (command == "privilege") return record(nation_toggle_privilege(state, nation_rules, player, in.at("estate"), in.at("privilege")));
         if (command == "subject") return record(nation_offer_subject(state, nation_rules, player, in.at("country"), in.at("kind"), state.at("day")));
         if (command == "hire_general") return record(nation_hire_general(state, nation_rules, player, state.at("day")));
         if (command == "assign_general") return record(nation_assign_general(state, nation_rules, player, in.at("army"), in.at("leader")));
-        if (command == "state_religion") {
-            const auto religion = in.at("religion").get<std::string>();
-            if (!society_shares(state, player, "religions").contains(religion)) return fail("Choose a religion present in your country.");
-            state["countries"][player]["primary_religion"] = religion;
-            return record(good("State religion set to " + religion + "."));
-        }
+        if (command == "state_religion")return record(country_set_religion(state,player,in.at("religion")));
+
         if (command == "research") return record(research(player, in.at("technology")));
-        if (command == "government") return record(government(player, in.at("government")));
+        if (command == "government") return record(actors::decision(state,content_rules,player,"government_"+in.at("government").get<std::string>()));
         return fail("Unknown campaign command.");
     }
 
 private:
     json state = json::object();
-    json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices;
+    json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
 
@@ -197,6 +229,7 @@ private:
     }
 
     json record(json change) {
+        if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);}}
         if (change.contains("message")) log(change["message"]);
         else if (change.contains("reason")) log(change["reason"]);
         return change;
@@ -208,6 +241,8 @@ private:
     }
 
     void assign_rules(const json& in) {
+        systems_rules = exact_input(in,"world_systems_rules");
+        battle_rules=exact_input(in,"battle_rules");country_rules=exact_input(in,"country_rules");
         economy_rules = exact_input(in, "economy_rules");
         construction_rules = exact_input(in, "construction_rules");
         content_rules = exact_input(in, "content_rules");
@@ -279,13 +314,19 @@ private:
         military_initialize(incoming);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
+        nation_normalize_unrest(incoming);
+        systems::initialize(incoming,systems_rules);incoming["battle_rules"]=battle_rules;incoming["military"]["combat_model_version"]=2;incoming["military"]["daily_battle_model"]=1;country_initialize(incoming,country_rules);state_finance::initialize(incoming,true);state_finance::refresh_if_needed(incoming);people::initialize(incoming);actors::initialize(incoming);
         peace_initialize(incoming);
         state = std::move(incoming);
         set_date();
+        systems::weather_month(state,month_index(),1,true);
+        systems::refresh_religion(state);
         campaign_events::initialize(state, event_rules, in.value("seed", 235u));
         monthly_maintenance();
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
+        systems::refresh_if_needed(state);
+        state_finance::daily(state);state_finance::refresh_if_needed(state);
         intelligence_update(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
         return snapshot();
@@ -298,7 +339,7 @@ private:
         if(restored.contains("developer")) {
             if(!restored.at("developer").is_object())return fail("Invalid saved developer settings.");
             for(const auto& item:restored.at("developer").items())
-                if((item.key()!="reveal_map"&&item.key()!="accept_player_peace")||!item.value().is_boolean())
+                if((item.key()!="reveal_map"&&item.key()!="accept_player_peace"&&item.key()!="reveal_information"&&item.key()!="show_person_chances")||!item.value().is_boolean())
                     return fail("Invalid saved developer setting.");
         }
         const auto map = exact_input(in, "map");
@@ -322,6 +363,14 @@ private:
         military_initialize(restored);
         if (!war_rules.empty()) military_configure_war(restored, war_rules);
         nation_initialize(restored, nation_rules);
+        nation_normalize_unrest(restored);
+        const bool systems_upgrade=!restored.contains("world_systems");
+        systems::initialize(restored,systems_rules);
+        if(restored["military"].value("combat_model_version",0)>2)return fail("Unsupported battle formation version.");
+        if(restored["military"].value("combat_model_version",0)!=2)restored["log"].push_back("Combat upgraded to formation v2; active battles deploy surviving regiments on next contact.");
+        if(restored["military"].contains("daily_battle_model")&&restored["military"]["daily_battle_model"]!=1)return fail("Unsupported daily battle schedule model.");
+        if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back("Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
+        if(systems_upgrade)restored["log"].push_back("World systems upgraded to v1: prestige, infamy, estate accounts, climate, weather and religion initialized.");
         if (!restored.contains("events")) campaign_events::initialize(restored, event_rules, 235u);
         const auto peace_validation = peace_validate_state(restored);
         if (!peace_validation.value("ok", false)) return peace_validation;
@@ -329,6 +378,8 @@ private:
         validate_intelligence_state(restored);
         state = std::move(restored);
         set_date();
+        if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
+        systems::refresh_religion(state);
         intelligence_update(state);
         return snapshot();
     }
@@ -336,8 +387,10 @@ private:
     void monthly_maintenance() {
         const auto date = state.at("date");
         const int calendar_day = date.at("day");
+        bool society_changed=false;
         const auto player = state.at("player_tag").get<std::string>();
         const int month = month_index();
+        if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
         std::set<std::string> active;
         for (const auto& province : state.at("provinces")) {
@@ -347,16 +400,21 @@ private:
             if (tag == "Neutral" || !active.count(tag)) continue;
             const int pay_day = tag == player ? 1 : std::clamp(tag.front() - 'A' + 1, 1, 26);
             if (pay_day != calendar_day) continue;
-            monthly_society(state, tag);
+            monthly_society(state, tag);society_changed=true;
             country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month);
+            if(finances.value("ok",false))systems::settle_estates(state,tag,finances);
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
+            state_finance::settle(state,tag);
             if (tag == player && finances.value("ok", false)) log("Monthly economy settled.");
             if (tag != player) {
                 nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"));
                 economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules);
             }
         }
+        for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
+            {ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month);country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);}
+        if(society_changed)systems::refresh_religion(state);
     }
 
     void advance_day() {
@@ -374,11 +432,13 @@ private:
             state["nation"]["rebellions"][province]["army_id"] = army;
             log("Rebellion in " + province + ".");
         }
+        actors::daily(state);
         monthly_maintenance();
         military_tick(state, next, state.at("date").at("day") == 1);
         military_ai_step(state, state.at("player_tag"), true);
+        ai_tactical_capabilities(state,state.at("player_tag"));
         const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
-        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {military_reconcile_capitals(state);break;}
+        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {military_reconcile_capitals(state);systems::refresh_religion(state);break;}
         const auto outcomes = peace_ai_step(state, state.at("player_tag"), month_index());
         for (const auto& surrender : outcomes.value("new_surrenders", json::array())) {
             if (surrender.value("requires_player_terms", false)) {
@@ -388,26 +448,13 @@ private:
             }
         }
         campaign_events::advance(state, event_rules, prices);
+        systems::refresh_if_needed(state);
+        state_finance::daily(state);state_finance::refresh_if_needed(state);
         intelligence_update(state);
         check_victory();
     }
 
-    json stop_move(json& world,const std::string& owner, const std::string& id) {
-        auto& armies = world.at("military").at("armies");
-        auto at = armies.find(id);
-        if (at == armies.end() || at->at("owner") != owner || at->at("status") != "moving")
-            return fail("Select an army moving along a route.");
-        const auto movement = at->value("movement", json::object());
-        const auto source = movement.value("source", std::string{});
-        const int time = movement.value("arrival_day", 0) - movement.value("departure_day", 0);
-        const int elapsed = std::max(0, world.at("day").get<int>() - movement.value("departure_day", 0));
-        if (time <= 0 || elapsed * 2 >= time || !world.at("provinces").contains(source))
-            return fail("The current leg is already locked.");
-        at->erase("movement");
-        (*at)["province"] = source;
-        (*at)["status"] = world.at("provinces").at(source).at("controller") == owner ? "stationed" : "visiting";
-        return good("Movement stopped at its source.");
-    }
+    json stop_move(json& world,const std::string& tag,const std::string& id){return military_stop_move(world,tag,id);}
 
     void check_victory() {
         std::set<std::string> alive;
@@ -482,6 +529,8 @@ private:
                 int level = p.at("development").at("Infrastructure");
                 for (const auto& count : p.at("buildings")) if (count > 0) ++level;
                 result[id] = level >= 5 ? "#1d4ed8" : level >= 3 ? "#60a5fa" : level >= 1 ? "#fbbf24" : "#9ca3af";
+            } else if (mode == "Authority") {
+                const double a=p.value("authority",0.);result[id]=a>=80?"#15803d":a>=60?"#65a30d":a>=40?"#eab308":a>=20?"#f97316":"#b91c1c";
             } else if (mode == "Unrest") {
                 const double unrest = p.value("unrest", 0.0);
                 result[id] = unrest >= 75 ? "#991b1b" : unrest >= 55 ? "#dc2626" : unrest >= 35 ? "#eab308" : "#16a34a";
@@ -539,34 +588,8 @@ private:
         return types;
     }
 
-    json research(const std::string& tag, const std::string& technology) {
-        auto& country = state["countries"][tag];
-        auto& seen = country["technologies"];
-        for (const auto& tech : content_rules.at("technologies")) {
-            if (tech.at("id") != technology) continue;
-            if (std::find(seen.begin(), seen.end(), technology) != seen.end()) return fail("Already researched.");
-            for (const auto& prerequisite : tech.value("prerequisites", json::array()))
-                if (std::find(seen.begin(), seen.end(), prerequisite) == seen.end()) return fail("Research the prerequisite first.");
-            const double cost = tech.value("cost", 0.0);
-            if (country.value("treasury", 0.0) < cost) return fail("Insufficient treasury.");
-            country["treasury"] = country.at("treasury").get<double>() - cost;
-            country["income_bonus"] = country.value("income_bonus", 0.0) + tech.value("income_bonus", 0.0);
-            country["recruitment_discount"] = country.value("recruitment_discount", 0.0) + tech.value("recruitment_discount", 0.0);
-            seen.push_back(technology);
-            return good("Researched " + tech.at("name").get<std::string>() + ".");
-        }
-        return fail("Unknown technology.");
-    }
+    json research(const std::string& tag,const std::string& technology){return country_research(state,content_rules,tag,technology);}
+    json government(const std::string& tag,const std::string& id){auto result=country_government(state,content_rules,tag,id);if(result.value("ok",false)){country_law_effects(state,tag);systems::refresh_if_needed(state);}return result;}
 
-    json government(const std::string& tag, const std::string& id) {
-        for (const auto& kind : content_rules.value("governments", json::array())) {
-            if (kind.at("id") != id) continue;
-            auto& country = state["countries"][tag];
-            country["governance"] = id;
-            country["government"] = kind;
-            return good("Government changed to " + kind.at("name").get<std::string>() + ".");
-        }
-        return fail("Unknown government.");
-    }
 };
 } // namespace wc

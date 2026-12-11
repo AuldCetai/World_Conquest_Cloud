@@ -1,0 +1,48 @@
+{
+	"minimap_first_build_ms": 245.946,
+	"minimap_geometry_ms": 227.978,
+	"minimap_texture_bytes": 244860,
+	"samples": {
+		"fullscreen_on": {
+			"map_logical_size": "(1580.0, 721.0)",
+			"median_ms": 44.563,
+			"n": 40,
+			"p95_ms": 45.802,
+			"raster_rebuilds": 0,
+			"window_pixels": "(2560, 1440)"
+		},
+		"off": {
+			"map_logical_size": "(1380.0, 721.0)",
+			"median_ms": 14.278,
+			"n": 40,
+			"p95_ms": 15.461,
+			"raster_rebuilds": 0,
+			"window_pixels": "(1400, 900)"
+		},
+		"off_repeat": {
+			"map_logical_size": "(1380.0, 721.0)",
+			"median_ms": 14.199,
+			"n": 40,
+			"p95_ms": 15.781,
+			"raster_rebuilds": 0,
+			"window_pixels": "(1400, 900)"
+		},
+		"on": {
+			"map_logical_size": "(1380.0, 721.0)",
+			"median_ms": 14.183,
+			"n": 40,
+			"p95_ms": 14.839,
+			"raster_rebuilds": 0,
+			"window_pixels": "(1400, 900)"
+		},
+		"on_repeat": {
+			"map_logical_size": "(1380.0, 721.0)",
+			"median_ms": 14.257,
+			"n": 40,
+			"p95_ms": 14.865,
+			"raster_rebuilds": 0,
+			"window_pixels": "(1400, 900)"
+		}
+	},
+	"scope": "Isolated native World4x pan frames; includes vsync and scheduling. Same expanded map, minimap off/on. Not turn/GPU-only/GT510 acceptance."
+}

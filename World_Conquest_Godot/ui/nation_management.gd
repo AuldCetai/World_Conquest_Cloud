@@ -1,6 +1,6 @@
 extends TabContainer
 ## Lazy pages reuse existing controls without spawning separate top-level menus.
-const SECTIONS := ["Society", "Finance", "Military", "Technology", "Diplomacy", "Estates"]
+const SECTIONS := ["Country", "Society", "Finance", "Military", "Technology", "Diplomacy", "Estates"]
 var app: Control
 var target := ""
 var bodies: Dictionary = {}
@@ -26,7 +26,10 @@ func configure(host: Control, tag: String) -> void:
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(body)
 		bodies[section] = body
-	tab_changed.connect(func(index: int): populate(SECTIONS[index]))
+	tab_changed.connect(func(index: int):
+		if SECTIONS[index]=="Diplomacy":
+			app._close_battle();app._close_peace();app._diplomacy_was_at_war=app._at_war_with(target)
+		populate(SECTIONS[index]))
 
 func show_section(section: String, tag: String = "") -> void:
 	if not tag.is_empty() and tag != target:
@@ -53,6 +56,8 @@ func _populate_ready(section: String) -> void:
 	built[section] = true
 	var body: VBoxContainer = bodies[section]
 	match section:
+		"Country":
+			var panel := preload("res://ui/country_panel.gd").new(); body.add_child(panel); panel.configure(app)
 		"Society": app._open_society(body)
 		"Finance": app._open_finance(body)
 		"Military": app._open_military(body)

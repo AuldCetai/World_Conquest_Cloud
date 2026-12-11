@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "commands": {
+    "advance": {
+      "kind": "planner",
+      "implementation": "simulation scheduler, weather, estates, faith and AI periodic jobs"
+    },
+    "army_group": {
+      "kind": "planner",
+      "implementation": "AI concentrates armies then uses validated individual movement orders"
+    },
+    "assign_general": {
+      "kind": "planner",
+      "implementation": "nation_ai_month_ready"
+    },
+    "budget": {
+      "kind": "planner",
+      "implementation": "ai_country_month"
+    },
+    "build": {
+      "kind": "planner",
+      "implementation": "economy_ai_build_ready supports the entire building catalog"
+    },
+    "cancel_recruit": {
+      "kind": "planner",
+      "implementation": "ai_country_month bankruptcy cancellation"
+    },
+    "culture_status": {
+      "kind": "planner",
+      "implementation": "ai_country_month minority acceptance"
+    },
+    "declare_war": {
+      "kind": "planner",
+      "implementation": "military_ai_step CB, objectives and ally strength scoring"
+    },
+    "developer_neighbour_wars": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "developer_option": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "diplomacy": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "estate_action": {
+      "kind": "planner",
+      "implementation": "ai_country_month diet, gifts, audits and levies"
+    },
+    "event": {
+      "kind": "planner",
+      "implementation": "event-option scoring and consensual diplomatic proposals"
+    },
+    "finance": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "focus": {
+      "kind": "planner",
+      "implementation": "ai_country_month"
+    },
+    "foreign_estate": {
+      "kind": "planner",
+      "implementation": "ai_country_month accepted burgher estates"
+    },
+    "formation": {
+      "kind": "planner",
+      "implementation": "ai_country_month weather-aware formation"
+    },
+    "government": {
+      "kind": "planner",
+      "implementation": "ai_country_month shared country_government"
+    },
+    "hire_general": {
+      "kind": "planner",
+      "implementation": "nation_ai_month_ready"
+    },
+    "inspect": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "load": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "map_layer": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "merge_armies": {
+      "kind": "planner",
+      "implementation": "military_ai_step local concentration"
+    },
+    "move": {
+      "kind": "planner",
+      "implementation": "military_ai_step with weather-adjusted travel rules"
+    },
+    "peace_commit": {
+      "kind": "planner",
+      "implementation": "peace_ai_step territory/gold/core settlement"
+    },
+    "peace_offer": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "peace_preview": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "ping": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "privilege": {
+      "kind": "planner",
+      "implementation": "ai_country_month loyalty privileges"
+    },
+    "project": {
+      "kind": "planner",
+      "implementation": "nation_ai_month_ready claims and coring"
+    },
+    "recruit": {
+      "kind": "planner",
+      "implementation": "military_ai_step"
+    },
+    "religious_policy": {
+      "kind": "planner",
+      "implementation": "ai_country_month law/ideas/values/temporary-policy choices"
+    },
+    "remove_building": {
+      "kind": "planner",
+      "implementation": "ai_country_month deficit trimming"
+    },
+    "replenish": {
+      "kind": "planner",
+      "implementation": "ai_country_month"
+    },
+    "research": {
+      "kind": "planner",
+      "implementation": "ai_country_month shared country_research validation"
+    },
+    "retreat": {
+      "kind": "planner",
+      "implementation": "military_ai_step Dusk retreat"
+    },
+    "save": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "snapshot": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "society": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "split_army": {
+      "kind": "planner",
+      "implementation": "ai_country_month supply-aware split"
+    },
+    "start": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "state_religion": {
+      "kind": "planner",
+      "implementation": "ai_country_month majority adoption only below20% unity and without an authored national-faith lock"
+    },
+    "stop_move": {
+      "kind": "planner",
+      "implementation": "ai_tactical_capabilities"
+    },
+    "subject": {
+      "kind": "planner",
+      "implementation": "ai_country_month validated vassal offers"
+    },
+    "trade_policy": {
+      "kind": "planner",
+      "implementation": "ai_country_month automatic profit-directed market allocation"
+    },
+    "treaty": {
+      "kind": "planner",
+      "implementation": "ai_country_month opinion/alliance and player proposals"
+    },
+    "war_options": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "war_preview": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "war_report": {
+      "kind": "interface",
+      "implementation": "Read-only/configuration/save or developer operation; no strategic AI decision."
+    },
+    "white_peace": {
+      "kind": "planner",
+      "implementation": "peace_ai_step"
+    },
+    "country": {
+      "kind": "interface",
+      "implementation": "Read-only household, Values and Laws view"
+    },
+    "enact_law": {
+      "kind": "planner",
+      "implementation": "country_ai_laws scored economic/military/religious choices, shared cost/cooldown validation"
+    },
+    "battle_report": {
+      "kind": "interface",
+      "implementation": "Read-only participant battlefield inspection"
+    },
+    "take_loan": {
+      "kind": "planner",
+      "implementation": "state_finance::settle shared insolvency planner; no speculative borrowing"
+    },
+    "repay_loan": {
+      "kind": "planner",
+      "implementation": "state_finance::daily maturity and ai surplus principal repayment"
+    },
+    "bankruptcy": {
+      "kind": "planner",
+      "implementation": "state_finance::settle/daily shared insolvency and overdue grace policy"
+    },
+    "persons": {
+      "kind": "interface",
+      "implementation": "Read-only public court/person presentation; hidden mortality gated separately"
+    },
+    "dynasty": {
+      "kind": "interface",
+      "implementation": "Read-only family graph; no AI action needed"
+    },
+    "hire_person": {
+      "kind": "planner",
+      "implementation": "people::ai replaces absent advisors with reserve funds; admirals are tracked for future navy mechanics"
+    },
+    "reform": {
+      "kind": "planner",
+      "implementation": "country_ai_reforms: same validated reform action, monthly staggered budget"
+    },
+    "royal_marriage": {
+      "kind": "planner",
+      "implementation": "people::ai selects eligible AI Christian monarchy; skips player consent"
+    },
+    "reform_options": {
+      "kind": "interface",
+      "implementation": "Read-only reform eligibility"
+    },
+    "marriage_options": {
+      "kind": "interface",
+      "implementation": "Read-only marriage eligibility"
+    },
+    "actors": {
+      "kind": "interface",
+      "implementation": "own Council and agent task view"
+    },
+    "advisor": {
+      "kind": "planner",
+      "implementation": "people::ai employs up to3, actors refresh releases deceased assignments"
+    },
+    "agent_task": {
+      "kind": "planner",
+      "implementation": "actors::ai bounded monthly target sampling with shared eligibility/actions"
+    },
+    "decision": {
+      "kind": "planner",
+      "implementation": "actors::ai expands agents and forms eligible Russia; government decisions use shared gate"
+    }
+  },
+  "automatic": [
+    "recruitment completion",
+    "construction completion",
+    "sieges and occupation",
+    "Morning/Noon/Dusk combat",
+    "rebel suppression/combat and secession",
+    "monthly income and estate wealth",
+    "climate-constrained monthly weather",
+    "religious unity and tolerance effects",
+    "supply, food, maintenance and attrition",
+    "manpower regeneration",
+    "technology/government modifiers",
+    "war exhaustion and ticking warscore",
+    "AI-to-AI peace and surrender",
+    "730-day truces",
+    "prestige and infamy",
+    "seasonal transitions",
+    "persistent formation slots/reserves/regiment retreat/flank collapse",
+    "founding generals and per-phase counterable stratagems",
+    "culture estate succession and four-card cap",
+    "law-derived Values and modifiers"
+  ],
+  "future_contract": "Every new Simulation command must be classified here. A new mechanic requires an actual planner or explicit automatic/retained policy, a shared validated action, a decision fixture, save/load coverage and measured scheduling cost. Registry presence alone does not establish AI intelligence.",
+  "v246_mechanics": [
+    "Shared inflation/corruption action pricing",
+    "Authority/capacity and priority Courthouses",
+    "Shared debt maturity/insolvency and surplus repayment",
+    "Yearly credit, monthly corruption and estate equilibrium",
+    "One combat resolution/day with time-of-day modifiers"
+  ]
+}

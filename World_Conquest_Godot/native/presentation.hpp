@@ -15,8 +15,9 @@ inline json diplomacy_view(const json& world,const std::string& viewer,const std
         if(str(contract.value(),"overlord")==tag)out["subjects"].push_back({{"tag",contract.key()},{"kind",str(contract.value(),"kind")}});
         if(contract.key()==tag)out["overlord"]=str(contract.value(),"overlord");
     }
+    out["prestige"]=real(countries[tag],"prestige");out["infamy"]=real(countries[tag],"infamy");out["diplomatic_standing"]=systems::diplomatic_modifier(world,tag);
     out["capital"]=capital(world,tag);out["relation"]=relation(world,viewer,tag);
-    if(tag==viewer)out["army_men"]=national_men(world,tag);
+    if(tag==viewer||(viewer==str(world,"player_tag")&&object(world,"developer").value("reveal_information",false)))out["army_men"]=national_men(world,tag);
     return out;
 }
 inline json war_banners(const json& world,const std::string& viewer) {
@@ -44,7 +45,7 @@ inline json war_report(const json& world,const std::string& viewer,const std::st
         }
         if(!complete)losses=nullptr;
         json row={{"side",side},{"casualties",losses},{"men",nullptr},{"manpower",nullptr},{"war_exhaustion",nullptr}};
-        if(tag==viewer){row["men"]=national_men(world,tag);row["manpower"]=number(object(object(world,"countries"),tag),"manpower");row["war_exhaustion"]=real(object(object(world,"countries"),tag),"war_exhaustion");}
+        if(tag==viewer||(viewer==str(world,"player_tag")&&object(world,"developer").value("reveal_information",false))){row["men"]=national_men(world,tag);row["manpower"]=number(object(object(world,"countries"),tag),"manpower");row["war_exhaustion"]=real(object(object(world,"countries"),tag),"war_exhaustion");}
         out["participants"][tag]=row;
     }
     for(const auto& battle:object(military,"battles").items()) {
@@ -56,13 +57,26 @@ inline json war_report(const json& world,const std::string& viewer,const std::st
         if(!history.empty())out["battles"].push_back({{"province",battle.key()},{"status",str(battle.value(),"status")},{"history",history}});
     }return out;
 }
+inline json battle_report(const json& w,const std::string& viewer,const std::string& province){
+    using namespace military_detail;const auto& battles=object(object(w,"military"),"battles");if(!battles.contains(province))return result(false,"No battle recorded here.");const auto& b=battles[province];bool own=false;
+    for(const auto& key:array(b,"participants"))if(str(object(object(object(w,"military"),"armies"),key.get<std::string>()),"owner")==viewer)own=true;
+    const auto visible=intelligence_detail::strings(intelligence_detail::array(intelligence_detail::state(w,viewer),"visible"));
+    const bool seen=intelligence_detail::developer_reveal(w,viewer)||visible.count(province);
+    if(!seen&&(!own||str(b,"status")=="active"))return result(false,"This battle is outside current sight.");
+    if(viewer==str(w,"player_tag")&&object(w,"developer").value("reveal_information",false))own=true;
+    if(!own){json public_battle={{"province",province},{"status",str(b,"status")},{"sides",json::array()},{"history",json::array()}};
+        for(const auto& side:array(b,"sides"))public_battle["sides"].push_back({{"tags",array(side,"tags")},{"unknown",true},{"front",json::array()},{"back",json::array()},{"reserve",json::array()},{"retreated",json::array()}});
+        return {{"ok",true},{"public_only",true},{"battle",public_battle},{"units",json::object()}};}
+    return {{"ok",true},{"battle",b},{"units",object(b,"unit_snapshot")}};
+}
 inline json tactical_markers(const json& world,const std::string& viewer,const json& observed) {
     using namespace military_detail;json markers=json::array();const auto& ps=object(world,"provinces");
     const auto& vision=intelligence_detail::state(world,viewer);auto visible=intelligence_detail::strings(intelligence_detail::array(vision,"visible"));
     for(const auto& id:visible)if(ps.contains(id)&&fort(ps.at(id)))markers.push_back({{"kind","fort"},{"province",id}});
     const auto& military=object(world,"military");
-    for(const auto kind:{"battles","sieges"})for(const auto& item:object(military,kind).items())if(visible.count(item.key())&&str(item.value(),"status")!="resolved") {
-        json marker={{"kind",std::string(kind)=="battles"?"battle":"siege"},{"province",item.key()}};
+    for(const auto kind:{"battles","sieges"})for(const auto& item:object(military,kind).items())if(visible.count(item.key())&&(str(item.value(),"status")!="resolved"||(std::string(kind)=="battles"&&number(item.value(),"last_day",-999)>=day(world)-1))) {
+        json marker={{"kind",std::string(kind)=="battles"?"battle":"siege"},{"province",item.key()},{"resolved",str(item.value(),"status")=="resolved"}};
+        if(std::string(kind)=="battles"){marker["flags"]=json::array();std::set<std::string> flags;for(const auto& side:array(item.value(),"sides"))for(const auto& tag:array(side,"tags"))flags.insert(tag.get<std::string>());for(const auto& tag:flags)marker["flags"].push_back(tag);}
         if(std::string(kind)=="sieges")marker["progress"]=real(item.value(),"progress");markers.push_back(marker);
     }
     std::set<std::string> contact;std::map<std::string,std::set<std::string>> stationed;

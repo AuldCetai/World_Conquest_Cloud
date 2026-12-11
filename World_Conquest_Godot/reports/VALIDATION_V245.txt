@@ -1,0 +1,102 @@
+VALIDATION v245 - 2026-12-10
+
+Scope and compatibility
+In-place update to World_Conquest_Godot_v241_Windows_x64/World Conquest/game.
+Same Play_World_Conquest.cmd launcher, native revision 245. Canonical Godot and
+Python product folders are unchanged. No ZIP or Legacy copy was created.
+All three campaigns retain v244 scenario hashes/counts; IDs, geometry, ownership,
+markets and other authored province data are unchanged. Game zoom stays 1x..16x.
+The nation preview alone starts at 2x and allows 1x..6x.
+
+Save format remains world-conquest-godot-1, with explicit additive country model 1
+and combat model 2. Legacy active battles redeploy survivors at their next contact;
+existing phase history/war totals remain. Initialization is logged. New active
+formation slots, RNG and history round-trip. Enacted laws, category cooldowns,
+household and derived Values round-trip. Excess foreign estate cards are retained
+dormant, rather than deleted. Future global combat models and malformed active
+formation widths/duplicate or unknown occupied IDs are rejected.
+
+Focused build and behavior acceptance
+Portable Windows x64 clang++ C++20/O2/static DLL: PASS, exit 0.
+AI integration build gate: PASS, 53 commands have explicit interface/planner
+policies. Registry coverage alone is not evidence of intelligent behavior.
+Native regression_v245.cpp: 37 focused checks PASS, exit 0.
+Covers deployment, reserve overflow, zero-morale withdrawal/replacement, destroyed
+front/back promotion, founding commander retention, reinforcement enrollment,
+Morning/Noon/Dusk D10 hits/direct targets, conditional flank shock, same-day
+idempotency, 10% entry-strength rout losses/capital return/no instant re-entry,
+low-morale AI recovery, participant/public/hidden battle reports and frozen enemy
+snapshots. Also covers Primary-culture estate privilege/wealth transfer, displaced
+basic estate preservation, four-card cap/dormant excess, suspend preservation,
+real law enactment/effects/cooldown transactionality, shared AI law actions,
+formation and law save round-trips, malformed width rejection and World startup.
+Retained regression_v244.cpp: 59 native assertions PASS, exit 0, including the
+bounded 5000-iteration climate fixture (not 5000 individual tests).
+Retained regression_v244.gd: 33 headless UI checks PASS, exit 0.
+Offline test_v244_data.py: 3 unittest cases PASS, exit 0. Covers future AI policy
+requirements, recommended playable owners and all three preview source hashes,
+province IDs, picking IDs and texture caps. Python authoring/check tools compile.
+An initial manual test compile omitted -I native/vendor and failed to locate
+nlohmann/json.hpp; corrected invocation passes. This was an invocation error.
+
+Native UI evidence
+regression_v245.gd: 22 checks PASS on Japan and 22 on World, final DLL.
+Scripted native Godot Compatibility OpenGL 3.3, Intel Iris Xe, 1400x900.
+Actual screenshots inspected, including final World battle and Values pages.
+Confirmed recommendation flag selection/custom situation tooltip/unique-content
+space, real Other nations -> zoomed preview -> Play flow, clipped zoomed picking,
+three bordered sidebar Society groups/charts, separate national culture status
+icons, Country Household/Values/Laws, actual Open markets enactment, visible
+battle flag hit boxes and dedicated front/back/reserve/retreated battle window.
+Last Battle window open plus six-frame settle: Japan 324.463 ms, World 488.201 ms.
+These include frame waits/layout/drawing; they are not isolated CPU or frame-time
+acceptance measurements. This is scripted native GUI testing, not manual play.
+GT510/other low-end hardware, long campaigns and player balance were not tested.
+
+Asset preparation
+New SVG status/law icons imported successfully. Final unchanged asset check:
+needs_import=false (3814 ms inventory check). Existing preview texture sizes and
+source-hash guards remain. No renderer geometry rewrite or graphic-budget increase.
+
+Calculation timings and warning
+reports/v245_simulation_timings.json records a current-build run without concurrent
+compilation or GUI probes. Same controlled profiler scope as v244: 90 simulated
+days per map, seed 235, compact snapshot generation included; renderer, JSON
+transport, thread handoff, random campaign events and event responses excluded.
+Both maps reached day 91. This is not a paired release A/B benchmark.
+
+                         Japan              World
+Start ms                 73.196             1070.860
+Daily mean ms            15.498              254.650
+Daily median ms          12.493              242.020
+Daily p95 ms             29.120              455.765
+Daily max ms             67.177              591.458
+Isolated 32-regiment battle, 20 samples: mean 1.374 ms, p95 2.295 ms, max 2.547 ms.
+AI country review mean: Japan 0.321 ms, World 7.775 ms (World max 36.614 ms).
+
+Recorded v244 World sample: mean 206.429 ms, max 687.732 ms. Current World average
+is about 23% higher; maximum is lower. Workloads/gameplay and host conditions vary,
+so neither causality nor a general speed improvement is established. This is a
+performance warning: no claim that added systems are free or meet a new turn
+budget. The earlier concurrent-build run is preserved as
+v245_simulation_timings_contended.json/.log (World mean 318.417 ms, max 973.892 ms).
+Do not use it as isolated simulation acceptance. Zoom/pan frame latency was not
+re-benchmarked; no claim of improved graphical performance is made.
+
+Known environment warning and remaining authored TODOs
+Godot still reports Failed to read the root certificate store, also present in
+v244. It did not prevent the native UI checks. No unresolved new test failure.
+Households use the supported authored initial rulers or explicit Not recorded
+(TODO), not fabricated family histories. Unique nation content remains reserved
+space. General leveling/new abilities/favorites/death effects remain TODO.
+Five initial functional counterable stratagems are provided. Formation width is
+fixed 2/5/2; the JSON width annotation is not an implemented mod/technology hook.
+Country Values are law-derived; no new autonomous dynasty/succession simulation.
+Battle damage, law balance and AI strategic choices need actual campaign play.
+
+Evidence
+v245_native.log, v245_build.log, v245_retained_native.log, v245_parse_ui.log,
+v245_japan_ui.log, v245_world_ui.log, v245_*_{recommendations,picker_zoom,society,
+cultures,values,laws,battle_marker,battle}.png. Synthetic .wcport battle fixtures
+in reports are regression inputs, not replacements for user campaigns.
+Design: BATTLE_FORMATIONS_V245.txt. Manifest: BASELINE_V245.json.

@@ -20,13 +20,8 @@ if not exist "%~dp0bin\world_conquest.dll" (
   pause
   exit /b 1
 )
-if not exist "%~dp0.godot\wc_assets_imported" (
-  echo Preparing the game assets for the first launch...
-  start "World Conquest asset import" /wait "%GODOT_EXE%" --headless --path "%~dp0." --import --log-file "%~dp0reports\godot-import.log"
-  if errorlevel 1 goto import_failed
-  if not exist "%~dp0.godot\imported\" goto import_failed
-  type nul > "%~dp0.godot\wc_assets_imported"
-)
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0tools\prepare_assets.ps1" -ProductRoot "%~dp0." -Engine "%GODOT_EXE%"
+if errorlevel 1 goto import_failed
 if /I "%~1"=="--test" goto test
 "%GODOT_EXE%" --path "%~dp0." %*
 exit /b %errorlevel%

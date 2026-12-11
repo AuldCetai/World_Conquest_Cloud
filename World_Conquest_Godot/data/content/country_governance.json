@@ -1,0 +1,1492 @@
+{
+  "version": 1,
+  "law_cooldown_days": 365,
+  "foreign_estate_limit": 4,
+  "axes": [
+    {
+      "id": "progress",
+      "negative": "Traditionalism",
+      "positive": "Modernization"
+    },
+    {
+      "id": "society",
+      "negative": "Individualism",
+      "positive": "Communalism"
+    },
+    {
+      "id": "commerce",
+      "negative": "Free Market",
+      "positive": "Isolationism"
+    },
+    {
+      "id": "authority",
+      "negative": "Free subjects",
+      "positive": "Serfdom"
+    }
+  ],
+  "categories": {
+    "administration": {
+      "name": "Administration",
+      "icon": "development",
+      "laws": {
+        "estate_compact": {
+          "name": "Estate compact",
+          "values": {
+            "progress": -2,
+            "authority": -1
+          },
+          "effects": {
+            "authority_bonus": 5
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "royal_council": {
+          "name": "Royal council",
+          "values": {
+            "authority": 2,
+            "society": 1
+          },
+          "effects": {
+            "income_multiplier": 1.05
+          },
+          "gold": 50,
+          "prestige": 5,
+          "government_types": [
+            "monarchy"
+          ]
+        },
+        "professional_offices": {
+          "name": "Professional offices",
+          "values": {
+            "progress": 2,
+            "authority": 1
+          },
+          "effects": {
+            "manpower_multiplier": 1.08
+          },
+          "gold": 50,
+          "prestige": 5,
+          "requires_values": {
+            "progress": 1
+          }
+        }
+      }
+    },
+    "commerce": {
+      "name": "Commerce",
+      "icon": "income",
+      "laws": {
+        "open_markets": {
+          "name": "Open markets",
+          "values": {
+            "commerce": -2,
+            "society": -1
+          },
+          "effects": {
+            "income_multiplier": 1.08
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "protected_guilds": {
+          "name": "Protected guilds",
+          "values": {
+            "commerce": 1,
+            "progress": -1
+          },
+          "effects": {
+            "army_upkeep_multiplier": 0.92
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "closed_ports": {
+          "name": "Closed ports",
+          "values": {
+            "commerce": 3,
+            "authority": 1
+          },
+          "effects": {
+            "authority_bonus": 8,
+            "income_multiplier": 0.95
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    },
+    "subjects": {
+      "name": "Rights of subjects",
+      "icon": "manpower",
+      "laws": {
+        "free_tenancy": {
+          "name": "Free tenancy",
+          "values": {
+            "authority": -2,
+            "society": -1
+          },
+          "effects": {
+            "manpower_multiplier": 1.06
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "communal_duties": {
+          "name": "Communal duties",
+          "values": {
+            "society": 2,
+            "authority": 1
+          },
+          "effects": {
+            "army_upkeep_multiplier": 0.94
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "royal_service": {
+          "name": "Royal service",
+          "values": {
+            "authority": 3,
+            "progress": -1
+          },
+          "effects": {
+            "manpower_multiplier": 1.1
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    },
+    "faith": {
+      "name": "Religious settlement",
+      "icon": "culture",
+      "laws": {
+        "toleration": {
+          "name": "Toleration settlement",
+          "values": {
+            "progress": 1,
+            "authority": -1
+          },
+          "effects": {
+            "heretic_tolerance": 2,
+            "heathen_tolerance": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "confessional_state": {
+          "name": "Confessional state",
+          "values": {
+            "progress": -2,
+            "society": 2
+          },
+          "effects": {
+            "authority_bonus": 10,
+            "heretic_tolerance": -1
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "civil_guarantees": {
+          "name": "Civil guarantees",
+          "values": {
+            "progress": 2,
+            "society": -1
+          },
+          "effects": {
+            "heretic_tolerance": 3,
+            "heathen_tolerance": 1,
+            "income_multiplier": 0.98
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    }
+  },
+  "households": {
+    "ENGR": {
+      "ruler": "Henry IV",
+      "heir": "Henry, Prince of Wales"
+    },
+    "SWED": {
+      "ruler": "Erik of Pomerania"
+    },
+    "JASH": {
+      "ruler": "Ashikaga Yoshimochi"
+    },
+    "MING": {
+      "ruler": "Jianwen emperor"
+    },
+    "AZTE": {
+      "ruler": "Huitzilihuitl"
+    }
+  },
+  "people": {
+    "version": 1,
+    "monthly_birth_chance": 0.02,
+    "birth_cooldown_months": 12,
+    "hire_advisor_cost": 25,
+    "hire_admiral_cost": 50,
+    "mortality_bands": [
+      {
+        "max_age": 1,
+        "chance": 0.005
+      },
+      {
+        "max_age": 15,
+        "chance": 0.001
+      },
+      {
+        "max_age": 49,
+        "chance": 0.0007
+      },
+      {
+        "max_age": 59,
+        "chance": 0.003
+      },
+      {
+        "max_age": 69,
+        "chance": 0.008
+      },
+      {
+        "max_age": 79,
+        "chance": 0.02
+      },
+      {
+        "max_age": 200,
+        "chance": 0.05
+      }
+    ],
+    "persons": {
+      "john_gaunt": {
+        "name": "John of Gaunt",
+        "birth_year": 1340,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Lancaster",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "alive": false,
+        "death_year": 1399,
+        "source": "https://academic.oup.com/oxford-dictionary-of-national-biography/reference/63486/reference-article-abstract/581715127"
+      },
+      "henry_iv": {
+        "name": "Henry IV",
+        "birth_year": 1367,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Lancaster",
+        "sex": "male",
+        "parents": [
+          "john_gaunt"
+        ],
+        "partner": "mary_bohun",
+        "provenance": "authored_historical",
+        "source": "https://www.hrp.org.uk/kings-and-queens-of-england-and-britain/"
+      },
+      "mary_bohun": {
+        "name": "Mary de Bohun",
+        "birth_year": 1368,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "estimated",
+        "dynasty": "Bohun",
+        "sex": "female",
+        "parents": [],
+        "partner": "henry_iv",
+        "provenance": "authored_historical",
+        "alive": false,
+        "death_year": 1394,
+        "source": "https://www.hrp.org.uk/kings-and-queens-of-england-and-britain/"
+      },
+      "henry_wales": {
+        "name": "Henry, Prince of Wales",
+        "birth_year": 1386,
+        "birth_month": 9,
+        "birth_day": 16,
+        "birth_precision": "day",
+        "dynasty": "Lancaster",
+        "sex": "male",
+        "parents": [
+          "henry_iv",
+          "mary_bohun"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://www.westminster-abbey.org/abbey-commemorations/royals/henry-v-and-catherine-de-valois"
+      },
+      "john_portugal": {
+        "name": "John I",
+        "birth_year": 1357,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Aviz",
+        "sex": "male",
+        "parents": [],
+        "partner": "philippa_lancaster",
+        "provenance": "authored_historical",
+        "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/John_I._of_Portugal"
+      },
+      "philippa_lancaster": {
+        "name": "Philippa of Lancaster",
+        "birth_year": 1360,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Lancaster",
+        "sex": "female",
+        "parents": [
+          "john_gaunt"
+        ],
+        "partner": "john_portugal",
+        "provenance": "authored_historical",
+        "source": "https://academic.oup.com/oxford-dictionary-of-national-biography/reference/63486/reference-article-abstract/581715127"
+      },
+      "henry_castile": {
+        "name": "Henry III",
+        "birth_year": 1379,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Trastamara",
+        "sex": "male",
+        "parents": [],
+        "partner": "catherine_lancaster",
+        "provenance": "authored_historical",
+        "source": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/3917792"
+      },
+      "catherine_lancaster": {
+        "name": "Catherine of Lancaster",
+        "birth_year": 1373,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Lancaster",
+        "sex": "female",
+        "parents": [
+          "john_gaunt"
+        ],
+        "partner": "henry_castile",
+        "provenance": "authored_historical",
+        "source": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/46096"
+      },
+      "charles_vi": {
+        "name": "Charles VI",
+        "birth_year": 1368,
+        "birth_month": 12,
+        "birth_day": 3,
+        "birth_precision": "day",
+        "dynasty": "Valois",
+        "sex": "male",
+        "parents": [],
+        "partner": "isabeau",
+        "provenance": "authored_historical",
+        "source": "https://etheses.whiterose.ac.uk/id/eprint/7601/1/Counselling%20Charles%20VI%20of%20France.pdf"
+      },
+      "isabeau": {
+        "name": "Isabeau of Bavaria",
+        "birth_year": 1370,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Wittelsbach",
+        "sex": "female",
+        "parents": [],
+        "partner": "charles_vi",
+        "provenance": "authored_historical",
+        "source": "https://www.deutsche-biographie.de/downloadPDF?url=sfz53288.pdf"
+      },
+      "charles_dauphin": {
+        "name": "Charles, Dauphin",
+        "birth_year": 1392,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Valois",
+        "sex": "male",
+        "parents": [
+          "charles_vi",
+          "isabeau"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://etheses.whiterose.ac.uk/id/eprint/7601/1/Counselling%20Charles%20VI%20of%20France.pdf"
+      },
+      "joan_france": {
+        "name": "Joan of France",
+        "birth_year": 1391,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Valois",
+        "sex": "female",
+        "parents": [
+          "charles_vi",
+          "isabeau"
+        ],
+        "partner": "john_brittany",
+        "provenance": "authored_historical",
+        "source": "https://etheses.whiterose.ac.uk/id/eprint/7601/1/Counselling%20Charles%20VI%20of%20France.pdf"
+      },
+      "john_brittany": {
+        "name": "John V",
+        "birth_year": 1389,
+        "birth_month": 12,
+        "birth_day": 24,
+        "birth_precision": "day",
+        "dynasty": "Montfort",
+        "sex": "male",
+        "parents": [
+          "joan_navarre"
+        ],
+        "partner": "joan_france",
+        "provenance": "authored_historical",
+        "source": "https://en.wikipedia.org/wiki/John_V_of_Brittany"
+      },
+      "joan_navarre": {
+        "name": "Joan of Navarre",
+        "birth_year": 1368,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Evreux",
+        "sex": "female",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://www.english-heritage.org.uk/visit/places/pevensey-castle/history/joan-of-navarre/"
+      },
+      "philip_bold": {
+        "name": "Philip the Bold",
+        "birth_year": 1342,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Valois-Burgundy",
+        "sex": "male",
+        "parents": [],
+        "partner": "margaret_flanders",
+        "provenance": "authored_historical",
+        "source": "https://www.canonvanvlaanderen.be/content/uploads/2025/10/Genealogie_V15_EN.pdf"
+      },
+      "margaret_flanders": {
+        "name": "Margaret of Flanders",
+        "birth_year": 1350,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Dampierre",
+        "sex": "female",
+        "parents": [],
+        "partner": "philip_bold",
+        "provenance": "authored_historical",
+        "source": "https://www.jmarcussen.dk/historie/reference/burgund2.html"
+      },
+      "john_fearless": {
+        "name": "John the Fearless",
+        "birth_year": 1371,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Valois-Burgundy",
+        "sex": "male",
+        "parents": [
+          "philip_bold",
+          "margaret_flanders"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://www.canonvanvlaanderen.be/content/uploads/2025/10/Genealogie_V15_EN.pdf"
+      },
+      "albert_iv": {
+        "name": "Albert IV",
+        "birth_year": 1377,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Habsburg",
+        "sex": "male",
+        "parents": [],
+        "partner": "johanna_bavaria",
+        "provenance": "authored_historical",
+        "source": "https://www.deutsche-biographie.de/sfz52652.html?language=en"
+      },
+      "johanna_bavaria": {
+        "name": "Johanna Sophia of Bavaria",
+        "birth_year": 1373,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Wittelsbach",
+        "sex": "female",
+        "parents": [],
+        "partner": "albert_iv",
+        "provenance": "authored_historical",
+        "source": "https://digital.ub.uni-paderborn.de/download/pdf/7495539.pdf"
+      },
+      "albert_v": {
+        "name": "Albert V",
+        "birth_year": 1397,
+        "birth_month": 8,
+        "birth_day": 16,
+        "birth_precision": "day",
+        "dynasty": "Habsburg",
+        "sex": "male",
+        "parents": [
+          "albert_iv",
+          "johanna_bavaria"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://www.deutsche-biographie.de/downloadPDF?url=sfz56542.pdf"
+      },
+      "erik": {
+        "name": "Erik of Pomerania",
+        "birth_year": 1382,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Griffin",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://danskmoent.dk/pdf/susannefridhcuppsats.pdf"
+      },
+      "margaret_regent": {
+        "name": "Margaret I",
+        "birth_year": 1353,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Estridsen",
+        "sex": "female",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "roles": [
+          "regent"
+        ],
+        "source": "https://historiska.se/en/explore-history/history-hub/queen-margaret-and-the-union-of-kalmar/"
+      },
+      "jianwen": {
+        "name": "Jianwen emperor",
+        "birth_year": 1377,
+        "birth_month": 12,
+        "birth_day": 5,
+        "birth_precision": "day",
+        "dynasty": "Zhu",
+        "sex": "male",
+        "parents": [],
+        "partner": "empress_ma",
+        "provenance": "authored_historical",
+        "source": "https://english.visitbeijing.com.cn/article/47OMjEbCBzA"
+      },
+      "yoshimitsu": {
+        "name": "Ashikaga Yoshimitsu",
+        "birth_year": 1358,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Ashikaga",
+        "sex": "male",
+        "parents": [],
+        "partner": "yasuko",
+        "provenance": "authored_historical",
+        "roles": [
+          "retired_ruler"
+        ],
+        "source": "https://jpsearch.go.jp/en/gallery/ndl-JVK2pJ3xwPu34K"
+      },
+      "yasuko": {
+        "name": "Hino Yasuko",
+        "birth_year": 1369,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Hino",
+        "sex": "female",
+        "parents": [],
+        "partner": "yoshimitsu",
+        "provenance": "authored_historical",
+        "source": "https://jpsearch.go.jp/en/item/keioobjecthub-1291"
+      },
+      "yoshimochi": {
+        "name": "Ashikaga Yoshimochi",
+        "birth_year": 1386,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Ashikaga",
+        "sex": "male",
+        "parents": [
+          "yoshimitsu"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://api.repository.cam.ac.uk/server/api/core/bitstreams/c39c0958-0a99-406c-bc16-158fd360867d/content"
+      },
+      "jeongjong": {
+        "name": "Jeongjong",
+        "birth_year": 1357,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Yi",
+        "sex": "male",
+        "parents": [],
+        "partner": "jeongan",
+        "provenance": "authored_historical",
+        "source": "https://www.gogung.go.kr/ebook/access/ecatalogt.jsp?Dir=40&callmode=admin&catimage=&eclang=ko&start=52&um=s"
+      },
+      "jeongan": {
+        "name": "Queen Jeongan",
+        "birth_year": 1355,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Kim",
+        "sex": "female",
+        "parents": [],
+        "partner": "jeongjong",
+        "provenance": "authored_historical",
+        "source": "https://www.gogung.go.kr/ebook/access/ecatalogt.jsp?Dir=40&callmode=admin&catimage=&eclang=ko&start=52&um=s"
+      },
+      "taejong": {
+        "name": "Yi Bang-won (Taejong)",
+        "birth_year": 1367,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Yi",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "roles": [
+          "prince"
+        ],
+        "source": "https://www.gogung.go.kr/ebook/access/ecatalogt.jsp?Dir=40&callmode=admin&catimage=&eclang=ko&start=52&um=s"
+      },
+      "empress_ma": {
+        "name": "Empress Ma",
+        "birth_year": 1378,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "approximate_year",
+        "dynasty": "Ma",
+        "sex": "female",
+        "parents": [],
+        "partner": "jianwen",
+        "provenance": "authored_historical",
+        "source": "https://en.wikipedia.org/wiki/Empress_Ma_(Jianwen)"
+      },
+      "wenkui": {
+        "name": "Zhu Wenkui",
+        "birth_year": 1396,
+        "birth_month": 11,
+        "birth_day": 30,
+        "birth_precision": "day",
+        "dynasty": "Zhu",
+        "sex": "male",
+        "parents": [
+          "jianwen",
+          "empress_ma"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://en.wikipedia.org/wiki/Zhu_Wenkui"
+      },
+      "manuel_ii": {
+        "name": "Manuel II Palaiologos",
+        "birth_year": 1350,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Palaiologos",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://assets.cambridge.org/97811088/36593/frontmatter/9781108836593_frontmatter.pdf"
+      },
+      "sigismund": {
+        "name": "Sigismund of Luxembourg",
+        "birth_year": 1368,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Luxembourg",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Sigismund"
+      },
+      "wenceslas": {
+        "name": "Wenceslaus IV",
+        "birth_year": 1361,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Luxembourg",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://epa.oszk.hu/02400/02460/00048/pdf/EPA02460_hung_his_rew_2024_2.pdf"
+      },
+      "martin_aragon": {
+        "name": "Martin I",
+        "birth_year": 1356,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Barcelona",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/46949/imprimir"
+      },
+      "timur": {
+        "name": "Timur",
+        "birth_year": 1336,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Barlas",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://www.msb.gov.tr/Content/Upload/Docs/askeritariharsiv/53_ankara_meydan_mu_1402.pdf"
+      },
+      "ghiyasuddin": {
+        "name": "Ghiyasuddin Azam Shah",
+        "birth_year": 1365,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "estimated",
+        "dynasty": "Ilyas Shahi",
+        "sex": "male",
+        "parents": [],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://ignca.gov.in/Asi_data/23307.pdf"
+      },
+      "martin_sicily": {
+        "name": "Martin of Sicily",
+        "birth_year": 1376,
+        "birth_month": 1,
+        "birth_day": 1,
+        "birth_precision": "year",
+        "dynasty": "Barcelona",
+        "sex": "male",
+        "parents": [
+          "martin_aragon"
+        ],
+        "partner": "",
+        "provenance": "authored_historical",
+        "source": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/autoridad/49560"
+      }
+    },
+    "courts": {
+      "ENGR": {
+        "ruler": "henry_iv",
+        "heir": "henry_wales",
+        "consort": "",
+        "members": [
+          "mary_bohun",
+          "john_gaunt"
+        ]
+      },
+      "PORT": {
+        "ruler": "john_portugal",
+        "heir": "",
+        "consort": "philippa_lancaster",
+        "members": []
+      },
+      "CAST": {
+        "ruler": "henry_castile",
+        "heir": "",
+        "consort": "catherine_lancaster",
+        "members": []
+      },
+      "FRAN": {
+        "ruler": "charles_vi",
+        "heir": "charles_dauphin",
+        "consort": "isabeau",
+        "members": [
+          "joan_france"
+        ]
+      },
+      "BRET": {
+        "ruler": "john_brittany",
+        "heir": "",
+        "consort": "joan_france",
+        "members": [
+          "joan_navarre"
+        ]
+      },
+      "BURG": {
+        "ruler": "philip_bold",
+        "heir": "john_fearless",
+        "consort": "margaret_flanders",
+        "members": []
+      },
+      "AUST": {
+        "ruler": "albert_iv",
+        "heir": "albert_v",
+        "consort": "johanna_bavaria",
+        "members": []
+      },
+      "SWED": {
+        "ruler": "erik",
+        "heir": "",
+        "consort": "",
+        "members": [
+          "margaret_regent"
+        ]
+      },
+      "DANM": {
+        "ruler": "erik",
+        "heir": "",
+        "consort": "",
+        "members": [
+          "margaret_regent"
+        ]
+      },
+      "NORG": {
+        "ruler": "erik",
+        "heir": "",
+        "consort": "",
+        "members": [
+          "margaret_regent"
+        ]
+      },
+      "MING": {
+        "ruler": "jianwen",
+        "heir": "wenkui",
+        "consort": "empress_ma",
+        "members": []
+      },
+      "JASH": {
+        "ruler": "yoshimochi",
+        "heir": "",
+        "consort": "",
+        "members": [
+          "yoshimitsu",
+          "yasuko"
+        ]
+      },
+      "KORE": {
+        "ruler": "jeongjong",
+        "heir": "",
+        "consort": "jeongan",
+        "members": [
+          "taejong"
+        ]
+      },
+      "BYZA": {
+        "ruler": "manuel_ii",
+        "heir": "",
+        "consort": "",
+        "members": []
+      },
+      "HUNG": {
+        "ruler": "sigismund",
+        "heir": "",
+        "consort": "",
+        "members": []
+      },
+      "BOHE": {
+        "ruler": "wenceslas",
+        "heir": "",
+        "consort": "",
+        "members": []
+      },
+      "ARAG": {
+        "ruler": "martin_aragon",
+        "heir": "martin_sicily",
+        "consort": "",
+        "members": []
+      },
+      "TIMU": {
+        "ruler": "timur",
+        "heir": "",
+        "consort": "",
+        "members": []
+      },
+      "BENG": {
+        "ruler": "ghiyasuddin",
+        "heir": "",
+        "consort": "",
+        "members": []
+      }
+    },
+    "notes": "Skills and all future births/deaths are simulated. Imported scenario rulers are not independently validated. Estimated birth dates are labeled. No future historical marriages or fixed deaths are imposed."
+  },
+  "government_type_by_tag": {
+    "VENE": "republic",
+    "GENO": "republic",
+    "FLOR": "republic",
+    "SWIZ": "republic",
+    "NOVG": "republic",
+    "NURN": "republic",
+    "RAGU": "republic",
+    "LUCC": "republic",
+    "PISA": "republic",
+    "PAPA": "theocracy",
+    "TEUT": "theocracy",
+    "TRIE": "theocracy",
+    "COLO": "theocracy",
+    "MUNS": "theocracy",
+    "SALZ": "theocracy",
+    "MAIN": "theocracy",
+    "RIGA": "theocracy"
+  },
+  "government_bases": {
+    "monarchy": {
+      "id": "feudal_monarchy",
+      "name": "Feudal Monarchy",
+      "type": "monarchy",
+      "income_modifier": 1.1,
+      "manpower_bonus": 1
+    },
+    "republic": {
+      "id": "council_republic",
+      "name": "Council Republic",
+      "type": "republic",
+      "income_modifier": 1.05,
+      "manpower_bonus": 2
+    },
+    "theocracy": {
+      "id": "theocracy",
+      "name": "Theocracy",
+      "type": "theocracy",
+      "income_modifier": 1.05,
+      "manpower_bonus": 0
+    },
+    "tribal": {
+      "id": "tribal_council",
+      "name": "Tribal Council",
+      "type": "tribal",
+      "income_modifier": 1,
+      "manpower_bonus": 1
+    }
+  },
+  "government_reforms": {
+    "monarchy": {
+      "1": {
+        "estate_crown": {
+          "name": "Crown and estates",
+          "values": {
+            "authority": 1
+          },
+          "effects": {
+            "authority_bonus": 3
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        },
+        "free_charters": {
+          "name": "Free subject charters",
+          "values": {
+            "authority": -1
+          },
+          "effects": {
+            "income_multiplier": 1.03
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "2": {
+        "crown_offices": {
+          "name": "Crown offices",
+          "values": {
+            "authority": 1
+          },
+          "effects": {
+            "authority_bonus": 5
+          },
+          "requires_values": {
+            "authority": 1
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "chartered_diets": {
+          "name": "Chartered diets",
+          "values": {
+            "authority": -1
+          },
+          "effects": {
+            "manpower_multiplier": 1.05
+          },
+          "requires_values": {
+            "authority": -1
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "3": {
+        "central_chancery": {
+          "name": "Central chancery",
+          "values": {
+            "progress": 1
+          },
+          "effects": {
+            "income_multiplier": 1.08
+          },
+          "requires_values": {
+            "authority": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "constitutional_crown": {
+          "name": "Constitutional crown",
+          "values": {
+            "progress": 1
+          },
+          "effects": {
+            "income_multiplier": 1.06
+          },
+          "requires_values": {
+            "authority": -2
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    },
+    "republic": {
+      "1": {
+        "merchant_council": {
+          "name": "Merchant council",
+          "values": {
+            "commerce": -1
+          },
+          "effects": {
+            "income_multiplier": 1.03
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        },
+        "civic_assembly": {
+          "name": "Civic assembly",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "manpower_multiplier": 1.03
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "2": {
+        "free_ports": {
+          "name": "Free ports",
+          "values": {
+            "commerce": -1
+          },
+          "effects": {
+            "income_multiplier": 1.05
+          },
+          "requires_values": {
+            "commerce": -1
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "guild_councils": {
+          "name": "Guild councils",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "authority_bonus": 4
+          },
+          "requires_values": {
+            "society": 1
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "3": {
+        "commercial_league": {
+          "name": "Commercial league",
+          "values": {
+            "progress": 1
+          },
+          "effects": {
+            "income_multiplier": 1.08
+          },
+          "requires_values": {
+            "commerce": -2
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "civic_commons": {
+          "name": "Civic commons",
+          "values": {
+            "progress": 1
+          },
+          "effects": {
+            "manpower_multiplier": 1.08
+          },
+          "requires_values": {
+            "society": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    },
+    "theocracy": {
+      "1": {
+        "canon_rule": {
+          "name": "Canon rule",
+          "values": {
+            "progress": -1
+          },
+          "effects": {
+            "authority_bonus": 3
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        },
+        "charitable_chapters": {
+          "name": "Charitable chapters",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "heathen_tolerance": 1
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "2": {
+        "ecclesial_courts": {
+          "name": "Ecclesial courts",
+          "values": {
+            "progress": -1
+          },
+          "effects": {
+            "authority_bonus": 5
+          },
+          "requires_values": {
+            "progress": -1
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "communal_orders": {
+          "name": "Communal orders",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "heretic_tolerance": 1
+          },
+          "requires_values": {
+            "society": 1
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "3": {
+        "sacred_chancery": {
+          "name": "Sacred chancery",
+          "values": {
+            "authority": 1
+          },
+          "effects": {
+            "income_multiplier": 1.06
+          },
+          "requires_values": {
+            "progress": -2
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "conciliar_rule": {
+          "name": "Conciliar rule",
+          "values": {
+            "authority": -1
+          },
+          "effects": {
+            "heathen_tolerance": 2
+          },
+          "requires_values": {
+            "society": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    },
+    "tribal": {
+      "1": {
+        "clan_council": {
+          "name": "Clan council",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "manpower_multiplier": 1.03
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        },
+        "war_chiefs": {
+          "name": "War chiefs",
+          "values": {
+            "authority": 1
+          },
+          "effects": {
+            "army_upkeep_multiplier": 0.97
+          },
+          "requires_values": {},
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "2": {
+        "clan_compacts": {
+          "name": "Clan compacts",
+          "values": {
+            "society": 1
+          },
+          "effects": {
+            "authority_bonus": 4
+          },
+          "requires_values": {
+            "society": 1
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "chiefs_retinues": {
+          "name": "Chiefs retinues",
+          "values": {
+            "authority": 1
+          },
+          "effects": {
+            "manpower_multiplier": 1.05
+          },
+          "requires_values": {
+            "authority": 1
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      },
+      "3": {
+        "tribal_federation": {
+          "name": "Tribal federation",
+          "values": {
+            "authority": -1
+          },
+          "effects": {
+            "income_multiplier": 1.06
+          },
+          "requires_values": {
+            "society": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        },
+        "hereditary_chiefs": {
+          "name": "Hereditary chiefs",
+          "values": {
+            "progress": -1
+          },
+          "effects": {
+            "army_upkeep_multiplier": 0.93
+          },
+          "requires_values": {
+            "authority": 2
+          },
+          "gold": 50,
+          "prestige": 5
+        }
+      }
+    }
+  },
+  "royal_marriage": {
+    "prestige_cost": 5,
+    "minimum_opinion": 0
+  },
+  "actors": {
+    "tasks": {
+      "improve_claim": {
+        "name": "Improve claim",
+        "role": "adventurer",
+        "days": 60,
+        "gold": 20,
+        "description": "Raise a live claim one quality tier; Standard lasts5 years, Strong10 years."
+      },
+      "undermine_fort": {
+        "name": "Undermine fort defenses",
+        "role": "adventurer",
+        "days": 90,
+        "gold": 30,
+        "description": "+25% enemy siege progress for180 days after completion. War must continue."
+      },
+      "colonize": {
+        "name": "Colonize",
+        "role": "adventurer",
+        "days": 180,
+        "gold": 150,
+        "description": "Settle adjacent explored Neutral land. Ownership changes on completion; Authority starts at0."
+      },
+      "market_attraction": {
+        "name": "Increase market attraction",
+        "role": "merchant",
+        "days": 90,
+        "gold": 25,
+        "description": "+10% local market attraction (maximum100%). Population-weighted market demand and incoming trade profitability increase."
+      },
+      "improve_relations": {
+        "name": "Improve relations",
+        "role": "merchant",
+        "days": 60,
+        "gold": 10,
+        "description": "+20 bilateral opinion, up to200. Requires peace."
+      },
+      "local_supply": {
+        "name": "Improve local supply",
+        "role": "merchant",
+        "days": 90,
+        "gold": 25,
+        "description": "+15% local supply capacity, maximum+100%."
+      },
+      "convert": {
+        "name": "Convert population",
+        "role": "priest",
+        "days": 90,
+        "gold": 25,
+        "description": "Shift20 population percentage points toward national religion."
+      },
+      "lower_unrest": {
+        "name": "Lower local unrest",
+        "role": "priest",
+        "days": 30,
+        "gold": 10,
+        "description": "Remove15 local unrest, minimum0."
+      },
+      "infrastructure": {
+        "name": "Improve infrastructure",
+        "role": "priest",
+        "days": 180,
+        "gold": 100,
+        "description": "+1 Infrastructure development, maximum20."
+      }
+    }
+  },
+  "decisions": {
+    "government_tribal_council": {
+      "name": "Establish Tribal Council",
+      "government": "tribal_council",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "A flexible traditional government. Normal income and +1 manpower recovery per turn. Clears selected reforms, preserves Values."
+    },
+    "government_merchant_republic": {
+      "name": "Establish Merchant Republic",
+      "government": "merchant_republic",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "Trade-focused government. +20% gross income. Clears selected reforms, preserves Values."
+    },
+    "government_military_dictatorship": {
+      "name": "Establish Military Dictatorship",
+      "government": "military_dictatorship",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "Military-focused government. -10% gross income and +3 manpower recovery per turn. Clears selected reforms, preserves Values."
+    },
+    "government_feudal_monarchy": {
+      "name": "Establish Feudal Monarchy",
+      "government": "feudal_monarchy",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "Centralized rule. +10% gross income and +1 manpower recovery per turn. Clears selected reforms, preserves Values."
+    },
+    "government_council_republic": {
+      "name": "Establish Council Republic",
+      "government": "council_republic",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "A representative state. +5% gross income and +2 manpower recovery per turn. Clears selected reforms, preserves Values."
+    },
+    "government_theocracy": {
+      "name": "Establish Theocracy",
+      "government": "theocracy",
+      "gold": 100,
+      "prestige": 10,
+      "min_owned": 3,
+      "requires_values": {},
+      "description": "Ecclesiastical government. +5% gross income. Clears selected reforms, preserves Values."
+    },
+    "expand_agent_corps": {
+      "name": "Expand agent corps",
+      "gold": 200,
+      "prestige": 25,
+      "min_owned": 3,
+      "description": "+1 maximum Adventurer, Merchant and Priest."
+    },
+    "form_russia": {
+      "name": "Form Russia",
+      "gold": 200,
+      "prestige": 25,
+      "min_owned": 12,
+      "tags": [
+        "MOSC",
+        "NOVG",
+        "TVER",
+        "RYAZ",
+        "YARO"
+      ],
+      "owned_provinces": [
+        "WLD-001216",
+        "WLD-001209"
+      ],
+      "description": "Unite Moscow and Novgorod under Russia. Keeps the stable internal country ID."
+    }
+  }
+}

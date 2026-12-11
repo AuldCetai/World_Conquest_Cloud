@@ -5,6 +5,7 @@ const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
 ## Screen-space retained overlay layer: original PNG sprites/flags, original
 ## plaque arrangement, province/country text, and explicit simulation routes.
 
+var selection_box := Rect2()
 var map_view: Control
 var data: MapData
 var armies: Array = []
@@ -17,6 +18,7 @@ var font: Font
 var sprite_cache: Dictionary = {}
 var country_centers: Dictionary = {}
 var label_mode := "Political"
+var static_labels = preload("res://map/static_location_labels.gd").new()
 var country_label_builds := 0
 var country_layout_jobs := 0
 var _country_cache: Dictionary = {}
@@ -29,6 +31,7 @@ var goods_textures: Dictionary = {}
 var _label_rings: Dictionary = {}
 var country_label_layout_us := 0
 var label_outline_bytes := 0
+var battle_hit_boxes: Array = []
 var army_hit_boxes: Array = []
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
@@ -56,6 +59,8 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	await rebuild_country_centers(budget)
 	if budget != null and budget.cancelled:
 		return
+	await static_labels.build(self, budget)
+	if budget != null and budget.cancelled: return
 	rebuild_markers()
 	queue_redraw()
 
@@ -274,12 +279,21 @@ func build_economic_markers() -> void:
 		if data.centers.has(id): market_records.append({"province": id, "market": hub})
 
 func _draw_tactical() -> void:
+	battle_hit_boxes.clear()
 	for record: Dictionary in tactical_records:
 		var id := str(record.get("province", ""))
 		if not data.centers.has(id) or int(data.visibility.get(id, 0)) < 2: continue
 		var point := _point(id)
 		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12), "contact": Vector2(0, 14)}.get(record.kind, Vector2.ZERO)
 		if _on_screen(point): _sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
+		if record.kind == "battle" and _on_screen(point):
+			var flags: Array = record.get("flags",[])
+			var rect := Rect2(point+Vector2(-42,-53),Vector2(84,26))
+			draw_rect(rect,Color("#d9c89b")); draw_rect(rect,Color("#746b5c") if record.get("resolved",false) else Color("#9b352c"),false,2)
+			for i in mini(3,flags.size()):
+				var flag := data.flag(str(flags[i]))
+				if flag != null: draw_texture_rect(flag,Rect2(rect.position+Vector2(3+i*26,3),Vector2(24,18)),false)
+			battle_hit_boxes.append({"rect":rect,"province":id})
 	if label_mode == "Trade goods":
 		for record: Dictionary in goods_records:
 			if int(data.visibility.get(record.province, 0)) < 1: continue
@@ -319,11 +333,16 @@ func _draw() -> void:
 	if show_country_names and label_mode in ["Political", "Ownership (polygons)", "Connections"]:
 		for records: Array in country_centers.values():
 			for record: Dictionary in records: _draw_cached_label(record)
+	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces)
+	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas)
 	if show_capitals and not sprite_cache.has("capital"):
 		_draw_capitals()
 	_draw_tactical()
 	if show_armies:
 		_draw_armies()
+	if selection_box.has_area():
+		draw_rect(selection_box, Color(0.3, 0.9, 0.5, 0.13))
+		draw_rect(selection_box, Color(0.5, 1.0, 0.65, 0.9), false, 1.5)
 
 func _draw_capitals() -> void:
 	for tag: String in data.countries:
@@ -389,7 +408,9 @@ func _draw_route(army: Dictionary, start: Vector2, color: Color) -> void:
 			break
 		points.append(_point(str(id)))
 	if points.size() > 1:
-		draw_polyline(points, color, 3.0, true)
+		points = smooth_route(points)
+		draw_polyline(points,Color(0.08,0.10,0.12,0.8),5.5,true)
+		draw_polyline(points, color, 3.5, true)
 		var direction := (points[-1] - points[-2]).normalized()
 		var end := points[-1]
 		var normal := direction.orthogonal()
@@ -401,3 +422,29 @@ func pick_army(point: Vector2) -> String:
 		if entry["rect"].has_point(point):
 			return entry["id"]
 	return ""
+
+func pick_battle(point: Vector2) -> String:
+	for item: Dictionary in battle_hit_boxes:
+		if item.rect.has_point(point): return str(item.province)
+	return ""
+
+static func smooth_route(points: PackedVector2Array) -> PackedVector2Array:
+	if points.size()<2:return points
+	if points.size()==2:
+		var delta:=points[1]-points[0]
+		var control: Vector2=(points[0]+points[1])*0.5+delta.normalized().orthogonal()*minf(14,delta.length()*0.08)
+		var arc:=PackedVector2Array()
+		for step in range(13):
+			var t:=step/12.0
+			arc.append(points[0]*(1-t)*(1-t)+control*2*(1-t)*t+points[1]*t*t)
+		return arc
+	var result:=PackedVector2Array([points[0]])
+	for i in range(1,points.size()-1):
+		var corner:=points[i]
+		var before: Vector2=corner.lerp(points[i-1],0.2)
+		var after: Vector2=corner.lerp(points[i+1],0.2)
+		result.append(before)
+		for step in range(1,9):
+			var t:=step/8.0
+			result.append(before*(1-t)*(1-t)+corner*2*(1-t)*t+after*t*t)
+	result.append(points[-1]);return result

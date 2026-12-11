@@ -1,0 +1,70 @@
+#include "native_test_support.hpp"
+int main() try {
+    auto config=rules();config["command"]="start";wc::Simulation sim;
+    check(sim.request(config).at("ok"),"campaign starts");
+    auto world=sim.request({{"command","save"}}).at("state");
+    auto nr=config.at("nation_rules");
+    std::string neutral,owned;
+    for(const auto& p:world["provinces"].items())if(p.value().value("habitable",false)) {
+        if(p.value().at("owner")=="Neutral"&&neutral.empty())neutral=p.key();
+        if(p.value().at("owner")=="JASH"&&owned.empty())owned=p.key();
+    }
+    if(neutral.empty())for(const auto& item:world["provinces"].items())if(item.key()!=owned&&item.value().value("habitable",false)){neutral=item.key();world["provinces"][neutral]["owner"]="Neutral";world["provinces"][neutral]["controller"]="Neutral";break;}
+    check(!neutral.empty()&&!owned.empty(),"fixture includes neutral and owned land");
+    auto& p=world["provinces"][neutral];p["unrest"]=100.;
+    const auto rebel=wc::military_detail::create(world,"Neutral",neutral,"infantry");
+    world["nation"]["rebel_progress"][neutral]=999;
+    world["nation"]["rebellions"][neutral]={{"owner","JASH"},{"army_id",rebel},{"occupation_since",0}};
+    world["provinces"][owned]["unrest"]=70.;
+    const auto events=wc::nation_daily(world,nr,1);
+    check(p["unrest"]==0.,"neutral daily unrest cleared");
+    check(!world["nation"]["rebel_progress"].contains(neutral),"neutral revolt progress omitted");
+    check(!world["nation"]["rebellions"].contains(neutral),"neutral rebellion removed");
+    check(world["military"]["armies"][rebel]["status"]=="disbanded","stale linked rebel army disbanded");
+    check(world["provinces"][owned]["unrest"].get<double>()>0.,"owned province unrest still calculated");
+    const auto before=world;
+    wc::monthly_society(world,"Neutral");check(world==before,"neutral monthly society skipped entirely");
+    p["unrest"]=95.;world["nation"]["rebellions"][neutral]={{"owner","JASH"},{"army_id",nullptr}};
+    wc::nation_resolve_rebellions(world,nr,2);
+    check(p["unrest"]==0.&&!world["nation"]["rebellions"].contains(neutral),"unlinked neutral rebellion cleared by resolution too");
+    auto secession=world;auto& seceding=secession["provinces"][owned];seceding["controller"]="Neutral";seceding["unrest"]=90.;
+    const auto occupying=wc::military_detail::create(secession,"Neutral",owned,"infantry");
+    secession["nation"]["rebellions"][owned]={{"owner","JASH"},{"army_id",occupying},{"occupation_since",0}};
+    secession["nation"]["rebel_progress"][owned]=99;
+    wc::nation_resolve_rebellions(secession,nr,400);
+    check(seceding["owner"]=="Neutral"&&seceding["unrest"]==0.,"secession immediately clears unrest");
+    check(!secession["nation"]["rebel_progress"].contains(owned)&&!secession["nation"]["rebellions"].contains(owned),"secession clears both rebellion ledgers");
+    auto plan=wc::military_war_preview(world,"JASH","JHOS","no_cb");
+    check(plan.at("valid"),"war fixture valid");
+    wc::military_declare_war(world,"JASH","JHOS","no_cb",plan.at("goal"),json::array());
+    world["countries"]["JHOS"]["treasury"]=123.99;
+    world["countries"]["JHOS"]["income_bonus"]=1000.;
+    auto limits=wc::peace_financial_limits(world,config.at("economy_rules"),"JASH","JHOS");
+    check(limits["JHOS"]["max_gold"]==123.,"gold cap floors actual available balance");
+    check(limits["JHOS"]["max_reparations"]==123.,"monthly cap also respects first payment affordability");
+    check(limits["JHOS"]["payment_months"]==24,"new builder monthly duration fixed");
+    world["countries"]["JHOS"]["income_bonus"]=-100000.;
+    check(wc::peace_financial_limits(world,config.at("economy_rules"),"JASH","JHOS")["JHOS"]["max_reparations"]==0.,"no positive net income means no new monthly demands");
+    world["countries"]["JHOS"]["income_bonus"]=1000.;
+    world["peace"]["obligations"].push_back({{"payer","JHOS"},{"recipient","JASH"},{"amount",10000},{"remaining",1},{"paid",0},{"arrears",0},{"next_month",1}});
+    check(wc::peace_financial_limits(world,config.at("economy_rules"),"JASH","JHOS")["JHOS"]["max_reparations"]==0.,"existing outgoing payments reduce available monthly income");
+    world["peace"]["obligations"]=json::array();world["countries"]["JHOS"]["income_bonus"]=-100000.;
+    p["unrest"]=99.;world["nation"]["rebel_progress"][neutral]=90;
+    auto load=rules();load["command"]="load";load["save"]={{"format","world-conquest-godot-1"},{"state",world}};
+    check(sim.request(load).at("ok"),"existing format loads");
+    auto saved=sim.request({{"command","save"}});
+    check(saved["state"]["provinces"][neutral]["unrest"]==0.&&!saved["state"]["nation"]["rebel_progress"].contains(neutral),"loading repairs stale neutral unrest without changing identifiers");
+    check(sim.request({{"command","peace_offer"},{"country","JHOS"}}).at("limits").at("JHOS").at("max_gold")==123.,"native builder publishes actual payer balance");
+    sim.request({{"command","developer_option"},{"option","accept_player_peace"},{"enabled",true}});
+    auto offer=wc::peace_empty_offer("JASH","JHOS");auto& terms=offer["concessions"]["JHOS"];
+    terms["reparations"]=1;terms["months"]=24;
+    const auto prior=sim.request({{"command","save"}});
+    check(!sim.request({{"command","peace_commit"},{"offer",offer}}).at("ok"),"native commit rejects excessive monthly demand even with forced AI acceptance");
+    check(sim.request({{"command","save"}})==prior,"failed terms leave state unchanged");
+    terms["reparations"]=0;terms["months"]=0;terms["gold"]=124;
+    check(!sim.request({{"command","peace_commit"},{"offer",offer}}).at("ok"),"gold above balance rejected");
+    terms["gold"]=123;
+    check(sim.request({{"command","peace_commit"},{"offer",offer}}).at("ok"),"maximum affordable gold commits");
+    check(std::abs(sim.request({{"command","save"}})["state"]["countries"]["JHOS"]["treasury"].get<double>()-.99)<.00001,"fractional treasury retained after whole gold payment");
+    std::cout<<"PASS "<<checks<<" focused v243 native checks\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<": "<<e.what()<<'\n';return 1;}

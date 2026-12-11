@@ -57,34 +57,46 @@
       "id": "tribal_council",
       "name": "Tribal Council",
       "manpower_bonus": 1,
-      "description": "A flexible traditional government. Normal income and +1 manpower recovery per turn."
+      "description": "A flexible traditional government. Normal income and +1 manpower recovery per turn.",
+      "type": "tribal"
     },
     {
       "id": "merchant_republic",
       "name": "Merchant Republic",
       "income_modifier": 1.2,
-      "description": "Trade-focused government. +20% gross income."
+      "description": "Trade-focused government. +20% gross income.",
+      "type": "republic"
     },
     {
       "id": "military_dictatorship",
       "name": "Military Dictatorship",
       "income_modifier": 0.9,
       "manpower_bonus": 3,
-      "description": "Military-focused government. -10% gross income and +3 manpower recovery per turn."
+      "description": "Military-focused government. -10% gross income and +3 manpower recovery per turn.",
+      "type": "monarchy"
     },
     {
       "id": "feudal_monarchy",
       "name": "Feudal Monarchy",
       "income_modifier": 1.1,
       "manpower_bonus": 1,
-      "description": "Centralized rule. +10% gross income and +1 manpower recovery per turn."
+      "description": "Centralized rule. +10% gross income and +1 manpower recovery per turn.",
+      "type": "monarchy"
     },
     {
       "id": "council_republic",
       "name": "Council Republic",
       "income_modifier": 1.05,
       "manpower_bonus": 2,
-      "description": "A representative state. +5% gross income and +2 manpower recovery per turn."
+      "description": "A representative state. +5% gross income and +2 manpower recovery per turn.",
+      "type": "republic"
+    },
+    {
+      "id": "theocracy",
+      "name": "Theocracy",
+      "type": "theocracy",
+      "income_modifier": 1.05,
+      "description": "Ecclesiastical government. +5% gross income."
     }
   ],
   "manpower_unit": "people"

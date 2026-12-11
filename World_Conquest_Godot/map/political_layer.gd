@@ -95,7 +95,7 @@ func _json_mesh(id: String) -> ArrayMesh:
 func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadBudget = null) -> void:
 	if data == null:
 		return
-	visible = mode != "Terrain"
+	visible = true
 	var targets: Variant = province_meshes if changed_ids.is_empty() else changed_ids
 	var index := 0
 	for id: String in targets:
@@ -108,7 +108,7 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 		if not province_meshes.has(id):
 			continue
 		var item: MeshInstance2D = province_meshes[id]
-		var thematic := mode not in ["Political", "Terrain", "Ownership (polygons)", "Political regions", "Provinces"]
+		var thematic := mode not in ["Political", "Provinces"]
 		var color := _color_for_mode(id) if thematic else data.country_color(data.owner(id))
 		color.a = 0.20 if data.owner(id).to_lower() == "neutral" else 0.62
 		if thematic:
@@ -134,9 +134,11 @@ func _color_for_mode(id: String) -> Color:
 	if p.get("impassable", false):
 		return Color("#50524e")
 	var value := str(mode_values.get(id, ""))
-	if mode == "Terrain type":
+	if mode == "Terrain":
 		return Color({"Marshland": "#5d9691", "Savanna": "#c2b36a", "Plains": "#b9c78a", "Mountains": "#8c8174",
 			"Highlands": "#8e9b61", "Hills": "#a7a06c", "Desert": "#d6b66b"}.get(p.terrain, "#9ca3af"))
+	if mode == "Vegetation":
+		return Color({"Forest":"#426e4d","Jungle":"#25543a","Grassland":"#9fb96b","Farmlands":"#cfb26b","Sparse":"#c4ba91","Shrubland":"#8d9f72","Tundra":"#b3c5c6","Wetland":"#639893","None":"#c8c0aa"}.get(str(p.get("vegetation","None")),"#808080"))
 	if mode == "Trade goods":
 		return Color(goods_colors.get(p.get("resource", "none"), "#55594e"))
 	if mode == "Areas":

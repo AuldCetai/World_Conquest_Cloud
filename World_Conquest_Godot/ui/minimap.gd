@@ -1,0 +1,151 @@
+extends Control
+## A bounded political raster, not a second map renderer. Geometry strings are
+## cached per campaign; ownership/fog changes coalesce into one texture upload.
+## Camera changes only move the viewport rectangle and never rebuild the image.
+var map_view: Control
+var _data: RefCounted
+var _paths: Dictionary = {}
+var _raster_size := Vector2i(384, 192)
+var _texture: ImageTexture
+var _pending := false
+var _dragging := false
+var raster_builds := 0
+var geometry_builds := 0
+var last_build_ms := 0.0
+var geometry_build_ms := 0.0
+var first_build_ms := 0.0
+var texture_bytes := 0
+var _border: StyleBoxFlat
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	tooltip_text = "World overview — click or drag to move the camera. Unknown territory remains hidden."
+	resized.connect(queue_redraw)
+
+func bind_map(view: Control) -> void:
+	if is_instance_valid(map_view):
+		map_view.view_changed.disconnect(_camera_changed)
+		map_view.presentation_changed.disconnect(refresh)
+		map_view.scenario_loaded.disconnect(_scenario_changed)
+	map_view = view
+	_data = null
+	_texture = null
+	_paths.clear()
+	map_view.view_changed.connect(_camera_changed)
+	map_view.presentation_changed.connect(refresh)
+	map_view.scenario_loaded.connect(_scenario_changed)
+	refresh()
+
+func _scenario_changed(_count: int) -> void:
+	refresh()
+
+func _camera_changed(_zoom: float, _offset: Vector2) -> void:
+	queue_redraw()
+
+func refresh() -> void:
+	if _pending: return
+	_pending = true
+	_rebuild.call_deferred()
+
+func _path(points: Variant, scale_value: float, precise: bool) -> String:
+	var result := PackedStringArray()
+	var previous := Vector2i(-2147483647, -2147483647)
+	var count: int = points.size() / 2 if precise else points.size()
+	for index in count:
+		var point := Vector2(points[index * 2], points[index * 2 + 1]) if precise else Vector2(points[index])
+		var pixel := Vector2i((point * scale_value).round())
+		if pixel == previous: continue
+		previous = pixel
+		result.append("%d,%d" % [pixel.x, pixel.y])
+	if result.size() < 3: return ""
+	return "M" + "L".join(result) + "Z"
+
+func _rebuild() -> void:
+	_pending = false
+	if not is_instance_valid(map_view) or map_view.data == null: return
+	var started := Time.get_ticks_usec()
+	var data = map_view.data
+	var new_geometry: bool = _data != data
+	if new_geometry:
+		_data = data
+		_paths.clear()
+		geometry_builds += 1
+		var scale_value: float = minf(384.0 / data.map_size.x, 192.0 / data.map_size.y)
+		_raster_size = Vector2i((data.map_size * scale_value).ceil()).max(Vector2i.ONE)
+		for id: String in data.province_ids:
+			var parts := PackedStringArray()
+			var precise: bool = data.precise_outlines.has(id)
+			for ring: Variant in data.precise_outlines.get(id, []) if precise else data.outlines.get(id, []):
+				parts.append(_path(ring, scale_value, precise))
+			_paths[id] = "".join(parts)
+	if new_geometry: geometry_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
+	var svg := PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><rect width="100%%" height="100%%" fill="#08131a"/>' % [_raster_size.x, _raster_size.y]])
+	for id: String in data.province_ids:
+		var visibility := int(data.visibility.get(id, 0))
+		if visibility == 0 or _paths[id].is_empty(): continue
+		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))
+		if visibility == 1: color = color.darkened(.45)
+		svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_paths[id], color.to_html(false)])
+	svg.append("</svg>")
+	var image := Image.new()
+	if image.load_svg_from_string("".join(svg)) != OK:
+		push_error("Could not rasterize minimap overview.")
+		return
+	if _texture != null and _texture.get_size() == Vector2(image.get_size()): _texture.update(image)
+	else: _texture = ImageTexture.create_from_image(image)
+	raster_builds += 1
+	texture_bytes = image.get_data_size()
+	last_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
+	if new_geometry: first_build_ms = last_build_ms
+	queue_redraw()
+
+func overview_rect() -> Rect2:
+	if _data == null: return Rect2()
+	var available := (size - Vector2(12, 12)).max(Vector2.ONE)
+	var scale_value: float = minf(available.x / _data.map_size.x, available.y / _data.map_size.y)
+	var extent: Vector2 = _data.map_size * scale_value
+	return Rect2((size - extent) * .5, extent)
+
+func camera_rect() -> Rect2:
+	if _data == null: return Rect2()
+	var rect := overview_rect()
+	var world_rect := Rect2(map_view.screen_to_world(Vector2.ZERO), map_view.size / map_view.zoom)
+	world_rect = world_rect.intersection(Rect2(Vector2.ZERO, _data.map_size))
+	if not world_rect.has_area(): return Rect2()
+	return Rect2(rect.position + world_rect.position / _data.map_size * rect.size, world_rect.size / _data.map_size * rect.size)
+
+func _draw() -> void:
+	draw_style_box(_frame(), Rect2(Vector2.ZERO, size))
+	if _texture == null: return
+	draw_texture_rect(_texture, overview_rect(), false)
+	var camera := camera_rect()
+	if camera.has_area():
+		draw_rect(camera, Color(1, .9, .55, .12), true)
+		draw_rect(camera, Color("#fff0b0"), false, 1.5)
+
+func _frame() -> StyleBoxFlat:
+	if _border != null: return _border
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color("#0d1b24")
+	box.border_color = Color("#d9ad62")
+	box.set_border_width_all(2)
+	_border = box
+	return box
+
+func navigate(point: Vector2) -> void:
+	if _data == null: return
+	var rect := overview_rect()
+	var fraction := ((point - rect.position) / rect.size).clamp(Vector2.ZERO, Vector2.ONE)
+	map_view.offset = map_view.size / 2.0 - fraction * _data.map_size * map_view.zoom
+	map_view._fitted = false
+	map_view._apply_camera()
+	map_view.grab_focus()
+
+func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		_dragging = event.pressed
+		if _dragging: navigate(event.position)
+		accept_event()
+	elif event is InputEventMouseMotion and _dragging:
+		navigate(event.position)
+		accept_event()

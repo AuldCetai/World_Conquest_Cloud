@@ -1,0 +1,83 @@
+Formation combat design - v245
+
+Boundary
+native/battle_formation.inc.hpp implements formation state/resolution inside the
+military helper namespace. military_tick remains the scheduler and calls the
+shared fight once per province/day. presentation.hpp exports visibility-safe
+markers/reports; ui/battle_panel.gd + battle_board.gd are presentation only.
+No renderer geometry, province IDs or tactical movement rules are rewritten.
+
+Persistent state
+military.combat_model_version=2. A province battle stores formation_version2,
+ID/start/last day, participants, each army's entry men, sides, founding command
+snapshots, front/back/reserve/retreated regiment IDs, flank state, recent rolls,
+rout records and frozen unit snapshots. References use regiment IDs, not indices.
+Slot lookup indexes are invocation-local; army lists can gain reinforcements.
+Legacy active battles redeploy survivors at next contact with history retained;
+future combat model versions are rejected. Current active rows are validated on
+load for width, unknown/duplicate occupied IDs and flank-state shape.
+
+Each side initially has9front slots:2left/5centre/2right, and9back slots.
+Infantry prefers centre, cavalry flanks, artillery back row. Overflow reserves
+are replaced between phases. A destroyed front regiment promotes its living
+back-row regiment; a morale retreat vacates the slot and reserves replace it.
+Retreated survivors stay in that battle's Retreated box. Front/back widths are
+fixed in this implementation, not yet upgradeable by technology or modded widths.
+Normal battles have two sides; mutually hostile additional coalitions get their
+own side rather than being assigned to their enemy's line. Only hostile units
+can target each other. Neutral bystanders do not join.
+
+Morning / Noon / Dusk
+Every deployed, combat-capable regiment rolls one D10 per phase and attacks the
+same column's hostile unit, then the nearest eligible column if unoccupied.
+Front targets have priority within an equal column. Damage is simultaneous;
+reserves do not attack until deployed. Defender terrain/fort applies to the side
+containing the province controller. Artillery in back row still fires normally.
+
+attack = D10 *10 *men/200 *morale *army formation *unit/phase factor *weather
+         *(1+professionalism*.002+tradition*.001+founding fire/shock*.03)
+         *stratagem attack *(1.25 when countering enemy stratagem)
+defense = fortitude *defensive formation *(.75+.25*men/200) *(.75+.25*morale)
+          *(1+professionalism*.002+tradition*.001+founding maneuver*.02)
+          *defender terrain/fort *stratagem defense
+          *(1.15 when the defensive stratagem counters the attacker)
+Eligible attack damage is rounded attack/defense, minimum1; denominator is
+floored at0.1. Aggregate casualties cannot exceed remaining men. War casualty
+credit uses the existing proportional accounting. Tradition/professionalism are
+country percentages; new professionalism defaults to0 (progression not added).
+Phase factors favor artillery in Morning, cavalry at Noon, infantry at Dusk.
+
+Morale loses1.8*casualties/200 by default, floored at0. Living zero-morale units
+retreat. A flank must have experienced an attack before its collapse matters.
+After reserve replacement, an empty contested flank removes25% of current morale
+from that side's capable units. It is not applied repeatedly while still empty;
+reoccupation allows a later new collapse. Morale-zero units never attack.
+
+An army with survivors but no capable regiments loses ceil(10% of its strength
+when it entered this battle), capped by survivors, once per rout. Those losses
+are recorded. Survivors return toward their owned capital using travel duration,
+remaining on their origin until arrival. They do not restart combat while routed.
+Arrival rallies survivors to at least25% morale. No remaining home means disband.
+The AI rests below50% average morale before issuing new offensive orders.
+
+Command and stratagems
+The first enrolled army on a side defines its founding general/skills and pool;
+later armies do not replace or stack general bonuses. The snapshot persists even
+if that army later withdraws. Each phase draws from the available initial pool.
+Hold -> counters Assault -> counters Bombard -> counters Screen -> counters
+Envelop -> counters Hold. Attack/defense multipliers and counters are in
+data/content/battle_rules.json. A founding army may carry a stratagem_pool list;
+otherwise all initial strategies are available. General-specific unlocks, levels,
+favorite strategies and general death consequences remain explicit TODOs.
+
+Presentation, cost and privacy
+Battle flag plaques obey current sight and last through the following day after
+resolution. Click to open a retained custom-drawn board; it updates data on day
+changes, not on every frame. Reserve/retreated display is paged in groups of12.
+Mouse tooltips explain unit/command/stratagem stats and recent D10 results.
+Outside observers get visible flags and Unknown deployment/statistics. Participant
+reports require current sight for an active fight. Historical/off-field unit data
+is frozen, so inspecting an old fight cannot reveal later enemy replenishment.
+Phase summaries retain180 entries; detailed per-regiment dice retain only18phases.
+Large armies still have simulation/serialization costs even though active rows
+are bounded. No claim is made of whole-game or GT510 performance acceptance.

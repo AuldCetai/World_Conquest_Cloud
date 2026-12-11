@@ -1,0 +1,78 @@
+﻿VALIDATION - v249 Authority, Council, agents and decision/technology UI
+2026-12-11. In-place update to the v241 Windows x64 game package; same launcher.
+
+Final focused results
+- Native DLL: tools/build_native_portable.ps1, llvm-mingw20261202 clang++, C++20
+  /O2/static, exit0. reports/v249_build.log. AI registry67 classified commands.
+- tools/regression_v249.cpp: optimized compile exit0, run exit0;63 assertions.
+  reports/v249_test_build.log and reports/v249_native.log.
+- tools/regression_v249.gd: native Windows Godot UI, exit0 and explicit PASS31
+  assertions. Final DLL/scripts, Japan setup and actual action paths. Reports:
+  v249_ui.log / v249_ui.err. OpenGL3.3 Compatibility / Intel Iris Xe.
+- python -m unittest discover -s tools -p test_v244_data.py -v: exit0,3 current
+  content/AI-registry/setup-picking cases; reports/v249_data_tests.log.
+- Changed Python generator/data-test helpers compiled with py_compile, exit0.
+- Headless editor import/parse completed earlier in this pass. Final native UI
+  run parsed final changed GDScript and loaded all four96px environment icons.
+- SHA-256 comparison to BASELINE_V248: all12 maintained scenario map.json,
+  polygons.json, geometry.bin and borders.bin files match exactly.
+
+Native behavior tested
+Japan and World start; three employed advisors and initial agent counters;
+advisor hire cap with atomic rejection; fire/re-employ and passive restoration;
+unassisted fabrication, Weak quality/lifetime and actual completion expiry;
+advisor DIP speed/quality, reservation and firing cancellation; ownership reset,
+recovery bound, duplicate-day protection, zero occupation Authority and exponential
+distance curve; priest reservation, double-book prevention, completion/idempotence;
+all nine task types start and finish; conversion, claim improvement, colonization,
+market/supply/infrastructure effects; actual market model propagation and incoming
+trade factor; agent death replacement, cancellation and ownership-change handling;
+capacity Decision and one-time guard; uncapped flat Infamy; saved actor validation,
+malformed Council rejection, real save load and stable actor IDs; AI uses shared
+agent actions; Russia formation preserves internal owner IDs while changing name.
+
+UI behavior tested
+Recruitment no army dropdown/selector; Details contains Unrest/Authority; both
+circle-X sidebar controls; closing clears selection; explicit army-card borders;
+movement destination/next-leg ETA from a synthetic displayed movement record;
+rounded multi-leg routes and slight single-leg arcs preserve endpoints; four
+value-specific96px environment textures load; agent role pictograms/counters;
+Authority map layer; Country/Reforms/Decisions/Council tabs; no direct Government
+changer on Reforms; formatted reform tooltip gains; Council cap/firing commits
+and refreshes; three technology trees without Government subtab; flat Infamy;
+claim chooser, actual unassisted claim start with quality1/lifetime365 metadata;
+actual merchant assignment updates available count0/1; both tooltip themes white.
+
+Captured and inspected native UI evidence
+reports/v249_authority_details.png, v249_army_sidebar.png, v249_decisions.png,
+v249_council.png, v249_technology.png and v249_agent_tasks.png. Initial captures
+exposed dark army-card text contrast and undersized icon space; both corrected,
+then screenshots/checks rerun. Missing optional army art remains a blank frame.
+This is automated native GUI validation, not a manual campaign playtest.
+
+Workload/performance limits
+This adds simulation work and exceeds the earlier person-count workload.
+The earlier v247 World person fixture had1103 records; the v249 fixture has1772
+(+60.65%), including669 new agent records. The new isolated actor daily service,
+30 sequential calls in optimized native fixtures, averaged2.40297ms World and
+0.350287ms Japan (273 people). It excludes startup, snapshots, monthly person
+mortality, full simulation, map draws and UI refresh. These are isolated samples,
+not a paired version benchmark, a latency ceiling, a50% speed claim, unchanged
+whole-turn cost, bounded RAM result or GT510 acceptance. Earlier whole-simulation
+figures remain historical evidence only (reports/v246_simulation_timings.json).
+Graphics budgets and scenario geometry are unchanged. No road or map assets added.
+
+Failure attribution
+Final focused runs have no new failures. Development-time registry/type/include
+issues and a death-test fixture that selected an AI task were corrected before
+these final passes. The pre-existing environment warning 'Failed to read the root
+certificate store' remains in native Godot stderr. It does not prevent the
+explicit PASS31 result. Historical suites and long campaign runs were not rerun.
+
+Compatibility/delivery
+Save envelope world-conquest-godot-1 retained. Logged additive actor model1 upgrade
+preserves existing people, projects and geography; new task/reservation references
+are validated. New conquests use Authority recovery; older owners are initialized
+without guessing past conquest dates. Formation is display identity with stable
+internal tag, not a structural tag migration. Complete assets/source and the
+rebuilt DLL remain in the current package. No ZIP created and no Legacy edits.

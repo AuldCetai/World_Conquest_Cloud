@@ -1,0 +1,120 @@
+World Conquest v243 packaged Windows validation - 2026-12-10
+
+Scope
+C:/Riski/World_Conquest_Cloud/World_Conquest_Godot_v241_Windows_x64/World Conquest/game
+In-place update, keeping the existing folder and launchers. Separate canonical
+Godot/Python checkouts were not edited. No new ZIP. Native DLL revision 243;
+save format remains world-conquest-godot-1. All maintained map/scenario/polygon/
+geometry/border SHA256 values match BASELINE_V242.json. Province IDs and counts,
+ownership, capitals, links, water data, demographics and assets are preserved.
+Load explicitly clears obsolete neutral unrest/rebellion records. Existing peace
+obligations keep their saved durations; no save/schema migration is introduced.
+
+Implemented
+- Remove HUD Advance One Day button; Menu takes its former strip position and
+  opens its popup beneath that button. Manual day-step stays inside Menu.
+- Restore Provinces mapmode and Area labels using authored English display names
+  and bundled font. Immutable text, exact interior fitting, size/zoom thresholds
+  and 128-world-unit spatial indexes are built once per map. Ownership, day,
+  camera and mapmode changes do not rebuild them. Province labels begin at 4x,
+  Area labels at 2x; small polygons wait until text fits. Screen font caps at24px.
+  TI remains hidden; fogged known provinces retain their names. Country labels
+  retain their separate ownership-based layout and existing rules.
+- Import previously missing terrain PNGs and normalize underscore separators and
+  grasslands/wetlands aliases when resolving terrain-vegetation filenames. Do not
+  invent artwork for missing combinations: keep their bounded blank preview.
+  Both CMD and outer EXE run tools/prepare_assets.ps1 before starting the game.
+  Source/sidecar and imported artifact metadata inventories invalidate a manifest;
+  unchanged launches do not run the editor importer. Failed imports do not mark
+  the manifest ready. All existing terrain sources now have import artifacts.
+- Put Society charts beside their retained text rows in a right-hand column.
+  Preserve chart proportions, borders and unlabeled slices. Add a2px themed
+  province-image border; remember a theme chosen before first selection.
+- Separate bilateral PeacePanel with simultaneous left/right lists; no Months
+  SpinBox. Fixed24 months used for new monthly terms (assumed default; optional
+  duration question had no answer). Both sides have Gold/Gold-per-month Max.
+  Whole-gold caps floor current treasury and positive monthly net income, less
+  outgoing obligations, tribute and active leader upkeep. Gold plus first payment
+  cannot exceed treasury. Caps are current estimates, not guaranteed future income.
+  Native preview/commit enforce monthly affordability, including forced-accept
+  developer mode. Successful Send Terms commits and closes; prior clock resumes.
+  Failures retain the editor and preserve the campaign transactionally.
+- Active button/menu text white across Navy/Gold, Parchment and Brown/Silver.
+- Neutral-owned land skips unrest targeting and revolt progress. Start/load,
+  daily and rebellion-resolution paths clear stale neutral records and their
+  specifically linked rebel army. Secession clears unrest/progress immediately.
+  Owned land still supports rebels, including Neutral-owned rebel armies there.
+
+Build and focused checks (all final runs exit0)
+- Portable clang++ C++20/O2/static DLL build and Windows outer EXE build succeed.
+- tools/regression_v243.cpp:25 checks (neutral daily/monthly/load/resolution/
+  secession; owned unrest preservation; gold and monthly caps; outgoing treaty
+  obligations; transactional rejection; actual gold commit and fractional balance).
+- Retained native regression_v239.cpp:27 checks, including developer peace
+  acceptance, affordability and save/load behavior.
+- tools/regression_v243.gd:47 checks in actual native Japan UI, screenshots
+  inspected. Covers Menu, immutable names/visibility, pie layout, theme/border,
+  imported texture resolution and binding, financial fields/Max, real peace
+  transaction, window closure and pause/resume. Also47 through outer EXE headless.
+- Same focused World native run:34 checks. World-specific names and sidebar
+  screenshots inspected; uses identical generic code, skips duplicate Japan war
+  fixture. Native Japan final label preparation183.427ms; World1916.952ms.
+- Retained inspector regression_v239.gd:40 headless checks; minimap/layout
+  regression_v242.gd:20 headless checks. Earlier v241 updated label/chart
+  regression:52 headless checks. Only obsolete removed-name assertions were
+  replaced; other country-label/chart checks retained.
+- tools/test_asset_check_v243.ps1:9 checks with generated4x4 PNG fixtures in
+  C:/Riski/.tools/asset-check-v243-final. First import, unchanged launch, a newly
+  added PNG, deleted imported artifact and successful repairs. No live assets
+  copied into a test cache. Fixture retained as evidence.
+- Live package imports repaired; later checks imported=False. Unchanged inventory
+  samples1.3-2.8seconds plus process startup; real cached reimport13.511seconds.
+  Initial import51.498seconds included an editor script-error iteration, so it
+  is not an accepted clean import timing. New files can make import slower.
+- Both official launchers checked. Outer EXE ran the47-check headless UI test;
+  CMD completed headless startup/quit and skipped reimport. A probe-only relative
+  res:// log path error was corrected by passing an absolute log filename.
+
+Performance evidence and warning
+Intel Iris Xe, Godot4.7.2 OpenGL3.3 compatibility, window1400x900. No GT510 or manual
+playtest. No turn-speed acceptance or whole-game speedup claimed. Older fullscreen
+cost/limitations remain in VALIDATION_V242.txt; graphics budgets are not raised.
+Paired World pan probe tools/zoom_frame_probe_v243.gd holds geometry, mapmode,
+view and minimap constant. It temporarily hides immutable name records for off
+phases; no layout rebuild. Each phase has30 measured frames after10 warmups.
+Median milliseconds, off/on/off-repeat/on-repeat:
+                         4x                          16x
+Political     14.397/15.228/14.470/14.357 12.947/13.046/12.659/12.998
+Areas         11.941/12.139/12.412/12.102 10.389/10.411/10.470/10.528
+Provinces     12.046/12.459/12.019/12.365 10.506/11.058/10.130/10.555
+Province-name overhead in these views is about0.35-0.55ms/frame. Area differences
+are small relative to scheduling variability. At1x neither label mode draws text.
+Political timings are a control: static province/Area records do not draw there.
+Full p95 and1x data: reports/v243_zoom_frames.json, .log=v243_frames.log.
+One-time World name preparation1960.098ms; label builds stayed1 across all modes,
+zooms and pans. This is added startup work compared with v242; slower CPUs may
+cost more. Existing async preparation budget yields/cancels between provinces
+and Areas. The synchronous test path measures this work without budget yields.
+
+The first implementation scanned all cached names per frame. Its paired 16x
+province samples added about3.8ms/frame. Fixed spatial indexing removed this
+unnecessary scan. Before evidence: v243_zoom_frames_before_index.json and
+v243_frames_before_index.log. This is a local measurement, not release-wide proof.
+
+Known/existing failures versus introduced failures
+Final focused tests/builds have no unresolved new failures. The recurring Godot
+'Failed to read the root certificate store' warning also appeared in v241/v242
+and is an environment warning. Early development parse/test-fixture failures
+were corrected before final validation. North America uses the same generic UI
+and unchanged data, but was not separately GUI-tested in this pass. High zoom,
+fullscreen, other map regions and weaker hardware may have different frame costs.
+
+Evidence
+reports/v243_native_ui.log, v243_world_ui.log, v243_outer_launch.log,
+v243_cmd_launch.log, v243_regression_v243.log, v243_regression_v239.log,
+v243_asset_checks.log, v243_asset_live.log, v243_final_regression_v239.log,
+v243_final_regression_v242.log, v243_frames.log and matching JSON.
+Screenshots v243_japan_{province_names,area_names,society,terrain_asset,peace}.png
+and v243_world_{province_names,area_names,society}.png. terrain_asset deliberately
+binds a supplied artwork combination in the inspector as an isolated UI check;
+it does not change the selected province's actual terrain or any scenario data.

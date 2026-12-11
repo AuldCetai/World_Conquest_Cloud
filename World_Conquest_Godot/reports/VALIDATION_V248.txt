@@ -1,0 +1,72 @@
+﻿VALIDATION - v248 government, royal diplomacy and selection UI
+2026-12-11. Applied in place to the v241 Windows x64 package. Same launcher.
+
+Final focused results
+- Native DLL: tools/build_native_portable.ps1, llvm-mingw20261202 clang++, C++20
+  /O2/static, exit0; reports/v248_build.log. Registry63 classified commands.
+- tools/regression_v248.cpp: compile exit0, run exit0;31 focused assertions.
+  reports/v248_test_build.log and reports/v248_native.log.
+- Native Godot UI tools/regression_v248.gd: exit0,27 assertions; real Japan setup
+  and World save load on Windows / Intel Iris Xe / Compatibility OpenGL3.3.
+  reports/v248_ui.log and .err. Final DLL and final scripts used.
+- python -m unittest discover -s tools -p test_v244_data.py -v:
+  exit0,3 current data/AI-registry/setup-picking checks; v248_data_tests.log.
+- Changed Python helper/data-test sources compiled with py_compile, exit0.
+- Headless Godot editor import/parse completed. Final native UI run also parsed
+  the final changed GDScript. New SVG assets imported and loaded successfully.
+
+Native behavior tested
+Four-family initialization; sequential reforms, wrong-family/skip-tier rejection
+and atomic failure; signed Value opposition; threshold gates and suspension of
+law/reform effects; positive progression; Christian marriage and real reciprocal
+person links; consort/non-Christian/non-monarchy restrictions; valid saved family
+references; living-heir protection; heirless different-branch personal union;
+shared ruler; vassal hierarchy, war participants, access, sight and tribute;
+union/reform save load; preservation of old Value positions on explicit upgrade;
+AI reform adoption and AI royal marriage through shared actions.
+
+UI behavior tested
+Requested mapmode removals/rename, added Vegetation and independent palette;
+Terrain categorical layer retained; all four per-value badges actually loaded;
+mutually exclusive equally-sized sidebars; single and multiple selected armies;
+unknown foreign information and disabled foreign commands; province-click army
+deselection; missing art blank;136px shared preview height; century+capital-Region
+asset lookup with test-only catalog injection (no production asset copy/change);
+removed tolerance buttons; minimum-Value law disabled;6 Country subtabs; actual
+reform button commits and keeps rebuilt Government page selected; no age markers;
+royal marriage diplomacy button commits and refreshes its unavailable state.
+
+Screenshots actually inspected
+reports/v248_army_sidebar.png
+reports/v248_government_reforms.png
+Also captured: v248_vegetation_province.png and v248_royal_marriage.png.
+The army panel background and Country tab sizing were corrected following visual
+inspection. This is automated native GUI verification, not manual campaign play
+or GT510 performance acceptance. No claim of an exact full-frame pixel oracle.
+
+Performance / data guards
+All3 campaigns' map.json/polygons.json/geometry.bin/borders.bin hashes match v247.
+No location IDs/counts/ownership/links/borders/caches were rebuilt. Graphics budget
+file unchanged. Vegetation uses retained meshes with different colors;32 small
+SVG icons are cached through the existing texture path. AI reforms reuse the
+existing staggered review schedule and defer global religion refresh to end of
+day instead of repeating it per country. New mechanics add simulation work; no
+whole-turn speed or RAM acceptance inferred and no speedup claimed. No broad
+historical suite or full90-day benchmark was rerun for this scoped release.
+
+Compatibility
+Save envelope world-conquest-godot-1 retained; explicit additive/logged government
+model1 upgrade. Existing saved Value positions/cooldowns/person IDs retained.
+Old default Tribal Council placeholders are classified into government families;
+nondefault existing government forms remain. New reform/branch/marriage/union
+fields persist. Unknown government model versions/invalid reform tiers reject.
+Requirements for existing laws can now suspend benefits if the country lacks the
+new minimum Values; UI communicates those requirements. See design notes.
+
+Failures versus baseline
+New issues caught and fixed during implementation: malformed Court tooltip string
+caught by Godot parser; initially transparent Army panel background and oversized
+Country subtabs caught by screenshot inspection. Final runs have no failing
+assertions or script errors. Existing environment warning 'Failed to read the
+root certificate store' persists in Godot stderr, with exit0. No new remaining
+failures identified by these focused checks. No ZIP or Legacy packaging created.

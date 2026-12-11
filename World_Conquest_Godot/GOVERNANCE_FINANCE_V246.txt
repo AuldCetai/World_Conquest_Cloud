@@ -1,0 +1,110 @@
+Governance / credit / daily combat design - v246
+
+Boundary and state
+native/state_finance.hpp is a simulation-only shared helper, included through
+world_systems.hpp. It owns governance initialization, derived Authority, debt
+validation/actions, monthly corruption, daily maturity and yearly credit review.
+world_systems.json/governance holds defaults. Country law/estate/treaty/research,
+recruitment, replenishment and building actions call shared price/power helpers;
+AI calls the same functions. No renderer geometry or path graph is changed.
+
+Save state: governance_finance.version=1 plus monthly/daily receipts and Authority
+invalidation fingerprint. Each country keeps capacity/counts/corruption/inflation,
+credit/year/repayment receipts, next loan ID, loans and bankruptcy expiry. Loans
+store principal, fixed annual rate, start/due/last-interest day. Provinces keep
+base_authority, authority_local_modifier, authority_modifiers[{amount,expires_day}],
+derived authority and an explanatory breakdown. Base defaults to 100 and remains
+fixed when sources/control change. Future governance models/malformed loans are
+rejected; original map and save IDs are not renumbered. New systems are logged
+when older saves initialize. Previous current loyalty, estate records and battle
+history survive; new-game current loyalty/base equilibrium start at 50.
+
+Authority and capacity
+Habitable passable owned land counts toward capacity. Neutral/water/impassable
+locations have Authority 0 and do not enter the capacity count. Capacity defaults
+to 50 + 0.5 * total land development + 5 * Courthouse levels + national modifier,
+with a floor of 1. Corruption grows monthly by excess/capacity (maximum 5 points),
+or recovers 0.05 + 0.01 * Courthouses when under capacity, clamped to 0..100.
+
+Authority source reach starts at 30. A legal capital contributes 100 minus
+180 * source-distance/map-diagonal. A controlled Courthouse contributes 85 minus
+the same distance loss. Use the best reach. Province Authority = fixed base +
+(reach - 100) - 0.5 * corruption - 30 if occupied + 0.15 * (national religious
+Authority - 100) + local modifier + unexpired temporary amounts, clamped 0..100.
+The legal capital position remains unchanged by military capture. Courthouses in
+occupied land cease contributing until control returns. A Courthouse is one
+level, requires 5 total development and 100 urban workers, costs 100 base gold,
+0.15 base monthly upkeep and takes 120 days. The province/country source signature
+includes control, ownership, capitals, buildings, development, local/temporary
+terms, corruption and national Authority. It is checked on structural actions and
+day advance. Expiry is exact-day; full source computation only runs on changes or
+month ticks. No persistent pathfinding cache is added. Crown production is scaled
+by Authority/100 before existing economy aggregation/taxation/estate diversion.
+Existing monthly freeze/payment rules remain; camera/UI calls do not settle it.
+
+Loyalty
+Current loyalty is distinct from equilibrium. Privilege loyalty no longer instantly
+adds to the effective current value. The equilibrium starts from base 50, adds
+privilege values, budget changes (high taxation for commoners/burghers, cultural
+spending for clergy), and provisioning shortage penalty / 0.15. Clamp 0..100.
+Each monthly estate job moves current loyalty 15% toward target, including Crown
+and active foreign estates. The initial day computes targets without moving new
+50% current values. Diet/gift/audit/levy change current loyalty, preserving their
+existing other effects/cooldowns. Existing saves preserve current values.
+
+Inflation, power costs and events
+Inflation defaults to 0 and is clamped 0..1000%; money price = base * (1+inflation/100),
+rounded to cents. It applies to construction, recruitment, replenishment, claims,
+coring, generals/upkeep, research, paid diplomacy, laws, estate interactions,
+religious policy and recurring operating/army/administration costs. Transfers,
+nominal event treasury changes, principal and contractual interest are not
+inflated. Positive treasury recovers 0.01 inflation monthly; each loan adds 0.10;
+bankruptcy adds 5. Events support corruption/inflation deltas with clamps.
+Power cost = base * (1+corruption/100 + 0.25 during bankruptcy), rounded to cents.
+Prestige is the current spendable non-money power resource. Corruption does not
+multiply manpower/food/iron, gold, stability penalties or nominal transfers.
+
+Debt and credit
+A loan credits 100 nominal gold and creates principal 100, a 365-day maturity,
+and a fixed quoted rate max(5%,15%-credit*0.1 percentage points). Maximum five;
+no borrowing with overdue debt or during five-year bankruptcy recovery.
+Interest accrues simply as principal * rate * elapsed-days / 365. The economy's
+monthly collection replaces the projected rate/12 with actually accrued interest,
+marks the last-interest date and charges once under its existing payment receipt.
+Forecast/monthly-interest labels show rate/12 estimates; short/long months and
+early repayment use actual elapsed days. Repay costs principal plus unpaid daily
+interest. Timely repayment is recorded in its calendar year; at the next yearly
+review credit grows 2 if the prior year had timely repayment and no outstanding
+overdue loan. Repeated same-day/year processing cannot grant extra credit.
+Existing loans retain quoted rates; higher credit improves later loans only.
+
+Maturity auto-repays when funds cover principal and accrued interest. Otherwise a
+30-day grace begins; missed grace triggers bankruptcy. Negative monthly treasury
+borrows only enough to cover the deficit within available limits; failure also
+triggers bankruptcy. Bankruptcy clears cash/debt, reduces stability 25, prestige
+30 and credit 25, increases inflation 5, and applies 1825 days of income -25%,
+power costs +25% and closed credit. Explicit UI bankruptcy requires confirmation.
+AI uses the same debt actions, repays surplus principal while reserving 50 gold,
+prioritizes Courthouses when over capacity/corrupt, and does not borrow to spam
+speculative purchases. Balancing all these defaults requires campaign play.
+
+Daily combat and UI
+The shared formation resolver processes at most once per province/day. A saved
+combat RNG D10 picks Morning (1..3), Noon (4..7) or Dusk (8..10), then each side
+chooses a stratagem and each engaged regiment makes one D10 attack. Unit factors:
+Morning infantry 0.8/cavalry 0.9/artillery 1.3; Noon 1/1.3/0.9; Dusk 1.2/0.8/0.65.
+They live under battle_rules.json/time_of_day_factors. Existing formation widths,
+targeting, morale, reserves, founding generals and rout rules remain. History
+stores Daily combat separately from time_of_day and time_roll. Old historical
+round entries are displayable; old active battles are not replayed on load.
+Icons are assets/ui/battle/{morning,noon,dusk}.svg; Courthouse is a separate SVG.
+
+Tooltips always use white text/dark backing; custom recommendation tooltip Labels
+receive explicit overrides, not inherited parchment text. MEMORY.md records this
+rule. Left-drag marquee lives in retained overlay drawing above map layers; only
+own visible armies with centers inside the box are selected. Ctrl adds to the
+group, right/middle drag pan. Ordinary clicks and Shift-right-click keep their
+existing behavior. Selection remains presentation-only; group orders still use
+validated simulation commands. Finance exposes credit/loans below existing
+sections, Province Society displays Authority and its breakdown, Estates show
+current -> equilibrium, and the infobar shows Corruption/capacity tooltip.

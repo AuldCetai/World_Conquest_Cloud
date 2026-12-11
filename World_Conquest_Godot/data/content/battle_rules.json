@@ -1,0 +1,62 @@
+{
+  "version": 2,
+  "front_widths": [
+    2,
+    5,
+    2
+  ],
+  "casualty_scale": 10,
+  "morale_casualty_scale": 1.8,
+  "flank_morale_loss": 0.25,
+  "rout_loss": 0.1,
+  "rally_morale": 0.25,
+  "time_of_day_factors": {
+    "Morning": {
+      "infantry": 0.8,
+      "cavalry": 0.9,
+      "artillery": 1.3
+    },
+    "Noon": {
+      "infantry": 1.0,
+      "cavalry": 1.3,
+      "artillery": 0.9
+    },
+    "Dusk": {
+      "infantry": 1.2,
+      "cavalry": 0.8,
+      "artillery": 0.65
+    }
+  },
+  "stratagems": {
+    "hold": {
+      "name": "Hold the line",
+      "attack": 0.95,
+      "defense": 1.15,
+      "counters": "assault"
+    },
+    "assault": {
+      "name": "Concentrated assault",
+      "attack": 1.15,
+      "defense": 0.95,
+      "counters": "bombard"
+    },
+    "bombard": {
+      "name": "Prepared bombardment",
+      "attack": 1.1,
+      "defense": 1.0,
+      "counters": "screen"
+    },
+    "screen": {
+      "name": "Screen and probe",
+      "attack": 1.0,
+      "defense": 1.1,
+      "counters": "envelop"
+    },
+    "envelop": {
+      "name": "Envelopment",
+      "attack": 1.1,
+      "defense": 1.0,
+      "counters": "hold"
+    }
+  }
+}
