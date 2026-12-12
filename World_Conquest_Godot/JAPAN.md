@@ -36,15 +36,17 @@ Open a Japanese land province and select Society. From February 1400 onward, hov
 - A shrinking workforce reduces the output of labor-dependent buildings. Standing structures and existing projects remain in place. New work still requires enough available workers. Changes to social groups, trade and recruitment continue to use actual residents.
 - On loading an earlier save, the first census takes place at the next month boundary. Past migrations, battles and income records are not reconstructed.
 
-### Japan controls and close-up preview
+### Japan controls and close-up detail
 
 While playing or paused, choose a speed with **1–5**, the numeric keypad or the gold segments in the top bar. Selecting a speed while paused leaves the campaign paused. A custom binding takes precedence over a number shortcut.
 
 Every Japanese event window has a fixed time bar below the choices. Change speed there or with **1–5**. Use **Space** (or your rebound pause key) or the play/pause button to choose between **Resume at speed N** and **Stay paused**. Time stays frozen through all decisions and results. Postponing an event leaves the clock stopped.
 
-Press **F10** in the campaign to compare the original and the new Japan close-up view. The preview starts enabled and is independent of saves. Above 7× the landscape gains fields, small groves and residential details. At 7.5× the army marker changes to a clan crest, headcount and helmet on a lacquered plate. Unknown armies keep their hidden strength. The tactical overlay and movement rules use the same positions. The fields and houses are decorative. They do not generate income or change development.
+Use **Options → Display → Close-up detail (Japan)** or **F10** to change the close-up view. This setting defaults to on and persists independently of the campaign save. Above 7× the landscape gains terraced paddies, local crops, roadside inns and small shrines, hillside outcrops, riparian vegetation and residential details. A downsampled elevation grid supplies the slopes. Roads, bridges and province geometry are unchanged. At 7.5× the army marker changes to a clan crest, headcount and helmet on a lacquered plate. Unknown armies keep their hidden strength. The tactical overlay and movement rules use the same positions. The fields and houses are decorative. They do not generate income or change development.
 
-The placement data in `data/scenarios/japan_1400/countryside.bin` ships with the game. Regenerate it with `tools/prepare_japan_countryside.py` after changing the Japan roads, settlement sites, trees or river geometry.
+Above 10×, carts travel along surveyed roads. Their motion is ambient like the water and clouds. They do not represent merchants, supplies or military units. Fishing boats appear around visible harbors as they grow, where there is room for the hull, drift and wake. Some narrow inlets have no safe fishing positions. Harbor production is unaffected.
+
+The shipped game loads the precomputed countryside in spatial batches. After changes to the Japan roads, settlement sites, trees, elevation or river geometry, regenerate `countryside.bin`, `relief.bin` and `wagon_routes.bin` with `tools/prepare_japan_countryside.py`. Use `tools/prepare_japan_fishing.py` for the offshore positions in `fishing.json`. These scripts are for development only.
 
 ### Events and illustrations
 

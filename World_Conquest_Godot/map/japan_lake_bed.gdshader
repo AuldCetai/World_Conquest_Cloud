@@ -6,6 +6,7 @@ render_mode unshaded;
 uniform sampler2D land_coverage : repeat_disable, filter_linear_mipmap;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec2 world_size;
+uniform float closeup = 0.0;
 varying vec2 world;
 
 void vertex() {
@@ -21,5 +22,14 @@ void fragment() {
 	float shallow = smoothstep(0.0, 0.53, shelf + variation.g * 0.13);
 	vec3 bed = mix(vec3(0.205,0.411,0.492), vec3(0.32,0.56,0.565), shallow);
 	vec3 reeds = mix(vec3(0.34,0.48,0.35), vec3(0.65,0.60,0.43), 0.53 + variation.g);
+	if (closeup > 0.0) {
+		// Still, translucent shelves under the shared moving surface.
+		vec2 silt = texture(grain,world/16.0).rg - .5;
+		float depth = textureLod(land_coverage,uv,4.7).r;
+		float pale = smoothstep(.10,.52,depth+.11*variation.g+.046*silt.g);
+		vec3 basin = mix(vec3(.135,.34,.43), vec3(.24,.50,.53), pale);
+		basin = mix(basin,vec3(.39,.625,.56),shallow*(.84+.3*silt.r));
+		bed = mix(bed,basin+.067*variation.r+.03*silt.g,closeup);
+	}
 	COLOR = vec4(mix(bed, reeds, bank * 0.86) + 0.035 * variation.r, 1.0);
 }

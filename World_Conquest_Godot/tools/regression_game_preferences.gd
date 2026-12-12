@@ -16,12 +16,15 @@ class MapSpy extends Node:
 	var show_capitals := true
 	var show_armies := true
 	var show_preview := true
+	var japan_closeup := false
 	var border_layer := Node2D.new()
 	var keyboard_pan_speed := 650.0
 	var wheel_zoom_factor := 1.18
 	var updates := 0
 	func _init() -> void:
 		add_child(border_layer)
+	func set_closeup(active: bool) -> void:
+		japan_closeup = active
 	func set_display_options(changes: Dictionary) -> void:
 		updates += 1
 		for key in changes:
@@ -60,6 +63,7 @@ func test() -> void:
 	var prefs := Preferences.new()
 	prefs.restore(test_path)
 	check(prefs.values == prefs.normalize({}), "missing file defaults")
+	check(prefs.values.japan_closeup and prefs.normalize({"japan_closeup":0}).japan_closeup, "Japan detail defaults to on")
 	var sizes := prefs.resolutions()
 	var area := prefs._work_area()
 	check(prefs.values.resolution in sizes, "default resolution supported")
@@ -75,6 +79,11 @@ func test() -> void:
 	var previous_fps := Engine.max_fps
 	var before := root.size
 	prefs.apply(host, prefs.values)
+	check(host.world_map.japan_closeup, "Japan detail applied before map load")
+	check(prefs.save_closeup(false)==OK, "First F10 change saves")
+	var hotkey := Preferences.new()
+	hotkey.restore(test_path)
+	check(not hotkey.values.japan_closeup and not hotkey._saved_window, "F10 saves only map detail on first launch")
 	if before.x <= area.size.x - prefs._frame.x and before.y <= area.size.y - prefs._frame.y:
 		check(root.size == before, "first launch preserves the requested window size")
 	elif DisplayServer.get_name() != "headless":
@@ -90,6 +99,7 @@ func test() -> void:
 	check(root.size == before and Engine.max_fps == 0, "non-display preview keeps display state")
 	check(host.world_map.keyboard_pan_speed == 915.0 and host.world_map.wheel_zoom_factor == 1.23, "camera settings")
 	check(not host.world_map.show_preview and not host.world_map.border_layer.visible, "borders and hover setting")
+	check(not host.world_map.japan_closeup, "Applying other options preserves the Japan detail toggle")
 	check(not host.world_map.show_country_names and not host.world_map.show_locations and not host.world_map.show_armies and not host.world_map.show_capitals, "overlay settings")
 	prefs.apply(host, prefs.values)
 	await process_frame
@@ -108,6 +118,10 @@ func test() -> void:
 	var restored := Preferences.new()
 	restored.restore(test_path)
 	check(restored.values == prefs.values and restored.values.music == 64.0, "second launch restores saved preferences")
+	prefs.values.music = 10.0
+	check(prefs.save_closeup(true)==OK, "F10 updates existing preferences")
+	restored.restore(test_path)
+	check(restored.values.japan_closeup and restored.values.music==64.0, "F10 leaves other saved preferences intact")
 	check(Preferences.DEFAULTS.music == 45.0 and Preferences.DEFAULTS.difficulty == "Normal", "defaults unchanged")
 	if FileAccess.file_exists(test_path): DirAccess.remove_absolute(test_path)
 	Engine.max_fps = previous_fps

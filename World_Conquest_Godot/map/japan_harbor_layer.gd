@@ -18,6 +18,7 @@ var _buildings := {}
 var _data
 var _plans := {}
 var _batch: MeshInstance2D
+var _fishing: MeshInstance2D
 var _letters: Node2D
 var _type: SystemFont
 var _vertices := PackedVector2Array()
@@ -33,6 +34,7 @@ func configure(data) -> void:
 		remove_child(_batch)
 		_batch.queue_free()
 	_batch = null
+	_fishing = null
 	_letters = null
 	records.clear()
 	levels.clear()
@@ -83,7 +85,9 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool = false) -> void
 		islands = next_islands
 		settlements = next_settlements
 		_rebuild()
-		_update_visibility()
+	if is_instance_valid(_fishing):
+		_fishing.refresh(_data,levels)
+	_update_visibility()
 
 func set_map_mode(mode: String) -> void:
 	_mode = mode
@@ -97,6 +101,7 @@ func _update_visibility() -> void:
 	var opacity := smoothstep(2.0,6.0,_zoom)
 	visible = active and (not levels.is_empty() or not islands.is_empty()) and _mode in MODES and opacity > .001
 	modulate = Color(1,1,1,opacity)
+	if is_instance_valid(_fishing): _fishing.set_zoom(_zoom)
 
 func _rebuild() -> void:
 	var vertices := PackedVector2Array()
@@ -138,6 +143,8 @@ func _rebuild() -> void:
 		_letters.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		_letters.draw.connect(_draw_signs)
 		_batch.add_child(_letters)
+		_fishing = preload("res://map/japan_fishing.gd").new()
+		_batch.add_child(_fishing)
 	_letters.queue_redraw()
 	if vertices.is_empty():
 		_batch.mesh = null

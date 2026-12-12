@@ -2,6 +2,7 @@ extends SceneTree
 # In-memory campaign with a real 90-day project. Later levels start on the
 # last construction day so the test need not simulate another 810 days.
 const Native = preload("res://ui/native_campaign.gd")
+const Closeup = preload("res://map/japan_closeup.gd")
 const Save = preload("res://tools/native_save_fixture.gd")
 const SCENARIO := "res://data/scenarios/japan_1400/"
 const PORT := "JPN-000391"
@@ -44,6 +45,31 @@ func capture(level: int) -> void:
 		await RenderingServer.frame_post_draw
 		var shot := root.get_texture().get_image().get_region(Rect2i(190,100,580,440))
 		check(shot.save_png(output.path_join("Kobe-%02d.png"%level))==OK,"Save port preview")
+
+func verify_fishing(state: Dictionary) -> void:
+	var ports = map.harbor_layer
+	var boats = ports._fishing
+	check(boats.shown.get(PORT,0) == 7, "Kobe has three surveyed fishing boats")
+	var retained = boats.mesh
+	ports.set_zoom(7.)
+	check(not boats.visible,"No fishing boats at regional zoom")
+	ports.set_zoom(24.)
+	check(boats.visible and retained != null,"Near zoom shows the fishing batch")
+	Closeup.enabled = false
+	ports.set_zoom(24.)
+	check(not boats.visible,"Classic view hides the fishing batch")
+	Closeup.enabled = true
+	ports.set_zoom(24.)
+	check(boats.visible and boats.mesh == retained,"Toggle reuses the boat mesh")
+	var visibility: Dictionary = state.visibility.duplicate()
+	visibility["JPN-000087"] = 1
+	map.apply_state({"visibility":visibility})
+	check(boats.shown.get(PORT,0) == 2,"Only the boat in the visible sea zone remains")
+	visibility[PORT] = 1
+	map.apply_state({"visibility":visibility})
+	check(not boats.shown.has(PORT),"No boats reveal a port through fog")
+	map.apply_state(state)
+	check(boats.shown.get(PORT,0) == 7,"Fishing boats return with visibility")
 
 func run() -> void:
 	root.content_scale_size = Vector2i(960,640)
@@ -112,8 +138,11 @@ func run() -> void:
 	for i in 10: check(Native.invoke("remove_building",order).ok,"Remove a level")
 	map.apply_state(Native.invoke("snapshot"))
 	check(not map.harbor_layer.levels.has(PORT),"Removing all levels restores the coast")
-	map.apply_state(restore(frozen))
+	check(not map.harbor_layer._fishing.shown.has(PORT),"Removed harbor leaves no fishing craft")
+	var reloaded := restore(frozen)
+	map.apply_state(reloaded)
 	check(map.harbor_layer.levels.get(PORT,0)==10,"Reload restores full harbor")
+	verify_fishing(reloaded)
 	print("PASS " if errors.is_empty() else "FAIL ",checks," Japan harbor checks ",errors)
 	map.free()
 	quit(0 if errors.is_empty() else 1)

@@ -8,9 +8,14 @@ var _japan := false
 var _ready_data := false
 var _plots: ShaderMaterial
 var _trees: ShaderMaterial
+var _rural: ShaderMaterial
+var _rural_atlas: Texture2D
 var _atlas: Texture2D
 var _quad: QuadMesh
-var _batches: Array[Dictionary] = []
+var _batches: Dictionary = {}
+var _active: Array[MultiMeshInstance2D] = []
+var _region := Rect2i()
+var _path: FileAccess
 
 func configure(data) -> void:
 	_japan = data != null and data.scenario.get("id","") == "japan_1400"
@@ -19,26 +24,36 @@ func configure(data) -> void:
 	for child in get_children():
 		child.queue_free()
 	_batches.clear()
+	_active.clear()
+	_path = null
+	_region = Rect2i()
 	_ready_data = false
 	_plots = null
 	_trees = null
+	_rural = null
+	_rural_atlas = null
 	_atlas = null
 	_quad = null
 
 func _read_batches() -> void:
 	_ready_data = true
-	var file := FileAccess.open(PATH, FileAccess.READ)
-	if file == null or file.get_32() != 1: return
+	_path = FileAccess.open(PATH, FileAccess.READ)
+	var file := _path
+	if file == null or file.get_32() != 2: return
 	var count := file.get_32()
-	if count > 1440: return
+	if count > 2160: return
 	for i in count:
 		var kind := file.get_32()
-		var origin := Vector2(file.get_32(), file.get_32()) * 100.0
+		var tile := Vector2i(file.get_32(), file.get_32())
 		var amount := file.get_32()
-		if kind > 1 or amount * 64 > file.get_length() - file.get_position(): return
-		_batches.append({"area":Rect2(origin, Vector2(100, 100)).grow(4.0),
-			"kind":kind, "node":null, "data":file.get_buffer(amount * 64)})
+		if kind > 2 or amount * 64 > file.get_length() - file.get_position(): return
+		if not _batches.has(tile): _batches[tile] = []
+		_batches[tile].append({"kind":kind,"node":null,"offset":file.get_position(),"amount":amount})
+		file.seek(file.get_position() + amount * 64)
 	_quad = QuadMesh.new()
+	_rural = ShaderMaterial.new()
+	_rural.shader = load("res://map/rural_objects.gdshader")
+	_rural_atlas = load("res://assets/terrain/japan_rural.svg")
 	_plots = ShaderMaterial.new()
 	_plots.shader = load("res://map/rice_plot.gdshader")
 	_plots.set_shader_parameter("pattern", load("res://assets/terrain/sea_sky_noise.png"))
@@ -53,13 +68,19 @@ func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
 	batch.mesh = _quad
 	batch.use_colors = true
 	batch.use_custom_data = true
-	batch.instance_count = entry.data.size() >> 6
-	batch.buffer = entry.data.to_float32_array()
-	entry.erase("data")
+	batch.instance_count = entry.amount
+	_path.seek(entry.offset)
+	batch.buffer = _path.get_buffer(entry.amount * 64).to_float32_array()
 	var layer := MultiMeshInstance2D.new()
 	layer.multimesh = batch
-	layer.material = _plots if entry.kind == 0 else _trees
-	if entry.kind == 1: layer.texture = _atlas
+	match entry.kind:
+		0: layer.material = _plots
+		1:
+			layer.material = _trees
+			layer.texture = _atlas
+		2:
+			layer.material = _rural
+			layer.texture = _rural_atlas
 	add_child(layer)
 	return layer
 
@@ -68,8 +89,19 @@ func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -
 	if not visible: return
 	if not _ready_data: _read_batches()
 	modulate.a = smoothstep(7.0, 12.5, zoom)
-	var region := Rect2(-offset / zoom, viewport / zoom)
-	for entry in _batches:
-		var seen := region.intersects(entry.area)
-		if seen and entry.node == null: entry.node = _instantiate(entry)
-		if entry.node != null: entry.node.visible = seen
+	# Revisit the index only when crossing a tile edge. A tiny camera
+	# movement within the same tiles requires no batch scans or uploads.
+	var bounds := Rect2(-offset / zoom, viewport / zoom).grow(4.)
+	var top := Vector2i((bounds.position / 100.).floor())
+	var last := Vector2i((bounds.end / 100.).floor())
+	var tiles := Rect2i(top,last-top+Vector2i.ONE)
+	if tiles == _region: return
+	_region = tiles
+	for node in _active: node.hide()
+	_active.clear()
+	for y in range(top.y,last.y+1):
+		for x in range(top.x,last.x+1):
+			for entry in _batches.get(Vector2i(x,y),[]):
+				if entry.node == null: entry.node = _instantiate(entry)
+				entry.node.show()
+				_active.append(entry.node)

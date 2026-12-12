@@ -767,8 +767,8 @@ func _input(event: InputEvent) -> void:
 	var pause := Keybindings.matches(event, "pause")
 	var japan: bool = current_scenario.get("id","") == "japan_1400"
 	var level := Keybindings.speed_level(event) if japan else 0
-	var preview := japan and Keybindings.code_for(event) == KEY_F10 and not Keybindings.is_bound(KEY_F10)
-	if not pause and level == 0 and not preview:
+	var closeup := japan and Keybindings.code_for(event) == KEY_F10 and not Keybindings.is_bound(KEY_F10)
+	if not pause and level == 0 and not closeup:
 		return
 	if state.is_empty() or is_instance_valid(editor_view):
 		return
@@ -779,9 +779,12 @@ func _input(event: InputEvent) -> void:
 		if popup.visible and (popup.exclusive or popup.has_focus()):
 			return
 	get_viewport().set_input_as_handled()
-	if preview:
+	if closeup:
 		var active: bool = world_map.toggle_closeup()
-		_message("Japan close-up preview %s   ·   Zoom in to compare   ·   F10 to switch" % ("on" if active else "off"))
+		var message := "Japan close-up detail " + ("on" if active else "off")
+		if _preferences.save_closeup(active) != OK:
+			message += "   ·   Could not save this setting."
+		_message(message)
 	elif pause:
 		_toggle_clock()
 	else:

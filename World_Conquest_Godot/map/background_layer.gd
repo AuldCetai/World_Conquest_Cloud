@@ -13,12 +13,26 @@ var _detail_strength := 1.0
 var _detail_material: ShaderMaterial
 var _textures: Array[Texture2D] = []
 var texture_loads := 0
+var _elevations: ImageTexture
+
+func _bind_elevations() -> void:
+	var file := FileAccess.open("res://data/scenarios/japan_1400/relief.bin", FileAccess.READ)
+	if file == null: return
+	var w := file.get_32()
+	var h := file.get_32()
+	if w < 1 or h < 1 or w > 4096 or h > 4096 or w * h != file.get_length() - 8: return
+	var grid := Image.create_from_data(w,h,false,Image.FORMAT_R8,file.get_buffer(w*h))
+	_elevations = ImageTexture.create_from_image(grid)
+	_detail_material.set_shader_parameter("elevations",_elevations)
+	_detail_material.set_shader_parameter("has_elevations",true)
 
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
 	if _detail_material != null:
 		_detail_material.set_shader_parameter("view_zoom", value)
-		_detail_material.set_shader_parameter("close_detail", preload("res://map/japan_closeup.gd").enabled)
+		var close_detail := preload("res://map/japan_closeup.gd").enabled
+		if value > 7.0 and close_detail and _elevations == null: _bind_elevations()
+		_detail_material.set_shader_parameter("close_detail", close_detail)
 
 func set_map_mode(value: String) -> void:
 	_map_mode = value
@@ -33,6 +47,7 @@ func configure(value: MapData, landscape_texture: Texture2D = null) -> void:
 	landscape = landscape_texture
 	material = null
 	_detail_material = null
+	_elevations = null
 	_textures.clear()
 	texture_loads = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if landscape != null else CanvasItem.TEXTURE_FILTER_LINEAR

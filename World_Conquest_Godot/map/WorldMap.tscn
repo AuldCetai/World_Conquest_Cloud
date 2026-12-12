@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -17,6 +17,8 @@
 [ext_resource type="Script" path="res://map/japan_harbor_layer.gd" id="14_harbors"]
 
 [ext_resource type="Script" path="res://map/japan_countryside.gd" id="15_countryside"]
+
+[ext_resource type="Script" path="res://map/japan_carts.gd" id="16_carts"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -54,6 +56,10 @@ script = ExtResource("11_roads")
 
 [node name="Bridges" type="Node2D" parent="World"]
 script = ExtResource("13_bridges")
+
+[node name="Carts" type="MultiMeshInstance2D" parent="World"]
+visible = false
+script = ExtResource("16_carts")
 
 [node name="Trees" type="Node2D" parent="World"]
 script = ExtResource("10_trees")

@@ -33,6 +33,22 @@ func configure(data) -> void:
 		vertices[i] = Vector2(packed[offset],packed[offset+1])
 		uvs[i] = Vector2(packed[offset+2],packed[offset+3])
 		colors[i] = Color(packed[offset+4],packed[offset+5],packed[offset+6],packed[offset+7])
+	# Lakes have no displaced coastline. Use their free UV.y to taper reeds
+	# where a mapped stream enters or leaves the lake, just like an estuary.
+	var mouths := PackedVector2Array()
+	for river: Dictionary in data._read_json("res://data/scenarios/japan_1400/rivers.json").get("rivers", []):
+		var line: Array = river.get("points", [])
+		if line.size() < 2: continue
+		if river.get("start_lake"): mouths.append(Vector2(line[0][0], line[0][1]))
+		if river.get("end_lake"): mouths.append(Vector2(line[-1][0], line[-1][1]))
+	for i in range(0, vertex_count - 1, 2):
+		if colors[i].b < 0.75: continue
+		var t := uvs[i].x / maxf(.001, uvs[i].x - uvs[i + 1].x)
+		var bank := vertices[i].lerp(vertices[i + 1], t)
+		var distance := 1.6
+		for p in mouths: distance = minf(distance, bank.distance_to(p))
+		uvs[i].y = distance
+		uvs[i + 1].y = distance
 	var arrays := [];arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
@@ -58,7 +74,9 @@ func is_available() -> bool:
 	return _available
 
 func set_zoom(value: float) -> void:
-	if material != null: material.set_shader_parameter("view_zoom",value)
+	if material != null:
+		material.set_shader_parameter("view_zoom",value)
+		material.set_shader_parameter("closeup", smoothstep(7.0,12.0,value) if preload("res://map/japan_closeup.gd").enabled else 0.0)
 
 func get_debug_stats() -> Dictionary:
 	return {"available":_available,"vertices":vertex_count,"triangles":triangle_count,"draw_calls":1 if _available else 0,"animated_land":false}

@@ -45,7 +45,7 @@ func configure(data) -> void:
 			_natural_shore = load("res://map/japan_shoreline.gd").new()
 			add_child(_natural_shore)
 			_natural_shore.configure(data)
-			_natural_shore.set_zoom(_zoom)
+			set_zoom(_zoom)
 			set_shoreline_enabled(_shoreline_enabled)
 	set_map_mode(_mode)
 	queue_redraw()
@@ -76,10 +76,11 @@ func set_map_mode(value: String) -> void:
 	visible = material != null and _mode in ["Political", "Provinces", "Terrain"]
 
 func set_zoom(value: float) -> void:
-	if value == _zoom: return
 	_zoom = value
 	if material != null: material.set_shader_parameter("view_zoom", value)
 	if _natural_shore != null: _natural_shore.set_zoom(value)
+	if _basins != null:
+		_basins.material.set_shader_parameter("closeup", smoothstep(7.0,12.0,value) if preload("res://map/japan_closeup.gd").enabled else 0.0)
 
 func _draw() -> void:
 	if _shore != null: draw_texture_rect(_shore, _extent, false)

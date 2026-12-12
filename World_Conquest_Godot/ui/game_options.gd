@@ -149,11 +149,16 @@ func _pick(page: Control, key: String, heading: String, values: Array, labels: A
 	line.add_child(b)
 	controls[key] = b
 
-func _toggle(page: Control, key: String, heading: String) -> void:
+func _toggle(page: Control, key: String, heading: String, hint := "") -> void:
 	var line := _row(page,heading)
 	var b := CheckButton.new()
 	b.name = key
 	b.accessibility_name = heading
+	if not hint.is_empty():
+		line.mouse_filter = MOUSE_FILTER_PASS
+		line.tooltip_text = hint
+		b.tooltip_text = hint
+		b.accessibility_description = hint
 	b.button_pressed = draft[key]
 	b.text = "On" if b.button_pressed else "Off"
 	b.custom_minimum_size.x=124
@@ -210,6 +215,10 @@ func _build() -> void:
 	controls.resolution.disabled = draft.window_mode != 0
 	_pick(display,"fps","Frame limit",Prefs.CHOICES.fps,["Unlimited","30 FPS","60 FPS","90 FPS","120 FPS","144 FPS","240 FPS"])
 	_toggle(display,"vsync","Vertical sync")
+	var detail_hint := "Adds rice fields, trees and detail to towns and army markers when you zoom in on Japan."
+	if KEY_F10 not in codes.values():
+		detail_hint += "\nPress F10 on the Japan map to switch this setting."
+	_toggle(display,"japan_closeup","Close-up detail (Japan)",detail_hint)
 	_pick(display,"dark_theme","Campaign interface",[true,false],["Navy, gold and parchment","Light brown and silver"])
 	Ink.label(display,"Fullscreen uses the monitor’s native resolution. Display changes require confirmation.",16,Ink.MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var audio := _page()

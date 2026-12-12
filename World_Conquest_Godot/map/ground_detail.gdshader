@@ -10,6 +10,8 @@ uniform float view_zoom = 1.0;
 uniform float detail_strength = 1.0;
 uniform bool detail_enabled = true;
 uniform bool close_detail = true;
+uniform bool has_elevations = false;
+uniform sampler2D elevations : filter_linear, repeat_disable;
 uniform sampler2D land_noise : repeat_enable, filter_linear_mipmap;
 varying vec2 world_point;
 varying vec4 draw_tint;
@@ -78,6 +80,26 @@ void fragment() {
 			close_soil += vec3(.40,.37,.31)*(grain+micro_light);
 			float tuft = smoothstep(.19,.37,fleck.x+fleck.y*.44+folds.x*.31);
 			close_soil = mix(close_soil, vec3(.33,.38,.16), .36 * tuft);
+			if (has_elevations) {
+				// Shade the actual local elevation grid. Slope samples are
+				// softened at valley floors and much crisper above the tree line.
+				vec2 point = map_uv + (folds*1.72 + fleck*.35) / world_size;
+				vec2 stride = vec2(1.34,1.34) / world_size;
+				float height = texture(elevations,point).r;
+				vec2 grade = vec2(
+					texture(elevations,point+vec2(stride.x,0.)).r - texture(elevations,point-vec2(stride.x,0.)).r,
+					texture(elevations,point+vec2(0.,stride.y)).r - texture(elevations,point-vec2(0.,stride.y)).r
+				);
+				float rise = smoothstep(.015,.42,height);
+				float exposed = smoothstep(.03,.126,length(grade) + .022*fleck.y) * (.44+.56*rise);
+				float faces = dot(normalize(vec3(grade,.066)), normalize(vec3(.65,.8,.90)));
+				float crag = .48 + .16*folds.r + .18*fleck.g + .13*fine.a;
+				vec3 quartz = vec3(crag,crag-.018,crag-.078);
+				close_soil = mix(close_soil, quartz, exposed*.80);
+				close_soil = mix(close_soil,vec3(.80,.82,.77),smoothstep(.59,.79,height+fleck.g*.08)*.96);
+				close_soil *= clamp(1.0+(faces-.66)*(.42+.35*rise),.49,1.39);
+				close_soil += vec3(.115,.099,.085)*rise*(faces-.34);
+			}
 			soil = mix(soil, close_soil, smoothstep(7.,13.,view_zoom));
 		}
 		// Low-frequency DEM illumination and soil hue stay authoritative.

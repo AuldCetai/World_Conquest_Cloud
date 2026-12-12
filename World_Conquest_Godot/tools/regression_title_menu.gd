@@ -43,6 +43,9 @@ func verify():
 	await snap("display")
 	var dialog = app._options
 	if not is_instance_valid(dialog): quit(1);return
+	var detail: CheckButton = dialog.controls.japan_closeup
+	check(detail.is_visible_in_tree() and "Japan" in detail.tooltip_text and "F10" in detail.tooltip_text,"Japan display option and map shortcut hint")
+	detail.button_pressed = false
 	dialog._select(1)
 	await snap("sound")
 	dialog.controls.master.value = 25
@@ -54,6 +57,7 @@ func verify():
 	dialog._back()
 	await settle()
 	check(app._preferences.values.master!=25 and app._options==null,"Cancel")
+	check(app._preferences.values.japan_closeup,"Cancel keeps close-up detail")
 	check(app._title_audio._music.stream!=null and app._title_audio._music.playing,"Menu theme plays")
 	var song: AudioStreamWAV = app._title_audio._music.stream
 	check(song.format==AudioStreamWAV.FORMAT_16_BITS and song.mix_rate==48000, "Uncompressed stereo music")
@@ -61,6 +65,7 @@ func verify():
 	menu.buttons.Options.pressed.emit()
 	await settle()
 	dialog = app._options
+	dialog.controls.japan_closeup.button_pressed = false
 	dialog._select(2)
 	dialog.controls.pan.value = 810
 	dialog.controls.show_preview.button_pressed = false
@@ -69,7 +74,7 @@ func verify():
 	check(is_equal_approx(app.world_map.keyboard_pan_speed,810.) and not app.world_map.show_preview, "Camera settings")
 	var settings=preload("res://ui/game_preferences.gd").new()
 	settings.restore("user://qa-options.cfg")
-	check(settings.values.pan==810 and not settings.values.show_preview,"Settings persisted")
+	check(settings.values.pan==810 and not settings.values.show_preview and not settings.values.japan_closeup,"Settings persisted")
 	root.content_scale_size = Vector2i(1280,720)
 	root.size=root.content_scale_size
 	await snap("small")
@@ -97,6 +102,16 @@ func verify():
 	for i in 12:
 		if app.state.events.is_empty(): break
 		app._render_state(native.invoke("event",{"option":0}))
+	app.world_map.focus_province(app.state.countries.JASH.capital,16.0)
+	await settle()
+	check(not app.world_map.countryside.visible,"Japan starts with saved detail disabled")
+	var key := InputEventKey.new()
+	key.keycode = KEY_F10
+	key.pressed = true
+	root.push_input(key,true)
+	await settle()
+	settings.restore("user://qa-options.cfg")
+	check(app.world_map.countryside.visible and app._preferences.values.japan_closeup and settings.values.japan_closeup,"F10 refreshes Japan and persists the setting")
 	app._preferences.values.autosave=1
 	app._maybe_autosave({"month":1,"year":1400},{"month":2,"year":1400})
 	var path: String = app._files.recent()

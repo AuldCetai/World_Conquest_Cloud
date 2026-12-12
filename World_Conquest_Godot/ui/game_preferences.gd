@@ -5,7 +5,7 @@ const DEFAULTS := {
 	"master": 75.0, "music": 45.0, "effects": 65.0, "muted": false,
 	"pan": 650, "zoom": 1.18, "show_country_names": true, "show_locations": true,
 	"show_capitals": true, "show_armies": true, "show_borders": true, "show_preview": true,
-	"dark_theme": true, "difficulty": "Normal", "autosave": 0
+	"japan_closeup": true, "dark_theme": true, "difficulty": "Normal", "autosave": 0
 }
 const LIMITS := {
 	"master": [0.0, 100.0], "music": [0.0, 100.0], "effects": [0.0, 100.0],
@@ -49,12 +49,27 @@ func save() -> Error:
 	values = normalize(values)
 	for key: String in DEFAULTS:
 		file.set_value("settings", key, values[key])
+	var error := _write(file)
+	if error == OK: _saved_window = true
+	return error
+
+
+func save_closeup(active: bool) -> Error:
+	# F10 must not persist unrelated session settings or set a first-launch window size.
+	values.japan_closeup = active
+	var file := ConfigFile.new()
+	if FileAccess.file_exists(_path):
+		var error := file.load(_path)
+		if error != OK: return error
+	file.set_value("settings", "japan_closeup", active)
+	return _write(file)
+
+
+func _write(file: ConfigFile) -> Error:
 	var temp := _path + ".tmp"
 	var error := file.save(temp)
 	if error != OK: return error
-	error = DirAccess.rename_absolute(temp, _path)
-	if error == OK: _saved_window = true
-	return error
+	return DirAccess.rename_absolute(temp, _path)
 
 
 func normalize(options: Dictionary) -> Dictionary:
@@ -112,6 +127,7 @@ func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	if not is_instance_valid(map): return
 	map.keyboard_pan_speed = float(values.pan)
 	map.wheel_zoom_factor = values.zoom
+	map.set_closeup(values.japan_closeup)
 	if map.show_preview != values.show_preview: map.show_preview = values.show_preview
 	var flags := {}
 	for key: String in MAP_FLAGS:

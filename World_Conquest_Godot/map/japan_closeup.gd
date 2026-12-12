@@ -1,3 +1,3 @@
 extends RefCounted
-## Session-only close-up preview. Never serialized into campaign state.
+## Display preference shared by Japan map layers, separate from campaign saves.
 static var enabled := true

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Same paused save and camera, toggle only the close-up artwork.
-const Preview = preload("res://map/japan_closeup.gd")
+const Detail = preload("res://map/japan_closeup.gd")
 const Native = preload("res://ui/native_campaign.gd")
 var out := ""
 var errors := 0
@@ -40,9 +40,10 @@ func verify() -> void:
 	var snapshot := Native.invoke("snapshot")
 	map.apply_state(snapshot)
 	map.show_preview = false
+	check(not map.countryside._ready_data and map.carts.multimesh == null, "Strategic view skips close-up assets")
 	var cap: String = snapshot.countries.JASH.capital
 	var sites := Native.read_json(path+"settlement_sites.json")
-	for shot in [["Kyoto",cap,19.0],["Valley",cap,10.5],["Overview",cap,4.0]]:
+	for shot in [["Kyoto",cap,20.0], ["Valley",cap,11.0], ["Kobe","JPN-000391",24.0], ["Chino","JPN-000575",19.0], ["Kofu","JPN-000403",22.0], ["Matsumoto","JPN-000571",15.5], ["Himeji","JPN-000313",22.0], ["Sapporo","JPN-000238",16.5], ["Overview",cap,4.0]]:
 		var where: Array = sites[shot[1]]
 		map.zoom = shot[2]
 		map.offset = map.size*0.5 - Vector2(where[2], where[3])*map.zoom
@@ -50,11 +51,17 @@ func verify() -> void:
 		await settle()
 		var base := []
 		for active in [false,true]:
-			if active != Preview.enabled: map.toggle_closeup()
+			if active != Detail.enabled: map.toggle_closeup()
 			await settle()
 			var near: bool = active and map.zoom > 7.0
 			check(map.countryside.is_visible_in_tree() == near, "Landscape detail gating")
-			if near: check(map.countryside.get_child_count() > 0, "Countryside batches present")
+			if near:
+				check(not map.countryside._active.is_empty(), "Visible countryside batches")
+				check(map.background_layer._elevations != null, "Ground uses elevation grid")
+			var traffic: bool = active and map.zoom > 10.0
+			check(map.carts.is_visible_in_tree() == traffic, "Carts only at close zoom")
+			if traffic:
+				check(map.carts.multimesh != null and map.carts.multimesh.instance_count > 0, "Road paths loaded")
 			var ids := []
 			for item in map.overlay_layer.army_markers.records:
 				ids.append(item.id)
@@ -62,7 +69,28 @@ func verify() -> void:
 			if not active: base = ids
 			else: check(ids == base and not ids.is_empty(), "Same army identities")
 			if out.is_empty() or DisplayServer.get_name() == "headless": continue
-			var file: String = shot[0] + ("-preview.png" if active else "-original.png")
+			var file: String = shot[0] + ("-detail.png" if active else "-original.png")
 			check(root.get_texture().get_image().save_png(out.path_join(file)) == OK, "Save " + file)
-	print("Japan close-up preview errors ", errors)
+	map.focus_province(cap, 21.)
+	await settle()
+	var count: int = map.countryside.get_child_count()
+	var batch: MultiMesh = map.carts.multimesh
+	map.set_map_mode("Population")
+	check(not map.countryside.visible and not map.carts.visible,"Analytical maps keep clear")
+	map.set_map_mode("Political")
+	map.set_closeup(false)
+	check(not map.countryside.visible and not map.carts.visible,"Disabled detail")
+	map.set_closeup(true)
+	check(map.carts.multimesh == batch and map.countryside.get_child_count() == count,"Detail cache retained")
+	# Test cart motion in isolation, independent of atmospheric effects.
+	if DisplayServer.get_name() != "headless":
+		for item in map.world.get_children():
+			if item != map.carts: item.hide()
+		map.overlay_layer.hide()
+		await settle()
+		var first := root.get_texture().get_image().get_data()
+		await create_timer(.48).timeout
+		await settle()
+		check(first != root.get_texture().get_image().get_data(),"Cart motion")
+	print("Japan close-up errors ", errors)
 	quit(1 if errors else 0)

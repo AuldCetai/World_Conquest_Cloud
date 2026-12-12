@@ -3,6 +3,7 @@ extends Node2D
 ## The parent World node supplies camera transforms. No _process, camera-time
 ## geometry rebuild, simulation inference or per-province draw commands.
 const MapData = preload("res://map/map_data.gd")
+const Closeup = preload("res://map/japan_closeup.gd")
 const SURFACE := "res://map/landscape.gdshader"
 const RIVER_SURFACE := "res://map/river_surface.gdshader"
 const CONFIG := "res://data/scenarios/japan_1400/landscape.json"
@@ -29,6 +30,9 @@ var view_zoom := 1.0
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
 	if _surface_material != null: _surface_material.set_shader_parameter("view_zoom", value)
+	var detail := smoothstep(7.0, 12.0, value) if Closeup.enabled else 0.0
+	for river: MeshInstance2D in get_children():
+		river.material.set_shader_parameter("closeup", detail)
 
 func configure(value: MapData) -> void:
 	data = value
@@ -167,6 +171,40 @@ func _round_channel(channel: Dictionary, anchors: Array) -> void:
 	channel.points=smooth
 	channel.stations=stations
 
+# The surveyed lake outlets contain many right-angle steps. Cut a small
+# quadratic arc inside each corner, leaving a straight run at every bridge,
+# junction and mouth. The distance coordinate still follows the survey.
+func _close_channel(channel: Dictionary, anchors: Array) -> Dictionary:
+	var points: PackedVector2Array = channel.points
+	var stations: PackedFloat32Array = channel.stations
+	var curve := PackedVector2Array([points[0]])
+	var along := PackedFloat32Array([0.0])
+	var width := float(channel.width)
+	for i in range(1, points.size() - 1):
+		var corner := points[i]
+		var before := corner.direction_to(points[i - 1])
+		var after := corner.direction_to(points[i + 1])
+		var trim := minf(width * 1.65, 0.47 * minf(stations[i] - stations[i - 1], stations[i + 1] - stations[i]))
+		for pin: Vector2 in anchors:
+			trim = minf(trim, corner.distance_to(pin) - width * 0.65)
+		if trim < 0.08 or before.dot(after) < -0.98:
+			curve.append(corner)
+			along.append(stations[i])
+			continue
+		var enter := corner + before * trim
+		var leave := corner + after * trim
+		for t: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+			curve.append(enter.lerp(corner, t).lerp(corner.lerp(leave, t), t))
+			along.append(stations[i] + trim * (2.0 * t - 1.0))
+	curve.append(points[-1])
+	along.append(stations[-1])
+	var near := channel.duplicate()
+	near.points = curve
+	near.stations = along
+	near.lod = 1.0
+	channel.lod = 0.0
+	return near
+
 func _configure_rivers(source: Dictionary) -> void:
 	if int(source.get("schema", 0)) != 1: return
 	var channels: Array = []
@@ -208,6 +246,7 @@ func _configure_rivers(source: Dictionary) -> void:
 			pinned[incoming.parent_id].append(incoming.points[-1])
 			if incoming.points[-1].distance_squared_to(receiving.points[0]) < .0001:
 				receiving.taper_source = false
+	var detailed: Array[Dictionary] = []
 	for channel: Dictionary in channels:
 		var points: PackedVector2Array = channel.points
 		var length := 0.0
@@ -217,6 +256,9 @@ func _configure_rivers(source: Dictionary) -> void:
 			points.insert(1, points[0].move_toward(points[1], channel.taper_length))
 			channel.points = points
 		_round_channel(channel,pinned.get(channel.id,[]))
+		if channel.surveyed_lake:
+			detailed.append(_close_channel(channel, pinned.get(channel.id, [])))
+	channels.append_array(detailed)
 	var water := ShaderMaterial.new()
 	water.shader = load(RIVER_SURFACE) as Shader
 	water.set_shader_parameter("pattern", data.load_texture("res://assets/terrain/sea_sky_noise.png"))
@@ -226,6 +268,7 @@ func _configure_rivers(source: Dictionary) -> void:
 	# navigable channel keep the original widths used to place bridges.
 	_add_river_mesh("RiverBanks", channels, 1.0, .22, banks)
 	_add_river_mesh("RiverWater", channels, .92, 0.0, water)
+	set_view_zoom(view_zoom)
 	river_mesh_builds += 1
 
 func _add_river_mesh(label: String, channels: Array, width_scale: float, padding: float, shader: ShaderMaterial) -> void:
@@ -237,6 +280,7 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 		var points: PackedVector2Array = channel.points
 		var radius: float = float(channel.width) * width_scale * .5 + padding
 		var first := vertices.size()
+		var lod := float(channel.get("lod", 0.5))
 		var distance := 0.0
 		var start_station: float = channel.start_station
 		for index in points.size():
@@ -253,11 +297,13 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			uvs.append(Vector2(-1, start_station+distance))
 			vertices.append(points[index] + offset)
 			uvs.append(Vector2(1, start_station+distance))
-			cap_axis.append(Color(.5,1,1))
-			cap_axis.append(Color(.5,1,1))
+			cap_axis.append(Color(.5,lod,1))
+			cap_axis.append(Color(.5,lod,1))
 			if index > 0:
 				var corner := first + index * 2
 				for vertex: int in [corner - 2, corner - 1, corner, corner, corner - 1, corner + 1]: indices.append(vertex)
+		# Both scales use exactly the same endpoint discs.
+		if lod == 1.0: continue
 		for end in [0, points.size()-1]:
 			if channel.taper_source and end == 0: continue
 			var endpoint: Vector2 = points[end]
@@ -266,13 +312,13 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			var center := vertices.size()
 			vertices.append(endpoint)
 			uvs.append(Vector2(0,station))
-			cap_axis.append(Color(.5,1,1))
+			cap_axis.append(Color(.5,.5,1))
 			for step in range(13):
 				var direction := Vector2.from_angle(TAU * step / 12.0)
 				var along := direction.dot(tangent)
 				vertices.append(endpoint + direction * radius)
 				uvs.append(Vector2(direction.dot(tangent.orthogonal()),station+along*radius))
-				cap_axis.append(Color(.5+.5*along,1,1))
+				cap_axis.append(Color(.5+.5*along,.5,1))
 				if step > 0:
 					indices.append(center); indices.append(center + step); indices.append(center + step + 1)
 	var arrays: Array = []

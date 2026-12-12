@@ -4,6 +4,7 @@ uniform sampler2D ground_texture : source_color, filter_linear_mipmap, repeat_di
 uniform sampler2D micro_material : filter_linear_mipmap, repeat_enable;
 uniform vec2 world_size = vec2(3000.0, 2400.0);
 uniform float view_zoom = 1.0;
+uniform float closeup = 0.0;
 varying vec2 world_point;
 varying vec4 shore_parameters;
 
@@ -39,6 +40,9 @@ void fragment() {
 	}
 	vec3 base = texture(ground_texture,ground_uv).rgb;
 	vec4 detail = texture(micro_material,world_point/16.0);
+	float shoal = smoothstep(.35,.76,.58*local+.21*grit+.21*coarse);
+	float speck = smoothstep(.32,.68,.26*detail.a+.42*detail.r+.32*grit);
+	d += closeup*((grit-.5)*.11+(local-.5)*.21+(detail.r-.5)*.075);
 	float grain = (detail.r-0.5)*0.10+(detail.a-0.5)*0.12;
 	float alpha;
 	vec3 pigment;
@@ -62,6 +66,23 @@ void fragment() {
 		pigment = mix(vec3(0.31,0.49,0.45),bank*(1.0-0.13*damp),land);
 		float edge = smoothstep(-water_width,-water_width+max(footprint,0.02),d);
 		alpha *= edge*(0.40+0.60*smoothstep(0.6,3.0,view_zoom));
+		if (closeup > 0.0) {
+			// Pockets of reeds and pale silt mask angular lake edges. Never
+			// extend the paint outside the existing surveyed shore ribbon.
+			float fringe = (.05+.52*shoal+.20*speck)*(1.0-.54*rock);
+			float shelf = smoothstep(-fringe-.35,-fringe+.02,d);
+			float strand = smoothstep(-fringe-.03,-fringe+.13,d);
+			vec3 gravel = mix(vec3(.46,.395,.27),vec3(.79,.735,.51),speck);
+			vec3 rush = mix(vec3(.17,.265,.145),vec3(.46,.535,.28),speck);
+			vec3 edge_plant = mix(rush,gravel,smoothstep(.35,.72,coarse*.58+local*.42));
+			vec3 near_bank = mix(vec3(.265,.505,.465),vec3(.485,.635,.53),shelf);
+			near_bank = mix(near_bank,edge_plant,strand);
+			float margin = (1.0-smoothstep(land_width*.2,land_width,UV.x))*edge;
+			float shallows = 1.0-smoothstep(min(.12,water_width*.35),water_width,-UV.x);
+			float open_bank = smoothstep(.40,1.30,UV.y);
+			pigment = mix(pigment,mix(vec3(.25,.49,.48),near_bank,open_bank),closeup);
+			alpha = mix(alpha,margin*shallows*(.53+.10*open_bank+.29*strand),closeup);
+		}
 	} else {
 		// Extend paint across the old polygon edge (UV.y), then feather
 		// into the existing map. The blue channel opens river estuaries.
@@ -82,6 +103,18 @@ void fragment() {
 		vec3 lagoon = mix(vec3(.36,.58,.56),vec3(.281,.507,.55),wet);
 		float wash = smoothstep(.38,.83,grit*.44+local*.56)*(1.0-smoothstep(.0,.31,abs(d+.13)));
 		lagoon += vec3(.115,.108,.092)*wash;
+		if (closeup > 0.0) {
+			// Fine, broken wet-sand highlights, with dark shadows under
+			// rocky outcrops. The animated glints remain offshore.
+			float lip = 1.0-smoothstep(.02,.155,abs(d+.16+.16*shoal));
+			float scatter = smoothstep(.29,.82,.57*speck+.43*local);
+			vec3 shallows_tint = mix(vec3(.33,.56,.52),vec3(.54,.70,.61),shoal*speck);
+			vec3 shallow_water = mix(lagoon,shallows_tint,(1.0-wet)*.67);
+			shallow_water += vec3(.30,.30,.275)*lip*scatter;
+			shallow_water -= (.12-.09*speck)*rock*(1.0-wet);
+			lagoon = mix(lagoon,shallow_water,closeup);
+			bank *= 1.0+closeup*(speck-.5)*(.17+.32*rock);
+		}
 		pigment = mix(lagoon*(1.0+.045*(local-.5)),bank*(1.0+grain*1.94),land);
 		float estuary = smoothstep(.015,.39,shore_parameters.b);
 		alpha = (1.-estuary)*land_fade*sea_fade*(.48+.52*smoothstep(.5,3.,view_zoom));
