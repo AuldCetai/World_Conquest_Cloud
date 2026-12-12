@@ -4,8 +4,6 @@
 #include "country_actions.hpp"
 namespace wc::actors { inline json decision(json&,const json&,const std::string&,const std::string&); }
 namespace wc {
-// Stable per-tag scheduling spreads new strategic jobs over all28 calendar-safe days.
-inline int ai_review_day(const std::string& tag){std::uint32_t hash=2166136261u;for(unsigned char ch:tag){hash^=ch;hash*=16777619u;}return 1+static_cast<int>(hash%28);}
 
 inline void ai_receipt(json& w,const std::string& tag,const std::string& capability,const json& result){
     auto& row=w["ai_capabilities"]["decisions"][tag][capability];if(!row.is_object())row=json::object();
@@ -56,6 +54,10 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
     }
     if(owned.empty())return;
     bool fighting=false;for(const auto& other:neighbours)if(military_detail::war(w,tag,other))fighting=true;
+    // Coalition opponents need not share a border with this clan.
+    if(!fighting && systems::text(w,"id")=="japan_1400") {
+        for(const auto& other:w.at("countries").items())if(military_detail::war(w,tag,other.key())){fighting=true;break;}
+    }
     c["budget"]["army_maintenance"]=fighting?100:60;c["budget"]["cultural"]=num(c,"religious_unity",100)<80?50:25;c["budget"]["taxation"]=num(c,"stability",75)<40?35:50;
     ai_receipt(w,tag,"budget",systems::result(true,"Balanced budget"));
     for(const auto& id:owned){auto& p=w["provinces"][id];p["development_focus"]=num(object(p,"development"),"Infrastructure")<2?"Infrastructure":"Agriculture";}

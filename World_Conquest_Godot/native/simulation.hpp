@@ -457,18 +457,35 @@ private:
         const int month = month_index();
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
-        const ProvinceOwners ownership(state.at("provinces"));
+        const auto& provinces=state.at("provinces");
+        const bool japan=state.at("id")=="japan_1400";
         std::set<std::string> active;
-        for (const auto& province : state.at("provinces")) {
-            if (province.at("habitable")) active.insert(province.at("owner").get<std::string>());
+        bool payday=false;
+        for (const auto& province : provinces) {
+            if (!province.at("habitable")) continue;
+            const auto& tag=province_owner(province);
+            if (japan) {
+                if(tag=="Neutral" || tag.empty()) continue;
+                const int due=tag==player ? 1 : std::clamp(tag.front()-'A'+1,1,26);
+                if(due==calendar_day)payday=true;
+                else if(tag==player || ai_review_day(tag)!=calendar_day)continue;
+            }
+            active.insert(tag);
         }
+        if(active.empty())return;
+        const ProvinceOwners ownership(provinces);
+        // All clan paydays in a single pass. Payroll does not change troops.
+        const auto upkeep=japan && payday ? military_detail::upkeep_by_owner(state) : std::map<std::string,double>{};
         for (auto& [tag, country] : state["countries"].items()) {
             if (tag == "Neutral" || !active.count(tag)) continue;
             const int pay_day = tag == player ? 1 : std::clamp(tag.front() - 'A' + 1, 1, 26);
             if (pay_day != calendar_day) continue;
             const auto& owned = ownership.owned(tag);
             monthly_society(state, tag, &owned);society_changed=true;
-            country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
+            if(japan) {
+                const auto amount=upkeep.find(tag);
+                country["monthly_army_upkeep"]=amount==upkeep.end()?0.0:std::ceil(amount->second-1e-9);
+            } else country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month, &owned);
             if(finances.value("ok",false))systems::settle_estates(state,tag,finances);
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
@@ -504,8 +521,11 @@ private:
         }
         actors::daily(state);
         monthly_maintenance();
-        military_tick(state, next, state.at("date").at("day") == 1);
-        military_ai_step(state, state.at("player_tag"), true);
+        {
+            std::optional<military_detail::CapitalScope> observed;
+            military_tick(state, next, state.at("date").at("day") == 1,state.at("id")=="japan_1400"?&observed:nullptr);
+            military_ai_step(state, state.at("player_tag"), true);
+        }
         ai_tactical_capabilities(state,state.at("player_tag"));
         const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
         for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {military_reconcile_capitals(state);systems::refresh_religion(state);break;}
@@ -523,7 +543,7 @@ private:
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory();
         economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty());
-        intelligence_update(state);
+        intelligence_update(state,{},state.at("id")=="japan_1400");
     }
 
     json stop_move(json& world,const std::string& tag,const std::string& id){return military_stop_move(world,tag,id);}

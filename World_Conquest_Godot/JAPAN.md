@@ -1,5 +1,24 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Gyorsgombok és térkép
+
+A japán hadjáratban a felső sáv hat új gombja a billentyűkiosztásban átköthető. Ha egy gombot már használsz, a korábbi beállításod marad érvényben.
+
+| Alapgomb | Megnyitott nézet |
+| --- | --- |
+| F3 | Főváros és a tartomány adatai |
+| F4 | Következő saját sereg |
+| F5 | Épületek a kijelölt saját tartományban, egyébként a fővárosban |
+| F6 | Toborzás ugyanitt |
+| F7 | Pénzügyek és kereskedelem |
+| F8 | Kutatás |
+
+A görgő az egér alatti pontra nagyít. A WASD mozgatja a térképet, az R visszaállítja a teljes nézetet. A Shift + S leállítja a kijelölt sereg mozgását.
+
+Vidd az egeret egy szárazföldi tartomány fölé. A kártyán megjelenik a név, a klán, megszállás esetén az ellenőrző fél és a terep. A fejlettség csak akkor látszik, ha jelenleg rálátsz. A **Last known** az utoljára ismert állapotot jelzi. Az arany keret a kijelölést, a világoskék az egér alatti tartományt mutatja.
+
+A japán klánok a közeledő támadásra is reagálnak. Figyelembe veszik a már úton lévő erőiket és a háborús célt, erőd előtt bevárhatják egymást. A toborzási döntések a hónap különböző napjaira esnek. Ha a főváros kiesik, más alkalmas tartományban is indíthatnak kiképzést.
+
 ## Gyors próba
 
 Az Ashikaga országgal kezdve Kiotóban kipróbálható az útfejlesztés, Kóbéban a kikötő. A kettő együtt többe kerülhet a kezdőtőkénél. A játékon belül angolul szerepelnek a gombok.

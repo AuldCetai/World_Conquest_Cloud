@@ -64,6 +64,7 @@ var _province_inspector: ProvinceInspector
 var recruitment_text: Label
 var _recruit_buttons := {}
 var _province_roster: JapanUnitRoster
+var _quick_bar := preload("res://ui/japan_quick_bar.gd").new()
 var _cancel_recruit: Button
 var agent_buttons: Dictionary = {}
 var _army_order_buttons: Array[Button] = []
@@ -423,6 +424,8 @@ func _build_interface() -> void:
 	for role: String in ["adventurer","merchant","priest"]:
 		var button: Button=_button(agent_row,role.capitalize()+" 1/1",func():_open_agents(role),false)
 		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://assets/ui/agents/"+role+".svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+role+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
+	agent_row.add_child(_quick_bar)
+	_quick_bar.setup(self)
 	map_stage = Control.new()
 	map_stage.name = "MapStage"
 	map_stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -450,6 +453,7 @@ func _build_interface() -> void:
 	war_banner_bar.hide()
 	_connect_world_map()
 	sidebar = ScrollContainer.new()
+	world_map.set_meta("inspector", sidebar)
 	sidebar.name = "SelectionSidebar"
 	sidebar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sidebar.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
@@ -464,6 +468,7 @@ func _build_interface() -> void:
 	minimap.name = "Minimap"
 	map_stage.add_child(minimap)
 	minimap.bind_map(world_map)
+	world_map.set_meta("minimap", minimap)
 	sidebar.hide()
 	_layout_map_overlays.call_deferred()
 	var tabs := TabContainer.new()
@@ -579,6 +584,7 @@ func _build_interface() -> void:
 	_cancel_recruit = _button(military, "Cancel Recruitment", func(): _act("cancel_recruit"))
 	_button(_province_inspector.page_body("Details"), "Select all local armies", _select_local_armies, false)
 	_army_sidebar=ScrollContainer.new();_army_sidebar.name="ArmySidebar";_army_sidebar.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;map_stage.add_child(_army_sidebar)
+	world_map.set_meta("army_inspector", _army_sidebar)
 	var army_content:=VBoxContainer.new();army_content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;_army_sidebar.add_child(army_content)
 	_sidebar_close(army_content)
 	var army_panel:=PanelContainer.new();army_panel.theme=CampaignStyle.parchment_theme();army_content.add_child(army_panel)
@@ -649,16 +655,7 @@ func _input(event: InputEvent) -> void:
 		return
 	if not _binding_action.is_empty() and is_instance_valid(_bindings_dialog) and _bindings_dialog.visible:
 		get_viewport().set_input_as_handled()
-		if event.keycode == KEY_ESCAPE:
-			_binding_button.text = Keybindings.caption(_binding_action)
-			_binding_action = ""
-			return
-		var error := Keybindings.assign(_binding_action, event)
-		if error.is_empty():
-			_binding_button.text = Keybindings.caption(_binding_action)
-			_binding_action = ""
-			_refresh_binding_hints()
-		else: _binding_button.text = error
+		_capture_binding(event)
 		return
 	if not Keybindings.matches(event, "pause"):
 		return
@@ -683,8 +680,34 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_stop_selected_armies()
 		elif Keybindings.matches(event, "deselect"):
 			_clear_selection()
-		else: return
+		elif not _quick_bar.handle_key(event): return
 		get_viewport().set_input_as_handled()
+
+
+# Embedded dialogs receive keyboard input in their own viewport. Handle it
+# before Escape or Enter can close the dialog during key capture.
+class BindingCapture extends Node:
+	var host: Control
+	func _input(event: InputEvent) -> void:
+		if not host._binding_action.is_empty() and event is InputEventKey and event.pressed:
+			get_viewport().set_input_as_handled()
+			if not event.echo: host._capture_binding(event)
+
+
+func _capture_binding(event: InputEventKey) -> void:
+	if event.keycode == KEY_ESCAPE or event.physical_keycode == KEY_ESCAPE:
+		_binding_button.text = Keybindings.caption(_binding_action)
+		_binding_action = ""
+		_bindings_dialog.dialog_close_on_escape = true
+		return
+	var error := Keybindings.assign(_binding_action, event, Keybindings.FILE, _quick_bar.visible)
+	if error.is_empty():
+		_binding_button.text = Keybindings.caption(_binding_action)
+		_binding_action = ""
+		_bindings_dialog.dialog_close_on_escape = true
+		_refresh_binding_hints()
+	else:
+		_binding_button.text = error
 
 
 func _open_keybindings() -> void:
@@ -692,9 +715,22 @@ func _open_keybindings() -> void:
 	var body := _dialog("Keybindings")
 	_bindings_dialog = body.get_meta("dialog")
 	_label(body, "Click a binding, then press a key. Escape cancels capture.")
-	for action: String in Keybindings.DEFAULTS:
+	var actions := Keybindings.DEFAULTS.keys()
+	var rows: Container = body
+	if _quick_bar.visible:
+		var capture := BindingCapture.new()
+		capture.host = self
+		_bindings_dialog.add_child(capture)
+		actions.append_array(Keybindings.JAPAN_DEFAULTS.keys())
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", 20)
+		body.add_child(grid)
+		rows = grid
+	for action: String in actions:
 		var row := HBoxContainer.new()
-		body.add_child(row)
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rows.add_child(row)
 		_label(row, Keybindings.TITLES[action]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var button := _button(row, Keybindings.caption(action), func(): pass, false)
 		button.name = "Binding_" + action
@@ -702,18 +738,21 @@ func _open_keybindings() -> void:
 			if not _binding_action.is_empty() and is_instance_valid(_binding_button):
 				_binding_button.text = Keybindings.caption(_binding_action)
 			_binding_action = action
+			if _quick_bar.visible: _bindings_dialog.dialog_close_on_escape = false
 			_binding_button = button
 			button.text = "Press a key...")
 	_button(body, "Reset defaults", func():
 		if Keybindings.reset() != OK: _message("Could not save default bindings.")
+		_bindings_dialog.dialog_close_on_escape = true
 		_binding_action = ""
 		_refresh_binding_hints()
-		for action: String in Keybindings.DEFAULTS:
+		for action: String in actions:
 			(body.find_child("Binding_" + action, true, false) as Button).text = Keybindings.caption(action), false)
 	PopupLayout.show_body(body)
 
 
 func _refresh_binding_hints() -> void:
+	_quick_bar.refresh_hints()
 	(find_child("GameMenuButton", true, false) as Button).tooltip_text = "Game menu (" + Keybindings.caption("menu") + ")"
 	(find_child("StopMovement", true, false) as Button).tooltip_text = "Stop movement (" + Keybindings.caption("stop") + ")"
 
@@ -980,6 +1019,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
 	var japan : bool = map_catalog.get("id","")=="japan_1400"
+	_quick_bar.visible = japan
 	var building_grid := find_child("BuildingIcons",true,false)
 	var filter_bar := find_child("BuildingFilters",true,false)
 	filter_bar.visible = japan
@@ -1042,6 +1082,9 @@ func _use_prepared_map(prepared: WCWorldMap) -> void:
 	prepared.set_process(true)
 	previous.queue_free()
 	world_map = prepared
+	world_map.set_meta("minimap", minimap)
+	world_map.set_meta("inspector", sidebar)
+	world_map.set_meta("army_inspector", _army_sidebar)
 	_connect_world_map()
 
 
@@ -1442,7 +1485,7 @@ func _update_province_roster(view: Dictionary) -> void:
 	if not _province_roster.visible or not view.has("province"): return
 	var tabs := _province_inspector._tabs
 	var recruiting := tabs.get_current_tab_control() == _province_inspector.page_body("Recruitment").get_parent()
-	_province_inspector._preview.visible = not recruiting
+	_province_inspector._preview.visible = not recruiting and not _province_inspector.buildings_selected()
 	if recruiting:
 		_province_roster.show_province(state.military, view.province)
 
@@ -1456,10 +1499,10 @@ func _update_project_actions(view: Dictionary = {}) -> void:
 		button.tooltip_text = str(availability.get("message", "Select an explored land location."))
 
 
-func _select_army(id: String) -> void:
+func _select_army(id: String, allow_multi: bool = true) -> void:
 	for army in state.get("armies", []):
 		if str(army.id) == id:
-			if army.owner == state.player_tag and Input.is_key_pressed(KEY_CTRL):
+			if allow_multi and army.owner == state.player_tag and Input.is_key_pressed(KEY_CTRL):
 				if id in selected_armies: selected_armies.erase(id)
 				else: selected_armies.append(id)
 			else:

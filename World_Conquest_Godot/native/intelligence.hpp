@@ -119,7 +119,7 @@ inline bool intelligence_army_visible(const json& world,const std::string& army_
 
 // Returns changed province IDs for redraw. Known provinces only accumulate;
 // current sight and last-seen political knowledge are recomputed independently.
-inline json intelligence_update(json& world,const std::string& observer="") {
+inline json intelligence_update(json& world,const std::string& observer="",bool fixed_topology_tick=false) {
     using namespace intelligence_detail;
     const auto tag=intelligence_detail::observer(world,observer);
     if(tag.empty()||!object(world,"countries").contains(tag))throw std::invalid_argument("Unknown intelligence observer");
@@ -127,7 +127,7 @@ inline json intelligence_update(json& world,const std::string& observer="") {
     auto& all=world["intelligence"];all["schema"]=1;
     if(!all.contains("observers")||!all["observers"].is_object())all["observers"]=json::object();
     auto& s=all["observers"][tag];if(!s.is_object())s=json::object();
-    const auto& ps=object(world,"provinces");auto known=strings(array(s,"known")),before=known,old_visible=strings(array(s,"visible"));
+    const auto& ps=object(world,"provinces");
     const auto contracts=subjects(world);
     std::set<std::string> sources,visible,changed;
     std::map<std::string_view,bool> shares_sight;
@@ -143,6 +143,31 @@ inline json intelligence_update(json& world,const std::string& observer="") {
     }
     visible=sources;
     for(const auto& id:sources)for(const auto& neighbor:array(ps.at(id),"neighbors"))if(neighbor.is_string()&&ps.contains(str(neighbor)))visible.insert(str(neighbor));
+    // Only advance_day on a previously initialized Japanese map can opt in.
+    // Loads, edits and commands still reconcile the full chart. Never skip
+    // ownership changes inside an otherwise identical field of view.
+    const auto& old=array(s,"visible");
+    if(fixed_topology_tick && flag(s,"initialized") && num(s,"schema")==2 &&
+       old.size()==visible.size() && s.contains("known") && s.at("known").is_array()) {
+        const auto& owners=object(s,"seen_owners");
+        const auto& controllers=object(s,"seen_controllers");
+        auto last=old.begin();
+        bool unchanged=owners.size()==s.at("known").size() && controllers.size()==owners.size();
+        for(const auto& id:visible) {
+            if(!unchanged || *last++!=id) {unchanged=false;break;}
+            const auto& p=ps.at(id);
+            if(state_finance::text_view(owners,id)!=owner(p) ||
+               state_finance::text_view(controllers,id)!=state_finance::text_view(p,"controller",owner(p))) {
+                unchanged=false;
+                break;
+            }
+        }
+        if(unchanged) {
+            all["active_observer"]=tag;
+            return json::array();
+        }
+    }
+    auto known=strings(array(s,"known")),before=known,old_visible=strings(old);
     const bool ti=terra_incognita(world);
     if(!flag(s,"initialized")) {
         if(ti) {
@@ -310,10 +335,17 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["road_upgrades"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
     }
-    for(auto it=object(world,"provinces").begin();it!=object(world,"provinces").end();++it) {
-        const auto& p=it.value();auto id=it.key();
+    const auto& ps=object(world,"provinces");
+    const auto& seen_owners=object(s,"seen_owners");
+    const auto& seen_controllers=object(s,"seen_controllers");
+    // All three empty objects are populated in sorted province order.
+    auto& visibility=result["visibility"].get_ref<json::object_t&>();
+    auto& owners=result["territory_owner"].get_ref<json::object_t&>();
+    auto& controllers=result["territory_controller"].get_ref<json::object_t&>();
+    for(auto it=ps.begin();it!=ps.end();++it) {
+        const auto& p=it.value();const auto& id=it.key();
         const bool in_sight = visible.count(id) != 0;
-        result["visibility"][id]=in_sight?2:known.count(id)?1:0;
+        visibility.emplace_hint(visibility.end(),id,in_sight?2:known.count(id)?1:0);
         if (render_japanese_settlements && in_sight && flag(p,"habitable")) {
             if(japan_roads::level(p))result["road_upgrades"][id]=japan_roads::level(p);
             const auto& development = object(p,"development");
@@ -333,8 +365,14 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         }
         // Like map_observed_owner, unknown provinces use a live fallback; their
         // owner color is hidden by visibility0 and must not be used by an inspect UI.
-        result["territory_owner"][id]=reveal?owner(p):str(object(s,"seen_owners"),id,owner(p));
-        result["territory_controller"][id]=reveal?str(p,"controller",owner(p)):str(object(s,"seen_controllers"),id,str(p,"controller",owner(p)));
+        const auto known_owner=seen_owners.find(id);
+        const auto known_controller=seen_controllers.find(id);
+        if(!reveal && known_owner!=seen_owners.end() && known_owner->is_string())
+            owners.emplace_hint(owners.end(),id,*known_owner);
+        else owners.emplace_hint(owners.end(),id,owner(p));
+        if(!reveal && known_controller!=seen_controllers.end() && known_controller->is_string())
+            controllers.emplace_hint(controllers.end(),id,*known_controller);
+        else controllers.emplace_hint(controllers.end(),id,str(p,"controller",owner(p)));
     }
     military_detail::SupplyAtlas supply;
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {

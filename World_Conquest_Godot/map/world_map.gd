@@ -44,6 +44,10 @@ var _selection_end := Vector2.ZERO
 var _selection_additive := false
 var _fitted := false
 var _previous_size := Vector2.ZERO
+var _japan := false
+var _preview: PanelContainer
+var _applied_zoom := -1.0
+var _hover_after_pan: Timer
 
 @onready var world: Node2D = $World
 @onready var background_layer: Node2D = $World/Background
@@ -67,6 +71,7 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	resized.connect(_on_resized)
 	mouse_exited.connect(_clear_hover)
+	get_window().focus_exited.connect(_cancel_map_input)
 	_previous_size = size
 
 func _process(delta: float) -> void:
@@ -84,9 +89,54 @@ func _process(delta: float) -> void:
 		return
 	# Offset is measured in screen pixels, so panning speed is independent of
 	# zoom and diagonal movement has the same speed as a single direction.
-	offset -= direction.normalized() * keyboard_pan_speed * delta
+	_pan(-direction.normalized() * keyboard_pan_speed * delta)
+
+func visible_map_rect() -> Rect2:
+	var area := Rect2(Vector2.ZERO,size)
+	if _japan:
+		for key in ["inspector","army_inspector"]:
+			if not has_meta(key): continue
+			var panel := get_meta(key) as Control
+			if not is_instance_valid(panel) or not panel.is_visible_in_tree() or panel.get_viewport() != get_viewport(): continue
+			var edge := (get_global_transform().affine_inverse() * panel.get_global_transform()).origin.x
+			if edge >= size.x * .25 and edge < area.size.x:
+				area.size.x = edge
+	return area
+
+func _pan(step: Vector2) -> void:
+	var next := offset + step
+	if _japan:
+		# Keep at least a strip of the map reachable even on a long drag.
+		var free := visible_map_rect().size
+		var extent := data.map_size * zoom
+		var margin := free.min(extent) * .28
+		next = next.clamp(margin-extent,free-margin)
+	if next == offset: return
+	offset = next
 	_fitted = false
 	_apply_camera()
+
+func _cancel_map_input() -> void:
+	if not _japan: return
+	_drag_button = 0
+	_context_diplomacy = false
+	_update_box()
+	_clear_hover()
+
+func _refresh_pointer() -> void:
+	if not _japan or not is_visible_in_tree() or not get_window().has_focus() or _drag_button != 0: return
+	if get_viewport().gui_get_hovered_control() != self: return
+	_track_pointer(get_local_mouse_position())
+
+func _track_pointer(point: Vector2) -> void:
+	var id := get_province_at_screen(point)
+	if id != hovered_province:
+		hovered_province = id
+		highlight_layer.hovered_id = id
+		highlight_layer.queue_redraw()
+		province_hovered.emit(id)
+	if _japan:
+		_preview.track(id,point)
 
 func _keyboard_pan_allowed() -> bool:
 	if data == null or not is_visible_in_tree() or size.x <= 0.0 or size.y <= 0.0:
@@ -140,6 +190,19 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	data = candidate
+	_applied_zoom = -1.0
+	_japan = data.scenario.get("id","") == "japan_1400"
+	if _preview != null:
+		_preview.cancel()
+		_hover_after_pan.stop()
+	if _japan and _preview == null:
+		_preview = preload("res://map/japan_province_preview.gd").new()
+		add_child(_preview)
+		_hover_after_pan = Timer.new()
+		_hover_after_pan.one_shot = true
+		_hover_after_pan.wait_time = .09
+		_hover_after_pan.timeout.connect(_refresh_pointer)
+		add_child(_hover_after_pan)
 	building_layer.configure(data)
 	_territory_snapshot.clear()
 	landscape_layer.configure(data)
@@ -198,23 +261,25 @@ func screen_to_world(point: Vector2) -> Vector2:
 
 func zoom_at(screen_point: Vector2, factor: float) -> void:
 	var anchor := screen_to_world(screen_point)
-	zoom = clampf(zoom * factor, _zoom_floor(), maximum_zoom)
+	var next_zoom := clampf(zoom * factor, _zoom_floor(), maximum_zoom)
+	if _japan and next_zoom == zoom: return
+	zoom = next_zoom
 	offset = screen_point - anchor * zoom
 	_fitted = false
 	_apply_camera()
 
 func zoom_in() -> void:
-	zoom_at(size / 2.0, wheel_zoom_factor)
+	zoom_at(visible_map_rect().get_center(), wheel_zoom_factor)
 
 func zoom_out() -> void:
-	zoom_at(size / 2.0, 1.0 / wheel_zoom_factor)
+	zoom_at(visible_map_rect().get_center(), 1.0 / wheel_zoom_factor)
 
 func focus_province(id: String, target_zoom: float = -1.0) -> void:
 	if data == null or not data.centers.has(id):
 		return
 	if target_zoom > 0.0:
 		zoom = clampf(target_zoom, _zoom_floor(), maximum_zoom)
-	offset = size / 2.0 - data.centers[id] * zoom
+	offset = visible_map_rect().get_center() - data.centers[id] * zoom
 	_fitted = false
 	_apply_camera()
 
@@ -260,6 +325,9 @@ func set_armies(records: Array) -> void:
 	overlay_layer.armies = records.duplicate(true)
 	overlay_layer.army_markers.invalidate()
 	overlay_layer.refresh_army_layout()
+	if _japan and _preview.visible:
+		# Do not leave a tooltip on top of a newly arrived army.
+		if not overlay_layer.pick_army(_preview._point).is_empty(): _preview.cancel()
 	overlay_layer.queue_redraw()
 
 func apply_state(state: Dictionary) -> void:
@@ -338,6 +406,11 @@ func apply_state(state: Dictionary) -> void:
 	bridge_layer.apply_snapshot(state, visibility_changed)
 	harbor_layer.apply_snapshot(state, visibility_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
+	if _japan and _preview.visible:
+		if visibility_changed or not changed.is_empty():
+			_preview.show_at(_preview._id, _preview._point)
+		elif development_changed or owners_changed:
+			_preview.refresh()
 	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
@@ -393,18 +466,23 @@ func _refresh_overlay_options() -> void:
 
 func _apply_camera() -> void:
 	world.position = offset
-	world.scale = Vector2.ONE * zoom
-	background_layer.set_view_zoom(zoom)
-	landscape_layer.set_view_zoom(zoom)
-	road_layer.set_zoom(zoom)
-	bridge_layer.set_zoom(zoom)
-	harbor_layer.set_zoom(zoom)
-	building_layer.set_smoke_zoom(zoom)
+	if _japan:
+		_clear_hover()
+		if _drag_button == 0: _hover_after_pan.start()
+	if not _japan or _applied_zoom != zoom:
+		_applied_zoom = zoom
+		world.scale = Vector2.ONE * zoom
+		background_layer.set_view_zoom(zoom)
+		landscape_layer.set_view_zoom(zoom)
+		road_layer.set_zoom(zoom)
+		bridge_layer.set_zoom(zoom)
+		harbor_layer.set_zoom(zoom)
+		building_layer.set_smoke_zoom(zoom)
+		atmosphere_layer.set_zoom(zoom)
+		border_layer.view_zoom = zoom
+		highlight_layer.view_zoom = zoom
+		highlight_layer.queue_redraw()
 	tree_layer.set_camera(zoom, offset, size)
-	atmosphere_layer.set_zoom(zoom)
-	border_layer.view_zoom = zoom
-	highlight_layer.view_zoom = zoom
-	highlight_layer.queue_redraw()
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 	view_changed.emit(zoom, offset)
@@ -414,11 +492,14 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			zoom_at(event.position, wheel_zoom_factor if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / wheel_zoom_factor)
+			var steps := clampf(event.factor,.02,4.0) if _japan and event.factor > 0 else 1.0
+			var wheel := pow(wheel_zoom_factor,steps)
+			zoom_at(event.position, wheel if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / wheel)
 			accept_event()
 		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			if event.pressed:
 				grab_focus()
+				if _japan: _clear_hover()
 				_drag_button = event.button_index
 				_press_position = event.position
 				_drag_distance = 0.0
@@ -456,6 +537,7 @@ func _gui_input(event: InputEvent) -> void:
 					_finish_army_box(event.position)
 				_drag_button = 0
 				_update_box()
+				if _japan: _hover_after_pan.start()
 			accept_event()
 	elif event is InputEventMouseMotion:
 		if _drag_button != 0:
@@ -465,23 +547,20 @@ func _gui_input(event: InputEvent) -> void:
 			if _drag_button == MOUSE_BUTTON_LEFT:
 				_update_box()
 			elif _drag_distance >= 5.0:
-				offset += event.relative if was_dragging else event.position - _press_position
-				_fitted = false
-				_apply_camera()
+				_pan(event.relative if was_dragging else event.position - _press_position)
 			accept_event()
 		else:
-			var id := get_province_at_screen(event.position)
-			if id != hovered_province:
-				hovered_province = id
-				highlight_layer.hovered_id = id
-				highlight_layer.queue_redraw()
-				province_hovered.emit(id)
+			if _japan: _hover_after_pan.stop()
+			_track_pointer(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if preload("res://ui/keybindings.gd").matches(event, "fit"):
 			fit_map()
 			accept_event()
 
 func _clear_hover() -> void:
+	if _preview != null:
+		_preview.cancel()
+		_hover_after_pan.stop()
 	if not hovered_province.is_empty():
 		hovered_province = ""
 		highlight_layer.hovered_id = ""

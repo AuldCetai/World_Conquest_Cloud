@@ -19,10 +19,21 @@ public:
         auto& table=networks[tag];
         if(table.empty()){
             const auto city=capital(w,tag);
-            table[""]={0.,0,0,city};
             const auto& ps=object(w,"provinces");
-            if(city.empty() || controller(object(ps,city))!=tag)return table.at("");
+            if(city.empty() || controller(object(ps,city))!=tag) {
+                table[""]={0.,0,0,city};
+                return table.at("");
+            }
             const auto& home=ps.at(city);
+            if(dest==city) {
+                // A garrison at the capital needs no network traversal. Leave
+                // the table empty so a later remote query still builds it.
+                const auto& country=object(object(w,"countries"),tag);
+                const double factor=1.+.01*real(object(country,"jp_tech_effects"),"supply_capacity_pct");
+                return {japan_roads::delivery(home)*factor,0,japan_roads::level(home)>0?1:0,city};
+            }
+            table[""]={0.,0,0,city};
+            std::map<std::string,bool> passage;
             table[city]={japan_roads::delivery(home),0,japan_roads::level(home)>0?1:0,city};
             using Step=std::pair<double,std::string>;
             std::priority_queue<Step,std::vector<Step>,std::greater<Step>> open;
@@ -40,7 +51,12 @@ public:
                     const auto& neighbor=road.get_ref<const std::string&>();
                     const auto& p=object(ps,neighbor);
                     const auto host=controller(p);
-                    if(p.empty() || !land(p) || (host!=tag && (neutral(host)||war(w,tag,host)||!access(w,tag,host))))continue;
+                    if(p.empty() || !land(p))continue;
+                    if(host!=tag) {
+                        auto [entry,added]=passage.try_emplace(host);
+                        if(added)entry->second=!neutral(host)&&!war(w,tag,host)&&access(w,tag,host);
+                        if(!entry->second)continue;
+                    }
                     const double candidate=cost+.5/outgoing+.5/japan_roads::delivery(p);
                     if(costs.count(neighbor) && candidate>=costs[neighbor]-1e-8)continue;
                     costs[neighbor]=candidate;

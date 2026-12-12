@@ -18,6 +18,7 @@
 #include <deque>
 #include <map>
 #include <queue>
+#include <optional>
 #include <set>
 #include <string>
 #include <string_view>
@@ -1247,9 +1248,156 @@ inline json military_stop_move(json& world,const std::string& owner, const std::
         return systems::result(true,"Movement stopped at its source.");
     }
 
+// Full-tag scheduling keeps J-prefixed clans distributed over the calendar.
+inline int ai_review_day(const std::string& tag){std::uint32_t hash=2166136261u;for(unsigned char ch:tag){hash^=ch;hash*=16777619u;}return 1+static_cast<int>(hash%28);}
+inline int japan_recruitment_day(const std::string& tag){return 1+(ai_review_day(tag)+13)%28;}
+
 inline int military_ai_pay_day(const std::string& tag) {
     if(tag.empty())return 1;const char first=static_cast<char>(std::toupper(static_cast<unsigned char>(tag.front())));return first>='A'&&first<='Z'?first-'A'+1:1;
 }
+
+namespace military_detail {
+// One breadth-first pass per ready formation, matching route()'s tie-breaking.
+// Keep the real march time (roads, terrain and composition) for candidate ranking.
+inline void japan_plan_fronts(json& w,const std::string& tag,const CapitalIndex& land_index,const MilitaryPlanningIndex& forces) {
+    const auto& ps=w.at("provinces");
+    const auto& own=forces.owned(tag);
+    const auto& enemies=forces.enemies(tag);
+    const bool rebels=war(w,tag,"Neutral");
+    struct Candidate {std::string id,source;int days,size;};
+    struct Front {int threat=0,committed=0,priority=0;bool defensive=false;std::vector<Candidate> ready;};
+    std::map<std::string,Front> fronts;
+    std::set<std::string> objectives;
+    const auto& wars=object(w.at("military"),"wars");
+    for(const auto& enemy:enemies) {
+        const auto& conflict=object(wars,pair(tag,enemy));
+        if(str(conflict,"objective_kind")!="battles")objectives.insert(str(conflict,"objective"));
+    }
+    // Many border segments have the same pair of rulers. Diplomacy stays
+    // fixed during this clan's search. Never share results across clans.
+    struct Relation { bool hostile, pass; };
+    std::map<std::string,Relation> relations;
+    auto relation=[&](const std::string& other) -> Relation {
+        auto [it,added]=relations.try_emplace(other);
+        if(added){
+            const bool enemy=war(w,tag,other);
+            it->second={enemy,enemy || other==tag || access(w,tag,other)};
+        }
+        return it->second;
+    };
+    auto can_enter=[&](const json& province) {
+        if(!land(province))return false;
+        const auto legal=str(province,"owner");
+        if(neutral(legal))return true;
+        const auto host=controller(province);
+        return relation(legal).pass && (host==legal || relation(host).pass);
+    };
+    const auto holdings=land_index.controlled.find(tag);
+    if(holdings!=land_index.controlled.end() && (!enemies.empty()||rebels)) {
+        for(const auto& id:holdings->second)for(const auto& edge:array(ps.at(id),"neighbors"))if(edge.is_string()) {
+            const auto& n=edge.get_ref<const std::string&>();
+            const auto p=ps.find(n);
+            if(p!=ps.end() && !neutral(str(*p,"owner")) && relation(controller(*p)).hostile && can_enter(*p))fronts.try_emplace(n);
+        }
+    }
+    // Observe only our land, its immediate frontier and hostile approaches.
+    // Never inspect the rest of an opponent's queued route.
+    auto observe=[&](const std::string& enemy) {
+        for(const auto& [id,a]:forces.owned(enemy))if(live(*a)) {
+            const auto here=physical(*a);
+            if(!ps.contains(here))continue;
+            if(controller(ps.at(here))==tag || fronts.count(here))fronts[here].threat+=men(*a);
+            if(str(*a,"status")!="moving")continue;
+            const auto to=str(object(*a,"movement"),"target");
+            if(to!=here && ps.contains(to) && controller(ps.at(to))==tag)fronts[to].threat+=men(*a);
+        }
+    };
+    for(const auto& enemy:enemies)observe(enemy);
+    if(rebels&&!enemies.count("Neutral"))observe("Neutral");
+    const auto home=capital(w,tag);
+    for(auto& [id,f]:fronts) {
+        const auto& p=ps.at(id);
+        const auto host=controller(p);
+        f.defensive=host==tag;
+        f.priority=f.defensive?(id==home?220:160):id==home?190:str(p,"owner")==tag?125:
+            objectives.count(id)?95:id==capital(w,host)?65:30;
+    }
+
+    for(const auto& [id,a]:own)if(live(*a)&&!a->contains("reinforce_army")) {
+        const auto status=str(*a,"status");
+        const auto source=physical(*a);
+        const bool resting=status=="stationed"||status=="visiting";
+        if(resting && !a->value("request_replacements",false) && japan_missing(*a))military_replenish(w,tag,id);
+        if(fronts.empty())continue;
+        if(!resting || fronts.count(source)) {
+            auto goal=source;
+            if(status=="moving") {
+                const auto& mv=object(*a,"movement");
+                const auto& path=array(mv,"route");
+                goal=!path.empty() && path.back().is_string()?path.back().get<std::string>():str(mv,"target");
+            }
+            if(auto it=fronts.find(goal);it!=fronts.end() && status!="returning")it->second.committed+=men(*a);
+            continue;
+        }
+        if(morale(*a)<.5 || !ps.contains(source))continue;
+        const int size=men(*a);
+        std::deque<std::pair<std::string,int>> queue{{source,0}};
+        std::set<std::string> visited{source};
+        std::vector<std::string> next;
+        std::size_t found=0;
+        while(!queue.empty() && found<fronts.size()) {
+            const auto [cur,days]=queue.front();queue.pop_front();next.clear();
+            for(const auto& edge:array(ps.at(cur),"neighbors"))if(edge.is_string())next.push_back(edge.get<std::string>());
+            std::sort(next.begin(),next.end());
+            for(const auto& n:next) {
+                if(!visited.insert(n).second)continue;
+                const auto next_province=ps.find(n);
+                if(next_province==ps.end() || !can_enter(*next_province))continue;
+                const auto front=fronts.find(n);
+                const bool hostile=!neutral(str(*next_province,"owner")) && relation(controller(*next_province)).hostile;
+                if(hostile && front==fronts.end())continue;
+                const int arrival=days+travel_days(w,*a,cur,n);
+                if(front!=fronts.end()) {front->second.ready.push_back({id,source,arrival,size});++found;}
+                if(!hostile)queue.emplace_back(n,arrival);
+            }
+        }
+    }
+    std::vector<std::string> ranked;
+    for(auto& [id,f]:fronts)if(!f.ready.empty()) {
+        std::sort(f.ready.begin(),f.ready.end(),[](const Candidate& a,const Candidate& b){
+            return a.days!=b.days?a.days<b.days:a.size!=b.size?a.size>b.size:a.id<b.id;
+        });
+        f.priority-=std::min(25,f.ready.front().days/2);
+        ranked.push_back(id);
+    }
+    std::stable_sort(ranked.begin(),ranked.end(),[&](const auto& a,const auto& b){return fronts.at(a).priority>fronts.at(b).priority;});
+    std::set<std::string> reserved;
+    int orders=0;
+    for(const auto& target:ranked) {
+        if(orders>=3)break;
+        const auto& p=ps.at(target);const auto& f=fronts.at(target);
+        const int required=f.defensive?std::max(1,f.threat):
+            std::max(fort(p)?1000:1,static_cast<int>(f.threat*1.25/std::max(.5,systems::effect(p,"battle")))+1);
+        if(f.committed>=required)continue;
+        int available=f.committed;
+        std::vector<const Candidate*> group;
+        for(const auto& a:f.ready)if(!reserved.count(a.id)) {
+            if(f.committed+a.size>=required){group={&a};available=f.committed+a.size;break;}
+            group.push_back(&a);available+=a.size;
+            if(available>=required)break;
+        }
+        if(available<required)continue;
+        // For a contested attack, gather small stacks on friendly land first.
+        const bool rally=!f.defensive && !f.committed && group.size()>1;
+        const auto& destination=rally?group.front()->source:target;
+        for(const auto* a:group) {
+            if(orders>=3)break;
+            if(destination==a->source){reserved.insert(a->id);continue;}
+            if(military_order_move(w,tag,a->id,destination).value("ok",false)){reserved.insert(a->id);++orders;}
+        }
+    }
+}
+} // namespace military_detail
 
 inline void military_ai_step(json& w,const std::string& human,bool monthly=false) {
     using namespace military_detail;military_initialize(w);auto& m=w["military"];auto& as=m["armies"];const int today=day(w);
@@ -1262,12 +1410,45 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
     }
     std::vector<std::string> owners;for(const auto& c:w["countries"].items())if(c.key()!=human&&!neutral(c.key()))owners.push_back(c.key());
     MilitaryPlanningIndex army_index(w);
+    const bool japan=str(w,"id")=="japan_1400";
     for(const auto& tag:owners) {
         auto& country=w["countries"][tag];if(country.value("unconditional_surrender",false))continue;
-        const auto& date=object(w,"date");const bool economy_due=date.contains("day")?number(date,"day")==military_ai_pay_day(tag):monthly;
+        const int training_day=japan?japan_recruitment_day(tag):military_ai_pay_day(tag);
+        const auto& date=object(w,"date");
+        const bool economy_due=date.contains("day")?number(date,"day")==training_day:monthly;
+        if(japan && economy_due) {
+            // Only abandon a single ordinary order. Army-bound detachments and
+            // multi-order queues may be deliberate and must retain their progress.
+            const auto& queue=array(country,"recruitment_queue");
+            if(queue.size()==1 && !queue.front().contains("reinforce_army")) {
+                const auto& order=queue.front();
+                const auto& site=object(w.at("provinces"),str(order,"province"));
+                const auto* model=japan_units::find(str(order,"unit"));
+                if(!recruitable(site,tag) || (model && order.value("local_training",false) && !has_training_site(site,*model)))
+                    military_cancel_recruitment(w,tag);
+            }
+        }
         if(economy_due&&country["recruitment_queue"].empty()&&national_men(w,tag)+200<=force_capacity(w,tag)) {
-            int infantry=0,cavalry=0,artillery=0;for(const auto& a:as)if(str(a,"owner")==tag&&live(a))for(const auto& r:array(a,"regiments"))if(number(r,"men")>0){const auto type=str(r,"unit");if(japan_units::battery(type))++artillery;else if(japan_units::mounted(type))++cavalry;else ++infantry;}
-            const bool japan=str(w,"id")=="japan_1400";
+            int infantry=0,cavalry=0,artillery=0;
+            for(const auto& [id,a]:army_index.owned(tag))if(live(*a))for(const auto& r:array(*a,"regiments"))if(number(r,"men")>0){
+                const auto type=str(r,"unit");
+                if(japan_units::battery(type))++artillery;
+                else if(japan_units::mounted(type))++cavalry;
+                else ++infantry;
+            }
+            const auto home=capital(w,tag);
+            auto training_site=[&](const std::string& type)->std::string {
+                if(!japan)return home;
+                const auto* model=japan_units::find(type);
+                const auto& ps=w.at("provinces");
+                auto eligible=[&](const std::string& id){
+                    return model && recruitable(ps.at(id),tag) && has_training_site(ps.at(id),*model);
+                };
+                if(!home.empty() && eligible(home))return home;
+                const auto holdings=province_index.owned.find(tag);
+                if(holdings!=province_index.owned.end())for(const auto& id:holdings->second)if(eligible(id))return id;
+                return {};
+            };
             const bool guns=infantry>=6 && artillery<infantry/6 && unit_available(w,tag,"artillery");
             const bool horses=!guns && infantry>=4 && cavalry<infantry/3;
             std::string preferred=guns?"artillery":horses?"cavalry":"infantry";
@@ -1279,18 +1460,18 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
                     if(guns!=u.battery() || horses!=u.mounted())continue;
                     if(!guns && !horses && ranged!=(std::string_view(u.group)=="ranged"))continue;
                     if(!unit_available(w,tag,u.id))continue;
-                    const auto site=capital(w,tag);
-                    if(site.empty() || !has_training_site(w.at("provinces").at(site),u))continue;
+                    if(training_site(u.id).empty())continue;
                     const double cost=recruitment_price(w,country,tag,u.id,unit(u.id));
                     if(real(country,"treasury")>=cost+u.upkeep*6.)choices.push_back(u.id);
                 }
-                if(!choices.empty())preferred=choices[(today/30+military_ai_pay_day(tag)+infantry)%choices.size()];
+                if(!choices.empty())preferred=choices[(today/30+training_day+infantry)%choices.size()];
             }
-            const auto destination=capital(w,tag);
-            if(!destination.empty() && number(country,"manpower")>=regiment_size){
+            if(!home.empty() && number(country,"manpower")>=regiment_size){
                 std::vector<std::string> candidates{preferred,"infantry"};
                 if(japan)candidates.push_back("militia");
                 for(const auto& type:candidates){
+                    const auto destination=training_site(type);
+                    if(destination.empty())continue;
                     const auto rule=unit(type);
                     const double cost=japan?recruitment_price(w,country,tag,type,rule):rule.gold+(value_economy(w)?(type=="infantry"?2:type=="cavalry"?5:8):0);
                     if(real(country,"treasury")>=cost && military_queue_recruit(w,tag,destination,type).value("ok",false))break;
@@ -1330,10 +1511,11 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
         const auto& owned_armies = army_index.owned(tag);
         std::map<std::string,std::vector<std::string>> local;
         for (const auto& [id, army] : owned_armies)
-            if (str(*army,"status")=="stationed") local[str(*army,"province")].push_back(id);
+            if (str(*army,"status")=="stationed" && !(japan && army->contains("reinforce_army"))) local[str(*army,"province")].push_back(id);
         // Merges and any orders below can change the observed regiment strength.
         army_index.invalidate(tag);
         for(const auto& group:local)if(group.second.size()>1)military_merge(w,tag,group.second);
+        if(japan){japan_plan_fronts(w,tag,province_index,army_index);continue;}
         std::set<std::string> targets;const auto home=province_index.controlled.find(tag);if(home!=province_index.controlled.end())for(const auto& id:home->second)for(const auto& nv:array(w["provinces"][id],"neighbors"))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&war(w,tag,controller(w["provinces"][n])))targets.insert(n);}
         int orders=0;std::set<std::string> assigned;
         for(const auto& target:targets) {
@@ -1402,7 +1584,8 @@ inline void military_deliver_reinforcements(json& w,json& army) {
     army["reinforce_retry_day"]=day(w)+5;
 }
 
-inline void military_tick(json& w,int current_day,bool monthly=false) {
+inline void military_tick(json& w,int current_day,bool monthly=false,
+                          std::optional<military_detail::CapitalScope>* post_combat=nullptr) {
     using namespace military_detail;military_initialize(w);auto& m=w["military"];if(current_day<=number(m,"last_day",-1))return;m["current_day"]=current_day;m["last_day"]=current_day;auto& as=m["armies"];
     const bool japan=str(w,"id")=="japan_1400";
     SupplyAtlas training_lines;
@@ -1520,7 +1703,11 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
         }
         if(army.contains("reinforce_army"))military_deliver_reinforcements(w,army);
     }
-    const CapitalScope late_capital_scope(w);attrition(w);
+    // Captures are final for this tick. Reuse this map for AI orders, then
+    // release it before any secession or peace terms can transfer land.
+    std::optional<CapitalScope> local;
+    (post_combat ? *post_combat : local).emplace(w);
+    attrition(w);
     // Bilateral war score and daily exhaustion. No population casualty deduction.
     std::map<std::string,std::pair<int,int>> ownership_counts;
     std::map<std::string,double> province_weights;

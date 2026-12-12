@@ -35,7 +35,7 @@ func configure(data) -> void:
 		var pattern: Texture2D = data.load_texture(NOISE)
 		if _shore != null and pattern != null:
 			_extent = Rect2(Vector2.ZERO, data.map_size)
-			_add_lake_beds(data)
+			_add_lake_beds(data, pattern)
 			var surface := ShaderMaterial.new()
 			surface.shader = load(SURFACE)
 			surface.set_shader_parameter("pattern", pattern)
@@ -50,7 +50,7 @@ func configure(data) -> void:
 	set_map_mode(_mode)
 	queue_redraw()
 
-func _add_lake_beds(data) -> void:
+func _add_lake_beds(data, pattern: Texture2D) -> void:
 	var vertices := PackedVector2Array()
 	for p: Array in data._read_json("res://data/scenarios/japan_1400/lake_beds.json").get("triangles", []):
 		vertices.append(Vector2(p[0],p[1]))
@@ -63,7 +63,12 @@ func _add_lake_beds(data) -> void:
 	_basins = MeshInstance2D.new()
 	_basins.mesh = beds
 	_basins.show_behind_parent = true
-	_basins.self_modulate = Color("#477d88")
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://map/japan_lake_bed.gdshader")
+	paint.set_shader_parameter("land_coverage", _shore)
+	paint.set_shader_parameter("grain", pattern)
+	paint.set_shader_parameter("world_size", data.map_size)
+	_basins.material = paint
 	add_child(_basins)
 
 func set_map_mode(value: String) -> void:

@@ -2,6 +2,14 @@
 using namespace wc::military_detail;
 json blank_battle(const std::string& p){return {{"province",p},{"id","test"},{"formation_version",2},{"last_day",-1},{"status","active"},{"sides",json::array()},{"participants",json::array()},{"initial_men",json::object()},{"history",json::array()},{"routs",json::array()}};}
 int occupied(const json& row){int n=0;for(const auto& id:row)if(id.is_string())++n;return n;}
+// Exercise the original d10 rules on the small test map. Japan's current
+// phased combat is covered separately by regression_japan_combat.cpp.
+static void legacy_round(json& state,const std::string& province,const std::vector<std::string>& armies) {
+    auto id=state.at("id");
+    state["id"]="legacy_combat_fixture";
+    fight(state,province,armies);
+    state["id"]=id;
+}
 int main()try{
     auto config=rules();config["command"]="start";wc::Simulation sim;check(sim.request(config).at("ok"),"v246 campaign starts");auto original=sim.request({{"command","save"}}).at("state");const auto cap=capital(original,"JASH");
     auto w=original;w["military"]["armies"]=json::object();w["military"]["relations"][pair("JASH","JHOS")]["status"]="war";
@@ -22,13 +30,13 @@ int main()try{
     for(auto& army:contact["military"]["armies"])for(auto& r:army["regiments"])r["fortitude"]=10000.;
     auto& battle=contact["military"]["battles"][cap];battle=blank_battle(cap);battle_enroll(contact,battle,{left,right});idx=battle_index(contact,battle);
     for(int col=0;col<2;++col){auto id=battle["sides"][0]["front"][col].get<std::string>();auto r=idx.at(id);contact["military"]["armies"][r.army]["regiments"][r.index]["men"]=1;}
-    fight(contact,cap,{left,right});check(battle["history"].size()==1,"exactly one daily combat resolution");check(battle["sides"][0]["flank_collapsed"][0],"contested empty flank collapses");
+    legacy_round(contact,cap,{left,right});check(battle["history"].size()==1,"exactly one daily combat resolution");check(battle["sides"][0]["flank_collapsed"][0],"contested empty flank collapses");
     const auto central=battle["sides"][0]["front"][4].get<std::string>();ref=battle_index(contact,battle).at(central);double morale1=real(contact["military"]["armies"][ref.army]["regiments"][ref.index],"morale");check(morale1<.8&&morale1>.6,"collapse removes25% of current morale");
     bool dice=true,matched=true;for(const auto& round:battle["history"])for(const auto& roll:round["dice"]){dice&=number(roll,"die")>=1&&number(roll,"die")<=10;const auto id=roll.at("unit").get<std::string>();if(id==central)matched&=roll["target"]==battle["sides"][1]["front"][4];}
     check(dice,"all actual attacks roll D10");check(matched,"centre unit targets directly opposing slot");
-    const auto frozen=contact;fight(contact,cap,{left,right});check(contact==frozen,"same day cannot replay combat");contact["day"]=2;contact["military"]["current_day"]=2;fight(contact,cap,{left,right});
+    const auto frozen=contact;legacy_round(contact,cap,{left,right});check(contact==frozen,"same day cannot replay combat");contact["day"]=2;contact["military"]["current_day"]=2;legacy_round(contact,cap,{left,right});
     check(real(contact["military"]["armies"][ref.army]["regiments"][ref.index],"morale")>.6,"empty flank shock does not repeat without reoccupation");
-    auto rout=original;rout["military"]["armies"]=json::object();rout["military"]["relations"][pair("JASH","JHOS")]["status"]="war";const auto loser=create(rout,"JASH",cap,"infantry",5),winner=create(rout,"JHOS",cap,"infantry",5);for(auto& r:rout["military"]["armies"][loser]["regiments"])r["morale"]=0.;fight(rout,cap,{loser,winner});
+    auto rout=original;rout["military"]["armies"]=json::object();rout["military"]["relations"][pair("JASH","JHOS")]["status"]="war";const auto loser=create(rout,"JASH",cap,"infantry",5),winner=create(rout,"JHOS",cap,"infantry",5);for(auto& r:rout["military"]["armies"][loser]["regiments"])r["morale"]=0.;legacy_round(rout,cap,{loser,winner});
     check(men(rout["military"]["armies"][loser])==900,"rout deducts10% of1000 pre-battle men");check(str(rout["military"]["armies"][loser],"status")=="returning"&&rout["military"]["armies"][loser]["movement"]["target"]==cap,"survivors withdraw to capital");check(!opposed(rout,{loser,winner}),"routed army is not immediately recaptured in another fight");
     auto report=wc::battle_report(contact,"JASH",cap);check(report.at("ok")&&!report["units"].empty(),"participant can inspect battle formations");check(!wc::battle_report(contact,"JHAT",cap).at("ok"),"unseen observer cannot inspect private battle unit data");
     auto observer=contact;observer["intelligence"]["observers"]["JHAT"]["visible"]=json::array({cap});auto observed=wc::battle_report(observer,"JHAT",cap);check(observed.at("ok")&&observed.value("public_only",false)&&observed["units"].empty(),"visible nonparticipant sees flags but no deployment/stats");
@@ -57,7 +65,7 @@ int main()try{
     check(starts50,"new estate current loyalty/base equilibrium start at50");
     admin_country["estates"]["nobility"]["loyalty"]=90.;admin["day"]=2;wc::nation_monthly_ready(admin,config["nation_rules"],"JASH",999);check(real(admin_country["estates"]["nobility"],"loyalty")<90&&real(admin_country["estates"]["nobility"],"loyalty")>50,"current loyalty gradually returns toward equilibrium");
     check(battle["history"][0].contains("time_of_day")&&battle["history"][0]["round"]=="Daily combat","battle time stored independently of daily resolution");
-    std::set<std::string> times;for(int n=0;n<30;++n){auto trial=contact;trial["day"]=100+n;trial["military"]["battles"][cap]["last_day"]=-1;trial["military"]["rng_state"]=static_cast<std::uint64_t>(n+17);fight(trial,cap,{left,right});times.insert(trial["military"]["battles"][cap].value("time_of_day",std::string{}));}
+    std::set<std::string> times;for(int n=0;n<30;++n){auto trial=contact;trial["day"]=100+n;trial["military"]["battles"][cap]["last_day"]=-1;trial["military"]["rng_state"]=static_cast<std::uint64_t>(n+17);legacy_round(trial,cap,{left,right});times.insert(trial["military"]["battles"][cap].value("time_of_day",std::string{}));}
     check(times==std::set<std::string>{"Morning","Noon","Dusk"},"saved combat RNG can select all time-of-day modifiers");
     json geo={{"width",1000},{"height",1000},{"day",1},{"date",{{"year",1400}}},{"countries",{{"A",{{"capital","P"},{"treasury",100},{"prestige",50},{"stability",75}}},{"Neutral",json::object()}}},{"provinces",json::object()}};
     for(const auto& id:{"P","Q","R"})geo["provinces"][id]={{"habitable",true},{"owner","A"},{"controller","A"},{"x",std::string(id)=="P"?0:800},{"y",0},{"development",{{"Infrastructure",5}}},{"buildings",json::object()}};

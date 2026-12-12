@@ -2,12 +2,14 @@ extends Node2D
 const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 const STROKE_SHADER = preload("res://map/border_stroke.gdshader")
+const JAPAN_STROKE = preload("res://map/japan_border_stroke.gdshader")
 const COUNTRY_CHUNK_EDGES := 4096
 const PRELOAD_CHECK_EDGES := 2048
 ## Retained, shared-edge batches. Widths are measured in screen pixels.
 const PROVINCE_WIDTH := 0.80
 const COUNTRY_WIDTH := 1.95
 var _physical_coast := false
+var _japan := false
 var _land_coverage: Texture2D
 var _coast_batch: MeshInstance2D
 var data: MapData
@@ -35,7 +37,8 @@ var view_zoom := 1.0:
 
 func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
-	_land_coverage = data.load_texture("res://assets/terrain/japan_1400_land_coverage.png") if data.scenario.get("id") == "japan_1400" else null
+	_japan = data.scenario.get("id") == "japan_1400"
+	_land_coverage = data.load_texture("res://assets/terrain/japan_1400_land_coverage.png") if _japan else null
 	edges.clear()
 	packed_edges = data.border_rows
 	_owner_signature.clear()
@@ -302,7 +305,7 @@ func _rebuild_country_chunk(chunk: int) -> void:
 	if item != null:
 		_country_batches[chunk] = item
 
-func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float, budget: LoadBudget = null) -> MeshInstance2D:
+func make_stroke_mesh(lines: PackedVector2Array, budget: LoadBudget = null) -> ArrayMesh:
 	if lines.is_empty() or (budget != null and budget.cancelled):
 		return null
 	var count := lines.size() / 2
@@ -321,7 +324,9 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 				return null
 		var a := lines[index * 2]
 		var b := lines[index * 2 + 1]
-		var normal := (b - a).normalized().orthogonal()
+		# Japanese strokes use the full edge vector for rounded joins. The
+		# original unit-normal layout remains unchanged on the larger maps.
+		var normal := b - a if _japan else (b - a).normalized().orthogonal()
 		var vertex := index * 4
 		vertices[vertex] = a
 		vertices[vertex + 1] = a
@@ -333,8 +338,8 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 		normals[vertex + 3] = normal
 		sides[vertex] = Color(0, 0, 0)
 		sides[vertex + 1] = Color(1, 0, 0)
-		sides[vertex + 2] = Color(0, 0, 0)
-		sides[vertex + 3] = Color(1, 0, 0)
+		sides[vertex + 2] = Color(0, 1, 0)
+		sides[vertex + 3] = Color(1, 1, 0)
 		var triangle := index * 6
 		indices[triangle] = vertex
 		indices[triangle + 1] = vertex + 1
@@ -350,8 +355,20 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	return mesh
+
+func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float, budget: LoadBudget = null) -> MeshInstance2D:
+	var mesh := await make_stroke_mesh(lines, budget)
+	if mesh == null:
+		return null
 	var material := ShaderMaterial.new()
-	material.shader = STROKE_SHADER
+	material.shader = JAPAN_STROKE if _japan else STROKE_SHADER
+	if _japan and label.begins_with("Countries_"):
+		color = Color("#19262bf0")
+		material.set_shader_parameter("rim_color", Color("#ffeaba73"))
+		material.set_shader_parameter("rim_width", 0.95)
+	elif _japan and label == "Provinces":
+		color = Color("#1a29308d")
 	material.set_shader_parameter("stroke_color", color)
 	material.set_shader_parameter("stroke_width", width)
 	material.set_shader_parameter("view_zoom", view_zoom)

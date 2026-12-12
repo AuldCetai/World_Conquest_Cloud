@@ -17,14 +17,23 @@ void vertex() {
 
 void fragment() {
 	vec4 paint = COLOR;
-	if (occupied && mod(world_point.x - world_point.y, 11.0) < 3.0) {
-		paint = controller_color;
-	}
 	if (natural_political) {
 		// Japan's continuous landscape is already drawn underneath. True alpha
 		// lets it show through live legal/controller colours and occupation.
+		if (occupied) {
+			// Anchor hatching to the terrain while keeping bands readable
+			// between the archipelago overview and maximum settlement zoom.
+			float pixel = max(fwidth(world_point.x), 0.00001);
+			float period = clamp(11.0, 16.0 * pixel, 36.0 * pixel);
+			float band = abs(fract((world_point.x - world_point.y) / period) - 0.5);
+			float aa = pixel / period;
+			paint = mix(paint, controller_color, 1.0 - smoothstep(0.145 - aa, 0.145 + aa, band));
+		}
 		COLOR = paint;
 	} else {
+	if (occupied && mod(world_point.x - world_point.y, 11.0) < 3.0) {
+		paint = controller_color;
+	}
 	// The relief mix and coefficients are the original v235 FILL_FRAGMENT.
 	vec3 base = has_background ? texture(terrain_background, world_point / map_dimensions).rgb : paint.rgb;
 	vec3 flat_color = mix(base, paint.rgb, paint.a);
