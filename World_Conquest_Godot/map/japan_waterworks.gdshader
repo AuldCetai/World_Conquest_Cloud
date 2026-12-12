@@ -1,6 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
-// Static texture coordinates follow each parcel's longest bank. The renderer
+// Static texture coordinates follow each parcel's planting angle. The renderer
 // never simulates or advances water and needs no texture readback.
 varying vec2 world_point;
 void vertex(){world_point=VERTEX;}
@@ -27,7 +27,8 @@ void fragment(){
 	}else if(UV.y>15.){
 		vec2 uv=UV-vec2(0.,64.);
 		float n=noise2(world_point*vec2(2.,2.8));
-		float lines=sin(uv.y*34.0+.68*n);
+		float bend = noise2(world_point*.83);
+		float lines=sin(uv.y*34.0+2.55*bend+.68*n);
 		float tips=noise2(uv*vec2(9.,13.));
 		c*=.83+.24*n+.12*tips;
 		vec3 shoot=mix(vec3(.39,.55,.18),vec3(.85,.87,.41),tips);

@@ -32,10 +32,7 @@ func _draw() -> void:
 	var pool := _points(_plan.pool)
 	if _dam:
 		_reservoir(pool)
-		for index in _rice:
-			_canal(_points(_plan.fields[index].canal),pool)
-		for index in _rice:
-			_paddy(_points(_plan.fields[index].plot),index)
+		if _rice > 0: _terraces(pool)
 		_weir(wall[0],wall[1],flow)
 	if _preview:
 		if not _dam:
@@ -78,27 +75,47 @@ func _canal(canal: PackedVector2Array, pool: PackedVector2Array) -> void:
 			if edge != null:
 				canal[0] = edge - direction*.1
 				break
-	draw_polyline(canal,Color("524925"),.29,true)
-	draw_polyline(canal,Color("4a8d91"),.19,true)
-	draw_polyline(canal,Color("9dd5c4"),.065,true)
+	var width := .29 if intake else .205
+	draw_polyline(canal,Color("4e482a"),width,true)
+	draw_polyline(canal,Color("468588"),width*.68,true)
+	draw_polyline(canal,Color("9dd5c4"),width*.30,true)
 	if intake:
 		for side: int in [-1,1]:
 			var p := canal[0]+direction.orthogonal()*.125*side
 			draw_line(p,p+direction*.31,Color("614627"),.095,true)
 			draw_line(p,p+direction*.31,Color("e2be86"),.04,true)
 
-func _paddy(plot: PackedVector2Array, index: int) -> void:
-	var ring := _ring(plot)
-	var axis := Vector2.ZERO
-	for i in plot.size():
-		var side := ring[i+1]-ring[i]
-		if side.length_squared()>axis.length_squared(): axis = side
-	var uv := PackedVector2Array()
-	for p in plot: uv.append((p-plot[0]).rotated(-axis.angle())+Vector2(0,64))
-	draw_colored_polygon(plot,Color(VARIANTS[index%VARIANTS.size()]),uv)
-	draw_polyline(ring,Color("524c28"),.149,true)
-	draw_polyline(ring,Color("c8b96d"),.074,true)
-	draw_line(plot[0].lerp(plot[2],.067),plot[1].lerp(plot[3],.067),Color("bbe6b88c"),.045,true)
+func _terraces(pool: PackedVector2Array) -> void:
+	# Two neighbouring parcels have identical bank vertices. Stroke each
+	# shared edge just once, then place the canals along those same banks.
+	var edges := {}
+	for index in _rice:
+		var field: Dictionary = _plan.fields[index]
+		var plot := _points(field.plot)
+		var angle := float(field.get("angle",(plot[1]-plot[0]).angle()))
+		var uv := PackedVector2Array()
+		for i in plot.size():
+			var p := plot[i]
+			var q := plot[i-1]
+			var edge := Vector4(p.x,p.y,q.x,q.y) if p < q else Vector4(q.x,q.y,p.x,p.y)
+			edges[edge] = edges.has(edge)
+			uv.append((p-plot[0]).rotated(-angle)+Vector2(0,64))
+		var tint := (index + int(plot[0].x*71.0+plot[0].y*17.0)) % VARIANTS.size()
+		draw_colored_polygon(plot,Color(VARIANTS[tint]),uv)
+	var outer := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for edge: Vector4 in edges:
+		var pts := inner if edges[edge] else outer
+		pts.append(Vector2(edge.x,edge.y))
+		pts.append(Vector2(edge.z,edge.w))
+	if not outer.is_empty():
+		draw_multiline(outer,Color("524c28"),.16,true)
+		draw_multiline(outer,Color("c8b96d"),.078,true)
+	if not inner.is_empty():
+		draw_multiline(inner,Color("565329"),.119,true)
+		draw_multiline(inner,Color("d4c779"),.049,true)
+	for index in _rice:
+		_canal(_points(_plan.fields[index].canal),pool)
 
 func _weir(a: Vector2, b: Vector2, flow: Vector2) -> void:
 	var span := a.distance_to(b)

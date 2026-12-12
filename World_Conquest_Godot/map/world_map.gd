@@ -312,8 +312,11 @@ func focus_province(id: String, target_zoom: float = -1.0) -> void:
 
 func show_waterworks(id: String) -> void:
 	if not _japan or not waterworks.has_site(id): return
-	zoom = clampf(maxf(zoom, 18.0), _zoom_floor(), maximum_zoom)
-	offset = visible_map_rect().get_center() - waterworks.site_center(id) * zoom
+	var area := visible_map_rect()
+	var bounds: Rect2 = waterworks.site_bounds(id)
+	var fit := minf(area.size.x/bounds.size.x, area.size.y/bounds.size.y)
+	zoom = clampf(minf(maxf(zoom,18.0),fit),_zoom_floor(),maximum_zoom)
+	offset = area.get_center() - bounds.get_center() * zoom
 	_fitted = false
 	_apply_camera()
 	waterworks.preview(id)

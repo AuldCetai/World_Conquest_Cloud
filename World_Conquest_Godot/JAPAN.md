@@ -4,7 +4,9 @@
 
 In Japan, zoom to 7.5× or closer with locations enabled to see your construction projects. Each label shows the project, days left and the expected date under uninterrupted control. Occupation pauses work and hides the projected date. Click a label for Buildings. Recruitment and construction share space around a settlement and remain separately clickable.
 
-Under **Buildings → Income**, use **Next site** to cycle through your own surveyed provinces. **Show site** centres the camera and outlines the proposed reservoir and next parcel. Leave Buildings or press **Hide plan** to dismiss the overlay. Completed works stay on the physical map while in sight.
+Under **Buildings → Income**, use **Next site** to cycle through your own surveyed provinces. **Show site** frames the reservoir, the existing paddies and the next parcel. Leave Buildings or press **Hide plan** to dismiss the overlay. Completed works stay on the physical map while in sight.
+
+Rice grows in a continuous patch on one bank of the river. Each new parcel shares a levee with an earlier one. Variable widths, curved banks and staggered cross-banks give each site a distinct shape. Irrigation branches follow the levees from one reservoir intake. The offline generator in `tools/japan_rice_terraces.py` uses a fixed seed per province, so each level appears in the same position after loading. Run `python tools/test_japan_paddies.py` to check every expansion with both stored coordinates and Godot's single-precision coordinates. The optional `--baseline path/to/irrigation.json` compares capacities, dam positions, rivers and reservoirs to an earlier survey.
 
 | Project | Base gold | Base days | Monthly upkeep | Rural workers |
 | --- | ---: | ---: | ---: | ---: |

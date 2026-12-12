@@ -19,6 +19,7 @@ import shapely
 from shapely.geometry import LineString, Point, Polygon
 
 from japan_lake_water import lake_geometry
+from japan_rice_terraces import arrange
 from prepare_japan_harbors import port_bounds
 
 
@@ -155,8 +156,8 @@ def dams(line, radius, stations, length):
 
 @lru_cache(maxsize=32)
 def cell_grid(seed, scale):
-    """A slightly bending distributor and offset transverse bunds. Buildable
-    lots may grow only from a canal node that has already been reached.
+    """Measure irrigable space using the original survey's reference cells.
+    The actual field shapes are generated separately after selecting a dam.
     """
     ix, iy = np.mgrid[0:9, 0:10]
     phi = (seed%113)*.18
@@ -173,44 +174,19 @@ def cell_grid(seed, scale):
     return cells, quad
 
 
-def terraces(layout, dry, start, delta, along, seed, limit):
+def survey_slots(layout, dry, start, delta, along, limit):
+    # Reuse the original land survey as a capacity measure so an installed
+    # dam can always support the same number of levels in an existing save.
     cells, grid = layout
     nodes = np.round(start+grid @ np.array([delta, along]), 3)
-    parcels = shapely.polygons(nodes)
-    fits = shapely.covers(dry, parcels)
-    if not fits[0]:
-        return []
-    accepted = []
-    reached = {}
-    for pair, ok, corners in zip(cells, fits, nodes):
-        if not ok:
-            continue
-        i, j = pair
-        if not i and not j:
-            source = None
-        elif (i-1, j) in reached and ((i, j-1) not in reached or (seed+i)%3):
-            source = reached[i-1, j]
-        elif (i, j-1) in reached:
-            source = reached[i, j-1]
-        else:
-            continue
-        reached[pair] = corners[0]
-        accepted.append((source, corners))
-        if len(accepted) == limit:
-            break
-    return accepted
-
-
-def field_rows(fields, inlet):
-    rows = []
-    for source, corners in fields:
-        # Keep a nearly constant berm and ditch clearance in map units.
-        delta = np.roll(corners, -1, axis=0)-corners
-        unit = delta/np.linalg.norm(delta, axis=1, keepdims=True)
-        plot = np.round(corners + .245*(unit-np.roll(unit, 1, axis=0)), 3)
-        path = [source if source is not None else inlet, corners[0], plot[0]]
-        rows.append({"plot": plot.tolist(), "canal": np.round(path, 3).tolist()})
-    return rows
+    fits = shapely.covers(dry, shapely.polygons(nodes))
+    reached = set()
+    for (i,j),ok in zip(cells,fits):
+        if ok and (not (i or j) or (i-1,j) in reached or (i,j-1) in reached):
+            reached.add((i,j))
+            if len(reached)==limit:
+                break
+    return len(reached)
 
 
 # Candidate rotations in radians and plot scales in priority order. Narrow
@@ -222,10 +198,8 @@ OFFSET = ((-.08, .72), (.0, .68), (-.19, .7), (.26, .71),
           (-.56, .72), (-.75, .72), (-.24, .75), (.16, .76))
 
 
-def grow(free, crest, pool, flow, seed, limit, slim=False):
-    """Build on one bank where possible. Where useful, serve both banks
-    from separate intakes. Lots are always added in connected order.
-    """
+def budget(free, crest, pool, flow, seed, limit, slim=False):
+    """Measure usable ground on both banks before choosing a single intake."""
     poly = Polygon(pool)
     # Do not let the plots reach back into the reservoir or dam.
     dry = free.difference(poly.buffer(.30, quad_segs=4))
@@ -239,9 +213,10 @@ def grow(free, crest, pool, flow, seed, limit, slim=False):
         inlet = np.round(origin-flow*1.14+across*.89, 3)
         if not poly.contains(Point(inlet)):
             continue
-        best = []
+        best = 0
+        anchor = None
         for shift, layouts in ((.91, SLIM if slim else BROAD), (2.15, OFFSET)):
-            if shift > 1 and (not slim or len(best) >= MIN_FIELDS):
+            if shift > 1 and (not slim or best >= MIN_FIELDS):
                 break
             x = np.round(origin+across*(width+.74)-flow*shift, 3)
             if not free.covers(LineString([inlet, x])):
@@ -249,23 +224,17 @@ def grow(free, crest, pool, flow, seed, limit, slim=False):
             for angle, scale in layouts:
                 lateral = across*math.cos(angle)+flow*math.sin(angle)
                 length = flow*math.cos(angle)-across*math.sin(angle)
-                fields = terraces(cell_grid(seed+sign, scale), dry, x, lateral, length, seed, limit)
-                if len(fields) > len(best):
-                    best = fields
-                if len(best) == limit:
+                slots = survey_slots(cell_grid(seed+sign, scale), dry, x, lateral, length, limit)
+                if slots > best:
+                    best, anchor = slots, x
+                if best == limit:
                     break
-        if len(best) >= limit:
-            return field_rows(best, inlet)
+        if best >= limit:
+            return limit, [(inlet,anchor)]
         if best:
-            banks.append((best, inlet))
-    banks.sort(key=lambda t:len(t[0]), reverse=True)
-    total = sum(len(v[0]) for v in banks)
-    if total < MIN_FIELDS:
-        return []
-    rows = []
-    for bank, inlet in banks:
-        rows.extend(field_rows(bank[:limit-len(rows)], inlet))
-    return rows
+            banks.append((best, (inlet,anchor)))
+    banks.sort(key=lambda t: -t[0])
+    return min(limit,sum(v[0] for v in banks)), [v[1] for v in banks]
 
 
 def candidates(survey, idx, clear, length):
@@ -329,17 +298,22 @@ def choose(survey, pid, region, ids):
             # The maximum water budget is larger for wider rivers and a
             # longer retained reach. Actual land availability can reduce it.
             limit = int(np.clip(round(width*13+length*.72), MIN_FIELDS, MAX_FIELDS))
-            fields = grow(free, crest, pool, flow, seed, limit, slim=length < 6.)
-            if len(fields) < MIN_FIELDS:
+            capacity, starts = budget(free, crest, pool, flow, seed, limit, slim=length < 6.)
+            if capacity < MIN_FIELDS:
                 continue
-            score = len(fields)
-            if score > best_score:
-                best = {"river": row["id"], "capacity": len(fields), "dam": crest.tolist(),
-                        "flow": np.round(flow, 6).tolist(), "pool": pool.tolist(), "fields": fields}
-                best_score = score
-            if len(fields) == limit:
+            if capacity > best_score:
+                best = {"river": row["id"], "capacity": capacity, "dam": crest.tolist(),
+                        "flow": np.round(flow, 6).tolist(), "pool": pool.tolist()}
+                best_score, intakes = capacity, starts
+            if capacity == limit:
                 break
         if best is not None:
+            # Edge canals now touch parcel boundaries. Allow their outer
+            # half-width before checking neighbouring riverbanks.
+            others = [survey.water[k] for k in nearby if survey.rows[k]["id"]!=best["river"]]
+            dry = free.difference(shapely.union_all(others).buffer(CANAL_HALF+.01)) if others else free
+            best["fields"] = arrange(dry, best["dam"], best["pool"], best["flow"],
+                                     seed, best_score, intakes)
             break
     return best
 
@@ -398,24 +372,21 @@ def validate(survey, result):
         n = len(fields)
         count += n
         require(n == row["capacity"] and MIN_FIELDS <= n <= MAX_FIELDS, "invalid capacity")
-        plots = shapely.polygons([f["plot"] for f in fields])
-        canals = shapely.linestrings([f["canal"] for f in fields])
-        require(shapely.is_valid(plots).all() and (shapely.area(plots) > .6).all() and
-                np.allclose(shapely.area(plots), shapely.area(shapely.convex_hull(plots))),
-                "invalid plot")
+        plots = np.array([Polygon(f["plot"]) for f in fields])
+        canals = np.array([LineString(f["canal"]) for f in fields])
+        require(shapely.is_valid(plots).all() and (shapely.area(plots) > .6).all(), "invalid plot")
         require(not len(survey.banks.query(shapely.union_all(plots), predicate="intersects")),
                 "field crosses a stream")
-        nodes = set()
-        for field in fields:
-            start, junction, end = field["canal"]
-            require(tuple(start) in nodes or pool.contains(Point(start)), "disconnected intake")
-            require(end == field["plot"][0], "missing field inlet")
-            nodes.add(tuple(junction))
-        # A canal ends at its own plot. Other plots and canal banks must stay clear.
-        other = ~np.eye(n, dtype=bool)
-        require(shapely.distance(plots[:, None], plots)[other].min() > 2*BUND, "merged plots")
-        require(shapely.distance(canals[:, None], plots)[other].min() > CANAL_HALF+BUND,
-                "canal cuts another plot")
+        # Shared banks must use the exact same vertices on both sides.
+        require(shapely.coverage_is_valid(plots), "overlap or unmatched parcel edge")
+        cluster = shapely.coverage_union_all(plots)
+        require(cluster.geom_type=="Polygon" and not cluster.interiors, "broken field block")
+        require(pool.contains(Point(canals[0].coords[0])), "missing inlet")
+        reached = {canals[0].coords[0]}
+        for plot, canal in zip(plots,canals):
+            require(canal.coords[0] in reached and plot.boundary.covers(Point(canal.coords[-1])),
+                    "detached irrigation branch")
+            reached.update(canal.coords)
         require(shapely.distance(plots, pool).min() > BUND+.19 and
                 shapely.distance(plots, dam).min() > BUND+DAM_HALF and
                 shapely.distance(canals, dam).min() > CANAL_HALF+DAM_HALF, "obstructed crest")

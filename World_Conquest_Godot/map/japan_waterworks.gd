@@ -56,9 +56,19 @@ func configure(data) -> void:
 func has_site(id: String) -> bool:
 	return _japan and _plans.has(id) and _data.provinces.has(id)
 
-func site_center(id: String) -> Vector2:
-	var line: Array = _plans[id].dam
-	return Vector2((line[0][0]+line[1][0])*.5,(line[0][1]+line[1][1])*.5)
+func site_bounds(id: String) -> Rect2:
+	# The paddies can now extend far along a single bank. Frame the current
+	# block plus the proposed next lot when the player opens Show site.
+	var plan: Dictionary = _plans[id]
+	var count := mini(plan.fields.size(),1 + int(_built.get(id,{}).get("Irrigated Rice",0)))
+	var bounds := Rect2(Vector2(plan.dam[0][0],plan.dam[0][1]),Vector2.ZERO)
+	var paths := [plan.dam,plan.pool]
+	for i in count:
+		paths.append(plan.fields[i].plot)
+	for path: Array in paths:
+		for xy: Array in path:
+			bounds = bounds.expand(Vector2(xy[0],xy[1]))
+	return bounds.grow(1.25)
 
 func is_previewing(id: String) -> bool:
 	return not id.is_empty() and id == _preview
