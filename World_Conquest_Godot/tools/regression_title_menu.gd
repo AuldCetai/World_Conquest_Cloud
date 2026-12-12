@@ -45,6 +45,9 @@ func verify():
 	if not is_instance_valid(dialog): quit(1);return
 	var detail: CheckButton = dialog.controls.japan_closeup
 	check(detail.is_visible_in_tree() and "Japan" in detail.tooltip_text and "F10" in detail.tooltip_text,"Japan display option and map shortcut hint")
+	var crowns: OptionButton = dialog.controls.japan_canopy
+	check(crowns.is_visible_in_tree() and crowns.selected==0 and crowns.get_item_text(1)=="Classic","Tree preview picker")
+	crowns.item_selected.emit(1)
 	detail.button_pressed = false
 	dialog._select(1)
 	await snap("sound")
@@ -57,7 +60,7 @@ func verify():
 	dialog._back()
 	await settle()
 	check(app._preferences.values.master!=25 and app._options==null,"Cancel")
-	check(app._preferences.values.japan_closeup,"Cancel keeps close-up detail")
+	check(app._preferences.values.japan_closeup and app._preferences.values.japan_canopy,"Cancel keeps close-up detail and tree preview")
 	check(app._title_audio._music.stream!=null and app._title_audio._music.playing,"Menu theme plays")
 	var song: AudioStreamWAV = app._title_audio._music.stream
 	check(song.format==AudioStreamWAV.FORMAT_16_BITS and song.mix_rate==48000, "Uncompressed stereo music")
@@ -66,6 +69,7 @@ func verify():
 	await settle()
 	dialog = app._options
 	dialog.controls.japan_closeup.button_pressed = false
+	dialog.controls.japan_canopy.item_selected.emit(1)
 	dialog._select(2)
 	dialog.controls.pan.value = 810
 	dialog.controls.show_preview.button_pressed = false
@@ -75,6 +79,7 @@ func verify():
 	var settings=preload("res://ui/game_preferences.gd").new()
 	settings.restore("user://qa-options.cfg")
 	check(settings.values.pan==810 and not settings.values.show_preview and not settings.values.japan_closeup,"Settings persisted")
+	check(not settings.values.japan_canopy and not app.world_map.tree_layer.new_canopy and not app.world_map.countryside.new_canopy,"Classic trees applied and persisted")
 	root.content_scale_size = Vector2i(1280,720)
 	root.size=root.content_scale_size
 	await snap("small")

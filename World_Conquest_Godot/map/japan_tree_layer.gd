@@ -2,6 +2,11 @@ extends Node2D
 ## Offline tree instances, retained by spatial chunk. Parent World supplies
 ## transforms. Camera changes only cull chunks and change the LOD opacity.
 const CONFIG := "res://data/scenarios/japan_1400/trees.json"
+const PROFILE := "res://assets/terrain/japan_canopy_profile.png"
+const ORIGINAL := "res://assets/terrain/japan_tree_crowns.png"
+const SHADER = preload("res://map/japan_canopy.gdshader")
+const CLASSIC = preload("res://map/tree_crown.gdshader")
+var new_canopy := true
 const NATURAL_MODES := ["Political", "Provinces", "Terrain", "Ownership (polygons)"]
 var active := false
 var view_zoom := 1.0
@@ -21,7 +26,20 @@ var _viewport := Vector2.ZERO
 var _grid := Vector2i(4,4)
 var _crown_scale := .85
 
-func configure(data) -> void:
+const Clearance = preload("res://map/japan_terrain_clearance.gd")
+var _clearance: Clearance
+
+func set_canopy(enabled: bool) -> void:
+	if new_canopy == enabled: return
+	new_canopy = enabled
+	if not active: return
+	_texture = load(PROFILE if enabled else ORIGINAL)
+	_shader.shader = SHADER if enabled else CLASSIC
+	for chunk: Dictionary in _chunks:
+		if chunk.node!=null: chunk.node.texture = _texture
+
+func configure(data, clearance: Clearance = null) -> void:
+	_clearance = clearance
 	active = false
 	instance_count = 0
 	mesh_builds = 0
@@ -46,7 +64,7 @@ func configure(data) -> void:
 		_records.clear()
 		instance_count = 0
 		return
-	var path := str(config.get("atlas",""))
+	var path := PROFILE if new_canopy else str(config.get("atlas",ORIGINAL))
 	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if _texture == null:
 		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
@@ -54,7 +72,7 @@ func configure(data) -> void:
 		image.generate_mipmaps()
 		_texture = ImageTexture.create_from_image(image)
 	_shader = ShaderMaterial.new()
-	_shader.shader = preload("res://map/tree_crown.gdshader")
+	_shader.shader = SHADER if new_canopy else CLASSIC
 	_quad = QuadMesh.new()
 	_quad.size = Vector2(2,2)
 	for entry: Dictionary in config.get("chunks",[]):
@@ -127,6 +145,7 @@ func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
 	batch.mesh = _quad
 	batch.instance_count = count
 	batch.buffer = buffer
+	if _clearance!=null: _clearance.bind_batch("trees",int(chunk.offset),batch,buffer)
 	var node := MultiMeshInstance2D.new()
 	node.texture = _texture
 	node.material = _shader

@@ -17,12 +17,15 @@ class MapSpy extends Node:
 	var show_armies := true
 	var show_preview := true
 	var japan_closeup := false
+	var japan_canopy := false
 	var border_layer := Node2D.new()
 	var keyboard_pan_speed := 650.0
 	var wheel_zoom_factor := 1.18
 	var updates := 0
 	func _init() -> void:
 		add_child(border_layer)
+	func set_japan_canopy(active: bool) -> void:
+		japan_canopy = active
 	func set_closeup(active: bool) -> void:
 		japan_closeup = active
 	func set_display_options(changes: Dictionary) -> void:
@@ -80,6 +83,7 @@ func test() -> void:
 	var before := root.size
 	prefs.apply(host, prefs.values)
 	check(host.world_map.japan_closeup, "Japan detail applied before map load")
+	check(host.world_map.japan_canopy, "Canopy preview before map load")
 	check(prefs.save_closeup(false)==OK, "First F10 change saves")
 	var hotkey := Preferences.new()
 	hotkey.restore(test_path)

@@ -227,13 +227,13 @@ func _begin_scenario(candidate: MapData) -> void:
 	building_layer.configure(data)
 	_territory_snapshot.clear()
 	landscape_layer.configure(data)
-	countryside.configure(data)
+	waterworks.configure(data)
+	countryside.configure(data,waterworks.clearance)
 	carts.configure(_japan)
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
-	waterworks.configure(data)
-	tree_layer.configure(data)
+	tree_layer.configure(data,waterworks.clearance)
 	atmosphere_layer.configure(data)
 	if landscape_layer.base_texture != null:
 		# Replace the Japan illustration reference instead of retaining two
@@ -509,6 +509,10 @@ func _refresh_overlay_options() -> void:
 	overlay_layer.player_tag = player_tag
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
+
+func set_japan_canopy(enabled: bool) -> void:
+	tree_layer.set_canopy(enabled)
+	countryside.set_canopy(enabled)
 
 func set_closeup(active: bool) -> void:
 	const Detail = preload("res://map/japan_closeup.gd")

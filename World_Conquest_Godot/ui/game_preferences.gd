@@ -5,7 +5,7 @@ const DEFAULTS := {
 	"master": 75.0, "music": 45.0, "effects": 65.0, "muted": false,
 	"pan": 650, "zoom": 1.18, "show_country_names": true, "show_locations": true,
 	"show_capitals": true, "show_armies": true, "show_borders": true, "show_preview": true,
-	"japan_closeup": true, "dark_theme": true, "difficulty": "Normal", "autosave": 0
+	"japan_closeup": true, "japan_canopy": true, "dark_theme": true, "difficulty": "Normal", "autosave": 0
 }
 const LIMITS := {
 	"master": [0.0, 100.0], "music": [0.0, 100.0], "effects": [0.0, 100.0],
@@ -128,6 +128,7 @@ func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	map.keyboard_pan_speed = float(values.pan)
 	map.wheel_zoom_factor = values.zoom
 	map.set_closeup(values.japan_closeup)
+	map.set_japan_canopy(values.japan_canopy)
 	if map.show_preview != values.show_preview: map.show_preview = values.show_preview
 	var flags := {}
 	for key: String in MAP_FLAGS:

@@ -3,6 +3,8 @@ extends Node2D
 ## Geometry is immutable. Only actually built or selected sites own draw commands.
 const PATH := "res://data/scenarios/japan_1400/irrigation.json"
 const Site = preload("res://map/japan_dam_site.gd")
+const Clearance = preload("res://map/japan_terrain_clearance.gd")
+var clearance: Clearance
 const MODES := ["Political","Terrain","Ownership (polygons)","Provinces","Connections"]
 static var _plans: Dictionary
 static var _limits: Dictionary
@@ -46,6 +48,7 @@ func configure(data) -> void:
 	_preview = ""
 	for node: Node in drawings.values(): node.queue_free()
 	drawings.clear()
+	clearance = Clearance.new() if _japan else null
 	visible = false
 	if _japan:
 		capacities()
@@ -101,6 +104,8 @@ func _sync(id: String) -> void:
 	var built: Dictionary = _built.get(id,{})
 	var dam := int(built.get("River Dam",0))>0
 	var previewing: bool = id==_preview and _data.owner(id)==_observer
+	var rice := clampi(int(built.get("Irrigated Rice",0)),0,int(_limits[id]))
+	clearance.set_stage(id,rice if seen and dam else -1)
 	if not seen or not (dam or previewing):
 		if drawings.has(id):
 			drawings[id].hide()
@@ -113,7 +118,7 @@ func _sync(id: String) -> void:
 		patch.material = _surface
 		add_child(patch)
 		drawings[id]=patch
-	drawings[id].update_plan(_plans[id],dam,int(built.get("Irrigated Rice",0)),previewing)
+	drawings[id].update_plan(_plans[id],dam,rice,previewing)
 
 func set_zoom(zoom: float) -> void:
 	_zoom=zoom

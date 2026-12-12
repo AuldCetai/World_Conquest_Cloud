@@ -17,11 +17,30 @@ var _active: Array[MultiMeshInstance2D] = []
 var _region := Rect2i()
 var _path: FileAccess
 
-func configure(data) -> void:
+const Clearance = preload("res://map/japan_terrain_clearance.gd")
+var _clearance: Clearance
+const Forest = preload("res://map/japan_tree_layer.gd")
+var new_canopy := true
+
+func set_canopy(enabled: bool) -> void:
+	if new_canopy == enabled: return
+	new_canopy = enabled
+	if not _ready_data or _trees==null: return
+	_set_tree_art()
+	for rows: Array in _batches.values():
+		for entry: Dictionary in rows:
+			if entry.kind==1 and entry.node!=null: entry.node.texture = _atlas
+
+func _set_tree_art() -> void:
+	_trees.shader = Forest.SHADER if new_canopy else Forest.CLASSIC
+	_atlas = load(Forest.PROFILE if new_canopy else Forest.ORIGINAL)
+
+func configure(data, clearance: Clearance = null) -> void:
+	_clearance = clearance
 	_japan = data != null and data.scenario.get("id","") == "japan_1400"
 	visible = false
-	if _japan: return
 	for child in get_children():
+		child.hide()
 		child.queue_free()
 	_batches.clear()
 	_active.clear()
@@ -48,7 +67,8 @@ func _read_batches() -> void:
 		var amount := file.get_32()
 		if kind > 2 or amount * 64 > file.get_length() - file.get_position(): return
 		if not _batches.has(tile): _batches[tile] = []
-		_batches[tile].append({"kind":kind,"node":null,"offset":file.get_position(),"amount":amount})
+		_batches[tile].append({"kind":kind,"node":null,"offset":file.get_position(),"amount":amount,
+			"key":"%d:%d:%d" % [kind,tile.x,tile.y]})
 		file.seek(file.get_position() + amount * 64)
 	_quad = QuadMesh.new()
 	_rural = ShaderMaterial.new()
@@ -58,8 +78,7 @@ func _read_batches() -> void:
 	_plots.shader = load("res://map/rice_plot.gdshader")
 	_plots.set_shader_parameter("pattern", load("res://assets/terrain/sea_sky_noise.png"))
 	_trees = ShaderMaterial.new()
-	_trees.shader = load("res://map/tree_crown.gdshader")
-	_atlas = load("res://assets/terrain/japan_tree_crowns.png")
+	_set_tree_art()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
@@ -70,7 +89,9 @@ func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
 	batch.use_custom_data = true
 	batch.instance_count = entry.amount
 	_path.seek(entry.offset)
-	batch.buffer = _path.get_buffer(entry.amount * 64).to_float32_array()
+	var buffer := _path.get_buffer(entry.amount * 64).to_float32_array()
+	batch.buffer = buffer
+	if _clearance!=null: _clearance.bind_batch(entry.key,0,batch,buffer)
 	var layer := MultiMeshInstance2D.new()
 	layer.multimesh = batch
 	match entry.kind:

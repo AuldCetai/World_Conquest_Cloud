@@ -1,5 +1,13 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Forest preview and site clearance
+
+Use **Options → Display → Trees (Japan)** to compare **New canopy (preview)** and **Classic**. Apply the setting to switch existing forest and riverside batches in place. The preview is selected by default and the setting is local to the device. Both styles use the same positions, scales, rotations, visibility rules and construction clearances. The new artwork has sixteen overhead crown profiles. Their relief and density are stored in one mipmapped texture, lit from the northwest.
+
+Completing a dam removes scenery intersecting its crest, spillway and reservoir. Each finished rice parcel clears its own banks and canal. Only affected trees, copses, decorative fields, rocks and plants are hidden. The original transforms return on demolition. Unbuilt plans are translucent overlays and do not clear land. Changes only touch the affected instances in loaded batches, and newly visible batches honour the current stage on first upload.
+
+Regenerate `irrigation_clearance.json` with `python tools/prepare_japan_clearances.py` after rebuilding the irrigation plans, tree positions or countryside. Use `--check` to validate the plans and compare the regenerated index. Regenerate the crown profile in Godot with `--headless --script res://tools/bake_japan_canopy.gd` followed by `--headless --import`. Keep mipmaps enabled on the profile. The Godot tests are `tools/regression_japan_clearance.gd` and `tools/regression_japan_canopy.gd` with `-- --smoke`. Add `--qa-output=<folder>` on a graphical run for the side-by-side comparison.
+
 ## Irrigation and construction
 
 In Japan, zoom to 7.5× or closer with locations enabled to see your construction projects. Each label shows the project, days left and the expected date under uninterrupted control. Occupation pauses work and hides the projected date. Click a label for Buildings. Recruitment and construction share space around a settlement and remain separately clickable.
