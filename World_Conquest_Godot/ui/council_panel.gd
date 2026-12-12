@@ -11,6 +11,7 @@ func configure(app: Control) -> void:
 	app._label(self,"Steward: +1% income per ADM+1. Negotiator: extra 0.05 Infamy decay per DIP+1/month. Quartermaster: -1% army upkeep per MIL+1. Bonuses apply while employed, including during assignments.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var hire: Button=app._button(self,"Hire advisor",func():await app._act("advisor",{"action":"hire"}))
 	hire.disabled=data.employed.size()>=3
+	hire.tooltip_text="Council is full (3/3 advisors)." if hire.disabled else "Hire and employ a new council advisor."
 	for id: String in data.persons:
 		var p: Dictionary=data.persons[id]
 		if not "advisor" in p.get("roles",[]):continue
@@ -20,7 +21,10 @@ func configure(app: Control) -> void:
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var button: Button=app._button(row,"Fire" if active else "Employ",func():await app._act("advisor",{"action":"fire" if active else "employ","person":id}))
 		button.disabled=not active and data.employed.size()>=3
-		button.tooltip_text="Firing cancels any current claim assignment without refund. The person remains in court."
+		if active:
+			button.tooltip_text="Firing cancels any current claim assignment without refund. The person remains in court."
+		else:
+			button.tooltip_text="Council is full (3/3 advisors)." if button.disabled else "Employ this court advisor in the council."
 		add_child(HSeparator.new())
 
 func _process(_delta: float) -> void:

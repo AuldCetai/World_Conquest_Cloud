@@ -156,6 +156,7 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         if(std::abs(result_score)>=10){systems::reputation(staged,result_score>0?a:b,5,0);systems::reputation(staged,result_score>0?b:a,-5,0);}
         if(staged.contains("world_systems"))systems::refresh_religion(staged);
         military_reconcile_capitals(staged);
+        military_cleanup_inactive_countries(staged, &parties);
         prepare_military(staged,w,ended,parties);
         for(const auto& payer:{a,b})for(const auto& tagv:preview["nation_plans"][payer]["liberated"]){const auto tag=tagv.get<std::string>();if(staged.contains("nation")&&staged["nation"].contains("subjects"))staged["nation"]["subjects"].erase(tag);staged["military"]["subjects"].erase(tag);staged["countries"][tag].erase("overlord");staged["countries"][tag].erase("subject_kind");staged["countries"][tag]["eliminated"]=false;staged["military"]["relations"][pair(payer,tag)]["truce_until"]=day(staged)+730;event(staged,"Liberated "+tag+" from "+payer+".");}
         for(auto& c:staged["countries"].items()){c.value()["monthly_army_upkeep"]=military_monthly_upkeep(staged,c.key());const auto cap=limits(staged,c.key());c.value()["manpower_capacity"]=cap.first;c.value()["manpower_daily"]=cap.second;c.value()["army_capacity"]=force_capacity(staged,c.key());}

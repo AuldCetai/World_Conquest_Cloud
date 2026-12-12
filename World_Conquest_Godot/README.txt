@@ -477,6 +477,13 @@ az utolsó sorban a saját forrásod útvonalát add meg.
   .venv-import\Scripts\python.exe -m pip install -r tools\requirements-import.txt
   .venv-import\Scripts\python.exe tools\import_scenarios.py "C:\Projects\World_Conquest_Cloud_main\world_conquest_v065" --bake-triangles
 
+Ha a japán pályát az eredeti adatokból újraépíted, az alábbi két paranccsal
+készítheted el a simított belső határokat és az országválasztó előnézeteit.
+Az EREDETI_JAPAN helyére a simítás előtti v250-es japan_1400 mappa útvonala kerül.
+
+  .venv-import\Scripts\python.exe tools\refine_japan_shared_boundaries.py --source-dir "EREDETI_JAPAN" --output-dir data\scenarios\japan_1400 --report reports\japan_refinement.json --write
+  .venv-import\Scripts\python.exe tools\prepare_campaign_previews.py
+
 A kampányokban a C++ szimuláció számolja a népességet, a
 munkaerőt, az építkezést, a dukátos kereskedelmet, az időt, a hadsereget, a
 toborzást, a foglalást, a békét és a felderítést. Az eredeti esemény- és

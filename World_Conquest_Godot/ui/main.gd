@@ -32,6 +32,7 @@ var map_catalog: Dictionary = {}
 var state: Dictionary = {}
 var rule_data: Dictionary = {}
 var selected_province := ""
+var _project_buttons: Dictionary = {}
 var selected_army := ""
 var selected_armies: Array[String] = []
 var dark_theme := true
@@ -65,6 +66,7 @@ var journal: RichTextLabel
 var setup_window: AcceptDialog
 var scenario_menu: OptionButton
 var country_menu: OptionButton
+var _nation_picker_dialog: AcceptDialog
 var _setup_catalog: Dictionary = {}
 var _setup_all_countries: Dictionary = {}
 var recommended_flags: HFlowContainer
@@ -468,8 +470,9 @@ func _build_interface() -> void:
 
 	var province_actions := HBoxContainer.new()
 	_province_inspector.page_body("Details").add_child(province_actions)
-	_button(province_actions, "Fabricate Claim", _choose_claim_advisor, false)
-	_button(province_actions, "Core Province", func(): _act("project", {"province": selected_province, "kind": "core"}), false)
+	_project_buttons["claim"] = _button(province_actions, "Fabricate Claim", _choose_claim_advisor, false)
+	_project_buttons["core"] = _button(province_actions, "Core Province", func(): _act("project", {"province": selected_province, "kind": "core"}), false)
+	_update_project_actions()
 	var military := _province_inspector.page_body("Recruitment")
 	recruitment_text = _label(military)
 	recruitment_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -634,6 +637,7 @@ func _open_developer() -> void:
 
 
 func _show_setup(preferred_map: String = "") -> void:
+	_close_nation_picker()
 	_pause_clock()
 	if is_instance_valid(setup_window):
 		setup_window.hide()
@@ -647,6 +651,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	var dialog := setup_window
 	dialog.canceled.connect(func():
 		if setup_window == dialog:
+			_close_nation_picker()
 			if state.is_empty() and not is_instance_valid(editor_view):
 				_request_exit()
 				return
@@ -713,6 +718,7 @@ func _show_setup(preferred_map: String = "") -> void:
 func _start_from_setup() -> void:
 	if _quitting or scenario_menu.selected < 0 or country_menu.selected < 0:
 		return
+	_close_nation_picker()
 	var dialog := setup_window
 	var entry: Dictionary = scenario_menu.get_item_metadata(scenario_menu.selected)
 	var chosen: Dictionary = country_menu.get_item_metadata(country_menu.selected)
@@ -730,8 +736,10 @@ func _start_from_setup() -> void:
 
 
 func _setup_map_selected(index: int) -> void:
+	_close_nation_picker()
 	_setup_revision += 1
 	country_menu.clear()
+	setup_flag.texture = null
 	for child: Node in recommended_flags.get_children():
 		recommended_flags.remove_child(child); child.queue_free()
 	var entry: Dictionary = scenario_menu.get_item_metadata(index)
@@ -744,15 +752,18 @@ func _setup_map_selected(index: int) -> void:
 	_setup_all_countries = _setup_catalog.get("countries", {})
 	var active: Dictionary = {}
 	for province: Dictionary in _setup_catalog.get("provinces", {}).values():
-		if not province.get("water", false) and not province.get("impassable", false): active[str(province.owner)] = int(active.get(str(province.owner), 0)) + 1
-	var options: Array = Native.read_json("res://data/content/world_systems.json").get("recommended", {}).get(str(entry.id), []).duplicate()
-	var ranked: Array = active.keys()
+		if province.get("habitable", false) and not province.get("water", false) and str(province.get("terrain", "")) not in ["Ocean", "Sea Zone"] and not province.get("impassable", false): active[str(province.owner)] = int(active.get(str(province.owner), 0)) + 1
+	var eligible := preload("res://ui/nation_picker.gd").playable_tags(_setup_catalog)
+	var options: Array = []
+	for tag: String in Native.read_json("res://data/content/world_systems.json").get("recommended", {}).get(str(entry.id), []):
+		if tag in eligible and tag not in options: options.append(tag)
+	var ranked: Array = eligible.duplicate()
 	ranked.sort_custom(func(a, b): return int(active[a]) > int(active[b]))
 	for tag: String in ranked:
 		if options.size() >= 8: break
 		if tag not in options and tag != "Neutral": options.append(tag)
 	for tag: String in options:
-		if tag == "Neutral" or not active.has(tag) or not _setup_all_countries.get(tag, {}).get("playable", true): continue
+		if tag not in eligible: continue
 		var country: Dictionary = _setup_all_countries[tag]
 		var i := country_menu.item_count
 		country_menu.add_item("%s - %s" % [tag, country.name])
@@ -780,27 +791,44 @@ func _setup_catalog_matches(entry: Dictionary) -> bool:
 	return str(entry.map) == _setup_map_path and FileAccess.get_modified_time(_setup_map_path) == _setup_map_modified
 
 func _choose_setup_tag(tag: String) -> void:
-	if not _setup_all_countries.has(tag): return
+	if tag not in preload("res://ui/nation_picker.gd").playable_tags(_setup_catalog): return
 	for i in country_menu.item_count:
 		if country_menu.get_item_metadata(i).tag == tag:
 			country_menu.select(i); _setup_country_selected(i); return
-	var record: Dictionary = _setup_all_countries[tag]
+	var record: Dictionary = _setup_all_countries[tag].duplicate()
+	record["tag"] = tag
 	var index := country_menu.item_count
 	country_menu.add_item("%s - %s" % [tag, record.name]); country_menu.set_item_metadata(index, record)
 	country_menu.select(index); _setup_country_selected(index)
 
 func _open_nation_picker() -> void:
 	if not is_instance_valid(scenario_menu) or scenario_menu.selected < 0: return
+	if is_instance_valid(_nation_picker_dialog):
+		_nation_picker_dialog.grab_focus()
+		return
 	var entry: Dictionary = scenario_menu.get_item_metadata(scenario_menu.selected)
+	var revision := _setup_revision
 	var body := _dialog("Choose a nation")
+	var dialog: AcceptDialog = body.get_meta("dialog")
+	_nation_picker_dialog = dialog
 	var picker := preload("res://ui/nation_picker.gd").new()
 	body.add_child(picker)
 	picker.configure(self, entry, _setup_catalog)
 	picker.nation_chosen.connect(func(tag: String):
+		if revision != _setup_revision or not _setup_catalog_matches(entry):
+			_close_nation_picker()
+			return
+		if tag not in picker.country_tags: return
 		_choose_setup_tag(tag)
-		body.get_meta("dialog").queue_free()
+		_close_nation_picker()
 		_start_from_setup())
 	PopupLayout.show_body(body)
+
+func _close_nation_picker() -> void:
+	if is_instance_valid(_nation_picker_dialog):
+		_nation_picker_dialog.hide()
+		_nation_picker_dialog.queue_free()
+	_nation_picker_dialog = null
 
 
 func _setup_country_selected(index: int) -> void:
@@ -857,6 +885,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	selected_army = ""
 	selected_armies.clear()
 	_province_inspector.clear_details()
+	_update_project_actions()
 	_render_state(response)
 	var country: Dictionary = state.countries[state.player_tag]
 	country_flag.texture = _texture(country.get("flag_texture", ""))
@@ -913,9 +942,6 @@ func _message(message: String) -> void:
 
 
 func _act(command: String, payload: Dictionary = {}) -> void:
-	var country_tab:=0
-	if is_instance_valid(_nation_panel) and _nation_panel.bodies.Country.get_child_count()>0:
-		country_tab=_nation_panel.bodies.Country.get_child(0).current_tab
 	var generation := _campaign_generation
 	while _advancing and not _quitting:
 		await day_advanced
@@ -938,7 +964,6 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			var section: String=NationManagement.SECTIONS[_nation_panel.current_tab]
 			if not _nation_panel.built.has(section):
 				_nation_panel.populate(section)
-				if section=="Country" and _nation_panel.bodies.Country.get_child_count()>0:_nation_panel.bodies.Country.get_child(0).current_tab=country_tab
 
 
 func advance(days: int) -> void:
@@ -1245,14 +1270,26 @@ func _render_inspection(province: String) -> void:
 		return
 	if province.is_empty():
 		_province_inspector.clear_details()
+		_update_project_actions()
 		return
 	if _advancing:
 		return
 	var view := Native.invoke("inspect", {"province": province, "building_previews": _province_inspector.buildings_selected()})
 	if not view.get("ok", false):
 		_province_inspector.clear_details(view.get("message", "This location is unavailable."))
+		_update_project_actions()
 		return
 	_province_inspector.show_province(view)
+	_update_project_actions(view)
+
+
+func _update_project_actions(view: Dictionary = {}) -> void:
+	var actions: Dictionary = view.get("project_actions", {})
+	for kind: String in _project_buttons:
+		var button: Button = _project_buttons[kind]
+		var availability: Dictionary = actions.get(kind, {})
+		button.disabled = not availability.get("ok", false)
+		button.tooltip_text = str(availability.get("message", "Select an explored land location."))
 
 
 func _select_army(id: String) -> void:
@@ -1883,6 +1920,7 @@ func _clear_selection() -> void:
 	selected_province = ""
 	world_map.set_selected_province("")
 	_province_inspector.clear_details()
+	_update_project_actions()
 	_update_army_selection()
 	_sync_sidebar_visibility()
 
@@ -1918,6 +1956,8 @@ func _peace_completed(target: String) -> void:
 	_sync_context_windows()
 
 func _at_war_with(target: String) -> bool:
+	if target == state.get("player_tag", ""):
+		return false
 	for war: Dictionary in state.get("military",{}).get("wars",[]):
 		if target in [str(war.get("a","")),str(war.get("b",""))]:return true
 	return false

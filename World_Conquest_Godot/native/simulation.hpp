@@ -203,6 +203,7 @@ public:
             if (command == "peace_preview") return peace_preview(state, offer, unconditional,force_accept);
             auto result = peace_commit(state, offer, month_index(), unconditional,force_accept);
             if (result.value("ok", false)) {
+                check_victory();
                 intelligence_update(state);
             }
             return record(result);
@@ -274,7 +275,9 @@ private:
     json start(const json& in) {
         json incoming = exact_input(in, "map");
         const auto player = in.at("country").get<std::string>();
-        if (!incoming.at("countries").contains(player) || player == "Neutral" || !campaign_events::owns_land(incoming, player))
+        const auto& countries = incoming.at("countries");
+        if (military_detail::neutral(player) || !countries.contains(player) ||
+            !countries.at(player).value("playable", true) || !campaign_events::owns_land(incoming, player))
             return fail("Choose a playable country.");
         assign_rules(in);
         incoming.erase("render_edges");
@@ -334,6 +337,7 @@ private:
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         intelligence_update(state);
+        remember_active_countries(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
         return snapshot();
     }
@@ -364,6 +368,8 @@ private:
         initialize_social_status(restored);
         if (social_upgrade) restored["log"].push_back("Social population model upgraded to version 1; total population preserved.");
         military_reconcile_capitals(restored);
+        remember_active_countries(restored);
+        military_cleanup_inactive_countries(restored);
         for(auto& country:restored["countries"])for(const auto& government:content_rules.at("governments"))
             if(government.at("id")==country.value("governance",std::string("tribal_council")))country["government"]=government;
         military_initialize(restored);
@@ -458,25 +464,41 @@ private:
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
-        intelligence_update(state);
         check_victory();
+        intelligence_update(state);
     }
 
     json stop_move(json& world,const std::string& tag,const std::string& id){return military_stop_move(world,tag,id);}
 
+    static void remember_active_countries(json& world) {
+        if (!world.contains("ever_active")) world["ever_active"] = json::object();
+        for (const auto& province : world.at("provinces")) {
+            const auto owner = province.at("owner").get<std::string>();
+            if (military_detail::national_land(province) && owner != "Neutral") world["ever_active"][owner] = true;
+        }
+    }
+
     void check_victory() {
         std::set<std::string> alive;
         for (const auto& p : state.at("provinces")) {
-            if (p.at("habitable") && p.at("owner") != "Neutral") alive.insert(p.at("owner").get<std::string>());
+            if (military_detail::national_land(p) && p.at("owner") != "Neutral") alive.insert(p.at("owner").get<std::string>());
         }
         if (!state.contains("ever_active")) state["ever_active"] = json::object();
-        for (const auto& tag : alive) state["ever_active"][tag] = true;
+        for (const auto& tag : alive) {
+            state["ever_active"][tag] = true;
+            if (state["countries"][tag].value("eliminated", false)) state["countries"][tag]["eliminated"] = false;
+        }
+        std::set<std::string> eliminated;
         for (auto& [tag, active] : state["ever_active"].items()) {
             if (active == true && !alive.count(tag)) {
                 active = false;
+                // Peace has already removed these deployments transactionally.
+                if (!state["countries"][tag].value("eliminated", false)) eliminated.insert(tag);
                 log(state.at("countries").at(tag).at("name").get<std::string>() + " has been eliminated!");
             }
         }
+        military_cleanup_eliminated(state, eliminated);
+        if (state.value("game_over", false)) return;
         const auto player = state.at("player_tag").get<std::string>();
         const auto& date = state.at("date");
         std::string heading, description;
@@ -510,6 +532,8 @@ private:
             if(job.value("province",std::string{})==id&&job.value("owner",std::string{})==player)projects.push_back(job);
         refresh_social_status(p);
         json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules)},{"jobs",jobs},{"projects",projects}};
+        result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
+                                   {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
         if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules);
         return result;
     }

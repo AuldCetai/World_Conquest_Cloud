@@ -46,6 +46,11 @@ inline bool land(const json& p) {
     return p.value("habitable",true) && !p.value("impassable",false) && !p.value("uninhabited",false)
         && str(p,"terrain")!="Ocean" && str(p,"terrain")!="Sea Zone";
 }
+// Nation survival follows the campaign's habitable flag, not army pathfinding
+// restrictions (impassable or uninhabited tiles can still be legally owned).
+inline bool national_land(const json& province) {
+    return province.value("habitable", false);
+}
 inline bool neutral(const std::string& owner) {
     return owner.empty() || owner=="Neutral" || owner=="neutral" || owner=="NEU" || owner=="---";
 }
@@ -352,6 +357,22 @@ inline void arrive_or_continue(json& w,json& a) {
         if(allowed(w,next,str(a,"owner")))dispatch(w,a,target,next,following);
     }
 }
+inline bool liberates_for(const json& w,const std::string& army_owner,const std::string& legal_owner,const std::string& occupier) {
+    if(army_owner==legal_owner)return true;
+    if(war(w,army_owner,legal_owner))return false;
+    const auto& m=object(w,"military");
+    if(str(object(object(m,"relations"),pair(army_owner,legal_owner)),"status")=="alliance")return true;
+    // Military subjects restore their overlord's (or fellow subject's) land.
+    auto root=[&](std::string tag){std::set<std::string> seen;const auto& primary=object(object(w,"nation"),"subjects");const auto& contracts=primary.empty()?object(m,"subjects"):primary;while(contracts.contains(tag)&&is_military_subject(str(contracts.at(tag),"kind"))){if(!seen.insert(tag).second)return std::string{};tag=str(contracts.at(tag),"overlord");}return tag;};
+    const auto hierarchy=root(army_owner);if(!hierarchy.empty()&&hierarchy==root(legal_owner))return true;
+    // Called allies can share a war side without a bilateral alliance.
+    const auto& current=object(object(m,"wars"),pair(army_owner,occupier));
+    if(current.value("active",false))for(const auto side:{"attackers","defenders"}){
+        const auto& tags=array(object(object(m,"declarations"),str(current,"declaration_id")),side);
+        if(std::find(tags.begin(),tags.end(),army_owner)!=tags.end()&&std::find(tags.begin(),tags.end(),legal_owner)!=tags.end())return true;
+    }
+    return false;
+}
 inline void occupations(json& w,const std::string& province,const std::vector<std::string>& keys) {
     auto& m=w["military"];auto& p=w["provinces"][province];auto& as=m["armies"];
     if(neutral(str(p,"owner"))||opposed(w,keys))return;
@@ -375,8 +396,9 @@ inline void occupations(json& w,const std::string& province,const std::vector<st
         siege["progress"]=std::min(100.,real(siege,"progress")+(10.+2.*artillery+(supplied?0.:3.))*(1.+leadership*.05)*(number(p,"agent_fort_weakened_until",-1)>day(w)?1.25:1.));
     }
     if(real(siege,"progress")>=100.) {
-        const auto prior=controller(p);p["controller"]=owner;if(owner==str(p,"owner"))p.erase("occupation_since");else p["occupation_since"]=day(w);
-        event(w,owner+" occupied "+str(p,"name",province)+"; legal ownership unchanged.");
+        const auto prior=controller(p),legal=str(p,"owner");const auto beneficiary=liberates_for(w,owner,legal,prior)?legal:owner;
+        p["controller"]=beneficiary;if(beneficiary==legal)p.erase("occupation_since");else p["occupation_since"]=day(w);
+        event(w,owner+(beneficiary==legal?" liberated ":" occupied ")+str(p,"name",province)+"; legal ownership unchanged.");
         auto gi=m["garrisons"].find(province);if(gi!=m["garrisons"].end())for(auto& r:(*gi)["regiments"]){r["men"]=0;r["morale"]=0.;}
         auto wi=m["wars"].find(pair(owner,prior));if(wi!=m["wars"].end()&&fort(p))(*wi)["siege_score"]=std::clamp(real(*wi,"siege_score")+(str(*wi,"a")==owner?5.:-5.),-15.,15.);
         for(const auto& k:keys)if(str(as[k],"owner")==owner&&men(as[k])>0){if(as[k].contains("movement"))arrive_or_continue(w,as[k]);else land_army(w,as[k],province);}
@@ -588,6 +610,191 @@ inline void military_reconcile_capitals(json& w) {
         country["capital"]=neutral(item.key())||replacement==best.end()?std::string{}:replacement->second.second;
         // Empty aliases must not resurrect the former capital of an eliminated tag.
         for(const auto key:{"capital_province","capital_id"})if(country.contains(key))country[key]=country["capital"];
+    }
+}
+
+// Remove deployments, not historical identities: battle/family records may still
+// reference these armies and people. Occupation alone never eliminates a nation.
+// The daily caller supplies only newly lost tags from its existing owner scan.
+inline void military_cleanup_eliminated(json& w,const std::set<std::string>& eliminated) {
+    using namespace military_detail;
+    if (eliminated.empty()) return;
+    auto gone = [&](const std::string& tag) {
+        return !neutral(tag) && eliminated.count(tag) != 0;
+    };
+    auto mutable_object = [](json& parent, const char* key) -> json* {
+        auto it = parent.find(key);
+        return it != parent.end() && it->is_object() ? &*it : nullptr;
+    };
+    auto& military = w["military"];
+    if (auto* armies = mutable_object(military, "armies")) {
+        for (auto& army : *armies) {
+            if (!gone(str(army, "owner")) || !live(army)) continue;
+            for (auto& regiment : army["regiments"]) {
+                regiment["men"] = 0;
+                regiment["morale"] = 0.;
+                if (auto* carries = mutable_object(military, "attrition_carries")) {
+                    carries->erase(str(regiment, "regiment_id"));
+                }
+            }
+            update(army);
+            army["disband_reason"] = "country_eliminated";
+            for (const auto key : {"movement", "general_id", "leader_skills", "reinforce_army", "reinforce_retry_day", "routed_from"}) {
+                army.erase(key);
+            }
+        }
+    }
+    if (auto* garrisons = mutable_object(military, "garrisons")) {
+        for (auto it = garrisons->begin(); it != garrisons->end();) {
+            if (gone(str(it.value(), "owner"))) it = garrisons->erase(it);
+            else ++it;
+        }
+    }
+    for (auto& province : w["provinces"]) {
+        if (gone(controller(province))) {
+            province["controller"] = str(province, "owner");
+            province.erase("occupation_since");
+        }
+    }
+    if (auto* relations = mutable_object(military, "relations")) {
+        for (auto& relation : relations->items()) {
+            const auto split = relation.key().find('|');
+            if (split != std::string::npos &&
+                (gone(relation.key().substr(0, split)) || gone(relation.key().substr(split + 1)))) {
+                relation.value()["status"] = "neutral";
+            }
+        }
+    }
+    if (auto* wars = mutable_object(military, "wars")) {
+        for (auto& current : *wars) {
+            if (gone(str(current, "a")) || gone(str(current, "b"))) current["active"] = false;
+        }
+    }
+    if (auto* sieges = mutable_object(military, "sieges")) {
+        for (auto it = sieges->begin(); it != sieges->end();) {
+            const auto& province = object(object(w, "provinces"), it.key());
+            if (gone(str(it.value(), "owner")) || !war(w, str(it.value(), "owner"), controller(province))) {
+                it = sieges->erase(it);
+            } else ++it;
+        }
+    }
+    if (auto* battles = mutable_object(military, "battles")) {
+        std::map<std::string, std::vector<std::string>> present;
+        for (const auto& army : object(military, "armies").items()) {
+            if (live(army.value()) && men(army.value()) > 0) present[physical(army.value())].push_back(army.key());
+        }
+        for (auto& battle : battles->items()) {
+            if (str(battle.value(), "status") == "active" && !opposed(w, present[battle.key()])) {
+                battle.value()["status"] = "resolved";
+            }
+        }
+    }
+    if (auto* nation = mutable_object(w, "nation")) {
+        if (auto* projects = mutable_object(*nation, "projects")) {
+            for (auto it = projects->begin(); it != projects->end();) {
+                if (!gone(str(it.value(), "owner"))) { ++it; continue; }
+                const auto advisor = str(it.value(), "advisor");
+                auto* people = mutable_object(w, "people");
+                auto* records = people ? mutable_object(*people, "records") : nullptr;
+                if (records && records->contains(advisor) && str((*records)[advisor], "advisor_task") == it.key()) {
+                    (*records)[advisor].erase("advisor_task");
+                }
+                it = projects->erase(it);
+            }
+        }
+        if (auto* leaders = mutable_object(*nation, "leaders")) {
+            for (auto& leader : *leaders) {
+                if (gone(str(leader, "owner"))) leader["retired"] = true;
+            }
+        }
+        if (auto* assignments = mutable_object(*nation, "assignments")) {
+            for (auto it = assignments->begin(); it != assignments->end();) {
+                const auto leader = it.value().is_string() ? it.value().get<std::string>() : "";
+                const bool lost_army = gone(str(object(object(military, "armies"), it.key()), "owner"));
+                const bool lost_general = gone(str(object(object(*nation, "leaders"), leader), "owner"));
+                if (lost_army || lost_general) it = assignments->erase(it);
+                else ++it;
+            }
+        }
+    }
+    if (auto* actors = mutable_object(w, "actors")) {
+        if (auto* tasks = mutable_object(*actors, "tasks")) {
+            for (auto it = tasks->begin(); it != tasks->end();) {
+                const bool lost_target = str(it.value(), "type") == "improve_relations" && gone(str(it.value(), "target"));
+                if (gone(str(it.value(), "owner")) || lost_target) it = tasks->erase(it);
+                else ++it;
+            }
+        }
+    }
+    if (auto* peace = mutable_object(w, "peace")) {
+        if (auto* ai = mutable_object(*peace, "ai")) {
+            for (const auto key : {"defeated_since", "surrenders"}) {
+                if (auto* records = mutable_object(*ai, key)) {
+                    for (auto it = records->begin(); it != records->end();) {
+                        if (gone(it.key()) || gone(str(it.value(), "victor"))) it = records->erase(it);
+                        else ++it;
+                    }
+                }
+            }
+        }
+    }
+    for (const auto& tag : eliminated) {
+        if (neutral(tag) || !w["countries"].contains(tag)) continue;
+        auto& country = w["countries"][tag];
+        country["eliminated"] = true;
+        country["recruitment_queue"] = json::array();
+        country["manpower"] = 0;
+        country["monthly_army_upkeep"] = 0;
+        country["governed_territories"] = 0;
+        country["unconditional_surrender"] = false;
+        country.erase("surrender_to");
+        if (country.contains("employed_advisors")) country["employed_advisors"] = json::array();
+        if (auto* summary = mutable_object(country, "agent_summary")) {
+            for (auto& role : *summary) { role["available"] = 0; role["max"] = 0; }
+        }
+        if (auto* carries = mutable_object(military, "food_carries")) carries->erase(tag);
+    }
+}
+
+// Used at ownership-changing settlements and once during legacy-save repair.
+// Optional candidates limit normal peace to its actual participants; legacy
+// repair derives candidates from deployments and leaves dormant formable tags alone.
+inline void military_cleanup_inactive_countries(json& w,const std::set<std::string>* candidates=nullptr) {
+    using namespace military_detail;
+    std::set<std::string> active, deployed, eliminated;
+    for (const auto& province : object(w, "provinces")) {
+        if (national_land(province)) active.insert(str(province, "owner"));
+        if (controller(province) != str(province, "owner")) deployed.insert(controller(province));
+    }
+    if (candidates) deployed = *candidates;
+    else {
+        const auto& military = object(w, "military");
+        for (const auto& army : object(military, "armies")) {
+            if (live(army) && men(army) > 0) deployed.insert(str(army, "owner"));
+        }
+        for (const auto& garrison : object(military, "garrisons")) deployed.insert(str(garrison, "owner"));
+        for (const auto& current : object(military, "wars")) {
+            if (current.value("active", false)) { deployed.insert(str(current, "a")); deployed.insert(str(current, "b")); }
+        }
+        const auto& nation = object(w, "nation");
+        for (const auto& project : object(nation, "projects")) deployed.insert(str(project, "owner"));
+        for (const auto& leader : object(nation, "leaders")) {
+            if (!leader.value("retired", false)) deployed.insert(str(leader, "owner"));
+        }
+        for (const auto& task : object(object(w, "actors"), "tasks")) deployed.insert(str(task, "owner"));
+        for (const auto& country : object(w, "countries").items()) {
+            if (!array(country.value(), "recruitment_queue").empty() || !array(country.value(), "employed_advisors").empty()) {
+                deployed.insert(country.key());
+            }
+        }
+    }
+    for (const auto& tag : deployed) {
+        if (!neutral(tag) && object(w, "countries").contains(tag) && !active.count(tag)) eliminated.insert(tag);
+    }
+    military_cleanup_eliminated(w, eliminated);
+    for (const auto& tag : active) {
+        auto country = w["countries"].find(tag);
+        if (country != w["countries"].end() && country->value("eliminated", false)) (*country)["eliminated"] = false;
     }
 }
 inline void military_initialize(json& w) {

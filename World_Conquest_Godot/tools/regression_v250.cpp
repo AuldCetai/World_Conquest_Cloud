@@ -1,7 +1,11 @@
 #include "native_test_support.hpp"
 using namespace wc::military_detail;
 int main()try{
- auto cfg=rules();cfg["command"]="start";wc::Simulation sim;check(sim.request(cfg).at("ok"),"v250 starts");auto w=sim.request({{"command","save"}})["state"];const auto cap=capital(w,"JASH");
+ auto cfg=rules();cfg["command"]="start";wc::Simulation sim;
+ auto restricted=cfg;
+ restricted["map"]["countries"]["JASH"]["playable"]=false;
+ check(!sim.request(restricted).at("ok"),"campaign start respects a scenario's unplayable flag even on an inhabited country");
+ check(sim.request(cfg).at("ok"),"v250 starts");auto w=sim.request({{"command","save"}})["state"];const auto cap=capital(w,"JASH");
  check(!w["countries"]["JASH"]["estates"]["crown"].contains("wealth")&&!w["countries"]["JASH"]["estates"]["crown"].contains("embellishment"),"Crown starts without private accounts");
  auto legacy=w;legacy["world_systems"].erase("estate_accounts_model");auto& c=legacy["countries"]["JASH"];c["estates"]["crown"]["wealth"]=80.;c["estates"]["crown"]["embellishment"]=40.;double treasury=c["treasury"];legacy["provinces"][cap]["unrest"]=-12.;
  auto input=cfg;input["command"]="load";input["save"]={{"format","world-conquest-godot-1"},{"state",legacy}};auto r=sim.request(input);if(!r.at("ok"))std::cerr<<r.dump()<<'\n';check(r.at("ok"),"legacy negative unrest and Crown accounts load with explicit upgrade");auto upgraded=sim.request({{"command","save"}})["state"];

@@ -1,7 +1,6 @@
 class_name WCMapData
 extends RefCounted
-## Read-only geometry plus mutable presentation metadata. Coordinates are kept
-## exactly as imported from the original Python scenario; there is no map remake.
+## Read-only scenario geometry plus mutable presentation metadata.
 
 const GRID_SIZE := 128.0
 var scenario: Dictionary = {}
@@ -69,6 +68,15 @@ func _load_json_geometry(polygon_path: String, map_path: String) -> bool:
 	for key: Variant in raw.keys():
 		province_ids.append(str(key))
 	province_ids.sort()
+	# Metadata-only editor saves can carry old render_edges. Prefer the
+	# shared borders baked alongside the rings used for picking and fills.
+	var border_cache: Dictionary = geometry.get("render_borders", {})
+	var count := int(border_cache.get("count", 0))
+	if count > 0 and border_cache.get("schema") == 1 and border_cache.get("ids_sha256") == "\n".join(province_ids).sha256_text():
+		var packed := Marshalls.base64_to_raw(str(border_cache.get("data", "")))
+		var rows := packed.decompress(count * 24, FileAccess.COMPRESSION_DEFLATE)
+		if rows.size() == count * 24:
+			border_rows = rows.to_float32_array()
 	var land_cache: Dictionary = geometry.get("land_raster_cache", {}).get("polygons", {})
 	var water_cache: Dictionary = geometry.get("water_raster_cache", {}).get("polygons", {})
 	for id: String in province_ids:

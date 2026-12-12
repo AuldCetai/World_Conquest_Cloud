@@ -2,117 +2,216 @@ extends VBoxContainer
 ## Setup-only baked images and a CPU ID raster. No live map or simulation.
 signal nation_chosen(tag: String)
 const Native = preload("res://ui/native_campaign.gd")
+const DEFAULT_ZOOM := 4.0
+const MAX_ZOOM := 16.0
+const MODES := ["political", "terrain", "religious", "trade"]
+const NEUTRAL_TAGS := ["", "Neutral", "neutral", "NEU", "---"]
 var catalog: Dictionary
 var preview: Dictionary
 var selected := ""
 var map: Control
 var caption: Label
 var play: Button
+var country_search: LineEdit
+var country_list: OptionButton
+var country_tags: Array[String] = []
 var mode := "political"
 var texture: Texture2D
 var picks: Image
 var prefix: String
-var zoom := 2.0
+var zoom := DEFAULT_ZOOM
 var center := Vector2(0.5, 0.5)
 var _dragging := false
+var _drag_button := 0
 var _moved := 0.0
 var point := Vector2(-1, -1)
 
+static func playable_tags(data: Dictionary) -> Array[String]:
+	var active: Dictionary = {}
+	for province: Dictionary in data.get("provinces", {}).values():
+		var tag := str(province.get("owner", "Neutral"))
+		if tag not in NEUTRAL_TAGS and province.get("habitable", false) and not province.get("water", false) and str(province.get("terrain", "")) not in ["Ocean", "Sea Zone"] and not province.get("impassable", false):
+			if data.get("countries", {}).has(tag) and data.countries[tag].get("playable", true): active[tag] = true
+	var result: Array[String] = []
+	for tag: String in active: result.append(tag)
+	result.sort_custom(func(a: String, b: String):
+		var comparison := str(data.countries[a].get("name", a)).naturalnocasecmp_to(str(data.countries[b].get("name", b)))
+		return a < b if comparison == 0 else comparison < 0)
+	return result
+
 func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	catalog = data
+	country_tags = playable_tags(data)
 	prefix = "res://assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
 	custom_minimum_size = Vector2(900, 460)
-	if preview.is_empty(): host._label(self, "Setup preview missing. Run tools/prepare_campaign_previews.py."); return
-	var hash := FileAccess.get_sha256(entry.map)
-	if preview.get("map_sha256", "") != hash or preview.get("polygons_sha256", "") != FileAccess.get_sha256(entry.polygons):
-		host._label(self, "Setup preview is out of date. Rebuild it with tools/prepare_campaign_previews.py.")
-		return
-	picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))
+	var valid_preview: bool = not preview.is_empty() and preview.get("map_sha256", "") == FileAccess.get_sha256(entry.map) and preview.get("polygons_sha256", "") == FileAccess.get_sha256(entry.polygons)
+	if valid_preview:
+		picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))
+	else:
+		preview = {}
 	var bar := HBoxContainer.new()
 	add_child(bar)
-	for key: String in ["political", "terrain", "religious", "trade"]:
-		host._button(bar, key.capitalize(), func(): _mode(key))
+	for key: String in MODES: host._button(bar, key.capitalize(), func(): _mode(key))
+	for action: String in ["-", "+", "Fit"]:
+		host._button(bar, action, func():
+			if action == "Fit":
+				zoom = 1.0; center = Vector2(0.5, 0.5); map.queue_redraw()
+			else: zoom_at(map.size / 2.0, 1.3 if action == "+" else 1.0 / 1.3))
 	map = Control.new()
 	map.name = "NationSelectionMap"
 	map.custom_minimum_size = Vector2(880, 360)
 	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
 	map.clip_contents = true
+	map.tooltip_text = "Scroll to zoom. Drag to pan. Click land or use the complete country list below."
 	add_child(map)
 	map.draw.connect(_draw_map)
 	map.gui_input.connect(_pick)
 	map.resized.connect(map.queue_redraw)
-	caption = host._label(self, "Click an inhabited province to choose its nation. Neutral and impassable land cannot be selected.")
+	var countries := HBoxContainer.new()
+	add_child(countries)
+	country_search = LineEdit.new()
+	country_search.name = "NationSearch"
+	country_search.placeholder_text = "Search country name or tag"
+	country_search.custom_minimum_size.x = 240
+	countries.add_child(country_search)
+	country_list = OptionButton.new()
+	country_list.name = "AllNations"
+	country_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	country_list.get_popup().max_size.y = 420
+	countries.add_child(country_list)
+	country_search.text_changed.connect(_filter_countries)
+	country_list.item_selected.connect(func(index: int): select_nation(str(country_list.get_item_metadata(index))))
+	caption = host._label(self, "Click inhabited land or choose any playable nation from the list.")
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	play = host._button(self, "Play selected nation", func(): nation_chosen.emit(selected))
+	play = host._button(self, "Play selected nation", func():
+		if selected in country_tags: nation_chosen.emit(selected))
 	play.disabled = true
-	for action: String in ["-", "+", "Fit"]:
-		host._button(bar, action, func():
-			zoom = 1.0 if action == "Fit" else clampf(zoom * (1.3 if action == "+" else 1.0/1.3), 1.0, 6.0)
-			if action == "Fit": center = Vector2(0.5,0.5)
-			map.queue_redraw())
-	if host.country_menu.selected >= 0:
-		var tag: String = host.country_menu.get_item_metadata(host.country_menu.selected).tag
-		var capital: String = catalog.countries[tag].get("capital", "")
-		if catalog.provinces.has(capital):
-			var p: Dictionary = catalog.provinces[capital]; center = Vector2(float(p.x)/catalog.width, float(p.y)/catalog.height)
+	_filter_countries("")
+	if not valid_preview:
+		caption.text = "Map preview unavailable or out of date. Every playable nation remains available in the country list."
 	_mode("political")
+	if host.country_menu.selected >= 0: select_nation(str(host.country_menu.get_item_metadata(host.country_menu.selected).tag))
+
+func _filter_countries(query: String) -> void:
+	country_list.clear()
+	var needle := query.strip_edges().to_lower()
+	for tag: String in country_tags:
+		var title := "%s — %s" % [catalog.countries[tag].get("name", tag), tag]
+		if not needle.is_empty() and not title.to_lower().contains(needle): continue
+		country_list.add_item(title)
+		country_list.set_item_metadata(country_list.item_count - 1, tag)
+		if tag == selected: country_list.select(country_list.item_count - 1)
+	country_list.disabled = country_list.item_count == 0
+	if country_list.item_count == 0: country_list.text = "No matching countries"
+	elif selected.is_empty() or country_list.get_item_metadata(country_list.selected) != selected:
+		country_list.select(-1)
+		country_list.text = "Choose a nation (%d)" % country_list.item_count
+
+func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> bool:
+	if tag not in country_tags: return false
+	selected = tag
+	point = location
+	if point.x < 0:
+		var stored: Array = preview.get("country_points", {}).get(tag, [])
+		if stored.size() == 2: point = Vector2(float(stored[0]), float(stored[1]))
+		else:
+			var capital := str(catalog.countries[tag].get("capital", ""))
+			var province: Dictionary = catalog.provinces.get(capital, {})
+			if province.get("owner", "") != tag or not province.get("habitable", false) or province.get("impassable", false):
+				province = {}
+				for candidate: Dictionary in catalog.provinces.values():
+					if candidate.get("owner", "") == tag and candidate.get("habitable", false) and not candidate.get("impassable", false): province = candidate; break
+			if not province.is_empty(): point = Vector2(float(province.x) / catalog.width, float(province.y) / catalog.height)
+	if focus and point.x >= 0:
+		center = point
+		_clamp_center()
+	caption.text = "%s (%s)" % [catalog.countries[tag].get("name", tag), tag]
+	play.text = "Play as " + str(catalog.countries[tag].get("short_name", tag))
+	play.disabled = false
+	for index in country_list.item_count:
+		if country_list.get_item_metadata(index) == tag: country_list.select(index); break
+	map.queue_redraw()
+	return true
 
 func _mode(value: String) -> void:
+	if value not in MODES: return
 	mode = value
-	texture = load(prefix + mode + ".png") as Texture2D
+	texture = null
+	if not preview.is_empty():
+		# Read current source PNGs, not an older imported cache after rebaking.
+		var image := Image.load_from_file(ProjectSettings.globalize_path(prefix + mode + ".png"))
+		if image != null and not image.is_empty(): texture = ImageTexture.create_from_image(image)
 	if is_instance_valid(map): map.queue_redraw()
 
-func map_rect() -> Rect2:
-	if texture == null or not is_instance_valid(map): return Rect2()
-	var scale := minf(map.size.x / texture.get_width(), map.size.y / texture.get_height())
-	var extent := texture.get_size() * scale * zoom
-	var view_center := center
+func _extent() -> Vector2:
+	if texture == null or not is_instance_valid(map): return Vector2.ZERO
+	return texture.get_size() * minf(map.size.x / texture.get_width(), map.size.y / texture.get_height()) * zoom
+
+func _clamp_center() -> void:
+	var extent := _extent()
+	if extent.x <= 0 or extent.y <= 0: return
 	for axis in 2:
-		var margin := minf(0.5,map.size[axis]/(2*extent[axis]))
-		view_center[axis] = clampf(view_center[axis],margin,1-margin)
-	return Rect2(map.size / 2 - view_center * extent, extent)
+		var margin := minf(0.5, map.size[axis] / (2 * extent[axis]))
+		center[axis] = clampf(center[axis], margin, 1 - margin)
+
+func map_rect() -> Rect2:
+	var extent := _extent()
+	if extent.x <= 0 or extent.y <= 0: return Rect2()
+	_clamp_center()
+	return Rect2(map.size / 2 - center * extent, extent)
+
+func zoom_at(position: Vector2, factor: float) -> void:
+	var before := map_rect()
+	if not before.has_area(): return
+	var uv := (position - before.position) / before.size
+	zoom = clampf(zoom * factor, 1.0, MAX_ZOOM)
+	center = uv - (position - map.size / 2) / _extent()
+	_clamp_center()
+	map.queue_redraw()
 
 func _draw_map() -> void:
 	map.draw_rect(Rect2(Vector2.ZERO, map.size), Color("#193443"))
 	if texture != null: map.draw_texture_rect(texture, map_rect(), false)
-	if point.x >= 0:
-		var pos := map_rect().position + point * map_rect().size
-		map.draw_circle(pos, 5, Color("#f2d472"))
-		map.draw_arc(pos, 7, 0, TAU, 24, Color.WHITE, 2, true)
+	if point.x >= 0 and texture != null:
+		var position := map_rect().position + point * map_rect().size
+		map.draw_circle(position, 5, Color("#f2d472"))
+		map.draw_arc(position, 7, 0, TAU, 24, Color.WHITE, 2, true)
 
 func choose_at(position: Vector2) -> String:
 	var rect := map_rect()
-	if picks == null or not Rect2(Vector2.ZERO,map.size).has_point(position) or not rect.has_point(position): return ""
+	if picks == null or not rect.has_area() or not Rect2(Vector2.ZERO, map.size).has_point(position) or not rect.has_point(position): return ""
 	var uv := (position - rect.position) / rect.size
-	var pixel := picks.get_pixel(clampi(int(uv.x * picks.get_width()), 0, picks.get_width()-1), clampi(int(uv.y * picks.get_height()), 0, picks.get_height()-1))
+	var pixel := picks.get_pixel(clampi(int(uv.x * picks.get_width()), 0, picks.get_width() - 1), clampi(int(uv.y * picks.get_height()), 0, picks.get_height() - 1))
 	var index := pixel.r8 + pixel.g8 * 256 + pixel.b8 * 65536
 	if index <= 0 or index >= preview.locations.size() or preview.locations[index] == null: return ""
 	var row: Dictionary = preview.locations[index]
-	var tag := str(row.owner)
-	var province: Dictionary = catalog.provinces[row.province]
-	if tag == "Neutral" or province.get("impassable", false) or not catalog.countries.get(tag, {}).get("playable", true): return ""
-	selected = tag; point = uv
-	caption.text = "%s — %s (%s)" % [catalog.countries[tag].get("name", tag), row.name, tag]
-	play.text = "Play as " + str(catalog.countries[tag].get("short_name", tag))
-	play.disabled = false
-	map.queue_redraw()
+	var province: Dictionary = catalog.provinces.get(str(row.province), {})
+	if not province.get("habitable", false) or province.get("impassable", false): return ""
+	var tag := str(province.get("owner", "Neutral"))
+	if not select_nation(tag, uv, false): return ""
+	caption.text = "%s — %s (%s)" % [catalog.countries[tag].get("name", tag), province.get("name", row.province), tag]
 	return tag
 
 func _pick(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var uv: Vector2 = (event.position-map_rect().position)/map_rect().size
-			zoom = clampf(zoom*(1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0/1.2),1.0,6.0)
-			center = (uv-(event.position-map.size/2)/map_rect().size).clamp(Vector2.ZERO,Vector2.ONE)
-			map.queue_redraw()
-		elif event.button_index in [MOUSE_BUTTON_LEFT,MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
-			_dragging = event.pressed
-			if event.pressed: _moved = 0
-			elif _moved < 5 and event.button_index == MOUSE_BUTTON_LEFT: choose_at(event.position)
+			zoom_at(event.position, 1.2 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.2)
+		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			if event.pressed:
+				if _drag_button != 0: return
+				_drag_button = event.button_index; _dragging = true; _moved = 0
+			elif event.button_index == _drag_button:
+				_drag_button = 0; _dragging = false
+				if _moved < 5 and event.button_index == MOUSE_BUTTON_LEFT: choose_at(event.position)
 		map.accept_event()
 	elif event is InputEventMouseMotion and _dragging:
+		if (event.button_mask & (1 << (_drag_button - 1))) == 0:
+			_drag_button = 0; _dragging = false; return
+		var rect := map_rect()
+		if not rect.has_area(): return
 		_moved += event.relative.length()
-		center = (center-event.relative/map_rect().size).clamp(Vector2.ZERO,Vector2.ONE)
+		center -= event.relative / rect.size
+		_clamp_center()
 		map.queue_redraw(); map.accept_event()

@@ -6,14 +6,15 @@ var stamp := ""
 var queued := false
 var root_item: TreeItem
 var items: Dictionary = {}
+var hire_advisor: Button
 
 func configure(host: Control) -> void:
 	app = host
 	var actions := HFlowContainer.new(); add_child(actions)
-	for role: String in ["advisor", "admiral"]:
-		var button: Button = app._button(actions, "Hire " + role, func(): await app._act("hire_person", {"role":role}); refresh())
-		button.tooltip_text = "Hire a tracked person with age, family and Administrative / Diplomatic / Military skills (0..6). Admirals are tracked; naval commands are not implemented yet."
-	app._button(actions, "Hire general", func(): await app._act("hire_general"); refresh())
+	hire_advisor = app._button(actions, "Hire advisor", func(): await app._act("advisor", {"action":"hire"}))
+	var admiral: Button = app._button(actions, "Hire admiral", func(): await app._act("hire_person", {"role":"admiral"}))
+	admiral.tooltip_text = "Hire an admiral for your court. Naval commands are not implemented yet."
+	app._button(actions, "Hire general", func(): await app._act("hire_general"))
 	roster = Tree.new(); roster.name = "CourtRoster"; roster.custom_minimum_size = Vector2(660,310)
 	roster.columns = 7; roster.column_titles_visible = true; roster.hide_root = true
 	for i in 7:
@@ -35,6 +36,9 @@ func refresh() -> void:
 	if not is_instance_valid(roster) or is_queued_for_deletion(): return
 	stamp=str(app.state.get("day",0))+":"+str(app.state.get("developer",{}).get("show_person_chances",false))
 	var result := Native.invoke("persons")
+	var country: Dictionary = app.state.countries[app.state.player_tag]
+	hire_advisor.disabled = country.get("employed_advisors", []).size() >= 3
+	hire_advisor.tooltip_text = "Council is full (3/3 advisors)." if hire_advisor.disabled else "Hire and employ a new council advisor."
 	for id: String in items.keys():
 		if not result.get("persons",{}).has(id): items[id].free();items.erase(id)
 	for id: String in result.get("persons",{}):

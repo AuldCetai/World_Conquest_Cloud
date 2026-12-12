@@ -4,26 +4,41 @@ var app: Control
 var household_labels: Dictionary = {}
 var household_stamp := ""
 var household_pending := false
+var household_tabs := TabContainer.new()
+
+func _page(tabs: TabContainer, title: String) -> VBoxContainer:
+	var page := VBoxContainer.new()
+	page.name = title
+	tabs.add_child(page)
+	return page
 
 func configure(host: Control) -> void:
 	app = host
 	add_theme_font_size_override("font_size",14);get_tab_bar().add_theme_font_size_override("font_size",14)
-	for child: Node in get_children(): remove_child(child); child.queue_free()
 	var response := Native.invoke("country")
 	var country: Dictionary = response.get("country", {})
 	var rules: Dictionary = response.get("rules", {})
-	for name: String in ["Household","Values","Laws","Court","Dynasties","Reforms","Decisions","Council"]:
-		var page := VBoxContainer.new(); page.name = name; add_child(page)
+	household_tabs.name = "Household"
+	add_child(household_tabs)
+	household_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
+	var overview := _page(household_tabs, "Overview")
+	var court_page := _page(household_tabs, "Court")
+	var dynasties := _page(household_tabs, "Dynasties")
+	var values := _page(self, "Values")
+	var page := _page(self, "Laws")
+	var reforms := _page(self, "Reforms")
+	var decisions_page := _page(self, "Decisions")
 	var persons: Dictionary = Native.invoke("persons")
-	var household: Control = get_child(0)
-	for role: String in ["ruler","heir","consort"]:
-		app._label(household,role.capitalize())
-		var id: String=persons.get("household",{}).get(role,"")
-		var person: Dictionary=persons.get("persons",{}).get(id,{})
-		household_labels[role] = app._label(household,str(person.get("name","None recorded"))+(" | age %s%d | ADM %d / DIP %d / MIL %d" % ["",int(person.get("age",0)),person.get("skills",{}).get("administrative",0),person.get("skills",{}).get("diplomatic",0),person.get("skills",{}).get("military",0)] if not person.is_empty() else ""))
+	for role: String in ["ruler", "heir", "consort"]:
+		app._label(overview, role.capitalize())
+		household_labels[role] = app._label(overview)
+	_show_household(persons)
+	overview.add_child(HSeparator.new())
+	var council := preload("res://ui/council_panel.gd").new()
+	overview.add_child(council)
+	council.configure(app)
 	var board := preload("res://ui/values_board.gd").new()
-	get_child(1).add_child(board); board.configure(country.get("values",{}),rules.get("axes",[]))
-	var page: Control = get_child(2)
+	values.add_child(board); board.configure(country.get("values",{}),rules.get("axes",[]))
 	for category: String in rules.get("categories",{}):
 		var definition: Dictionary = rules.categories[category]
 		app._label(page,str(definition.name))
@@ -36,12 +51,13 @@ func configure(host: Control) -> void:
 			button.icon = app._texture("res://assets/ui/laws/"+category+".svg"); button.expand_icon = true
 			button.add_theme_constant_override("icon_max_width",24)
 			button.disabled = active or not preload("res://ui/value_requirements.gd").allowed(country,entry)
-			var text := "%s gold, %s prestige. One change per category per365 days." % [snappedf(float(entry.gold) * (1.0 + float(country.get("inflation", 0)) / 100.0), 0.01), snappedf(float(entry.prestige) * (1.0 + float(country.get("corruption", 0)) / 100.0 + (0.25 if int(country.get("bankrupt_until", -1)) > int(app.state.day) else 0.0)), 0.01)]
+			var text := "%s gold, %s prestige. One change per category every %d days." % [snappedf(float(entry.gold) * (1.0 + float(country.get("inflation", 0)) / 100.0), 0.01), snappedf(float(entry.prestige) * (1.0 + float(country.get("corruption", 0)) / 100.0 + (0.25 if int(country.get("bankrupt_until", -1)) > int(app.state.day) else 0.0)), 0.01), int(rules.get("law_cooldown_days", 365))]
 			button.tooltip_text = text+preload("res://ui/value_requirements.gd").effects(entry,rules.axes)+preload("res://ui/value_requirements.gd").describe(entry,rules.axes)
 		page.add_child(HSeparator.new())
 
-	var court := preload("res://ui/court_panel.gd").new(); get_child(3).add_child(court);court.configure(app)
-	var dynasties: Control=get_child(4)
+	var court := preload("res://ui/court_panel.gd").new()
+	court_page.add_child(court)
+	court.configure(app)
 	app._label(dynasties,"Dynasties and family connections")
 	var picker:=OptionButton.new();dynasties.add_child(picker)
 	var houses: Array=[]
@@ -56,21 +72,28 @@ func configure(host: Control) -> void:
 		if picker.selected>=0: preload("res://ui/dynasty_window.gd").open(app,picker.get_item_text(picker.selected)))
 	app._label(dynasties,"Includes parents, children and cross-household spouses. Imported scenario rulers and generated families are marked.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
-	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";get_child(5).add_child(government);government.configure(app)
+	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";reforms.add_child(government);government.configure(app)
 
-	var decisions:=preload("res://ui/decisions_panel.gd").new();get_child(6).add_child(decisions);decisions.configure(app)
-	var council:=preload("res://ui/council_panel.gd").new();get_child(7).add_child(council);council.configure(app)
+	var decisions:=preload("res://ui/decisions_panel.gd").new();decisions_page.add_child(decisions);decisions.configure(app)
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or current_tab!=0 or household_pending: return
+	if not is_visible_in_tree() or current_tab!=0 or household_tabs.current_tab!=0 or household_pending: return
 	var stamp:=str(app.state.get("day",0))
 	if stamp==household_stamp: return
-	household_stamp=stamp;household_pending=true;app._after_day(self,_refresh_household)
+	household_pending=true;app._after_day(self,_refresh_household)
 
 func _refresh_household() -> void:
 	household_pending=false
 	if is_queued_for_deletion():return
-	var data:=Native.invoke("persons")
+	_show_household(Native.invoke("persons"))
+
+func _show_household(data: Dictionary) -> void:
+	household_stamp = str(app.state.get("day", 0))
 	for role: String in household_labels:
-		var p: Dictionary=data.get("persons",{}).get(data.get("household",{}).get(role,""),{})
-		household_labels[role].text=str(p.get("name","None recorded"))+(" | age %s%d | ADM %d / DIP %d / MIL %d" % ["",int(p.get("age",0)),p.get("skills",{}).get("administrative",0),p.get("skills",{}).get("diplomatic",0),p.get("skills",{}).get("military",0)] if not p.is_empty() else "")
+		var person: Dictionary = data.get("persons", {}).get(data.get("household", {}).get(role, ""), {})
+		if person.is_empty():
+			household_labels[role].text = "None recorded"
+			continue
+		var skills: Dictionary = person.get("skills", {})
+		household_labels[role].text = "%s | age %d | ADM %d / DIP %d / MIL %d" % [
+			person.name, person.age, skills.get("administrative", 0), skills.get("diplomatic", 0), skills.get("military", 0)]

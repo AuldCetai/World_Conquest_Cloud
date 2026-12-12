@@ -151,7 +151,7 @@ func _verify() -> void:
 			fail("Could not capture viewport: " + error_string(capture_status))
 			return
 		print("Saved screenshot to " + capture)
-	print("PASS native library, setup, original Japan map, inspect, modal events, five-level clock, Finance and Trade Routes, buildings, society, monthly economy, map layers, save/load, right-click movement/stop, declaration and peace")
+	print("PASS native library, setup, Japan map, inspect, modal events, five-level clock, Finance and Trade Routes, buildings, society, monthly economy, map layers, save/load, right-click movement/stop, declaration and peace")
 	print("Japan locations: %d; JASH treasury: %.2f -> %.2f" % [app.state.territory_owner.size(), start_gold, app.state.countries.JASH.treasury])
 	quit()
 

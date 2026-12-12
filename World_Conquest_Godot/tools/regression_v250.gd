@@ -74,6 +74,7 @@ func verify() -> void:
 	await capture("estates")
 	app._nation_dialog.queue_free();await settle()
 	await load_fixture("res://reports/v250_active_fixture.wcport")
+	check(app._at_war_with("JHOS") and not app._at_war_with("JASH"), "diplomacy distinguishes the enemy from the player's own country")
 	cap=app.state.countries.JASH.capital;app._open_battle(cap);await settle()
 	var first: AcceptDialog=app._battle_dialog
 	check(is_instance_valid(first) and first.visible,"active battle opens window")
