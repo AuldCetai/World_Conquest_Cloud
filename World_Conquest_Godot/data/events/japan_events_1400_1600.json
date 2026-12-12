@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "content_type": "event_design_catalog",
   "title_hu": "Japán eseménykatalógus · 1400–1600",
-  "subtitle_hu": "200 történet,400 döntés,12 elágazó eseménylánc",
+  "subtitle_hu": "220 történet, 440 döntés, 12 elágazó eseménylánc",
   "language": "hu-HU",
   "campaign_years": [
     1400,
@@ -10,26 +10,26 @@
   ],
   "integration_status": "design_data_requires_game_adapter",
   "stats": {
-    "events": 200,
-    "options": 400,
+    "events": 220,
+    "options": 440,
     "chains": 12,
     "chain_nodes": 60,
-    "pool_events": 152,
+    "pool_events": 172,
     "followup_only_events": 48,
-    "random_outcome_events": 15,
+    "random_outcome_events": 20,
     "probabilistic_followup_options": 17,
-    "once_only_events": 78,
+    "once_only_events": 98,
     "historical_anchors": 7,
     "category_counts": {
       "historical": 30,
-      "military": 25,
-      "nobility": 25,
-      "economy": 25,
-      "population": 25,
-      "religion": 20,
-      "technology": 20,
-      "disaster": 15,
-      "diplomacy": 15
+      "military": 28,
+      "nobility": 27,
+      "economy": 28,
+      "population": 27,
+      "religion": 24,
+      "technology": 23,
+      "disaster": 17,
+      "diplomacy": 16
     }
   },
   "categories": [
@@ -43,56 +43,56 @@
     {
       "id": "military",
       "label_hu": "Háború és hadsereg",
-      "count": 25,
+      "count": 28,
       "color": "#c88077",
       "label_en": "Military Affairs"
     },
     {
       "id": "nobility",
       "label_hu": "Daimjók és nemesség",
-      "count": 25,
+      "count": 27,
       "color": "#ad98cc",
       "label_en": "Daimyo and Nobility"
     },
     {
       "id": "economy",
       "label_hu": "Gazdaság és kereskedelem",
-      "count": 25,
+      "count": 28,
       "color": "#d2b16d",
       "label_en": "Trade and Commerce"
     },
     {
       "id": "population",
       "label_hu": "Népesség és falusi élet",
-      "count": 25,
+      "count": 27,
       "color": "#96b486",
       "label_en": "Village Life"
     },
     {
       "id": "religion",
       "label_hu": "Vallás és kultúra",
-      "count": 20,
+      "count": 24,
       "color": "#8eafc5",
       "label_en": "Faith and Religion"
     },
     {
       "id": "technology",
       "label_hu": "Technológia és tudásátadás",
-      "count": 20,
+      "count": 23,
       "color": "#88a6d0",
       "label_en": "Craft and Learning"
     },
     {
       "id": "disaster",
       "label_hu": "Természeti és helyi katasztrófák",
-      "count": 15,
+      "count": 17,
       "color": "#b0b6c0",
       "label_en": "Calamities"
     },
     {
       "id": "diplomacy",
       "label_hu": "Diplomácia és szomszédság",
-      "count": 15,
+      "count": 16,
       "color": "#83b8af",
       "label_en": "Diplomacy"
     }
@@ -121,7 +121,7 @@
   "rules_hu": [
     {
       "heading": "Mit tartalmaz ez a csomag?",
-      "body": "200 japán esemény 1400–1600 között, 400 döntési lehetőséggel és 12 elágazó eseménylánccal. A láncok 60 csomópontja a 200 esemény része. Ez tervezői tartalomadat és olvasólista: nem módosítja a játék C++/Godot kódját. A feltételek magyar leírások, amelyeket a motor állapotmezőihez kell kötni."
+      "body": "220 japán esemény 1400–1600 között, 440 döntési lehetőséggel és 12 elágazó eseménylánccal. A láncok 60 csomópontja a 220 esemény része. Ez tervezői tartalomadat és olvasólista: nem módosítja a játék C++/Godot kódját. A feltételek magyar leírások, amelyeket a motor állapotmezőihez kell kötni."
     },
     {
       "heading": "Havi sorsolás és relatív súlyok",
@@ -24231,6 +24231,1882 @@
       "required_choices": [],
       "title_en": "A Harvest Truce",
       "description_en": "Border villages ask for a brief truce to finish the harvest. The opposing commanders have agreed to spare the immediate area. Both sides must decide how to uphold the pledge while the wider war continues."
+    },
+    {
+      "id": "JP_EVT_SHI_201",
+      "category": "nobility",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "Peace. The nobility must be active."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 4,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Let the elders choose the heir"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -35,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-35 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Pay for an open hearing"
+        }
+      ],
+      "number": 201,
+      "required_choices": [],
+      "title_en": "The Seal of Approval",
+      "description_en": "The lord of a minor house died before naming an heir. Someone has stamped a paw print on the succession papers. The elders insist they saw him do it.",
+      "shiba_art": 0
+    },
+    {
+      "id": "JP_EVT_SHI_202",
+      "category": "population",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "March through June in a controlled province with a farm."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [
+        "farm"
+      ],
+      "requires_systems": [
+        "calendar",
+        "population"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Divide the land between them"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -50,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-50 gold"
+            },
+            {
+              "kind": "building_level",
+              "value": 1,
+              "target": "selected_province",
+              "duration_months": 0,
+              "reference": "farm",
+              "tone": "positive",
+              "text_en": "+1 Farm level"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Pay for a shared irrigation ditch"
+        }
+      ],
+      "number": 202,
+      "required_choices": [],
+      "title_en": "The Last Row of Rice",
+      "description_en": "A spring flood left a new strip of fertile silt between two villages. Each headman swears his boundary stones were there first. Both sets of stones are still wet.",
+      "shiba_art": 1
+    },
+    {
+      "id": "JP_EVT_SHI_203",
+      "category": "economy",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "An unoccupied province with at least 1,000 urban residents."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 45,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+45 gold"
+            },
+            {
+              "kind": "stability",
+              "value": -2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Take the donation"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -25,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-25 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 3,
+              "target": "country",
+              "duration_months": 24,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 pp trade bonus for 24 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Issue a set of official weights"
+        }
+      ],
+      "number": 203,
+      "required_choices": [],
+      "title_en": "The Short Measure",
+      "description_en": "A market inspector bought a sack of rice, weighed it twice and found three different answers. The merchants offer to make a donation if the scales can quietly disappear.",
+      "shiba_art": 2
+    },
+    {
+      "id": "JP_EVT_SHI_204",
+      "category": "religion",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A peaceful month from August through October."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "calendar",
+        "technology",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 18,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+18 gold"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Print the blank edition"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -20,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-20 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "research_points",
+              "value": 100,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+100 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Invite the village poets instead"
+        }
+      ],
+      "number": 204,
+      "required_choices": [],
+      "title_en": "A Very Long Silence",
+      "description_en": "At the moon-viewing party, our host has been staring at a blank page for an hour. A monk declares the unwritten poem a masterpiece. The printers are already taking orders.",
+      "shiba_art": 3
+    },
+    {
+      "id": "JP_EVT_SHI_205",
+      "category": "military",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 2,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A clan with at least two provinces."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -40,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-40 gold"
+            },
+            {
+              "kind": "army_limit_flat",
+              "value": 200,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+200 army limit for 18 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Hire a permanent relay"
+        },
+        {
+          "effects": [],
+          "random_outcomes": [
+            {
+              "chance_pct": 70,
+              "text_en": "The new route brings the levy rolls in early.",
+              "effects": [
+                {
+                  "kind": "manpower_fixed",
+                  "value": 200,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+200 manpower"
+                },
+                {
+                  "kind": "stability",
+                  "value": 1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+1 stability"
+                }
+              ]
+            },
+            {
+              "chance_pct": 30,
+              "text_en": "The second letter also arrives in pieces.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-1 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Send a second runner"
+        }
+      ],
+      "number": 205,
+      "required_choices": [],
+      "title_en": "A Letter with Teeth",
+      "description_en": "A courier has arrived at court with two seals, a torn sleeve and a dispatch bearing unmistakable tooth marks. His route cuts a full day off the journey.",
+      "shiba_art": 4
+    },
+    {
+      "id": "JP_EVT_SHI_206",
+      "category": "nobility",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A clan with active nobles and at least 35 stability."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Seat the elder house first"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -35,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-35 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Host two smaller gatherings"
+        }
+      ],
+      "number": 206,
+      "required_choices": [],
+      "title_en": "The Seat by the Kettle",
+      "description_en": "Two rival families have sent their finest bowls to the same tea gathering. Both expect the seat of honor. The host has quietly put down a third bowl of water.",
+      "shiba_art": 5
+    },
+    {
+      "id": "JP_EVT_SHI_207",
+      "category": "religion",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled inhabited province."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Move the morning service"
+        },
+        {
+          "effects": [
+            {
+              "kind": "trade_bonus_pp",
+              "value": 2,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 pp trade bonus for 12 months"
+            }
+          ],
+          "random_outcomes": [
+            {
+              "chance_pct": 75,
+              "text_en": "The inns fill up.",
+              "effects": [
+                {
+                  "kind": "gold_fixed",
+                  "value": 25,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+25 gold"
+                }
+              ]
+            },
+            {
+              "chance_pct": 25,
+              "text_en": "Nobody sleeps.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -2,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-2 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Invite pilgrims to hear the chorus"
+        }
+      ],
+      "number": 207,
+      "required_choices": [],
+      "title_en": "The Bell Before Dawn",
+      "description_en": "The new temple bell can be heard across the valley. It wakes the farmers an hour early and brings every dog in the district into the morning service.",
+      "shiba_art": 6
+    },
+    {
+      "id": "JP_EVT_SHI_208",
+      "category": "economy",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled sea coast."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "technology",
+        "trade"
+      ],
+      "geography_tags": [
+        "coast"
+      ],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -60,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-60 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 4,
+              "target": "country",
+              "duration_months": 24,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 pp trade bonus for 24 months"
+            },
+            {
+              "kind": "research_points",
+              "value": 120,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+120 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Commission a public chart"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 35,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+35 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": -1,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 pp trade bonus for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Lease the channel to the captain"
+        }
+      ],
+      "number": 208,
+      "required_choices": [],
+      "title_en": "Red Sails at Low Tide",
+      "description_en": "A captain offers to chart a narrow channel through the shoals. He asks for a share of the tolls. His only previous chart shows a very precise route to the fish market.",
+      "shiba_art": 7
+    },
+    {
+      "id": "JP_EVT_SHI_209",
+      "category": "economy",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A clan with active nobles."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 60,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+60 gold"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Audit the magistrate"
+        },
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Return the silver to the villages"
+        }
+      ],
+      "number": 209,
+      "required_choices": [],
+      "title_en": "The Missing Tax Chest",
+      "description_en": "The tax collector has found the missing silver under a plum tree. He also found a small bone, an excellent abacus and the magistrate’s seal. The magistrate suggests a quiet settlement.",
+      "shiba_art": 8
+    },
+    {
+      "id": "JP_EVT_SHI_210",
+      "category": "technology",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled town with at least 500 urban residents."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army",
+        "population",
+        "technology"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -65,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-65 gold"
+            },
+            {
+              "kind": "research_points",
+              "value": 450,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+450 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Fund a school of carpentry"
+        },
+        {
+          "effects": [
+            {
+              "kind": "army_limit_flat",
+              "value": 200,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+200 army limit for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Hire the team to improve the barracks"
+        }
+      ],
+      "number": 210,
+      "required_choices": [],
+      "title_en": "A Castle in Miniature",
+      "description_en": "A carpenter has built a scale model of the proposed keep. The council loves the deep eaves and raised floor. Only the architect seems worried that the gate is just wide enough for a dog.",
+      "shiba_art": 9
+    },
+    {
+      "id": "JP_EVT_SHI_211",
+      "category": "military",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At war with at least two regiments."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army",
+        "nobility",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -45,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-45 gold"
+            },
+            {
+              "kind": "army_limit_flat",
+              "value": 400,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+400 army limit for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Call the officers back for drill"
+        },
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Promote the officer who spoke up"
+        }
+      ],
+      "number": 211,
+      "required_choices": [],
+      "title_en": "The General’s Fan",
+      "description_en": "In the middle of a council of war, a young officer discovers that half the camp understands the commander’s fan signals backwards. Everyone agrees that the last parade finally makes sense.",
+      "shiba_art": 10
+    },
+    {
+      "id": "JP_EVT_SHI_212",
+      "category": "population",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled sea coast with at least 5,000 residents."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "trade"
+      ],
+      "geography_tags": [
+        "coast"
+      ],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Share the catch at a public feast"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 30,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+30 gold"
+            }
+          ],
+          "random_outcomes": [
+            {
+              "chance_pct": 65,
+              "text_en": "The fishers agree to alternate days.",
+              "effects": [
+                {
+                  "kind": "trade_bonus_pp",
+                  "value": 2,
+                  "target": "country",
+                  "duration_months": 12,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+2 pp trade bonus for 12 months"
+                }
+              ]
+            },
+            {
+              "chance_pct": 35,
+              "text_en": "A dispute closes the landing.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -2,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-2 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Lease the fishing grounds"
+        }
+      ],
+      "number": 212,
+      "required_choices": [],
+      "title_en": "One Fish, Two Villages",
+      "description_en": "A vast school of fish has appeared between two stretches of beach. Each village claims the catch. On the first morning, the mediator brings back one enormous fish and no agreement.",
+      "shiba_art": 11
+    },
+    {
+      "id": "JP_EVT_SHI_213",
+      "category": "religion",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "During peacetime."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "technology",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -28,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-28 gold"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            },
+            {
+              "kind": "research_points",
+              "value": 80,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+80 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Take the troupe to court"
+        },
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Let them tour the villages"
+        }
+      ],
+      "number": 213,
+      "required_choices": [],
+      "title_en": "The Mask That Winked",
+      "description_en": "An actor dropped his mask halfway through a solemn play. The audience thought the startled face beneath it was part of the performance. Even the abbot is asking for an encore.",
+      "shiba_art": 12
+    },
+    {
+      "id": "JP_EVT_SHI_214",
+      "category": "disaster",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled province with at least 10,000 people."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "technology"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -55,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-55 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Open the storehouse"
+        },
+        {
+          "effects": [],
+          "random_outcomes": [
+            {
+              "chance_pct": 70,
+              "text_en": "The fever passes.",
+              "effects": [
+                {
+                  "kind": "research_points",
+                  "value": 100,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+100 research points"
+                }
+              ]
+            },
+            {
+              "chance_pct": 30,
+              "text_en": "The ward fills before help arrives.",
+              "effects": [
+                {
+                  "kind": "population_pct",
+                  "value": -1,
+                  "target": "selected_province",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-1% local population (rounded to 100)"
+                },
+                {
+                  "kind": "stability",
+                  "value": -1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-1 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Rely on local healers"
+        }
+      ],
+      "number": 214,
+      "required_choices": [],
+      "title_en": "A Sniffle at the Gate",
+      "description_en": "A fever has reached the guesthouse by the town gate. The physician asks to use the lord’s store of herbs. The steward is still trying to find the key.",
+      "shiba_art": 13
+    },
+    {
+      "id": "JP_EVT_SHI_215",
+      "category": "technology",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled town with at least 1,000 urban residents."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "technology",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 35,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+35 gold"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Sell the entire batch"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -30,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-30 gold"
+            },
+            {
+              "kind": "research_points",
+              "value": 240,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+240 research points"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 2,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 pp trade bonus for 18 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Let the apprentices experiment"
+        }
+      ],
+      "number": 215,
+      "required_choices": [],
+      "title_en": "The Crooked Cup",
+      "description_en": "A kiln has produced a batch of lopsided cups. A visiting collector insists that every flaw is deliberate. The apprentice responsible has wisely stopped apologizing.",
+      "shiba_art": 14
+    },
+    {
+      "id": "JP_EVT_SHI_216",
+      "category": "religion",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "June through September in peacetime."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "calendar",
+        "trade",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -32,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-32 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Light the river road"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 22,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+22 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 1,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 pp trade bonus for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Sell the spare lanterns to visitors"
+        }
+      ],
+      "number": 216,
+      "required_choices": [],
+      "title_en": "A Thousand Paper Lanterns",
+      "description_en": "The festival committee ordered a lantern for every household. A clerk counted every kennel as well. The extra lanterns are already painted with the clan crest.",
+      "shiba_art": 15
+    },
+    {
+      "id": "JP_EVT_SHI_217",
+      "category": "military",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At war with a neighboring clan."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army",
+        "diplomacy",
+        "nobility",
+        "technology",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "research_points",
+              "value": 140,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+140 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Bring the scout home"
+        },
+        {
+          "effects": [],
+          "random_outcomes": [
+            {
+              "chance_pct": 65,
+              "text_en": "He sends back a complete muster roll.",
+              "effects": [
+                {
+                  "kind": "army_limit_flat",
+                  "value": 400,
+                  "target": "country",
+                  "duration_months": 18,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+400 army limit for 18 months"
+                },
+                {
+                  "kind": "manpower_fixed",
+                  "value": 200,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+200 manpower"
+                }
+              ]
+            },
+            {
+              "chance_pct": 35,
+              "text_en": "The painter recognizes him.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -2,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-2 stability"
+                },
+                {
+                  "kind": "nobility_loyalty",
+                  "value": -1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-1 nobility loyalty"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Leave him in place"
+        }
+      ],
+      "number": 217,
+      "required_choices": [],
+      "title_en": "The Most Conspicuous Spy",
+      "description_en": "Our scout returned from a neighboring court with a list of its officers. He also appears in the background of an official portrait, looking directly at the painter.",
+      "shiba_art": 16
+    },
+    {
+      "id": "JP_EVT_SHI_218",
+      "category": "technology",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A clan with a research office."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "technology"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -55,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-55 gold"
+            },
+            {
+              "kind": "research_points",
+              "value": 380,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+380 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Pay for a year of observations"
+        },
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            },
+            {
+              "kind": "research_points",
+              "value": 80,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+80 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Publish a farmer’s calendar"
+        }
+      ],
+      "number": 218,
+      "required_choices": [],
+      "title_en": "A Star over the Storehouse",
+      "description_en": "A scholar has marked a new star above the rice storehouse. The night watch believes it foretells a good harvest. The scholar would like another year of observations before announcing anything.",
+      "shiba_art": 17
+    },
+    {
+      "id": "JP_EVT_SHI_219",
+      "category": "disaster",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "province",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "A controlled river province."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "population",
+        "trade"
+      ],
+      "geography_tags": [
+        "river"
+      ],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -50,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-50 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 3,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 pp trade bonus for 18 months"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": false,
+          "label_en": "Hire a master bridge builder"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 15,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+15 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": -1,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 pp trade bonus for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": true,
+          "label_en": "Run a temporary ferry"
+        }
+      ],
+      "number": 219,
+      "required_choices": [],
+      "title_en": "The Bridge Inspector",
+      "description_en": "The first inspector crossed the repaired bridge, looked back and refused to cross it again. The carpenters say the sound was probably a very large cricket.",
+      "shiba_art": 18
+    },
+    {
+      "id": "JP_EVT_SHI_220",
+      "category": "diplomacy",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At peace with at least one neighboring clan."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "diplomacy",
+        "nobility",
+        "technology",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 55,
+          "option_id": "A",
+          "no_immediate_gold_cost": true,
+          "label_en": "Present it to the leading house"
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -35,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-35 gold"
+            },
+            {
+              "kind": "research_points",
+              "value": 300,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+300 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "ai_weight": 45,
+          "option_id": "B",
+          "no_immediate_gold_cost": false,
+          "label_en": "Pay a craftsman to study it"
+        }
+      ],
+      "number": 220,
+      "required_choices": [],
+      "title_en": "A Gift That Ticks",
+      "description_en": "An envoy has brought a lacquered box that ticks softly. Inside is a foreign clock. The court has spent the entire afternoon pretending to know what time it is.",
+      "shiba_art": 19
     }
   ]
 }

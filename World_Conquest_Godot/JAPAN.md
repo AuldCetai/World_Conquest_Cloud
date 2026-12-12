@@ -1,5 +1,23 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Very Trade Island
+
+On an owned, controlled Japanese sea coast open **Buildings → Trade → Trade Island**. Confirm the fixed 2,000 gold price. One island fits each of the 283 sites, with or without a Harbor. Construction takes 720 days before speed bonuses. The island earns 12 monthly trade gold and incurs 2 in upkeep before national modifiers. Occupation pauses construction, settlement and trade, but upkeep continues.
+
+The first families arrive at the twelfth monthly census under the owner's control after completion. The founding group includes 60 merchants among 600 urban residents. Each invitation is optional. Its price is due immediately. The additional residents and revenue arrive with the founding group.
+
+| Controlled month | Offer | Gold | Extra residents | Merchants included | Extra monthly trade |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 3 | The Price of Passage | 300 | 120 | 20 | +2 |
+| 6 | A Warehouse for Cheese | 500 | 180 | 30 | +3 |
+| 9 | The Tulip Clause | 800 | 300 | 50 | +5 |
+
+Fully funded, the project costs 3,600 gold including the island, brings 1,200 residents including 160 merchants and yields 20 gold per month after local upkeep. The registered merchants are civilian traders. They generate local dues independently of the national agents assigned to routes. The model grows from 5 houses to 11 with any deal and to 18 with at least 60 extra merchants.
+
+Check **Society** for the new Dutch culture and arrivals, **Goods** for the monthly receipts, and **Trade Island** for settlement progress. Once founded, the port can train **Dutch Musketeers** in **Recruitment → Ranged**. Each 200-person regiment costs 72 gold and takes 90 days before modifiers, with 2.40 Fire and 0.85 Shock compared with 1.95 and 0.65 for Nanban Musketeers. Base monthly upkeep is 5.20 gold. The island replaces the normal local school and technology requirements for this unit. Army capacity and manpower still apply.
+
+Right-click **Trade Island** to review demolition. Finish or cancel outstanding local Dutch recruitment first. Demolition ends the trade receipts and future recruitment, but residents and trained regiments remain. A separate Harbor retains its level and output.
+
 ## Japan Dynasties
 
 Press **F9** to manage the clan. See the [household and character guide](JAPAN_DYNASTIES.md) and [port commands](JAPAN_MARITIME.md) for the full rules.
@@ -20,7 +38,7 @@ Open a Japanese land province and select Society. From February 1400 onward, hov
 
 ### Events and illustrations
 
-The Japanese campaign uses 200 English events, 400 choices and 12 branching stories from 1400 through 1600. Original Hungarian design fields remain in the data for reference. Each chain has a dedicated painting. Other events use nine subject paintings. Each of the 40 main technologies has its own illustration. The 80 related innovations share their parent painting.
+The Japanese campaign uses 220 English events, 440 choices and 12 branching stories from 1400 through 1600. Original Hungarian design fields remain in the data for reference. Each chain has a dedicated painting. Twenty Shiba tales each have an original illustration. They appear at most once per clan in the normal pool, independently of island ownership. Seasons, regional features and the state of the clan determine eligibility. Five tales have a choice with a chance of two different results. Other events use nine subject paintings. Each of the 40 main technologies has its own illustration. The 80 related innovations share their parent painting.
 
 - Each eligible clan rolls once per month. The highest applicable chance wins, 8% in peace, 12% below 40 stability and 16% at war. At least three month numbers separate decisions. Due continuations take priority. Unseen eligible stories are preferred, then relative weights determine the result. The ordinary national event pool is replaced for Japan. Global events, secret objectives, peace and diplomatic messages remain.
 - Check both options for exact prices, chances and later consequences. Income-based prices use up to 12 past monthly receipts and range from 5 to 150 gold. Disabled options explain what is missing. Esc or × leaves the decision pending. Reopen it from the bottom bar or with the pause key. Time waits for the decision.
@@ -74,7 +92,7 @@ A békés próbában 34 klán a legelső alkalommal választott kutatást, hozz�
 
 ### Építkezés és helyi toborzás
 
-A **Buildings** menüben az **All** mind a 35 típust mutatja. A többi gomb a 12 gazdasági, 5 kereskedelmi, 10 katonai, 4 kutatási és 4 igazgatási épületet szűri. A bal kattintás épít, a jobb kattintás egy szintet bont. Az egérrel az ikon fölé állva látszik az ár, az idő, a várható havi helyi egyenleg, a bónusz és az akadály. Az országos előnyök külön szerepelnek.
+A **Buildings** menüben az **All** mind a 36 típust mutatja. A többi gomb a 12 gazdasági, 6 kereskedelmi, 10 katonai, 4 kutatási és 4 igazgatási épületet szűri. A bal kattintás épít, a jobb kattintás egy szintet bont. Az egérrel az ikon fölé állva látszik az ár, az idő, a várható havi helyi egyenleg, a bónusz és az akadály. Az országos előnyök külön szerepelnek.
 
 * Minden megépült szint az alapár 5%-ával drágítja a következőt ugyanott. Egy 21-es Farm következő szintje 30 × 2,05 = 61,50 arany, az infláció és a kutatási kedvezmények előtt. A régi gazdaságból a kezdő Farm és Smithy hozama és a meglévő munkaerőszabályok megmaradtak. A katonai épületekhez nem kell külön szabad munkás.
 * A Mine lelőhelyet, a Fishery tengert vagy tópartot, a Lumber Camp erdőt, a Vineyard megfelelő klímát és gyümölcsöt vagy termőföldet igényel. A Harbor továbbra is csak tenger mellett épülhet.
@@ -82,7 +100,7 @@ A **Buildings** menüben az **All** mind a 35 típust mutatja. A többi gomb a 1
 * Új játékban a fővárosban van egy Barracks. Az induló 600 katona mellett így általában még egy 200 fős ezred elfér. A korábbi mentés épületei változatlanok, az abban már folyamatban lévő kiképzés befejeződhet. Az új rendeléshez a helyi feltételek is kellenek.
 * A **Recruitment → Compare units** két kiválasztott ezred alapadatait veti össze. Az **Attack / gold** értéke (Fire + Shock) / arany, azonos súlyú szakaszokkal. A csata eredményét a létszám, morál, terep, ellátás és egyéb tényezők is befolyásolják.
 * A tartományi kiképzéshez minden előírt épületnek ugyanott kell állnia. A milíciához nincs épületfeltétel. A seregből rendelt ezredekhez a játék külön szabad helyeket keres úgy, hogy együtt a legkevesebbet utazzák a közúton. Ha nincs elég alkalmas hely, az egész kérést elutasítja. A megszállás vagy egy szükséges épület lebontása szünetelteti a kiképzést.
-* A 20 egység ára, képzési ideje, menetideje és két harci szorzója a beküldött táblázatot követi. Az új típusok havi fenntartása és napi ellátási igénye első egyensúlyi beállítás. A Firearm bónusz a Teppō Ashigaru, Nanban Musketeers, Pike and Shot és Mounted Teppō típusokra vonatkozik. A könyv ikonnal jelölt Academy kutatást gyorsít, a Military Academy a Samurai képzéséhez szükséges.
+* Az eredeti 20 egység ára, képzési ideje, menetideje és két harci szorzója a beküldött táblázatot követi. Az új típusok havi fenntartása és napi ellátási igénye első egyensúlyi beállítás. A Firearm bónusz a Teppō Ashigaru, Nanban Musketeers, Dutch Musketeers, Pike and Shot és Mounted Teppō típusokra vonatkozik. A könyv ikonnal jelölt Academy kutatást gyorsít, a Military Academy a Samurai képzéséhez szükséges.
 
 | Egység | Legkorábbi év | Kutatás | Helyi épület |
 | --- | ---: | --- | --- |
@@ -96,6 +114,7 @@ A **Buildings** menüben az **All** mind a 35 típust mutatja. A többi gomb a 1
 | Yumi Ashigaru | 1400 | – | Archery School |
 | Crossbow Corps | 1430 | Specialized Craft Workshops + Regional Merchant Agreements | Archery School |
 | Teppō Ashigaru | 1543 | Matchlock Adoption | Gunsmith |
+| Dutch Musketeers | – | – | Artificial Island + Dutch settlement |
 | Nanban Musketeers | 1560 | Matchlock Adoption + Large Artisan Production Districts | Gunsmith |
 | Pike and Shot | 1575 | Coordinated Combined-Arms Formations + Open Market Charters | Gunsmith + Yari School |
 | Mounted Retainers | 1400 | – | Stable |

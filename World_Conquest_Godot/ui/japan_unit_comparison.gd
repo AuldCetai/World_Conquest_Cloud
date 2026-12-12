@@ -18,6 +18,22 @@ var pickers: Array[OptionButton] = []
 var _details: Array[Label] = []
 var _cells := {}
 
+# A gilded tricolour shield marks the Dutch contingent in both pickers
+# and on the two recruitment panels. Keep the texture at menu-icon size.
+static var _dutch_badge: Texture2D
+static func badge(unit: Dictionary) -> Texture2D:
+	if unit.id != "dutch_musketeers": return null
+	if _dutch_badge == null:
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="21" height="23" viewBox="0 0 42 46">' + \
+			'<path fill="#f3c363" stroke="#382719" stroke-width="2.5" d="M2 4L21 1.5L40 4V21Q40 35 21 44Q2 35 2 21Z"/>' + \
+			'<path fill="#1e4676" d="M6 7L21 5L36 7V20Q36 32 21 39Q6 32 6 20Z"/>' + \
+			'<path fill="#d97823" d="M6 7L21 5L36 7V16H6Z"/><path fill="#fffae5" d="M6 16H36V20Q36 23 35 26H7Q6 23 6 20Z"/>' + \
+			'<path fill="#ffffff" fill-opacity="0.15" d="M6 7L21 5V39Q6 32 6 20Z"/></svg>'
+		var surface := Image.new()
+		if surface.load_svg_from_string(svg) == OK:
+			_dutch_badge = ImageTexture.create_from_image(surface)
+	return _dutch_badge
+
 func _band(style: String) -> HBoxContainer:
 	var panel := S.panel(style)
 	var plate := panel.get_theme_stylebox("panel").duplicate() as StyleBox
@@ -64,7 +80,10 @@ func open(host: Control, units: Array) -> void:
 			var index := picker.item_count
 			picker.add_item(unit.name)
 			picker.set_item_metadata(index, unit.id)
-			popup.set_item_tooltip(index, unit.group.capitalize() + ("  ·  " + unit.requirement if not unit.requirement.is_empty() else ""))
+			var emblem := badge(unit)
+			if emblem: picker.set_item_icon(index, emblem)
+			var need := str(unit.get("site_requirement", unit.requirement))
+			popup.set_item_tooltip(index, unit.group.capitalize() + ("  ·  " + need if not need.is_empty() else ""))
 			if unit.id == initial: picker.select(index)
 		picker.item_selected.connect(_update)
 	for i in METRICS.size():
@@ -102,12 +121,15 @@ func _update(_choice := 0) -> void:
 		var status := "Unlocked" if can_recruit else ("No site" if unit.available else "Tech locked")
 		if unit.foreign: status += "   ·   Foreign tradition"
 		if not unit.requirement.is_empty(): status += "\n" + str(unit.requirement)
+		if unit.has("site_requirement"): status += "\n" + str(unit.site_requirement)
 		if not unit.get("buildings", []).is_empty():
 			status += "\n" + " + ".join(unit.buildings) + "   ·   Sites %d" % unit.sites
 		_details[i].text = unit.group.capitalize() + "   ·   " + status
 		_details[i].add_theme_color_override("font_color", S.POSITIVE if can_recruit else S.GOLD)
 		_details[i].mouse_filter = MOUSE_FILTER_PASS
 		_details[i].tooltip_text = unit.reason
+		if unit.has("wait_months"):
+			_details[i].tooltip_text = "A Dutch settlement forms after %d months of local control. No research required." % unit.wait_months
 	for metric: Array in METRICS:
 		var key: String = metric[0]
 		var values := PackedFloat64Array()

@@ -35,7 +35,8 @@ static const Expected roster[]={
     {"mounted_gunners",  48, 80, 6,1.45,1.05,"cavalry",{"JP_MIL_07","JP_MIL_06"}},
     {"artillery",        43,120,15,1.55,.35,"artillery",{"JP_IND_06"}},
     {"field_artillery",  60,100,12,2.00,.25,"artillery",{"JP_IND_06","JP_MIL_07"}},
-    {"siege_artillery",  90,180,22,3.00,.10,"artillery",{"JP_IND_08","JP_ECO_07"}}
+    {"siege_artillery",  90,180,22,3.00,.10,"artillery",{"JP_IND_08","JP_ECO_07"}},
+    {"dutch_musketeers", 72, 90,11,2.40,.85,"ranged",{}}
 };
 
 static void require(bool ok,const string& label) {
@@ -59,6 +60,7 @@ static json fixture() {
         {"habitable",true},{"neighbors",{"A","B"}}};
     for(auto& u:wc::japan_units::all)for(const auto* name:{u.site,u.second_site})
         if(*name && string(name)!="Armory") w["provinces"]["A"]["buildings"][name]=1;
+    w["provinces"]["A"]["dutch_settlement"]={{"months",12},{"founded",true}};
     wc::military_initialize(w);
     return w;
 }
@@ -93,7 +95,7 @@ static void catalogue() {
     const auto start=fixture();
     const auto summary=wc::military_summary(start,"A");
     const auto& rows=summary.at("unit_roster");
-    check(rows.is_array() && rows.size()==20,"Twenty Japan unit choices");
+    check(rows.is_array() && rows.size()==21,"Twenty-one Japan unit choices");
     std::map<string,json> by_id;
     std::set<string> codes;
     for(const auto& row:rows){
@@ -205,7 +207,8 @@ static void combat() {
         near(fire/baseline.first,exposed*u.fire/.78,u.id+" effective Fire");
         near(shock/baseline.second,exposed*u.shock/1.16,u.id+" effective Shock");
         const auto boosted=duel(u.id,true);
-        const bool eligible=u.id=="matchlock" || u.id=="pike_and_shot" || u.id=="musketeers" || u.id=="mounted_gunners";
+        const bool eligible=u.id=="matchlock" || u.id=="pike_and_shot" || u.id=="musketeers" ||
+            u.id=="dutch_musketeers" || u.id=="mounted_gunners";
         near(boosted.first/fire,eligible?1.09:1.,u.id+" specific research bonus");
 
         auto w=fixture();
@@ -238,11 +241,11 @@ static void mixed_army() {
     const auto& parent=armies.at(keys.front());
     for(const auto& u:roster)require(parent.at("composition").at(u.id)==1,u.id+" retained through merge and serialization");
     check(md::travel_days(w,parent,"A","F")==18,"Mixed march uses slowest travel time on plains");
-    const json selection={{"militia",1},{"pike_and_shot",1},{"mounted_gunners",1},{"siege_artillery",1}};
+    const json selection={{"militia",1},{"pike_and_shot",1},{"mounted_gunners",1},{"siege_artillery",1},{"dutch_musketeers",1}};
     const auto split=wc::military_split(w,"A",keys.front(),selection);
     check(split.at("ok"),"Split a selection containing all four families");
     const auto& child=armies.at(split.at("army_id").get<string>());
-    check(md::men(child)==800 && md::men(parent)==3200,"Mixed split conserves strength");
+    check(md::men(child)==1000 && md::men(parent)==3200,"Mixed split conserves strength");
     for(const auto& u:roster){
         const bool taken=selection.contains(u.id);
         require(child.at("composition").value(u.id,0)==int(taken) &&
@@ -292,9 +295,110 @@ static void local_sites() {
         if(row.at("id")=="archers") check(row.at("sites")==0,"No occupied school in roster");
 }
 
+static void dutch_costs_and_ai() {
+    auto w=fixture();
+    auto& p=w["provinces"]["A"];
+    p["buildings"]={{"Artificial Island",1}};
+    w["date"]["day"]=wc::japan_recruitment_day("A");
+    w["military"]["ai_war_enabled"]=false;
+    w["countries"]["A"]["manpower"]=600;
+    auto forces=w;
+    md::create(forces,"A","A","dutch_musketeers",5);
+    near(wc::military_monthly_upkeep(forces,"A"),26.,"Dutch military upkeep");
+    near(wc::economy_military_upkeep(forces,"A"),26.,"Dutch finance upkeep");
+
+    // With two infantry, the next AI choice is ranged. Only an island is
+    // available, so this also exercises fallback to the levy when locked.
+    md::create(w,"A","A","infantry",2);
+    const auto recruited=[](json world){
+        wc::military_ai_step(world,"B");
+        const auto& orders=world.at("countries").at("A").at("recruitment_queue");
+        return orders.size()==1 && orders.at(0).at("unit")=="dutch_musketeers";
+    };
+    check(recruited(w),"A solvent AI can train Dutch Musketeers");
+    w["countries"]["A"]["treasury"]=90.;
+    check(!recruited(w),"AI retains its upkeep reserve");
+    w["countries"]["A"]["treasury"]=5000.;
+    p.erase("dutch_settlement");
+    check(!recruited(w),"AI cannot recruit before settlement");
+}
+
+static void dutch_sites() {
+    const string unit="dutch_musketeers";
+    const auto row=[&](const json& w){
+        const auto report=wc::military_summary(w,"A");
+        for(const auto& r:report.at("unit_roster"))if(r.at("id")==unit)return r;
+        throw std::runtime_error("Missing Dutch regiment");
+    };
+    const auto invalid=[](const json& w){
+        try { md::validate_dutch_units(w); }
+        catch(const std::invalid_argument&) { return true; }
+        return false;
+    };
+    auto w=fixture();
+    auto& p=w["provinces"]["A"];
+    p["buildings"]={{"Artificial Island",1}};
+    p.erase("dutch_settlement");
+    recruitment(w,unit,false);
+    p["dutch_settlement"]={{"months",11},{"founded",false}};
+    recruitment(w,unit,false);
+    check(row(w).at("sites")==0,"An unfinished settlement cannot train troops");
+    check(wc::dutch::arrive(w,"A",p,365,false),"The twelfth controlled month opens the site");
+    recruitment(w,unit,true);
+    const auto card=row(w);
+    check(card.at("sites")==1 && card.at("free_sites")==1 && card.at("site_ids")==json::array({"A"}) &&
+        card.at("requires").empty() && card.at("buildings")==json::array({"Artificial Island"}),
+        "A settled island is sufficient without research, schools or a harbor");
+    near(card.at("upkeep"),5.2,"Dutch monthly cost");
+    near(card.at("daily"),.25,"Dutch daily provisions");
+    p["controller"]="B";
+    recruitment(w,unit,false);
+    check(row(w).at("sites")==0,"Occupation blocks Dutch recruitment");
+    p["controller"]="A";
+    p["buildings"].erase("Artificial Island");
+    recruitment(w,unit,false);
+    auto& island=w["provinces"]["D"];
+    island=p;
+    island["neighbors"]=json::array({"A"});
+    island["buildings"]["Artificial Island"]=1;
+    p["neighbors"]=json::array({"D"});
+    p.erase("dutch_settlement");
+    p["buildings"]["Artificial Island"]=1;
+    const auto army=md::create(w,"A","A","infantry");
+    const auto local=wc::military_queue_recruit(w,"A","A",unit);
+    check(!local.at("ok").get<bool>() && local.value("message","").find("Dutch settlement")!=string::npos,
+          "Another province's settlement never opens the local button");
+    check(wc::military_queue_army_recruits(w,"A",army,{{unit,1}}).at("ok") &&
+          w["countries"]["A"]["recruitment_queue"][0].at("province")=="D",
+          "Army orders skip a closer unsettled island");
+    check(row(w).at("free_sites")==0 && row(w).at("sites")==1,"Army menu sees a busy site");
+    check(!wc::military_queue_army_recruits(w,"A",army,{{unit,1}}).at("ok").get<bool>(),
+          "Cannot reserve the only settled island twice");
+    island["controller"]="B";
+    auto restored=json::parse(w.dump());
+    md::validate_dutch_units(restored);
+    wc::military_tick(restored,2);
+    check(restored.at("countries").at("A").at("recruitment_queue")[0].at("training_days")==0,
+          "Occupied training is paused after a reload");
+    restored["provinces"]["D"]["controller"]="A";
+    restored["provinces"]["D"].erase("dutch_settlement");
+    check(invalid(restored),"A pending Dutch order needs a valid settlement in its save");
+    restored["countries"]["A"]["recruitment_queue"][0].erase("local_training");
+    wc::military_tick(restored,3);
+    check(restored.at("countries").at("A").at("recruitment_queue")[0].at("training_days")==0,
+          "Omitting local_training cannot bypass the charter check");
+    restored["countries"]["A"]["recruitment_queue"]=json::array();
+    md::create(restored,"A","A",unit);
+    md::validate_dutch_units(restored);
+    restored["id"]="world_1400";
+    check(invalid(restored),"Dutch regiments cannot be smuggled into World saves");
+}
+
 int main() try {
     catalogue();
     local_sites();
+    dutch_sites();
+    dutch_costs_and_ai();
     training();
     combat();
     mixed_army();

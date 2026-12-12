@@ -361,6 +361,8 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
                 if (building.value().is_number_integer() && building.value().get<std::int64_t>() > 0)
                     completed[building.key()] = building.value();
             }
+            if(render_japanese_settlements && completed.contains("Artificial Island") && dutch::founded(p))
+                completed["Dutch Settlement"]=dutch::tier(p); // visual stage, not a second building
             if (!completed.empty()) result["settlement_buildings"][id] = std::move(completed);
         }
         // Like map_observed_owner, unknown provinces use a live fallback; their

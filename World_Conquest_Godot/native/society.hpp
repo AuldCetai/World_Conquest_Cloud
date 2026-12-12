@@ -1,12 +1,14 @@
 #pragma once
 
 #include "social_status.hpp"
+#include "japan_dutch_settlement.hpp"
 #include "province_index.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <map>
 #include <string>
+#include <string_view>
 #include <nlohmann/json.hpp>
 
 namespace wc {
@@ -168,6 +170,9 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
             if (!parts.contains(target)) parts[target] = 0.0;
             auto other = parts.end();
             for (auto it = parts.begin(); it != parts.end(); ++it) {
+                // The chartered community retains its culture while the
+                // island stands. Population losses and migration still apply.
+                if (it.key()=="Dutch" && group==std::string_view("cultures") && dutch::founded(p)) continue;
                 if (it.key() != target && (other == parts.end() || *it > *other)) other = it;
             }
             if (other != parts.end()) {

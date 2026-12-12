@@ -41,13 +41,23 @@ func verify():
 	app._select_province(app.state.countries.JASH.capital)
 	app._province_inspector._tabs.current_tab = 4
 	var b = app._province_roster
-	check(b.visible and b.rows.size() == 20, "Twenty units in Japan")
+	check(b.visible and b.rows.size() == 21, "Twenty-one units in Japan")
 	if b.rows.is_empty():quit(1);return
 	await settle()
 	var local: Dictionary = app._province_inspector._last_view.province.buildings
 	check(local.get("Barracks",0) > 0, "Opening capital Barracks")
 	check(not b.rows.militia.plus.disabled and not b.rows.infantry.plus.disabled, "Opening recruitment")
 	check(b.rows.matchlock.plus.disabled and b.rows.matchlock.plus.tooltip_text.contains("Gunsmith"), "Building and tech gate together")
+	var dutch: Dictionary = b.rows.dutch_musketeers
+	check(dutch.plus.disabled and dutch.plus.tooltip_text.contains("Dutch settlement") and dutch.plus.tooltip_text.contains("12 months"), "Dutch charter lock")
+	check(dutch.row.has_node("Badge") and dutch.row.get_node("Badge").texture != null, "Dutch tricolour shield")
+	var charter := {"buildings":["Artificial Island"], "site_ids":["port"], "sites":1, "free_sites":1}
+	var buildings := {"Artificial Island":1}
+	check(b.local_reason(charter, false, buildings, "port").is_empty(), "Settled island qualifies")
+	check(not b.local_reason(charter, false, buildings, "inland").is_empty(), "Charter is province-specific")
+	check(b.local_reason(charter, true).is_empty() and not b.local_reason(charter, true, {}, "", 2).is_empty(), "One free site per order")
+	charter.free_sites=0
+	check(not b.local_reason(charter, true).is_empty(), "Busy island unavailable for reinforcements")
 	for unit: Dictionary in app.state.military.unit_roster:
 		var row: Dictionary = b.rows[unit.id]
 		check(row.title.text == unit.name and (unit.requirement.is_empty() or row.plus.tooltip_text.contains(unit.requirement)), "Name and requirements " + unit.id)
@@ -64,11 +74,12 @@ func verify():
 	b._compare.pressed.emit();await settle()
 	var cmp = app.find_child("JapanUnitComparison", true, false)
 	check(cmp != null, "Compare opens")
-	check(cmp.pickers[0].item_count == 20 and cmp.pickers[1].item_count == 20, "All combinations")
+	check(cmp.pickers[0].item_count == 21 and cmp.pickers[1].item_count == 21, "All combinations")
 	check(cmp._cells.ratio[0].text == "0.139" and cmp._cells.ratio[1].text == "0.078", "Reference ratio")
 	await snap("03-compare")
-	cmp.pickers[0].select(19);cmp.pickers[0].item_selected.emit(19)
-	check(cmp._cells.gold[0].text != "14.00", "Compare updates")
+	cmp.pickers[0].select(20);cmp.pickers[0].item_selected.emit(20)
+	check(cmp._cells.gold[0].text == "72.00" and cmp._cells.fire[0].text == "2.40", "Compare Dutch stats")
+	check(cmp.pickers[0].get_item_icon(20) != null and cmp._details[0].text.contains("Dutch settlement"), "Dutch comparison requirements")
 	root.content_scale_size = Vector2i(1280,720)
 	root.size = root.content_scale_size
 	await snap("04-compare-small")
@@ -90,7 +101,8 @@ func verify():
 	await snap("05-army-summary")
 	a._recruit_button.button_pressed=true;await settle()
 	var roster = a._roster
-	check(roster.rows.size() == 20, "Twenty reinforcement types")
+	check(roster.rows.size() == 21, "Twenty-one reinforcement types")
+	check(roster.rows.dutch_musketeers.plus.disabled and roster.rows.dutch_musketeers.lock.tooltip_text.contains("Dutch settlement"), "No initial Dutch reinforcements")
 	check(roster.rows.matchlock.plus.disabled, "Locked matchlock")
 	roster.rows.militia.plus.pressed.emit()
 	roster._tabs.ranged.pressed.emit()

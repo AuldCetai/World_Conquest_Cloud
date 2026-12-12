@@ -36,6 +36,7 @@ var _fields: Dictionary = {}
 var _buildings: VBoxContainer
 var _building_grid: GridContainer
 var _harbor_goods: Label
+var _island_trade: Label
 var _building_rows: Dictionary = {}
 var _jobs: VBoxContainer
 var _job_rows: Dictionary = {}
@@ -115,6 +116,13 @@ func show_province(view: Dictionary) -> void:
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
 	_sync_population(province if inhabited else {})
+	_island_trade.visible = inhabited and view.has("dutch_trade")
+	if _island_trade.visible:
+		var charter: Dictionary = province.get("dutch_settlement",{})
+		var settled := bool(charter.get("founded",false))
+		var caption := "Dutch port" if settled else "Trade Island %d/%d mo" % [charter.get("months",0),view.island_wait]
+		_island_trade.text = "%s  ·  %+.2f gold/month" % [caption,view.dutch_trade-view.island_upkeep]
+		_island_trade.tooltip_text = "Dutch trade %+.2f  ·  Upkeep −%.2f\n%s  ·  %d residents, including %d merchants\nTrade enters national income while controlled. Upkeep is included above. Figures precede national modifiers." % [view.dutch_trade,view.island_upkeep,"Founders" if settled else "Pledged",view.dutch_residents,view.dutch_merchants]
 	_harbor_goods.visible = inhabited and view.has("harbor_goods")
 	if _harbor_goods.visible:
 		_harbor_goods.text = "Harbor  ·  Level %d/10\nFish %.3f  ·  Pearls %.3f  ·  Net %+.2f gold/month" % [province.buildings.Harbor,view.harbor_goods.fish,view.harbor_goods.pearls,view.harbor_net]
@@ -297,6 +305,11 @@ func _ensure_ui() -> void:
 	_harbor_goods.mouse_filter = Control.MOUSE_FILTER_STOP
 	_harbor_goods.hide()
 	_pages.Goods.add_child(_harbor_goods)
+	_island_trade = Label.new()
+	_island_trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_island_trade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_island_trade.hide()
+	_pages.Goods.add_child(_island_trade)
 	_cell(net, "Net", "net", true)
 	_inhabited_rows.append(net)
 	_buildings = _group("Built levels", "development", "Buildings")
@@ -471,6 +484,8 @@ func _sync_population(province: Dictionary) -> void:
 		"Births minus deaths    %s  (%+.2f%% per year)" % [_signed_count(natural), float(report.get("annual_rate", 0))],
 		"Net migration    %s  (%s in, %s out)" % [_signed_count(migration), _number(arrivals), _number(departures)]
 	])
+	if int(report.get("dutch_arrivals",0)) > 0:
+		lines.append("Of those arrivals, %s came from the Netherlands." % _number(report.dutch_arrivals))
 	var destination := str(report.get("destination", ""))
 	if departures > 0 and not destination.is_empty():
 		lines.append("Destination    " + destination)

@@ -73,7 +73,7 @@ public:
         for(const auto& item:source.at("categories"))categories_[item.at("id")]=item.at("label_en");
         for(const auto& e:source.at("events")){
             if(!ids_.emplace(str(e,"id"),events_.size()).second || e.at("options").size()!=2 ||
-               !categories_.count(str(e,"category")) || number(e,"number")<1 || number(e,"number")>200)
+               !categories_.count(str(e,"category")) || number(e,"number")<1 || number(e,"number")>jp_conditions::last_catalog_number)
                 throw std::invalid_argument("Invalid Japan event definition");
             events_.push_back(e);
         }
@@ -113,6 +113,7 @@ public:
         json view={{"id",event.at("id")},{"type","jp_choice"},{"category",category},{"heading",categories_.at(category)},
             {"title",event.at("title_en")},{"description",event.at("description_en")},{"context",target},
             {"chain",str(event,"chain_id")},{"place",place(w,target)},{"income",mean},{"options",json::array()}};
+        if(event.contains("shiba_art"))view["shiba_art"]=event.at("shiba_art");
         for(const auto& original:event.at("options")){
             const bool ok=available(w,tag,original,target,mean);
             int cost=0;
@@ -185,6 +186,7 @@ public:
         auto close=[&](const string& description){
             queue.front()={{"type","jp_outcome"},{"id",id},{"title",item.at("title")},{"heading","Consequences"},
                 {"category",item.at("category")},{"chain",str(item,"chain")},{"place",item.at("place")},{"description",description}};
+            if(item.contains("shiba_art"))queue.front()["shiba_art"]=item.at("shiba_art");
             return json{{"ok",true}};
         };
         if(!ids_.count(id) || !eligible_date(get(id),history,year,month) ||

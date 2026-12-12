@@ -26,20 +26,28 @@ static func _rule(parent: Control) -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(line)
 
-static func _art(parent: Control, category: String, narrow: bool, chain: String) -> void:
+static func _art(parent: Control, category: String, narrow: bool, chain: String, shiba: int = -1) -> void:
 	var index := CHAINS.find(chain)
 	var columns := 4 if index>=0 else 3
 	var path := CHAIN_ART if index>=0 else ART
+	var rows := 3
+	var inset := 3
+	if shiba >= 0 and shiba < 20:
+		path = "res://assets/backgrounds/japan_shiba_%d.png" % floori(shiba/4.0)
+		index = shiba % 4
+		columns = 2
+		rows = 2
+		inset = 6
 	var sheet := load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if sheet == null:
 		var source := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if source == null or source.is_empty(): return
 		sheet = ImageTexture.create_from_image(source)
 	if index<0: index = maxi(0,CATEGORIES.find(category))
-	var cell := Vector2(sheet.get_size())/Vector2(columns,3)
+	var cell := Vector2(sheet.get_size())/Vector2(columns,rows)
 	var tile := AtlasTexture.new()
 	tile.atlas = sheet
-	tile.region = Rect2((Vector2(index % columns, floori(float(index)/columns))*cell).round(),cell.floor()).grow(-3)
+	tile.region = Rect2((Vector2(index % columns, floori(float(index)/columns))*cell).round(),cell.floor()).grow(-inset)
 	tile.filter_clip = true
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel",Ink.plate("#0b1612","#bc9656",1,4))
@@ -152,6 +160,8 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 		if choices.size()>2 or not option.get("random_outcomes",[]).is_empty():
 			preferred_height = 632
 			break
+	if item.get("island_art",false): preferred_height = 728 if narrow else 500
+	if item.has("offer_art"): preferred_height = 816 if narrow else 568
 	var height := mini(preferred_height,maxi(180,int(available.y)-58))
 	dialog.borderless = true
 	dialog.wrap_controls = false
@@ -180,7 +190,19 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 	var top: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	top.add_theme_constant_override("separation",14 if narrow else 22)
 	layout.add_child(top)
-	if item.has("house_art"):
+	var offer_art := "res://assets/backgrounds/japan_dutch_%d.png" % clampi(int(item.get("offer_art",0)),0,2)
+	if item.has("offer_art") and ResourceLoader.exists(offer_art):
+		var scene := TextureRect.new()
+		scene.name = "TradeEventArt"
+		scene.texture = load(offer_art)
+		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		scene.custom_minimum_size = Vector2(0 if narrow else 390,238 if narrow else 260)
+		scene.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(scene)
+	elif item.get("island_art",false):
+		preload("res://ui/japan_trade_island.gd").art(top,0 if narrow else 432,260 if narrow else 288,item.get("settled",false))
+	elif item.has("house_art"):
 		var scene := TextureRect.new()
 		scene.texture = preload("res://ui/japan_house_art.gd").scene(int(item.house_art))
 		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -189,7 +211,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 		scene.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		top.add_child(scene)
 	else:
-		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")))
+		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)))
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)

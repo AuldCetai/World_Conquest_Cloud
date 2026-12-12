@@ -15,8 +15,9 @@ struct Entry {
     const char *site, *second_site;
     constexpr bool mounted() const { return std::string_view(group)=="cavalry"; }
     constexpr bool battery() const { return std::string_view(group)=="artillery"; }
+    constexpr bool dutch() const { return std::string_view(id)=="dutch_musketeers"; }
 };
-inline constexpr std::array<Entry,20> all{{
+inline constexpr std::array<Entry,21> all{{
     {"infantry", "Ashigaru", "ASH", "infantry", 14, 10, 10, 0.78, 1.16, 1, 0.1, "", "", false, false, "Barracks", ""},
     {"militia", "Peasant Levy", "LEV", "infantry", 7, 5, 12, 0.3, 0.65, 0.5, 0.08, "", "", false, false, "", ""},
     {"light_infantry", "Light Ashigaru", "LGT", "infantry", 12, 15, 8, 0.65, 0.95, 0.9, 0.09, "JP_MIL_01", "", false, false, "Training Ground", ""},
@@ -37,6 +38,7 @@ inline constexpr std::array<Entry,20> all{{
     {"artillery", "Artillery", "ART", "artillery", 43, 120, 15, 1.55, 0.35, 6, 0.3, "JP_IND_06", "", false, false, "Cannon Foundry", ""},
     {"field_artillery", "Light Field Artillery", "FLD", "artillery", 60, 100, 12, 2, 0.25, 7.5, 0.32, "JP_IND_06", "JP_MIL_07", false, false, "Cannon Foundry", ""},
     {"siege_artillery", "Heavy Siege Artillery", "SIE", "artillery", 90, 180, 22, 3, 0.1, 11, 0.48, "JP_IND_08", "JP_ECO_07", true, false, "Cannon Foundry", "Armory"},
+    {"dutch_musketeers", "Dutch Musketeers", "DUT", "ranged", 72, 90, 11, 2.40, 0.85, 5.2, 0.25, "", "", true, true, "Artificial Island", ""},
 }};
 
 inline int capacity(std::string_view type) {

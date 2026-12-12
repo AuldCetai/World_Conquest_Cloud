@@ -9,6 +9,7 @@
 #include "manpower.hpp"
 #include "japan_roads.hpp"
 #include "japan_units.hpp"
+#include "japan_dutch_settlement.hpp"
 #include "province_index.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -148,9 +149,36 @@ inline int military_buildings(const json& p,bool japan) {
     return n;
 }
 inline bool has_training_site(const json& p,const japan_units::Entry& u) {
-    return (!*u.site||level(p,u.site)>0) && (!*u.second_site||level(p,u.second_site)>0);
+    return (!*u.site||level(p,u.site)>0) && (!*u.second_site||level(p,u.second_site)>0)
+        && (!u.dutch()||dutch::founded(p));
+}
+// All Dutch orders are new. Unlike legacy school orders they can never
+// bypass their local requirement, even if a save omits local_training.
+inline bool needs_local_training(const json& order) {
+    return order.value("local_training",false) || (order.contains("unit") && order.at("unit")=="dutch_musketeers");
+}
+inline void validate_dutch_units(const json& w) {
+    const bool japan=str(w,"id")=="japan_1400";
+    const auto& provinces=object(w,"provinces");
+    const auto& model=*japan_units::find("dutch_musketeers");
+    for(const auto& country:object(w,"countries"))for(const auto& order:array(country,"recruitment_queue")){
+        if(str(order,"unit")!=model.id)continue;
+        const auto& p=object(provinces,str(order,"province"));
+        // Occupation pauses training. A transfer of ownership cancels it
+        // on the next tick, so a save during either transition remains valid.
+        if(!japan || !land(p) || !has_training_site(p,model) || !order.value("local_training",false) ||
+           number(order,"remaining")<1 || number(order,"remaining")>recruitment_limit ||
+           number(order,"training_days")<0 || number(order,"training_days")>=model.days)
+            throw std::invalid_argument("Invalid Dutch Musketeers recruitment order.");
+    }
+    // Existing Japanese regiments keep their identity after the island is lost.
+    if(!japan)for(const auto* pool:{"armies","garrisons"})for(const auto& army:object(object(w,"military"),pool))
+        for(const auto& r:array(army,"regiments"))if(str(r,"unit")==model.id)
+            throw std::invalid_argument("Dutch Musketeers are only available in Japan.");
 }
 inline std::string site_message(const json& p,const japan_units::Entry& u) {
+    if(u.dutch() && !has_training_site(p,u))
+        return "Requires an Artificial Island with an established Dutch settlement in this province.";
     std::string missing;
     for(const auto* name:{u.site,u.second_site})if(*name && !level(p,name)){
         if(!missing.empty())missing+=" + ";
@@ -652,7 +680,8 @@ inline json japan_training_sites(const json& w,const std::string& tag,const std:
         for(int i=0;i<count;++i)if(plans[1<<i].days==1000000000){
             const auto& u=*models[i];
             std::string message=std::string(u.name)+" needs a free, reachable, controlled province";
-            if(*u.site)message+=" with "+std::string(u.site);
+            if(u.dutch())message+=" with an Artificial Island and an established Dutch settlement";
+            else if(*u.site)message+=" with "+std::string(u.site);
             if(*u.second_site)message+=" and "+std::string(u.second_site);
             return result(false,message+".");
         }
@@ -1477,7 +1506,7 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
                 const auto& order=queue.front();
                 const auto& site=object(w.at("provinces"),str(order,"province"));
                 const auto* model=japan_units::find(str(order,"unit"));
-                if(!recruitable(site,tag) || (model && order.value("local_training",false) && !has_training_site(site,*model)))
+                if(!recruitable(site,tag) || (model && needs_local_training(order) && !has_training_site(site,*model)))
                     military_cancel_recruitment(w,tag);
             }
         }
@@ -1684,7 +1713,7 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
                 ++order;
                 continue;
             }
-            if(japan_sites && order->value("local_training",false) &&
+            if(japan_sites && needs_local_training(*order) &&
                !has_training_site(w["provinces"][site],*japan_units::find(type))){++order;continue;}
             const auto rule=unit(type);
             const double gold=recruitment_price(w,c,tag,type,rule);
@@ -1805,8 +1834,8 @@ inline json military_summary(const json& w,const std::string& tag) {
         out["matchlocks_unlocked"]=unit_available(w,tag,"matchlock");
         const auto& phases=object(object(w,"battle_rules"),"japan_phases");
         auto& roster=out["unit_roster"]=json::array();
-        std::vector<const json*> owned_sites;
-        for(const auto& p:object(w,"provinces"))if(recruitable(p,tag))owned_sites.push_back(&p);
+        std::vector<std::pair<std::string,const json*>> owned_sites;
+        for(const auto& [id,p]:object(w,"provinces").items())if(recruitable(p,tag))owned_sites.emplace_back(id,&p);
         for(const auto& u:japan_units::all){
             const auto r=unit(u.id);
             out["recruitment_prices"][u.id]={{"gold",recruitment_price(w,country,tag,u.id,r)},{"days",r.training}};
@@ -1817,13 +1846,28 @@ inline json military_summary(const json& w,const std::string& tag) {
             if(*u.site)buildings.push_back(u.site);
             if(*u.second_site)buildings.push_back(u.second_site);
             int sites=0;
-            for(const auto* site:owned_sites)if(has_training_site(*site,u))++sites;
+            for(const auto& [id,site]:owned_sites)if(has_training_site(*site,u))++sites;
             const auto missing=requirements(u,&country);
             roster.push_back({{"id",u.id},{"name",u.name},{"code",u.code},{"group",u.group},
                 {"gold",u.gold},{"days",u.days},{"travel",u.travel},{"upkeep",u.upkeep},{"daily",u.daily},
                 {"fire",real(object(phases,"Fire"),u.id,u.fire)},{"shock",real(object(phases,"Shock"),u.id,u.shock)},
                 {"foreign",u.foreign},{"buildings",std::move(buildings)},{"sites",sites},{"requires",std::move(needed)},{"requirement",requirements(u)},
                 {"available",missing.empty()},{"reason",missing.empty()?"":"Research "+missing+" first."}});
+            if(u.dutch()){
+                // The inspector knows local building levels, but the live
+                // charter and occupied slots are authoritative here.
+                auto& row=roster.back();
+                row["site_requirement"]="Established Dutch settlement";
+                row["wait_months"]=dutch::wait_months;
+                auto& ids=row["site_ids"]=json::array();
+                int free=0;
+                for(const auto& [id,site]:owned_sites)if(has_training_site(*site,u)){
+                    ids.push_back(id);
+                    const auto& orders=out["recruitment_queue"];
+                    if(std::none_of(orders.begin(),orders.end(),[&](const json& order){return str(order,"province")==id;}))++free;
+                }
+                row["free_sites"]=free;
+            }
         }
     }
     const int manpower_used=number(out,"men"),capacity=number(out,"army_capacity");
@@ -1841,7 +1885,7 @@ inline json military_summary(const json& w,const std::string& tag) {
         const auto& province=object(object(w,"provinces"),site);
         if(province.empty()||str(province,"owner")!=tag)reason="The recruitment province was lost.";
         else if(controller(province)!=tag)reason="Training suspended while the province is occupied.";
-        else if(order.value("local_training",false) && valid_unit(type)){
+        else if(needs_local_training(order) && valid_unit(type)){
             const auto msg=site_message(province,*japan_units::find(type));
             if(!msg.empty())reason=msg;
         }

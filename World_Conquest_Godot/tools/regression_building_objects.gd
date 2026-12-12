@@ -167,8 +167,9 @@ func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: St
 		var art := texture.get_image()
 		if art != null and art.get_used_rect().has_area():
 			unique[hash(art.get_data())] = true
-	check(all_kinds.size() == 35 and unique.size() == 35, "35 distinct construction icons rasterize")
-	all_kinds.erase("Harbor") # Harbors have their own coastal geometry.
+	check(all_kinds.size() == 36 and unique.size() == 36, "36 distinct construction icons rasterize")
+	all_kinds.erase("Harbor") # Coastal projects have their own geometry.
+	all_kinds.erase("Artificial Island")
 	var trial := fixture_snapshot(base,id,all_kinds,1)
 	map.apply_state(trial)
 	var first: Array = layer.placements.get(id,[])

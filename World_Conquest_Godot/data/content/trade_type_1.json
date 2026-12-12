@@ -17,6 +17,7 @@
     "Warehouse": {"group": "trade", "name": "Warehouse", "workforce": "urban", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 5, "cost": 50, "output": 0, "upkeep": 0, "trade_bonus_pct": 1},
     "Caravan Station": {"group": "trade", "name": "Caravan Station", "workforce": "urban", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 5, "cost": 60, "output": 0, "upkeep": 0, "trade_bonus_pct": 1},
     "Harbor": {"group": "trade", "trade_bonus_pct": 1},
+    "Artificial Island": {"group": "trade", "name": "Artificial Island", "workforce": "urban", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 1, "cost": 2000, "output": 0, "upkeep": 2, "dutch_trade": 12},
     "Trade Center": {"group": "trade", "name": "Trade Center", "workforce": "urban", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 8, "cost": 120, "output": 0, "upkeep": 0, "trade_bonus_pct": 1},
     "Barracks": {"group": "military", "name": "Barracks", "workforce": "urban", "workers": 0, "army_capacity": 200, "export_capacity": 0, "craft_levels": 0, "max_level": 5, "cost": 40, "output": 0, "upkeep": 0.05},
     "Training Ground": {"group": "military", "name": "Training Ground", "workforce": "urban", "workers": 0, "army_capacity": 300, "export_capacity": 0, "craft_levels": 0, "max_level": 4, "cost": 60, "output": 0, "upkeep": 0.08},

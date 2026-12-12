@@ -154,7 +154,7 @@ void cooldown(Campaign& game, const json& initial, const json& catalog) {
 
 int main() try {
     auto catalog = read("data/events/japan_events_1400_1600.json");
-    check(catalog.at("events").size() == 200, "Complete Japanese catalogue");
+    check(catalog.at("events").size() == 220, "Complete Japanese catalogue");
     for (auto& gate : catalog["selection_rules"]["monthly_gate_pct"]) gate = 100;
     Campaign game;
     auto initial = game.start(catalog);

@@ -638,7 +638,7 @@ func _build_interface() -> void:
 		button.set_meta("stock_index",buildings.get_child_count())
 		button.set_meta("japan_index",japan_catalog.keys().find(kind))
 		button.get_preview = _province_inspector.building_preview
-		button.pressed.connect(func(): _act("build", {"province": selected_province, "building": kind}))
+		button.pressed.connect(_building_action.bind(kind,false))
 		buildings.add_child(button)
 		button.custom_minimum_size = Vector2(94, 32)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -655,7 +655,7 @@ func _build_interface() -> void:
 		button.tooltip_text = kind
 		button.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-				_act("remove_building", {"province": selected_province, "building": kind})
+				_building_action(kind,true)
 				button.accept_event())
 	for unused_slot in maxi(0,20-trade_rules.buildings.size()):
 		var slot := Button.new()
@@ -1215,6 +1215,13 @@ func _message(message: String) -> void:
 	notice.text = message
 	_notice_icon.visible = not message.is_empty()
 	if _title_visible(): _title.status(message)
+
+
+func _building_action(kind: String, remove: bool) -> void:
+	if kind == "Artificial Island":
+		preload("res://ui/japan_trade_island.gd").review(self,remove)
+	else:
+		_act("remove_building" if remove else "build",{"province":selected_province,"building":kind})
 
 
 func _act(command: String, payload: Dictionary = {}) -> void:

@@ -124,7 +124,7 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
         if(military_detail::men(a)>2400&&num(p,"religious_supply",1)*systems::effect(p,"supply")<.8){json split=json::object();for(const auto& r:a["regiments"])split[systems::text(r,"unit")]=integer(split,systems::text(r,"unit"))+1;for(auto& v:split)v=v.get<int>()/2;ai_receipt(w,tag,"split",military_split(w,tag,key,split));break;}
     }
     if(num(c,"treasury")<0&&!c.value("recruitment_queue",json::array()).empty())ai_receipt(w,tag,"recruitment_cancel",military_cancel_recruitment(w,tag));
-    if(num(c,"treasury")<-50)for(const auto& id:owned){bool removed=false;for(const auto& building:object(w["provinces"][id],"buildings").items())if(num(object(object(economy,"buildings"),building.key()),"upkeep")>num(object(object(economy,"buildings"),building.key()),"output")&&building.key()!="Fort"){
+    if(num(c,"treasury")<-50)for(const auto& id:owned){bool removed=false;for(const auto& building:object(w["provinces"][id],"buildings").items())if(num(object(object(economy,"buildings"),building.key()),"upkeep")>num(object(object(economy,"buildings"),building.key()),"output")&&building.key()!="Fort"&&building.key()!="Artificial Island"){
         auto answer=construction_remove_level(w,id,building.key(),tag);ai_receipt(w,tag,"remove_building",answer);if(answer.value("ok",false)){removed=true;break;}}
         if(removed)break;
     }

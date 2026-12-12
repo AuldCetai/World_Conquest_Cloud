@@ -76,6 +76,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const double food=(std::min(40,farms)*620+std::min(8,fisheries)*1150+agriculture*2350)*
         (1.+std::clamp(real(tech,"agriculture_output_pct"),0.,80.)*.01);
     s.capacity=std::max(5000,int(std::round(15800+terrain+food+infra*1200+commerce*1000+port*650+market*900)));
+    if(dutch::founded(p))s.capacity+=dutch::settlers(p);
     const double density=double(s.total)/s.capacity;
     // Annual percent, converted to whole people with a saved fractional remainder.
     const double space=(1.-density)*1.48;
@@ -154,11 +155,28 @@ inline void advance(json& world,const json& config,int month){
         p["urban"]=urban+shift;
         p["rural"]=total-urban-shift;
         mix(p,s.migrants,residents);
+        // New arrivals from overseas enter after domestic moves, so they
+        // cannot immediately emigrate or consume a neighboring town's quota.
+        const bool landing=number(object(p,"buildings"),"Artificial Island")>0 &&
+            dutch::arrive(world,id,p,number(world,"day"),s.occupied);
+        const int immigrants=landing?dutch::settlers(p):0;
+        if(landing){
+            mix(p,{{"cultures",{{"Dutch",100.*immigrants}}}},total);
+            p["urban"]=urban+shift+immigrants;
+            if(s.owner==str(world,"player_tag")){
+                world["events"]["pending"].push_back({{"type","notice"},{"island_art",true},{"settled",true},
+                    {"heading","Dutch settlement"},{"place",str(p,"name",id)},{"title","The sign worked!"},
+                    {"description","The first families have moved in. They took down the sign to build a dock and put up an entire town behind it.\n\n"+
+                        std::to_string(immigrants)+" Dutch residents, including "+std::to_string(dutch::merchants(p))+" merchants, have joined the town.\n\n"
+                        "You can now recruit Dutch Musketeers here while you control the province."}});
+            }
+        }
         refresh_social_status(p);
         japan_record_vacancies(world,config,id);
-        p["jp_population"]={{"month",month},{"natural",s.natural},{"carry",s.carry},{"incoming",s.incoming},
-            {"outgoing",s.outgoing},{"urbanized",shift},{"capacity",s.capacity},{"annual_rate",s.rate},
+        p["jp_population"]={{"month",month},{"natural",s.natural},{"carry",s.carry},{"incoming",s.incoming+immigrants},
+            {"outgoing",s.outgoing},{"urbanized",shift},{"capacity",s.capacity+immigrants},{"annual_rate",s.rate},
             {"destination",s.destination},{"pressures",s.pressures},{"event_delta",0}};
+        if(landing)p["jp_population"]["dutch_arrivals"]=immigrants;
     }
     world["jp_population_month"]=month;
 }

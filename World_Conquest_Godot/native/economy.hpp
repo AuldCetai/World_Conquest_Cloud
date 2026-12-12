@@ -6,6 +6,7 @@
 #include "trade_merchants.hpp"
 #include "trade_road_bonus.hpp"
 #include "japan_maritime_trade.hpp"
+#include "japan_dutch_settlement.hpp"
 // Native C++17 port of v235 core/trade_type1. No Python runtime is used.
 // Monetary arithmetic, simultaneous offers, labor reservations and monthly
 // receipts follow the original value-economy-1 model. Public state is JSON.
@@ -370,12 +371,17 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         region["attraction_weight"]=num(region,"attraction_weight")+(flag(p,"active",true)?num(p,"market_attraction_bonus")*(num(p,"urban")+num(p,"rural")):0.);
         auto tag=owner(p);
         const int road=japan?japan_roads::level(p):0;
+        // Visiting Dutch traders pay the province directly, outside the
+        // export pool. Keep these receipts in the same snapshot as upkeep.
+        const double dutch_trade=japan && flag(p,"active",true) && integer(levels(p),"Artificial Island")>0 ?
+            num(object(model["buildings"],"Artificial Island"),"dutch_trade")+num(p,"dutch_bonus"):0.;
         const double local_trade=road?economy_road_local_trade(row,road)*(1.+trade_rate(model,tag)):0.;
         if(owner_totals) {
             auto& totals=*owner_totals;
             if(!totals.contains(tag))totals[tag]={{"gross",0.},{"upkeep",0.}};
             totals[tag]["gross"]=num(totals[tag],"gross")+num(row,"gross");
             totals[tag]["upkeep"]=num(totals[tag],"upkeep")+num(row,"upkeep");
+            if(dutch_trade>0.)totals[tag]["trade_exact"]=num(totals[tag],"trade_exact")+dutch_trade;
             if(road>0) {
                 // Freeze the bill with its owner on the same date as income.
                 // Selling a province between national paydays cannot bill twice.
@@ -388,7 +394,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         region["owners"][tag]=num(region["owners"],tag)+num(row,"net");
         // Local commerce reaches the owner directly. It does not inflate the
         // pool, merchant share or export capacity a second time.
-        income[tag]=num(income,tag)+num(row,"net")+local_trade;
+        income[tag]=num(income,tag)+num(row,"net")+local_trade+dutch_trade;
     }
     // Port receipts are local commerce. Keep them out of export supply and
     // freeze dues and operating costs together for staggered national paydays.
@@ -617,6 +623,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         json v={{"name",str(p,"name",it.key())},{"owner",tag},{"region",hub},
             {"urban",integer(p,"urban")},{"rural",integer(p,"rural")},{"buildings",levels(p)},{"active",controlled(p)}};
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
+        if(japan && dutch::founded(p))v["dutch_bonus"]=dutch::bonus(p);
         if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
@@ -967,6 +974,8 @@ inline int economy_construction_days(const json& config,const std::string& build
 inline double construction_cost(const json& world,const std::string& tag,const std::string& building,const json& spec,int levels_before=0) {
     using namespace economy_detail;
     const auto& tech=tech_effects(world,tag);
+    // The full island contract is a fixed lump sum, including the sign.
+    if(building=="Artificial Island" && str(world,"id","")=="japan_1400")return num(spec,"cost");
     const double pct=num(tech,"building_cost_pct")+(building=="Farm"?num(tech,"farm_build_cost_pct"):0.);
     const double scale=spec.contains("group") && str(world,"id","")=="japan_1400"?1.+.05*std::max(0,levels_before):1.;
     return state_finance::price(world,tag,num(spec,"cost")*scale*std::max(0.,1.+pct*.01));
@@ -987,6 +996,8 @@ inline int academy_slots_used(const json& world,const std::string& tag) {
 }
 inline std::string japan_site_blocker(const json& world,const json& config,const json& p,const std::string& id,const std::string& building) {
     using namespace economy_detail;
+    if(building=="Artificial Island" && !object(config,"_harbor_sites").contains(id))
+        return "Requires a sea coast. Inland lakes cannot host a trading island.";
     if(building=="Fishery"){
         if(object(config,"_harbor_sites").contains(id))return "";
         const auto& provinces=object(world,"provinces");
@@ -1061,6 +1072,12 @@ inline std::string construction_removal_blocker(const json& world,const std::str
     if(!controlled(*province))return "This province is occupied.";
     if(object(object(world,"building_projects"),id).contains(building))return "The current project must finish before removal.";
     if(integer(object(*province,"buildings"),building)<=0)return "There is no completed level to remove.";
+    if(building=="Artificial Island"){
+        const auto& country=object(object(world,"countries"),tag);
+        if(country.contains("recruitment_queue"))for(const auto& order:country.at("recruitment_queue"))
+            if(str(order,"unit","")=="dutch_musketeers" && str(order,"province","")==id && integer(order,"remaining")>0)
+                return "Finish or cancel Dutch Musketeer recruitment here before removing the island.";
+    }
     return "";
 }
 
@@ -1111,6 +1128,18 @@ inline json construction_previews(const json& world,const json& config,const jso
             view["trade_cap_pct"]=japan_trade_cap_pct;
             view["research_points"]=integer(spec,"research_points");
         }
+        if(building=="Artificial Island"){
+            auto& view=previews[building];
+            view["dutch_trade"]=num(spec,"dutch_trade");
+            view["controlled"]=controlled(province);
+            view["settled"]=dutch::founded(province);
+            view["months"]=integer(object(province,"dutch_settlement"),"months");
+            view["wait_months"]=dutch::wait_months;
+            view["settlers"]=dutch::settlers(province);
+            view["merchants"]=dutch::merchants(province);
+            view["bonus"]=dutch::bonus(province);
+            if(queued)view["days_left"]=integer(jobs.at(building),"days")-integer(jobs.at(building),"progress");
+        }
         if(building=="Harbor")previews[building]["goods"]=object(spec,"goods");
         if(building=="Academy") {
             previews[building]["research_bonus_pct"]=10;
@@ -1131,7 +1160,8 @@ inline json construction_start_ready(json& world,const json& config,const std::s
     country["treasury"]=economy_money(num(country,"treasury")-cost);
     if(!world.contains("building_projects")||!world["building_projects"].is_object()) world["building_projects"]=json::object();
     world["building_projects"][id][building]={{"owner",tag},{"start_day",day},{"last_day",day},{"progress",0},{"days",days}};
-    return {{"ok",true},{"message",building+" level construction started."},{"cost",cost},{"days",days}};
+    const auto message=building=="Artificial Island"?"Artificial Island Project started.":building+" level construction started.";
+    return {{"ok",true},{"message",message},{"cost",cost},{"days",days}};
 }
 inline json construction_start(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json()) {
     seed_economy(world,config);return construction_start_ready(world,config,id,building,tag,day,construction_rules);
@@ -1153,6 +1183,7 @@ inline json construction_advance(json& world,const json& config,int day) {
             job["progress"]=integer(job,"progress")+1;
             if(integer(job,"progress")>=integer(job,"days",economy_construction_days(config,building))) {
                 (*p)["buildings"][building]=integer(object(*p,"buildings"),building)+1;
+                if(building=="Artificial Island")(*p)["dutch_settlement"]={{"months",0},{"founded",false},{"built_day",day}};
                 if(!p->contains("building_order")||!(*p)["building_order"].is_array()) (*p)["building_order"]=json::array();
                 if(!contains_tag((*p)["building_order"],building)) (*p)["building_order"].push_back(building);
                 events.push_back({{"type","completed"},{"province",id},{"building",building},{"owner",tag}});ji=jobs.erase(ji);
@@ -1168,6 +1199,10 @@ inline json construction_remove_level(json& world,const std::string& id,const st
     if(!reason.empty())return {{"ok",false},{"message",reason}};
     auto& p=world["provinces"][id];
     p["buildings"][building]=integer(object(p,"buildings"),building)-1;
+    if(building=="Artificial Island"){
+        p.erase("dutch_settlement");
+        return {{"ok",true},{"message","Island removed. Residents remain in the province. Construction costs are not refunded."}};
+    }
     return {{"ok",true},{"message","Removed one level and freed its workers. Construction costs are not refunded."}};
 }
 
@@ -1337,8 +1372,14 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
             choices.insert(choices.begin(),{"Market","Harbor","Warehouse","Caravan Station","Post Station","Trade Center"});
     }
     if(num(country,"governed_territories")>num(country,"administrative_capacity",50)||num(country,"corruption")>10)choices.insert(choices.begin(),"Courthouse");
-    // Reserve room for the monthly maintenance before considering this
-    // expensive investment. Let existing reservations finish first.
+    // Only prosperous clans can gamble on reclaiming land. Search all
+    // controlled holdings below, since the capital can be inland.
+    if(japan && month%6==2 && catalog.contains("Artificial Island") &&
+       balance>=num(catalog.at("Artificial Island"),"cost")+200. &&
+       num(object(country,"last_economy_report"),"net")>=5. &&
+       std::none_of(projects.begin(),projects.end(),[&](const json& jobs){return str(object(jobs,"Artificial Island"),"owner","")==tag;}))
+        choices.insert(choices.begin(),"Artificial Island");
+    // Reserve the maintenance for expensive academies before other investments.
     bool plan_academy=false;
     if(str(world,"id","")=="japan_1400" && catalog.contains("Academy")) {
         const auto& spec=catalog.at("Academy");
@@ -1451,6 +1492,12 @@ inline void validate_economy_state(const json& world,const json& config) {
             throw std::invalid_argument("Invalid Japanese Academy location or level");
         if(p.contains("road_upgrade") && (str(world,"id","")!="japan_1400" || !p.at("road_upgrade").is_number_integer() ||
                 num(p,"road_upgrade")<0 || num(p,"road_upgrade")>2))throw std::invalid_argument("Invalid provincial road level");
+        const auto islands=num(object(p,"buildings"),"Artificial Island");
+        const bool island_job=object(object(world,"building_projects"),it.key()).contains("Artificial Island");
+        if((islands>0 || island_job) && (str(world,"id","")!="japan_1400" ||
+                !object(config,"_harbor_sites").contains(it.key()) || islands+(island_job?1:0)>1))
+            throw std::invalid_argument("Invalid Japanese trading island location or level");
+        if(p.contains("dutch_settlement"))dutch::validate(p,integer(object(p,"buildings"),"Artificial Island"));
         const auto ports=num(object(p,"buildings"),"Harbor");
         const bool dock_job=object(object(world,"building_projects"),it.key()).contains("Harbor");
         if((ports>0 || dock_job) && (!object(config,"_harbor_sites").contains(it.key()) || ports+(dock_job?1:0)>10))

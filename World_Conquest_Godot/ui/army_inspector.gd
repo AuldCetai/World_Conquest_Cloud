@@ -149,7 +149,7 @@ func _refresh_recruitment() -> void:
 			var count := int(_recruit_draft.get(unit.id, 0))
 			if count == 0: continue
 			cost += count * float(JapanUnitRoster.quoted(unit, military).gold)
-			var site := JapanUnitRoster.local_reason(unit, true)
+			var site := JapanUnitRoster.local_reason(unit, true, {}, "", count)
 			if not unit.available or not site.is_empty():
 				locked = true
 				_recruit_commit.tooltip_text = unit.reason if not unit.available else site

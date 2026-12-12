@@ -6,6 +6,8 @@ const FEATHER := 0.065
 const MODES := ["Political", "Provinces", "Ownership (polygons)", "Terrain", "Connections"]
 var records: Array[Dictionary] = []
 var levels := {}
+var islands := {}
+var settlements := {}
 var active := false
 var mesh_builds := 0
 var plan_builds := 0
@@ -16,6 +18,8 @@ var _buildings := {}
 var _data
 var _plans := {}
 var _batch: MeshInstance2D
+var _letters: Node2D
+var _type: SystemFont
 var _vertices := PackedVector2Array()
 var _uv := PackedVector2Array()
 var _colors := PackedColorArray()
@@ -29,8 +33,11 @@ func configure(data) -> void:
 		remove_child(_batch)
 		_batch.queue_free()
 	_batch = null
+	_letters = null
 	records.clear()
 	levels.clear()
+	islands.clear()
+	settlements.clear()
 	_plans.clear()
 	_observer = ""
 	_buildings = {}
@@ -55,15 +62,26 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool = false) -> void
 	_observer = observer
 	_buildings = buildings
 	var next := {}
+	var next_islands := {}
+	var next_settlements := {}
 	for row: Dictionary in records:
 		var pid: String = row.province
 		if int(_data.visibility.get(pid,0)) != 2:
 			continue
-		var level := clampi(int(buildings.get(pid,{}).get("Harbor",0)),0,10)
+		var built: Dictionary = buildings.get(pid,{})
+		var level := clampi(int(built.get("Harbor",0)),0,10)
 		if level > 0:
 			next[pid] = level
-	if next != levels:
+		if int(built.get("Artificial Island",0)) > 0:
+			next_islands[pid] = 1
+			# This flag comes from the campaign, never from a client-side timer.
+			var stage := clampi(int(built.get("Dutch Settlement",0)),0,3)
+			if stage>0:
+				next_settlements[pid] = stage
+	if next != levels or next_islands != islands or next_settlements != settlements:
 		levels = next
+		islands = next_islands
+		settlements = next_settlements
 		_rebuild()
 		_update_visibility()
 
@@ -77,7 +95,7 @@ func set_zoom(zoom: float) -> void:
 
 func _update_visibility() -> void:
 	var opacity := smoothstep(2.0,6.0,_zoom)
-	visible = active and not levels.is_empty() and _mode in MODES and opacity > .001
+	visible = active and (not levels.is_empty() or not islands.is_empty()) and _mode in MODES and opacity > .001
 	modulate = Color(1,1,1,opacity)
 
 func _rebuild() -> void:
@@ -87,12 +105,15 @@ func _rebuild() -> void:
 	var indices := PackedInt32Array()
 	for row: Dictionary in records:
 		var pid: String = row.province
-		if not levels.has(pid):
+		var level := int(levels.get(pid,0))
+		var island := islands.has(pid)
+		var stage := int(settlements.get(pid,0))
+		if level == 0 and not island:
 			_plans.erase(pid)
 			continue
 		var plan: Dictionary = _plans.get(pid,{})
-		if plan.get("level") != levels[pid]:
-			plan = _plan(row, levels[pid])
+		if plan.get("level") != level or plan.get("island") != island or plan.get("stage") != stage:
+			plan = _plan(row,level,island,stage)
 			_plans[pid] = plan
 		# Most retained plans keep their offsets after another port changes.
 		var offset: int = vertices.size() - plan.base
@@ -113,6 +134,11 @@ func _rebuild() -> void:
 		coverage.shader = preload("res://map/japan_plan_coverage.gdshader")
 		_batch.material = coverage
 		add_child(_batch)
+		_letters = Node2D.new()
+		_letters.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_letters.draw.connect(_draw_signs)
+		_batch.add_child(_letters)
+	_letters.queue_redraw()
 	if vertices.is_empty():
 		_batch.mesh = null
 	else:
@@ -238,13 +264,24 @@ func _ship(x: float, y: float, size: float, angle: float, sail: bool) -> void:
 		_rect(0,-.08,.13,.13,Color("#a13924"))
 	_frame = saved
 
-func _plan(row: Dictionary, level: int) -> Dictionary:
+func _plan(row: Dictionary, level: int, island: bool = false, stage: int = 0) -> Dictionary:
 	_vertices = PackedVector2Array()
 	_uv = PackedVector2Array()
 	_colors = PackedColorArray()
 	_indices = PackedInt32Array()
 	_tier = level
 	_frame = Transform2D.IDENTITY
+	var board := Transform2D.IDENTITY
+	_shore(row,level)
+	if island:
+		board = _trading_island(row.narrow,stage)
+	elif level>0:
+		_docks(level,row.narrow)
+	plan_builds += 1
+	return {"level":level, "island":island, "stage":stage, "board":board,
+		"vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}
+
+func _shore(row: Dictionary, level: int) -> void:
 	var size := float(row.scale)
 	var lane := .15 * minf(1.,size*1.35)
 	_strip(row.connector,lane+.02,Color("#72553196"))
@@ -271,6 +308,8 @@ func _plan(row: Dictionary, level: int) -> Dictionary:
 			var y := -.32+.21*floorf(i/3.)
 			_rect(x,y,.23,.21,Color("#754321"))
 			_rect(x-.012,y-.012,.16,.15,Color("#dfad67"))
+
+func _docks(level: int, narrow: bool) -> void:
 	var reach := 1.76+level*.24
 	if level >= 3:
 		_rect(-.87,.67,2.1,.46,Color("#654627"))
@@ -281,7 +320,7 @@ func _plan(row: Dictionary, level: int) -> Dictionary:
 		_rect(.92,.67,2.15,.32,Color("#cf9e60"))
 		_pier(1.82,.49,1.18+.23*level,.39)
 	_pier(0,-.66,reach,.34+.024*level)
-	if row.narrow and level>=3:
+	if narrow and level>=3:
 		_warehouse(-.97,.65,1.23,.66,false)
 		if level>=6:
 			_warehouse(1.12,.65,1.30,.66,true)
@@ -300,5 +339,205 @@ func _plan(row: Dictionary, level: int) -> Dictionary:
 		_ship(1.25,3.98,.83,1.51,false)
 	if level>=10:
 		_warehouse(0,reach-.17,.78,.62,true)
-	plan_builds += 1
-	return {"level":level, "vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}
+
+# The two projects share a single surveyed basin. Keep the harbor warehouses
+# landward and put the bridge watch on the road, clear of the island.
+func _guardhouse(narrow: bool) -> void:
+	var saved := _frame
+	var gate := narrow or _tier>=4
+	var anchor := Vector2(0 if gate else .58,-.29)
+	_frame = saved * Transform2D(0.,Vector2.ONE*(.60 if narrow else 1.),0.,anchor)
+	_rect(0,.15,.77,.50,Color("#4f2e21"))
+	_rect(0,.24,.68,.21,Color("#baa373"))
+	_rect(0,.26,.26,.19,Color("#433126"))
+	for x in [-.27,.27]:
+		_rect(x,.30,.10,.17,Color("#87291d"))
+		_rect(x,.31,.06,.10,Color("#ffb352"))
+	_warehouse(0,0,.81,.52,false)
+	_rect(0,.01,.95,.10,Color("#172937"))
+	_rect(0,-.02,.92,.05,Color("#b9c9c4"))
+	for x in [-.44,.44]:
+		_rect(x,-.018,.09,.13,Color("#e4b760"))
+	_frame = saved
+
+func _fan(angle: float, radius: float) -> Vector2:
+	return Vector2(sin(angle)*lerpf(radius,5.52,.32),cos(angle)*radius-.97)
+
+func _trading_island(narrow: bool, stage: int) -> Transform2D:
+	var outer := []
+	var inner := []
+	for i in 25:
+		var a := lerpf(-.58,.58,i/24.)
+		outer.append(_fan(a,5.52+.019*sin(i*1.63)))
+		inner.append(_fan(a,2.44+.021*cos(i*1.32)))
+		if i>0:
+			_face(PackedVector2Array([inner[i-1],outer[i-1],outer[i],inner[i]]),Color("#e2c482"))
+	inner.reverse()
+	var perimeter: Array = [inner[-1]] + outer + inner + [outer[0],outer[1]]
+	_strip(perimeter,.51,Color("#1c474777"),1)
+	_strip(perimeter,.35,Color("#766754"),1)
+	_strip(perimeter,.26,Color("#bf9860"),1)
+	_strip(perimeter,.13,Color("#f5dca0"),1)
+	for i in 23:
+		var a := (i-11)*.047
+		var p := _fan(a,4.90+.18*cos(i*2.15))
+		_rect(p.x,p.y,.13+.06*sin(i),.07,Color("#cba366"))
+		if i%4==0 or i%5==1:
+			var r := _fan(a,5.52)
+			_rect(r.x,r.y,.26,.23,Color("#625949"))
+			_rect(r.x-.015,r.y-.055,.19,.12,Color("#b2a58a"))
+	_pier(0,-.66,1.71,.32)
+	_guardhouse(narrow)
+	if stage>0:
+		_dutch_town(stage)
+		return Transform2D.IDENTITY
+	# Face the player even on the opposite coast. Keep the two lines in
+	# one cached CanvasItem for all visible sites, without per-frame layout.
+	var saved := _frame
+	# Keep the approach clear even when the coast runs north to south.
+	var size := saved.x.length()
+	var depth := saved.y.normalized().abs().dot(Vector2(1.99,.95))
+	var fit := minf(1.,(1.72-FEATHER/size)/depth)
+	_frame = Transform2D(0.,Vector2.ONE*size*fit,0.,saved*Vector2(0,2.77))
+	for x in [-1.23,1.23]:
+		_rect(x+.08,.99,.32,.54,Color("#694b317f"))
+		_rect(x,.94,.24,.63,Color("#482f1d"))
+		_rect(x-.03,.94,.12,.58,Color("#af7141"))
+	_rect(.07,.08,3.83,1.72,Color("#2a211aae"))
+	_rect(0,0,3.82,1.72,Color("#422917"))
+	_rect(0,0,3.69,1.60,Color("#d69a55"))
+	_rect(0,0,3.55,1.48,Color("#192b35"))
+	_rect(0,.35,3.54,.70,Color("#11222b"))
+	for side in [-1,1]:
+		_rect(side*1.49,.31,.30,.065,Color("#e7a452"))
+		for y in [-.63,.63]:
+			_rect(side*1.66,y,.073,.073,Color("#fcd284"))
+	var board := _frame
+	_frame = saved
+	return board
+
+# Dutch merchant houses are narrow and deep with stepped parapets facing
+# the canal. Tile, shaded slope, coping and chimney all read from above.
+func _gable(at: Vector2, angle: float, w: float, h: float, tile: Color) -> void:
+	var saved := _frame
+	_frame = saved * Transform2D(angle,at)
+	_rect(.055,.058,w+.11,h+.09,Color("#412b2388"))
+	_rect(0,0,w+.06,h+.06,Color("#4f2b20"))
+	_rect(0,0,w,h,tile.darkened(.29))
+	_rect(0,-h*.23,w,h*.48,tile.lightened(.14))
+	_rect(0,0,w,.054,Color("#722c1a"))
+	_rect(0,-.021,w,.033,Color("#ffb565"))
+	for x in [-w*.49,w*.49]:
+		_rect(x,0,.052,h+.025,Color("#f8dfac"))
+		_rect(x,0,.095,h*.48,Color("#eed29c"))
+		_rect(x,0,.133,h*.20,Color("#fff0cd"))
+	_rect(w*.24,h*.23,.11,.105,Color("#5e301f"))
+	_rect(w*.24-.01,h*.23-.015,.075,.07,Color("#e2ae74"))
+	_frame = saved
+
+func _dutch_town(stage: int) -> void:
+	var saved := _frame
+	# A narrow canal opens to the sea between stone quays. Leave the mouth
+	# clear of houses, with a timber crossing between the two lanes.
+	_rect(0,3.32,1.30,2.13,Color("#b09a78"))
+	_rect(0,3.48,.93,2.34,Color("#554639"))
+	_rect(0,3.52,.72,2.31,Color("#215564"))
+	_rect(0,3.60,.59,2.12,Color("#357785"))
+	for i in 6:
+		_rect(.10*sin(i*2.35),2.56+i*.36,.19,.04,Color("#8ac3ba"))
+	for s in [-1,1]:
+		_rect(.43*s,3.46,.096,2.17,Color("#eee0b9"))
+		_rect(.53*s,3.39,.082,2.06,Color("#806243"))
+		if stage>=2:
+			_rect(1.47*s,3.04,.18,2.02,Color("#f1d59d"))
+		for i in 5:
+			_rect(.405*s,2.63+i*.43,.115,.10,Color("#66402b"))
+	_frame = saved * Transform2D(-PI*.5,Vector2(0,3.17))
+	_pier(0,-.58,.58,.21)
+	_frame = saved
+	if stage>=2:
+		_ship(0,4.0,.48,.015,false)
+
+	# Trading houses line the inner quay. The outer blocks turn towards
+	# the two landing stages rather than running past the fan-shaped wall.
+	var red := Color("#bc4c2b")
+	var brick := Color("#a83d25")
+	var orange := Color("#db7031")
+	var slate := Color("#52656e")
+	_gable(Vector2(-1.37,1.81),.24,.85,.53,orange)
+	_gable(Vector2(1.42,1.78),-.24,.79,.51,red)
+	_gable(Vector2(-1.02,2.53),0,.73,.38,red)
+	_gable(Vector2(-1.05,2.99),0,.80,.36,orange)
+	_gable(Vector2(1.0,3.04),0,.68,.44,brick)
+	# Investment fills vacant plots without displacing existing houses.
+	if stage>=2:
+		_gable(Vector2(-.76,1.98),.10,.42,.49,slate)
+		_gable(Vector2(-1.02,3.48),0,.71,.44,brick)
+		_gable(Vector2(1.03,2.54),0,.77,.39,orange)
+		_gable(Vector2(1.06,3.51),0,.80,.34,slate)
+		_gable(Vector2(-1.94,2.75),.18,.66,.47,brick)
+		_gable(Vector2(2.07,3.31),-.29,.89,.49,orange)
+	if stage>=3:
+		_gable(Vector2(.78,1.98),-.10,.40,.46,orange)
+		_gable(Vector2(-1.07,4.01),.11,.78,.39,orange)
+		_gable(Vector2(1.01,3.98),-.10,.71,.41,red)
+		_gable(Vector2(-2.10,3.35),.28,.97,.48,red)
+		_gable(Vector2(-1.91,3.83),.31,.72,.33,slate)
+		_gable(Vector2(1.91,2.76),-.21,.60,.44,red)
+		_gable(Vector2(1.96,3.86),-.32,.86,.37,brick)
+
+	# Two jetties in the protected water by the shoulders of the island.
+	# The broad west berth hosts the merchant vessel with two square sails.
+	for s in [-1,1]:
+		if s==1 and stage<2:
+			continue
+		_frame = saved * Transform2D(-s*PI*.5,Vector2(1.72*s,1.15))
+		_pier(0,-.08,.96,.20)
+		_frame = saved
+		for i in stage:
+			var p := Vector2(s*(1.71+.20*i),2.22-.055*i)
+			_rect(p.x,p.y,.19,.20,Color("#764125"))
+			_rect(p.x-.02,p.y-.014,.132,.134,Color("#e1a358"))
+	if stage>=3:
+		_ship(2.62,1.90,.72,-.41,true)
+	_ship(-2.63,1.91,.85,.41,false)
+	_frame = saved * Transform2D(.41,Vector2(-2.63,1.91))
+	_rect(0,0,.045,1.46,Color("#6a401f"))
+	for i in 2:
+		var y := -.25+.48*i
+		var beam := .70-i*.23
+		_rect(0,y+.045,beam+.06,.36,Color("#704728"))
+		_rect(0,y,beam,.32,Color("#ffedc5"))
+		_rect(0,y+.12,beam-.035,.067,Color("#dca465"))
+		_rect(0,y,.10,.10,Color("#87341f"))
+	# Keep the ensign upright, independent of the shoreline direction.
+	_frame = Transform2D(0.,Vector2.ONE*saved.x.length(),0.,saved*Vector2(0,2.02))
+	_rect(-.555,.08,.105,1.08,Color("#52331f"))
+	_rect(-.573,.08,.043,1.08,Color("#e3be80"))
+	_rect(.023,.02,1.22,.81,Color("#32291f"))
+	_rect(.023,.02,1.125,.72,Color("#fff7e2"))
+	_rect(.023,-.22,1.125,.24,Color("#bd3027"))
+	_rect(.023,.26,1.125,.24,Color("#234985"))
+	_frame = saved
+
+func _draw_signs() -> void:
+	if islands.size() == settlements.size():
+		return
+	if _type == null:
+		_type = SystemFont.new()
+		_type.font_names = PackedStringArray(["Georgia","Cambria","Times New Roman"])
+		_type.font_weight = 700
+		_type.generate_mipmaps = true
+	for pid: String in islands:
+		if settlements.has(pid):
+			continue
+		var board: Transform2D = _plans[pid].board
+		_letter(board,"VERY TRADE",3.18,-.13,Color("#fff6dd"))
+		_letter(board,"ISLAND",2.50,.54,Color("#ffcc69"))
+	_letters.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+func _letter(board: Transform2D, line: String, width: float, y: float, ink: Color) -> void:
+	var extent := _type.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,32).x
+	var scale_xy := Vector2(width/extent,.019 if y<0 else .022)
+	_letters.draw_set_transform_matrix(board * Transform2D(0.,scale_xy,0.,Vector2(-width*.5,y)))
+	_letters.draw_string(_type,Vector2.ZERO,line,HORIZONTAL_ALIGNMENT_LEFT,-1,32,ink)

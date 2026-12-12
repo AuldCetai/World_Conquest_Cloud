@@ -45,21 +45,21 @@ func verify():
 			check(b.icon!=null and b.text!="",b.name)
 			if b.icon:images[b.icon.get_instance_id()]=true
 	print(total," tiles ",images.size()," unique icons. Grid ",grid.size," at ",grid.global_position, " selected ",app.selected_province)
-	check(images.size()==35,"unique images")
+	check(images.size()==36,"unique images")
 	var filters=app.find_child("BuildingFilters",true,false)
 	check(filters.visible,"Filters shown in Japan")
 	for b in grid.get_children():
 		if not b.visible: continue
 		var view=app._province_inspector.building_preview(b.building)
 		check(view.has("can_build") and not str(view.get("group","")).is_empty(),"Preview "+b.building)
-		check(b.units.size()==20,"Roster "+b.building)
+		check(b.units.size()==21,"Roster "+b.building)
 		check(b.get_combined_minimum_size().x<=98,"Fits "+b.building)
 		var tip=b._make_custom_tooltip(b.building)
 		check(tip.get_child_count()>=4,"Info "+b.building)
 		if b.building=="Gunsmith":
 			check(tip.get_children().any(func(n):return "Teppō Ashigaru" in n.text),"Local unit training")
 		tip.free()
-	var sizes={"all":35,"economy":12,"trade":5,"military":10,"research":4,"admin":4}
+	var sizes={"all":36,"economy":12,"trade":6,"military":10,"research":4,"admin":4}
 	for group in sizes:
 		var tab=filters.get_node(group)
 		tab.button_pressed=true

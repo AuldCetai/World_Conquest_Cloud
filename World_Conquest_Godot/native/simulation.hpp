@@ -73,6 +73,13 @@ public:
             auto outcome=ai_diplomatic_answer(state,in.value("option",0));
             if(outcome.value("ok",false)){record(outcome);intelligence_update(state);return snapshot();}return outcome;
         }
+        if(command=="event" && !state.at("events").at("pending").empty() &&
+            state.at("events").at("pending").front().value("type","")=="dutch_offer"){
+            const auto response=dutch::answer(state,in.value("option",-1));
+            if(!response.value("ok",false))return response;
+            record(response,true);
+            return snapshot();
+        }
         if (command=="event" && !state.at("events").at("pending").empty() &&
             state.at("events").at("pending").front().value("type","")=="jp_choice") {
             auto result=japanese_events.answer(state,in.value("option",-1),month_index());
@@ -441,6 +448,7 @@ private:
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
         validate_economy_state(restored, economy_rules);
+        military_detail::validate_dutch_units(restored);
         validate_social_status(restored);
         seed_economy(restored, economy_rules);
         // Explicit additive upgrade: preserve saved settlement counts and any
@@ -563,6 +571,18 @@ private:
         const auto jobs = construction_advance(state, economy_rules, next);
         for (const auto& job : jobs) if (job.at("owner") == state.at("player_tag")) {
             log(job.at("building").get<std::string>() + " construction " + job.at("type").get<std::string>() + ".");
+            if(job.at("building")=="Artificial Island" && job.at("type")=="completed" && state.at("id")=="japan_1400"){
+                const auto id=job.at("province").get<std::string>();
+                const auto& spec=economy_rules.at("buildings").at("Artificial Island");
+                const auto dues=std::to_string(economy_detail::integer(spec,"dutch_trade"));
+                const auto upkeep=std::to_string(economy_detail::integer(spec,"upkeep"));
+                state["events"]["pending"].push_back({{"type","notice"},{"island_art",true},
+                    {"heading","Artificial Island Project"},{"place",state.at("provinces").at(id).value("name",id)},
+                    {"title","Very Trade Island"},
+                    {"description","One bridge, one guardhouse and a sign the size of a house. We have recreated the natural habitat of the Dutch trader.\n\n"
+                        "Passing merchants have spotted the sign. After "+std::to_string(dutch::wait_months)+" months under our control, the first families will settle here.\n\n"
+                        "Dutch trade brings in "+dues+" gold per month while we control the coast. Monthly upkeep costs "+upkeep+" gold."}});
+            }
         }
         for (const auto& event : nation_daily_ready(state, nation_rules, next)) {
             if (event.at("type") != "rebellion") continue;
@@ -666,6 +686,15 @@ private:
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
         if(state.at("id")=="japan_1400"){
+            if(military_detail::level(p,"Artificial Island")>0){
+                const auto& spec=economy_rules.at("buildings").at("Artificial Island");
+                const auto dues=economy_detail::num(spec,"dutch_trade")+(dutch::founded(p)?dutch::bonus(p):0);
+                result["dutch_trade"]=economy_detail::controlled(p)?dues:0.;
+                result["dutch_merchants"]=dutch::merchants(p);
+                result["dutch_residents"]=dutch::settlers(p);
+                result["island_upkeep"]=economy_detail::num(spec,"upkeep");
+                result["island_wait"]=dutch::wait_months;
+            }
             const int harbor=military_detail::level(p,"Harbor");
             if(harbor>0 && economy_rules["buildings"].contains("Harbor")){
                 const auto& spec=economy_rules.at("buildings").at("Harbor");
@@ -756,6 +785,8 @@ private:
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});
         types["events"] = state.at("events").at("pending");
+        for(auto& item:types["events"])if(item.value("type","")=="dutch_offer")
+            item=dutch::preview(state,item);
         types["game_over"] = state.value("game_over", false);
         auto observed = intelligence_view(state, player, !compact);
         types["map_markers"] = tactical_markers(state,player,observed);

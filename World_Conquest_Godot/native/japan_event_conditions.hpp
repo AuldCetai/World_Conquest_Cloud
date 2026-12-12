@@ -16,6 +16,7 @@ using md::array;
 using md::real;
 using md::number;
 using std::string;
+inline constexpr int last_catalog_number=220;
 
 template<class List> inline bool indexed(const List& list,const string& id){
     return std::binary_search(list.begin(),list.end(),std::string_view(id));
@@ -318,8 +319,16 @@ struct Context {
         case 177:return between(month,5,9);
         case 179:return between(month,4,8);
         case 181:return between(month,6,10);
-        // All remaining 1.0 entries have only a site, research, chain or partner gate.
-        default:return n>=1&&n<=200;
+        // Illustrated court tales share the ordinary pool and its cooldown.
+        case 201:case 213:return peace;
+        case 202:return between(month,3,6);
+        case 204:return peace && between(month,8,10);
+        case 206:return stability>=35;
+        case 211:return !peace && regiments>=2;
+        case 216:return peace && between(month,6,9);
+        case 217:return std::any_of(neighbors.begin(),neighbors.end(),[&](const auto& neighbor){return enemies.count(neighbor);});
+        case 220:return peace && !neighbors.empty();
+        default:return n>=1&&n<=last_catalog_number;
         }
     }
 
@@ -406,6 +415,14 @@ struct Context {
         case 177:case 179:return pop(p)>=5000;
         case 183:return pop(p)>=20000&&index-number(p,"jp_last_plague_month",-1000)>=12;
         case 185:return river();
+        case 202:return held && count("farm")>0;
+        case 203:case 215:return held && number(p,"urban")>=1000;
+        case 207:return held && pop(p)>0;
+        case 208:return held && coast();
+        case 210:return held && number(p,"urban")>=500;
+        case 212:return held && coast() && pop(p)>=5000;
+        case 214:return held && pop(p)>=10000;
+        case 219:return held && river();
         default:return true;
         }
     }
@@ -435,7 +452,7 @@ struct Context {
         const int n=number(event,"number");
         const auto id=str(event,"id");
         if(str(w,"id")!="japan_1400"||c.empty()||c.value("eliminated",false)||id.empty()||
-           n<1||n>200||owned.empty()||owned.size()<std::size_t(std::max(1,number(event,"min_provinces",1))))return nullptr;
+           n<1||n>last_catalog_number||owned.empty()||owned.size()<std::size_t(std::max(1,number(event,"min_provinces",1))))return nullptr;
         if(!national(n))return nullptr;
         for(const auto& tech:array(event,"required_tech_ids"))
             if(!tech.is_string()||!fx::knows(c,tech.get_ref<const string&>()))return nullptr;
@@ -493,7 +510,7 @@ struct Context {
             }
             if(!found)return nullptr;
         }
-        if(n>=186)return diplomacy(n,id,previous);
+        if(between(n,186,200))return diplomacy(n,id,previous);
         return result;
     }
 };

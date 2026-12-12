@@ -23,7 +23,7 @@ func set_japan_style(enabled: bool) -> void:
 	visible = enabled or not japan_only
 	if enabled:
 		icon = preload("res://ui/japan_building_icons.gd").texture(building)
-		text = {"Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
+		text = {"Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
 			"Training Ground":"Training","Cannon Foundry":"Foundry","Military Academy":"Mil. Academy",
 			"Archery School":"Archery","Temple School":"Temple","Printing House":"Print Shop",
 			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
@@ -51,6 +51,11 @@ func _make_custom_tooltip(_text: String) -> Object:
 	if view.is_empty():
 		_line(panel, building)
 		_line(panel, "Select a province to see construction details.")
+		return panel
+
+	if building == "Artificial Island":
+		panel.custom_minimum_size.x = minf(390,get_window().get_visible_rect().size.x-50)
+		preload("res://ui/japan_trade_island.gd").quote(panel,view,false,true)
 		return panel
 
 	var limit := int(view.get("max_level",0))

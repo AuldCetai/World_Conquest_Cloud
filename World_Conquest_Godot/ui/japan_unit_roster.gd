@@ -25,6 +25,7 @@ var _comparison: Comparison
 var _render_key: Array = []
 var _last_quote: Array = []
 var _buildings: Dictionary = {}
+var _province_id := ""
 
 # Keep missing training facilities distinct from missing research, even when
 # neither condition is met. Plain tooltip_text is retained for accessibility.
@@ -64,8 +65,16 @@ static func display_name(military: Dictionary, id: String) -> String:
 		if unit.id == id: return unit.name
 	return id
 
-static func local_reason(unit: Dictionary, army: bool, buildings: Dictionary = {}) -> String:
+static func local_reason(unit: Dictionary, army: bool, buildings: Dictionary = {}, province_id := "", count := 1) -> String:
 	var requirements: Array = unit.get("buildings", [])
+	if unit.has("site_ids"):
+		if army:
+			if unit.site_ids.is_empty(): return "You need a controlled Artificial Island with an established Dutch settlement."
+			if unit.free_sites == 0: return "All Dutch settlements are training troops."
+			if count > unit.free_sites: return "Each regiment needs its own free Dutch settlement."
+		elif province_id not in unit.site_ids:
+			if buildings.get("Artificial Island", 0) <= 0: return "Build an Artificial Island in this province."
+			return "This province needs an established Dutch settlement."
 	if army:
 		if int(unit.get("sites", 1)) > 0: return ""
 		if requirements.is_empty(): return "You need an owned, controlled training site."
@@ -144,6 +153,14 @@ func _make_row(unit: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 3)
 	add_child(row)
 	row.visible = unit.group == _group
+	var emblem := Comparison.badge(unit)
+	if emblem:
+		var badge := TextureRect.new()
+		badge.name = "Badge"
+		badge.texture = emblem
+		badge.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		badge.mouse_filter = MOUSE_FILTER_IGNORE
+		row.add_child(badge)
 	var title := _paper(row, unit.name, 16)
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
 	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -211,7 +228,8 @@ func show_province(military: Dictionary, province: Dictionary) -> void:
 	# Don't relayout all rows while only unrelated armies change.
 	var access := [province.get("owner", ""), province.get("controller", province.get("owner", "")), app.state.player_tag]
 	_buildings = province.get("buildings", {})
-	var key := [app._campaign_generation, access, _buildings, military.unit_roster, military.recruitment_prices,
+	_province_id = str(app.selected_province)
+	var key := [app._campaign_generation, access, _province_id, _buildings, military.unit_roster, military.recruitment_prices,
 		military.recruitment_queue, military.recruitment_training, military.recruitment_queue_slots, military.recruitment_army_slots]
 	if key == _last_quote: return
 	_last_quote = key
@@ -224,7 +242,7 @@ func show_province(military: Dictionary, province: Dictionary) -> void:
 	refresh(military, reason)
 
 func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sending := false) -> void:
-	var key := [military.unit_roster, military.recruitment_prices, _buildings, reason, draft.duplicate(), sending]
+	var key := [military.unit_roster, military.recruitment_prices, _province_id, _buildings, reason, draft.duplicate(), sending]
 	if key == _render_key: return
 	_render_key = key
 	_entries = military.unit_roster
@@ -237,7 +255,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 	for unit: Dictionary in _entries:
 		var quantity := int(draft.get(unit.id, 0))
 		totals[unit.group] = totals.get(unit.group, 0) + 1
-		var site := local_reason(unit, _army, _buildings)
+		var site := local_reason(unit, _army, _buildings, _province_id)
 		var unlocked: bool = unit.available and site.is_empty()
 		available[unit.group] = available.get(unit.group, 0) + int(unlocked)
 		selected[unit.group] = selected.get(unit.group, 0) + quantity
@@ -259,7 +277,15 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 		if not unit.get("buildings", []).is_empty():
 			var status := "  (built)" if not _army and site.is_empty() else ""
 			tip.add("Buildings · " + " + ".join(unit.buildings) + status, S.POSITIVE if site.is_empty() else S.INK)
-		if _army and unit.has("sites"): tip.add("Eligible provinces · %d before queue and distance checks" % unit.sites)
+		if unit.has("site_requirement"):
+			tip.add("Local requirement · " + str(unit.site_requirement), S.POSITIVE if site.is_empty() else S.INK)
+			tip.add("Settlers arrive after %d months of local control. No research required." % unit.wait_months)
+		if _army and unit.has("free_sites"):
+			tip.add("Free sites · %d of %d before route checks" % [unit.free_sites, unit.sites])
+			if unit.free_sites > 0 and quantity >= unit.free_sites:
+				tip.add("Each free settlement can train one regiment at a time.", S.GOLD)
+		elif _army and unit.has("sites"):
+			tip.add("Eligible provinces · %d before queue and distance checks" % unit.sites)
 		if not site.is_empty(): tip.add(site, S.NEGATIVE)
 		if not reason.is_empty(): tip.add(reason, S.NEGATIVE)
 		var hint := "\n".join(tip.lines)
@@ -270,6 +296,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 			control.tip = tip
 		r.plus.disabled = sending or not unlocked or not reason.is_empty()
 		if _army:
+			if unit.has("free_sites") and quantity >= unit.free_sites: r.plus.disabled = true
 			r.lock.text = lock_label
 			r.lock.visible = not unlocked and quantity == 0
 			r.lock.tooltip_text = hint
