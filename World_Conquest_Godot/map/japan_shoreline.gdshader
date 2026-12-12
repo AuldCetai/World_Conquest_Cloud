@@ -24,43 +24,67 @@ void vertex() {
 	shore_parameters = COLOR;
 }
 void fragment() {
-	float lake = shore_parameters.b;
 	float coarse = noise2(world_point/13.7);
 	float local = noise2(world_point/3.1+vec2(37.4,11.8));
 	float grit = noise2(world_point/0.61+vec2(91.2,46.7));
 	float rock = clamp(shore_parameters.a+(coarse-0.5)*0.25,0.0,1.0);
-	// Narrow turns can be shorter than one quantized vertex-color step.
-	float land_width = max(.004, shore_parameters.r*2.0);
-	float water_width = max(.016, shore_parameters.g*8.0);
-	// Bounded, static micro-bays and rocky points. No moving land, sine rings,
-	// periodically repeated strips, or displacement of geographic masks.
+	// A fixed subpixel edge detail follows the coast as the camera moves.
 	float waterline = (local-0.5)*0.12+(grit-0.5)*0.04;
 	float d = UV.x-waterline;
-	float variation = 0.78+0.44*noise2(world_point/5.3+vec2(12.1,83.5));
-	land_width *= variation;
-	water_width *= 0.75+0.5*coarse;
-	vec3 base = texture(ground_texture,world_point/world_size).rgb;
+	float footprint = fwidth(UV.x);
+	// Match the base layer's three padded rows on block-compressed desktops.
+	vec2 ground_uv = world_point/world_size;
+	if (textureSize(ground_texture,0)==ivec2(4096,3280)) {
+		ground_uv.y *= 3277.0/3280.0;
+	}
+	vec3 base = texture(ground_texture,ground_uv).rgb;
 	vec4 detail = texture(micro_material,world_point/16.0);
 	float grain = (detail.r-0.5)*0.10+(detail.a-0.5)*0.12;
-	vec3 sand = mix(base,vec3(0.61,0.59,0.45),0.50)*(1.0+grain);
-	vec3 stones = mix(base,vec3(0.36,0.39,0.34),0.55)*(0.94+0.16*detail.a);
-	vec3 bank = mix(sand,stones,rock);
-	bank = mix(bank,mix(base,vec3(0.35,0.42,0.30),0.32),lake*0.58);
 	float alpha;
 	vec3 pigment;
-	if (d >= 0.0) {
-		alpha = (1.0-smoothstep(0.0,land_width,d))*(0.48-0.10*rock);
-		float damp = 1.0-smoothstep(0.0,max(0.09,land_width*0.35),d);
-		pigment = bank*(1.0-0.13*damp);
+	if (shore_parameters.b > 0.75) {
+		// The historical lake beds retain their original narrow wet margins.
+		float land_width = max(.004,shore_parameters.r*2.0);
+		float water_width = max(.016,shore_parameters.g*8.0);
+		land_width *= 0.78+0.44*noise2(world_point/5.3+vec2(12.1,83.5));
+		water_width *= 0.75+0.5*coarse;
+		if (d >= 0.0) {
+			vec3 sand = mix(base,vec3(0.61,0.59,0.45),0.50)*(1.0+grain);
+			vec3 stones = mix(base,vec3(0.36,0.39,0.34),0.55)*(0.94+0.16*detail.a);
+			vec3 bank = mix(mix(sand,stones,rock),mix(base,vec3(0.35,0.42,0.30),0.32),0.58);
+			alpha = (1.0-smoothstep(0.0,land_width,d))*(0.48-0.10*rock);
+			float damp = 1.0-smoothstep(0.0,max(0.09,land_width*0.35),d);
+			pigment = bank*(1.0-0.13*damp);
+		} else {
+			float reach = 1.0-smoothstep(0.0,water_width,-d);
+			alpha = reach*reach*(0.28-0.08*rock);
+			pigment = vec3(0.31,0.49,0.45);
+		}
+		float edge = smoothstep(-water_width,-water_width+max(footprint,0.02),d);
+		alpha *= edge*(0.40+0.60*smoothstep(0.6,3.0,view_zoom));
 	} else {
-		float reach = 1.0-smoothstep(0.0,water_width,-d);
-		alpha = reach*reach*(0.28-0.08*rock);
-		vec3 shoal = mix(vec3(0.29,0.49,0.49),vec3(0.31,0.49,0.45),lake);
-		// A quiet water pigment avoids amplifying land colours in coarse DEM
-		// coastal texels. No ornamental outlines or painted foam bands.
-		pigment = shoal;
+		// Extend paint across the old polygon edge (UV.y), then feather
+		// into the existing map. The blue channel opens river estuaries.
+		float beach = max(.01,shore_parameters.r*5.0);
+		float shallows = max(.01,shore_parameters.g*8.0);
+		float aa = clamp(.72*footprint,.048,.52);
+		float edge_land = min(beach*.79,.53+max(0.0,UV.y));
+		float edge_sea = min(shallows*.84,.84+max(0.0,-UV.y)*1.24);
+		float land_fade = 1.0-smoothstep(edge_land,beach,UV.x);
+		float sea_fade = 1.0-smoothstep(edge_sea,shallows,-UV.x);
+		float land = smoothstep(-aa,aa,d);
+		float margin = (.24+.59*local+.21*grit)*(1.0-.52*rock);
+		float dry = smoothstep(-.05,margin,d);
+		float wet = smoothstep(.0,margin*1.95,-d);
+		vec3 sand = mix(vec3(.686,.645,.50),vec3(.39,.405,.345),rock);
+		vec3 inland = mix(vec3(.48,.50,.345),base,.43);
+		vec3 bank = mix(sand*(.83+.17*dry),inland,smoothstep(.18*margin,1.80*margin,d));
+		vec3 lagoon = mix(vec3(.36,.58,.56),vec3(.281,.507,.55),wet);
+		float wash = smoothstep(.38,.83,grit*.44+local*.56)*(1.0-smoothstep(.0,.31,abs(d+.13)));
+		lagoon += vec3(.115,.108,.092)*wash;
+		pigment = mix(lagoon*(1.0+.045*(local-.5)),bank*(1.0+grain*1.94),land);
+		float estuary = smoothstep(.015,.39,shore_parameters.b);
+		alpha = (1.-estuary)*land_fade*sea_fade*(.48+.52*smoothstep(.5,3.,view_zoom));
 	}
-	float edge = smoothstep(-water_width,-water_width+max(fwidth(UV.x),0.02),d);
-	alpha *= edge*(0.40+0.60*smoothstep(0.6,3.0,view_zoom));
 	COLOR = vec4(pigment,alpha);
 }

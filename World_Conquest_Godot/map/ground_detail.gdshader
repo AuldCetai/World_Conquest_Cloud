@@ -10,13 +10,22 @@ uniform float view_zoom = 1.0;
 uniform float detail_strength = 1.0;
 uniform bool detail_enabled = true;
 varying vec2 world_point;
+varying vec4 draw_tint;
 
 void vertex() {
 	world_point = VERTEX;
+	draw_tint = COLOR;
 }
 
 void fragment() {
-	vec4 ground = COLOR;
+	// The Japan base is 4096 x 3277. Godot pads the last compressed block
+	// to 3280 rows. Sample only the authored rows so the ground stays in
+	// register with the lossless masks and coast. Raw JPGs have no padding.
+	vec2 ground_uv = UV;
+	if (textureSize(TEXTURE, 0) == ivec2(4096, 3280)) {
+		ground_uv.y *= 3277.0 / 3280.0;
+	}
+	vec4 ground = texture(TEXTURE, ground_uv) * draw_tint;
 	float lod = smoothstep(2.5, 7.0, view_zoom) * detail_strength;
 	if (detail_enabled && lod > 0.001) {
 		// Geographic imagery/masks are sampled without displacement. Only the
@@ -25,7 +34,7 @@ void fragment() {
 		vec2 map_uv = world_point / world_size;
 		float coverage = texture(land_coverage, map_uv).r;
 		float land = smoothstep(0.55, 0.95, coverage);
-		// In mixed BC1 blocks, green terrain can leak into sea texels
+		// At mixed shore texels, green terrain can leak into the sea
 		// and blue water into fields. The lossless coast mask disambiguates
 		// these at close zoom without a second, uncompressed ground texture.
 		float wet = smoothstep(.025,.15,ground.b-ground.r);

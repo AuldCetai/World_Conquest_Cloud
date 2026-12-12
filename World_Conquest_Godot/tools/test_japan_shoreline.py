@@ -9,6 +9,7 @@ import shapely
 from PIL import Image
 from shapely.geometry import Point, Polygon
 from japan_lake_water import lake_records, lake_sources
+from prepare_japan_harbors import port_bounds
 
 ROOT=Path(__file__).resolve().parents[1]
 SCENARIO=ROOT/"data/scenarios/japan_1400"
@@ -49,10 +50,52 @@ class Shoreline(unittest.TestCase):
         lakes=lake_records(SCENARIO)
         expected_rings=sum(1+len(lake["geometry"].interiors) for lake in lakes)
         self.assertEqual(sum(r["kind"]=="lake" for r in self.meta["rings"]),expected_rings)
-        self.assertLessEqual(self.meta["max_decorative_rounding"],.220001)
+        self.assertLessEqual(self.meta["max_decorative_rounding"],2.100001)
         self.assertLessEqual(self.meta["visual_waterline_jitter_limit"],.08)
         self.assertGreater(self.meta["opposite_bank_width_limits"],0)
         self.assertLess(len(self.body),3*1024*1024)
+
+    def test_smooth_sea_and_usable_ports(self):
+        # Reconstruct the visual waterline directly from the float32 pairs,
+        # not from a copy of the bake algorithm or its summary statistics.
+        def read(name):
+            path = SCENARIO / name
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),self.meta["source_sha256"][name])
+            return json.loads(path.read_text(encoding="utf-8-sig"))
+        islands = []
+        first = 0
+        for ring in self.meta["rings"]:
+            end = first + 2*ring["points"]
+            pair = self.vertices[first:end].reshape(-1,2,8).astype(float)
+            self.assertTrue(np.array_equal(self.vertices[first:first+2],self.vertices[end:end+2]))
+            first = end + 2
+            if ring["kind"] != "sea":
+                self.assertLessEqual(ring["rounding"],.220001)
+                continue
+            a,b = pair[:,0],pair[:,1]
+            line = (b[:,:2]*a[:,2:3]-a[:,:2]*b[:,2:3])/(a[:,2:3]-b[:,2:3])
+            leg = line-np.roll(line,1,axis=0)
+            leg /= np.linalg.norm(leg,axis=1)[:,None]
+            cosine = np.sum(leg*np.roll(leg,1,axis=0),axis=1)
+            self.assertGreater(float(cosine.min()),np.cos(np.deg2rad(30)))
+            islands.append(Polygon(line))
+        self.assertEqual(first,self.nv)
+        land = shapely.MultiPolygon(islands)
+        self.assertTrue(land.is_valid)
+        shapely.prepare(land)
+        roads = read("roads.json")["edges"]
+        ports = read("harbors.json")["harbors"]
+        self.assertEqual(len(ports),283)
+        self.assertTrue(shapely.covers(land,[shapely.LineString(r["points"]) for r in roads]).all())
+        for port in ports:
+            self.assertTrue(land.covers(shapely.LineString(port["connector"])),port["province"])
+            wet,yard = port_bounds(port)
+            self.assertTrue(land.disjoint(wet),port["province"])
+            self.assertTrue(land.covers(yard),port["province"])
+        # All existing sea outlets reach the shore within their channel width.
+        for river in read("rivers.json")["rivers"]:
+            if river["mouth"] == "coast":
+                self.assertLess(land.boundary.distance(Point(river["points"][-1])),river["width_map_units"]*.5)
 
     def test_historical_lakes_and_islands_match_bed_and_water_mask(self):
         lakes=lake_records(SCENARIO)

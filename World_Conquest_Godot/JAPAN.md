@@ -32,6 +32,12 @@ Az útvonal nyereségét a burkolt szárazföldi úthossz aránya alapján 1–5
 
 Szintenként 110 arany és 90 nap a beruházás. Normál körülmények között a havi 0,12 hal és 0,01 gyöngy 5 és 36 arany egységárral 0,96 bruttó értéket ad. A 0,20 arany kikötői üzemeltetés a legénységet is fedezi, külön városi munkaerőt nem köt le. Teljes hatósági ellenőrzésnél és normál időjárásnál a havi helyi többlet 0,76 arany. Minden szint 0,30 exportkapacitást és a regionális plafonig 0,12 százalékpont kereskedelmi bónuszt ad. A többi épülethez hasonlóan a piac az áruk összértékével számol. A két termék megfér a tartomány eredeti árucikke mellett.
 
+## Partvidék
+
+A **Political**, **Provinces** és **Terrain** nézet a 67 tengeri körvonal előre kiszámított változatát rajzolja. A part közelében az eredeti határ alapján lehet kattintani. Az elemző nézetekben és kijelöléskor ezért kis eltérés látszhat. Az öt történelmi tó külön medret használ.
+
+A partvonal újragenerálásához az utak és a folyók után előbb a `tools/prepare_japan_harbors.py`, majd a `tools/prepare_japan_shoreline.py` futtatandó. A `tools/test_japan_shoreline.py` ellenőrzi a kanyarokat, az összes kikötő vízfelületét és szárazföldi udvarát, a bekötőutakat, a folyótorkolatokat és az eredeti játéktér sértetlenségét.
+
 ## Csaták
 
 Az első három nap Fire, a következő három Shock, ezután a ciklus ismétlődik. Oldalanként egy 0–9 közötti dobás és egy haditerv érvényes a három napra. A tábornok adott szakaszhoz tartozó képességeinek különbsége és a védőt segítő terep módosítja a dobást. A szakasz elején a jelen lévő parancsnokok közül választ a játék.

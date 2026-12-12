@@ -1,5 +1,5 @@
 """Bake terrain-conforming Japanese harbors. Reuses the sea outline from straits.
-Run with requirements-import.txt after roads, rivers and shoreline generation.
+Run after roads and rivers, before prepare_japan_shoreline.py.
 Coordinates are world units. The harbor frame is X along shore and Y to sea.
 """
 import json
@@ -14,6 +14,17 @@ from japan_lake_water import lake_geometry
 from japan_strait_paths import _coast
 
 FOLDER = Path(__file__).resolve().parents[1] / "data/scenarios/japan_1400"
+
+
+def port_bounds(row):
+    """Reuse the reserved footprint on both sides of the largest quay."""
+    axis = np.array([[np.cos(row["angle"]), np.sin(row["angle"])]])
+    offshore = np.column_stack((-axis[:,1],axis[:,0]))
+    point = np.asarray([row["point"]])
+    size = row["scale"]
+    front = .82*np.linalg.norm(np.subtract(row["shoreline"][-1],row["shoreline"][0]))*.5
+    return (box(point,axis,offshore,3.35*size,.265*size,4.90*size)[0],
+            box(point,axis,offshore,front if row["narrow"] else 2.30*size,-.265*size,-1.62*size)[0])
 
 
 def load(name):
