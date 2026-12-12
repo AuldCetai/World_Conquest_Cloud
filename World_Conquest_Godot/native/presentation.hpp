@@ -6,7 +6,23 @@ namespace wc {
 inline json diplomacy_view(const json& world,const std::string& viewer,const std::string& tag) {
     using namespace military_detail;const auto& countries=object(world,"countries");if(!countries.contains(tag))return result(false,"Unknown country.");
     json out={{"ok",true},{"country",tag},{"allies",json::array()},{"enemies",json::array()},{"rivals",json::array()},{"subjects",json::array()},{"overlord",""},{"army_men",nullptr}};
+    const bool japan=str(world,"id")=="japan_1400";
+    if(japan){
+        out["shogun"]=jp_shogunate::holder(world);
+        out["clans"]=json::array();
+        for(const auto& clan:countries.items()){
+            if(neutral(clan.key()) || clan.value().value("eliminated",false))continue;
+            out["clans"].push_back({{"tag",clan.key()},{"opinion",clan_opinion(world,clan.key(),viewer)}});
+        }
+        if(viewer!=tag){
+            out["their_opinion"]=clan_opinion_view(world,tag,viewer);
+            out["our_opinion"]=clan_opinion_view(world,viewer,tag);
+            for(const auto action:{"improve_relations","alliance","end_alliance","access","non_aggression"})
+                out["treaties"][action]=clan_treaty_preview(world,viewer,tag,action);
+        }
+    }
     for(const auto& other:countries.items())if(!neutral(other.key())&&other.key()!=tag) {
+        if(japan&&other.value().value("eliminated",false))continue;
         const auto& rel=relation(world,tag,other.key());const auto status=str(rel,"status");
         if(status=="alliance")out["allies"].push_back(other.key());if(war(world,tag,other.key()))out["enemies"].push_back(other.key());
         if(rel.value("rival",false)||status=="rival")out["rivals"].push_back(other.key());

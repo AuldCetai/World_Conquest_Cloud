@@ -4,6 +4,7 @@ const Province=preload("res://ui/province_inspector.gd")
 const RECRUIT_TYPES := ["infantry", "cavalry", "artillery", "matchlock"]
 const RECRUIT_LIMIT := 5
 const JapanUnitRoster = preload("res://ui/japan_unit_roster.gd")
+const Training = preload("res://ui/japan_training.gd")
 const Command = preload("res://ui/battle_command.gd")
 var app: Control
 var image: TextureRect
@@ -94,13 +95,21 @@ func _refresh_recruitment() -> void:
 	var available := mini(queue_slots, army_slots)
 	var training: Dictionary = military.get("recruitment_training", {})
 	var assignments := PackedStringArray()
-	for order: Dictionary in military.get("recruitment_queue", []):
+	var japanese := military.has("unit_roster")
+	var orders: Array = Training.orders(military) if japanese else military.get("recruitment_queue", [])
+	for order: Dictionary in orders:
 		if order.get("reinforce_army") == _recruit_army:
 			var site := str(order.get("province", ""))
 			var province: Dictionary = app.map_catalog.get("provinces", {}).get(site, {})
+			if japanese:
+				var status := "Queued" if order.waiting else "Paused" if order.eta == 0 else "%dd left" % order.eta
+				var line := "%s  ·  %s  ·  %s\n%d/%d training days  ·  Supply %.0f%%" % [
+					province.get("name", site), order.name, status, order.training_days, order.days, order.supply * 100]
+				if not order.reason.is_empty(): line += "\n" + order.reason
+				assignments.append(line)
+				continue
 			var progress: Dictionary = training.get(site, {})
-			var display := JapanUnitRoster.display_name(military, order.unit) if military.has("unit_roster") else str(order.unit).capitalize()
-			var line := "%s · %s · %d/%d days" % [display,
+			var line := "%s · %s · %d/%d days" % [str(order.unit).capitalize(),
 				province.get("name", site), order.get("training_days", 0), progress.get("days", 0)]
 			if progress.has("supply"):
 				line += " · Capital supply %.0f%%" % (100.0*progress.supply)
@@ -166,6 +175,7 @@ func _refresh_recruitment() -> void:
 		_recruit_status.show()
 	_recruit_commit.disabled = _recruit_submitting or total == 0 or total > available or locked
 	_recruit_sites.text = "\n".join(assignments)
+	_recruit_sites.tooltip_text = "Time until training finishes at current supply. March time to the receiving army is separate." if japanese else ""
 	_recruit_sites.visible = not assignments.is_empty()
 
 

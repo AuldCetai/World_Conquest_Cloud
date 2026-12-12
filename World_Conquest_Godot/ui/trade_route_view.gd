@@ -41,7 +41,7 @@ static func potential_control(record: Dictionary) -> Control:
 
 
 static func merchant_tooltip(summary: Dictionary) -> String:
-	return "Shared merchant pool: %d active route(s), %d task(s), %d free of %d.\nOne active route reserves one merchant. Switching a route releases its previous assignment.\nPopulation: %d. At least one resident grants one merchant, plus one per 150,000 residents.\nNext population threshold: %d. Expand Agent Corps adds its permanent bonus.\nSelect a province, then click Merchant to assign a task." % [int(summary.get("routes", 0)), int(summary.get("tasks", 0)), int(summary.get("available", 0)), int(summary.get("max", 0)), int(summary.get("population", 0)), int(summary.get("next_population", 150000))]
+	return "Shared merchant pool: %d active route(s), %d task(s), %d free of %d.\nOne active route reserves one merchant. Switching a route releases its previous assignment.\nPopulation: %d. At least one resident grants one merchant, plus one per 150,000 residents.\nNext population threshold: %d. Expand Agent Corps adds its permanent bonus." % [int(summary.get("routes", 0)), int(summary.get("tasks", 0)), int(summary.get("available", 0)), int(summary.get("max", 0)), int(summary.get("population", 0)), int(summary.get("next_population", 150000))]
 
 
 static func road_text(record: Dictionary) -> String:

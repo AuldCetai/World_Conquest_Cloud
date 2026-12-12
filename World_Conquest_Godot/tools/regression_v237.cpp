@@ -59,8 +59,10 @@ int main() try {
     auto combat=war_world;combat["military"]["armies"]=json::object();combat["military"]["battles"]=json::object();
     const auto own=wc::military_detail::create(combat,a,cap,"infantry",3),enemy=wc::military_detail::create(combat,b,cap,"infantry",3);
     wc::military_detail::fight(combat,cap,{own,enemy});
-    check(combat["military"]["battles"][cap]["history"].size()==3,"battle still runs Morning Noon Dusk");
-    check(combat["log"].back().get<std::string>().find("Dusk")!=std::string::npos,"daily battle report appears in game log");
+    const auto& contact=combat.at("military").at("battles").at(cap);
+    check(contact.at("history").size()==1 && contact.at("phase")=="Fire" && contact.at("phase_day")==1 &&
+          contact.at("defender_side")==0 && contact.at("defender_reduction")==.05,"Japan starts with a single defended Fire round");
+    check(combat["log"].back().get<std::string>().find("Fire 1/3")!=std::string::npos,"daily battle report appears in game log");
     check(!wc::war_report(combat,a,id)["battles"].empty(),"war summary includes attributed battle rounds");
     auto private_state=world;private_state["provinces"][cap]["cores"].erase(a);private_state["provinces"][cap]["cores"].erase(b);private_state["provinces"][cap]["claims"].erase(b);
     private_state["countries"][b]["treasury"]=1000.;

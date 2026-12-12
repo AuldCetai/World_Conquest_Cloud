@@ -1,5 +1,29 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Shogunate and clan relations
+
+These rules apply to the Japan campaign. When you start a new campaign, each clan has one field army. The starting size depends on the number of habitable provinces it owns.
+
+| Provinces | Soldiers | Capital Barracks |
+| --- | ---: | ---: |
+| 1–6 | 400 | 1 |
+| 7–15 | 600 | 1 |
+| 16–29 | 800 | 2 |
+| 30 or more | 1,000 | 3 |
+| Shogun | 2,400 | 1 |
+
+The legal owner of Kyoto holds the office of shogun and gains 1,800 army capacity. Occupation alone cannot transfer the office. The Shogunal Guard is a regular army with normal losses and upkeep. The initial units and extra Barracks are granted once on a new start. Existing campaigns keep their own regiments and buildings.
+
+At the monthly assessment each other clan owes 2% of its production and positive trade receipts before national adjustments. Each payment is rounded to the nearest hundredth of a gold piece. Kyoto receives the sum. Finance includes the payment in upkeep or the receipt in income. Hover over Gold for the last settlement. A title transfer changes the recipient at the next assessment.
+
+**Diplomacy** shows how each clan views you. Choose another clan for both opinions, the reasons, and the current acceptance chances. You can also use Shift + right-click on its province. Sending an envoy improves ties by up to 25. An alliance permits movement and calls to war. A non-aggression pact lasts 365 days and military access lasts 90. Declining a proposal, invading or breaking a pact can change one side's opinion more than the other's. The penalties fade over time.
+
+The AI reviews envoys monthly. It weighs neighbours, military strength, family ties, common enemies and access to contested areas. A player can decline an offer. AI clans wait through day 28 before initiating a war and at least 365 days between their own offensives. Existing wars prevent another voluntary offensive. Allies can still call them to war.
+
+**Recruitment** shows the actual training sites. Click a badge to open its province. The National queue can also centre the map on a site. Timers show the next regiment at current supply, excluding the march to its receiving army. A waiting order has no active countdown.
+
+**Merchant** opens Trade Routes. Right-click for assignments. If you have no market centre, the window shows the network and your share. Only the centre owner can change exports.
+
 ## Very Trade Island
 
 On an owned, controlled Japanese sea coast open **Buildings → Trade → Trade Island**. Confirm the fixed 2,000 gold price. One island fits each of the 283 sites, with or without a Harbor. Construction takes 720 days before speed bonuses. The island earns 12 monthly trade gold and incurs 2 in upkeep before national modifiers. Occupation pauses construction, settlement and trade, but upkeep continues.
@@ -109,7 +133,7 @@ A **Buildings** menüben az **All** mind a 36 típust mutatja. A többi gomb a 1
 * Minden megépült szint az alapár 5%-ával drágítja a következőt ugyanott. Egy 21-es Farm következő szintje 30 × 2,05 = 61,50 arany, az infláció és a kutatási kedvezmények előtt. A régi gazdaságból a kezdő Farm és Smithy hozama és a meglévő munkaerőszabályok megmaradtak. A katonai épületekhez nem kell külön szabad munkás.
 * A Mine lelőhelyet, a Fishery tengert vagy tópartot, a Lumber Camp erdőt, a Vineyard megfelelő klímát és gyümölcsöt vagy termőföldet igényel. A Harbor továbbra is csak tenger mellett épülhet.
 * Market, Warehouse, Caravan Station, Harbor, Trade Center és Post Station szintenként 1 százalékpontnyi bónuszt ad a pozitív kereskedelmi nyereségre. A közös határ országonként +50%. Az útfejlesztések külön számítanak. A kikötő áruit és helyi bevételét is megtartottuk.
-* Új játékban a fővárosban van egy Barracks. Az induló 600 katona mellett így általában még egy 200 fős ezred elfér. A korábbi mentés épületei változatlanok, az abban már folyamatban lévő kiképzés befejeződhet. Az új rendeléshez a helyi feltételek is kellenek.
+* Új játékban a főváros a kezdő sereghez igazított Barracks-szinttel indul. Legalább egy további, 200 fős ezrednek marad hely. Korábbi mentés betöltésekor a meglévő épületek és seregek megmaradnak.
 * A **Recruitment → Compare units** két kiválasztott ezred alapadatait veti össze. Az **Attack / gold** értéke (Fire + Shock) / arany, azonos súlyú szakaszokkal. A csata eredményét a létszám, morál, terep, ellátás és egyéb tényezők is befolyásolják.
 * A tartományi kiképzéshez minden előírt épületnek ugyanott kell állnia. A milíciához nincs épületfeltétel. A seregből rendelt ezredekhez a játék külön szabad helyeket keres úgy, hogy együtt a legkevesebbet utazzák a közúton. Ha nincs elég alkalmas hely, az egész kérést elutasítja. A megszállás vagy egy szükséges épület lebontása szünetelteti a kiképzést.
 * Az eredeti 20 egység ára, képzési ideje, menetideje és két harci szorzója a beküldött táblázatot követi. Az új típusok havi fenntartása és napi ellátási igénye első egyensúlyi beállítás. A Firearm bónusz a Teppō Ashigaru, Nanban Musketeers, Dutch Musketeers, Pike and Shot és Mounted Teppō típusokra vonatkozik. A könyv ikonnal jelölt Academy kutatást gyorsít, a Military Academy a Samurai képzéséhez szükséges.
@@ -170,6 +194,8 @@ A **Political**, **Provinces** és **Terrain** nézet a 67 tengeri körvonal el�
 A partvonal újragenerálásához az utak és a folyók után előbb a `tools/prepare_japan_harbors.py`, majd a `tools/prepare_japan_shoreline.py` futtatandó. A `tools/test_japan_shoreline.py` ellenőrzi a kanyarokat, az összes kikötő vízfelületét és szárazföldi udvarát, a bekötőutakat, a folyótorkolatokat és az eredeti játéktér sértetlenségét.
 
 ## Csaták
+
+A harcteret már tartó fél 5%-kal kisebb közvetlen létszám- és morálsebzést kap, síkságon is. A játék a létszámveszteség kerekítése előtt számolja ezt a kedvezményt. Egyidejű érkezéskor a területet ellenőrző fél véd, ha részt vesz a csatában. Ha nincs azonosítható védő, egyik fél sem kap bónuszt. A csata közben beérkező erősítések nem változtatják meg a szerepeket.
 
 Az első három nap Fire, a következő három Shock, ezután a ciklus ismétlődik. Oldalanként egy 0–9 közötti dobás és egy haditerv érvényes a három napra. A tábornok adott szakaszhoz tartozó képességeinek különbsége és a védőt segítő terep módosítja a dobást. A szakasz elején a jelen lévő parancsnokok közül választ a játék.
 

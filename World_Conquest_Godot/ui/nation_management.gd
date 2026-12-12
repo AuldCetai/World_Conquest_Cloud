@@ -42,6 +42,10 @@ func _size_technology() -> void:
 		var space: Vector2 = app.get_window().get_visible_rect().size - Vector2(90,148)
 		custom_minimum_size = space.clamp(Vector2(720,440),Vector2(1120,707))
 		return
+	if current_tab==SECTIONS.find("Diplomacy") and app.map_catalog.get("id","")=="japan_1400":
+		var room: Vector2 = app.get_window().get_visible_rect().size - Vector2(90,148)
+		custom_minimum_size = room.clamp(Vector2(710,410),Vector2(855,565))
+		return
 	if current_tab != SECTIONS.find("Technology"):
 		custom_minimum_size = Vector2(700,420)
 		return

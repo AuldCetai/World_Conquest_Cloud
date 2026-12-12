@@ -274,6 +274,32 @@ static void phase_clock() {
     }
 }
 
+static void defender_guard() {
+    auto site=fixture(6,6);
+    auto control=site;
+    control["battle_rules"]["japan_phases"]["defender_reduction"]=0.;
+    const std::set<string> arriving={"army-1"};
+    for(auto* world:{&site,&control})md::fight(*world,field,{"army-1","army-2"},&arriving);
+    const auto& b=battle(site);
+    check(b.at("defender_side")==1 && b.at("terrain_penalty")==0,"First arrival holds neutral open ground");
+    const auto& rolls=b.at("history").back().at("dice");
+    const auto& raw=battle(control).at("history").back().at("dice");
+    bool protected_hit=false;
+    const auto index=md::battle_index(site,b);
+    for(std::size_t n=0;n<rolls.size();++n){
+        const bool guarded=index.at(rolls[n].at("target")).army=="army-2";
+        protected_hit|=guarded;
+        check(std::abs(md::real(rolls[n],"morale_damage")-md::real(raw[n],"morale_damage")*(guarded?.95:1.))<1.e-8,
+              "Guard reduces incoming morale damage only for the defender");
+        check(guarded ? rolls[n].at("damage")<=raw[n].at("damage") : rolls[n].at("damage")==raw[n].at("damage"),
+              "Guard never protects the attacker");
+    }
+    check(protected_hit,"Defender received incoming fire");
+    auto saved=json::parse(site.dump());
+    round_at(saved,2);
+    check(battle(saved).at("defender_side")==1,"Defender persists across day and reload");
+}
+
 static void replacement_and_support() {
     auto world=fixture(10,9);
     round_at(world,1);
@@ -511,6 +537,7 @@ int main(int argc, char** argv) try {
         return 0;
     }
     phase_clock();
+    defender_guard();
     replacement_and_support();
     campaign_contact();
     coalition(false);

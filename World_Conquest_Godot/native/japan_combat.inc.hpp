@@ -90,7 +90,8 @@ inline void merge_losses(json& wars,const json& changes){
         ledger[loss.key()]=number(ledger,loss.key())+loss.value().get<int>();
     }
 }
-inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const std::map<std::string,BattleUnit>& index){
+inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const std::map<std::string,BattleUnit>& index,
+                    const std::set<std::string>* arrivals){
     auto& sides=b["sides"];
     auto& armies=w["military"]["armies"];
     const auto& p=w["provinces"][str(b,"province")];
@@ -117,7 +118,25 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             if(tag==controller(p))defender=i;
         }
     }
-    // A province with no participating controller has no automatic home bonus.
+    // Keep the side holding the field on first contact, including in allied
+    // territory. Reinforcements cannot take the bonus away mid-battle.
+    const int home=defender;
+    if(elapsed>0 && b.contains("defender_side"))defender=number(b,"defender_side",-1);
+    else if(arrivals && !arrivals->empty()){
+        int holding=-1;
+        for(const auto& id:array(b,"participants")){
+            const auto& key=id.get_ref<const std::string&>();
+            if(arrivals->count(key))continue;
+            const auto side=team.find(str(armies.at(key),"owner"));
+            if(side==team.end())continue;
+            if(holding>=0 && holding!=side->second){holding=-1;break;}
+            holding=side->second;
+        }
+        // With no unique holder (e.g. simultaneous arrivals), control decides.
+        if(holding>=0)defender=holding;
+    }
+    const double protection=defender<0?0.:std::clamp(real(cfg,"defender_reduction",.05),0.,.25);
+    b["defender_reduction"]=protection;
     const int penalty=defender<0?0:str(p,"terrain")=="Mountains"?2:defense(p)>0?1:0;
     b["defender_side"]=defender;
     b["terrain_penalty"]=penalty;
@@ -250,17 +269,18 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
                 *(str(strategy,"counters")==str(foe,"stratagem")?1.10:1.);
             const double armour=command[opposing].defense*std::max(.1,real(*v.reg,"fortitude",1.))*v.tactics*formation(*v.army,"defense")
                 *real(counter,"defense",1.)*(str(counter,"counters")==str(side,"stratagem")?1.08:1.)
-                *(opposing==defender && fort(p)?1.12:1.);
+                *(opposing==defender && opposing==home && fort(p)?1.12:1.);
+            const double received=opposing==defender?1.-protection:1.;
             const double effect=quality*factor*weather*u.discipline*attack/std::max(.10,armour)
                 *(supported?1.-real(cfg,"rear_shield",.12):1.)*(row?.60:gun?.55:1.)
                 *(japan_units::battery(v.type)?1.5:1.)*(distance>0 && mounted?1.1:1.);
-            const double raw=real(cfg,"casualties",6.8)*effect*strength*(.72+.28*spirit);
+            const double raw=real(cfg,"casualties",6.8)*effect*strength*(.72+.28*spirit)*received;
             const int damage=std::max(0,static_cast<int>(std::nearbyint(raw)));
             // Morale pressure is not rounded casualty damage. Even a stalemate
             // wears down a line. Exhausted remnants exert less pressure.
             const double stress=(real(cfg,"daily_pressure",.018)*(row?.35:1.)
                 +real(cfg,"morale_damage",.059)*effect*std::sqrt(strength)*(.80+.20*spirit))
-                *(fire?.90:1.10)/v.resolve*command[i].pressure*command[opposing].morale_loss;
+                *(fire?.90:1.10)/v.resolve*command[i].pressure*command[opposing].morale_loss*received;
             v.damage+=damage;
             if(damage)v.credit[u.owner]+=damage;
             v.stress+=stress;

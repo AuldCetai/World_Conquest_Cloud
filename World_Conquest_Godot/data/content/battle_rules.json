@@ -2,6 +2,7 @@
   "version": 2,
   "japan_phases": {
     "casualties": 6.8,
+    "defender_reduction": 0.05,
     "daily_pressure": 0.018,
     "morale_damage": 0.059,
     "reserve_loss": 0.005,

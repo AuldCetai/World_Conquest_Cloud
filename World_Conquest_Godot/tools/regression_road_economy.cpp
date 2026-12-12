@@ -67,8 +67,14 @@ static void physical_trade(json world,const json& config) {
         check(near(num(row,"road_bonus_rate"),rate),"Full dry road bonus, no water in denominator");
         check(near(num(row,"factor"),1.+(num(original,"base_factor")-1.)*(1.+rate)),
               "Upgrade scales the profit instead of the returned principal");
-        check(near(num(row,"accepted"),num(original,"accepted")) && near(num(row,"player_profit_exact"),
-              num(original,"player_profit_exact")*(1.+rate)),"Accepted trade income reaches the source owner");
+        // Both the court bonus and the roads apply to the unmodified
+        // margin. Paving never compounds the ruler's existing trade bonus.
+        const double country_rate=trade_rate(before.at("model"),player);
+        const double base_profit=num(original,"player_profit_exact")/(1.+country_rate+num(original,"road_bonus_rate"));
+        check(near(num(row,"accepted"),num(original,"accepted")) &&
+              near(num(row,"player_road_bonus_income_exact"),base_profit*rate) &&
+              near(num(row,"player_profit_exact"),base_profit*(1.+country_rate+rate)),
+              "Accepted trade income reaches the source owner");
         check(near(num(row,"player_profit_exact"),num(option,"forecast_player_profit_exact")) &&
               near(num(row,"player_road_bonus_income_exact"),num(option,"forecast_player_road_bonus_income_exact")),
               "Single-destination candidate and final allocation agree");
@@ -88,6 +94,7 @@ static void settlement(json world,const json& config) {
     country["inflation"]=12.;
     const auto baseline=economy_totals(world,config,player);
     const auto stock=province_economy(p,config);
+    const double commerce_multiplier=1.+trade_rate(economy_model(world,config),player);
     check(num(stock,"net")>0.,"The real capital has a local surplus");
     for(int tier:{1,2}) {
         p["road_upgrade"]=tier;
@@ -95,8 +102,8 @@ static void settlement(json world,const json& config) {
         const double bill=tier==1?.6:1.8;
         check(near(num(report,"road_upkeep"),bill)&&near(num(report,"upkeep")-num(baseline,"upkeep"),bill),
               "Quoted monthly cost is charged once, unaffected by inflation");
-        check(near(num(report,"road_local_trade"),economy_money(num(stock,"net")*.1*tier)),
-              "Local commerce is 10 or 20 percent of positive production surplus");
+        check(near(num(report,"road_local_trade"),economy_money(num(stock,"net")*.1*tier*commerce_multiplier)),
+              "Local commerce includes the national trade modifier on its 10 or 20 percent share");
     }
     // Compare the same non-Japan economy with and without a stray road level.
     // Japan now seeds a Barracks in each capital, outside the legacy catalogue.

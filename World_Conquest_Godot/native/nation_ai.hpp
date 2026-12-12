@@ -31,7 +31,14 @@ inline void nation_ai_month_ready(json& world,const json& rules,const std::strin
         std::set<std::string> candidates;
         for(const auto& id:owned)for(const auto& neighbour:military_detail::array(provinces.at(id),"neighbors")) {
             if(!neighbour.is_string())continue;const auto target=neighbour.get<std::string>();auto p=provinces.find(target);
-            if(p!=provinces.end()&&habitable(*p)&&owner(*p)!=tag&&known(world,owner(*p))&&systems::text(*p,"resource","")!="none")candidates.insert(target);
+            if(p==provinces.end()||!habitable(*p)||owner(*p)==tag||!known(world,owner(*p))||systems::text(*p,"resource","")=="none")continue;
+            if(systems::text(world,"id")=="japan_1400"){
+                const auto& rival=owner(*p);
+                const auto& rel=military_detail::relation(world,tag,rival);
+                if(systems::text(rel,"status")=="alliance"||num(rel,"non_aggression_until",-1)>=day||
+                    !military_detail::clan_war_candidate(world,tag,rival,military_detail::opinion(world,tag,rival)))continue;
+            }
+            candidates.insert(target);
         }
         for(const auto& id:candidates)if(nation_start_project(world,rules,tag,id,"claim",day).value("ok",false))break;
     }

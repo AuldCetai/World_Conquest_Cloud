@@ -2,6 +2,7 @@ extends VBoxContainer
 ## Shared by the province and army inspectors. Native snapshots own all rules,
 ## eligibility and quotes. Keep controls alive to retain focus and scroll.
 const S = preload("res://ui/economy_style.gd")
+const Training = preload("res://ui/japan_training.gd")
 const Comparison = preload("res://ui/japan_unit_comparison.gd")
 const GROUPS := ["infantry", "ranged", "cavalry", "artillery"]
 const RED := Color("#853822")
@@ -18,6 +19,7 @@ var _block: Label
 var _orders: Button
 var _queue: VBoxContainer
 var _summary: Label
+var _sites: VBoxContainer
 var _cancel: Button
 var toolbar: HBoxContainer
 var _compare: Button
@@ -125,6 +127,9 @@ func setup(host: Control, adjust: Callable = Callable()) -> void:
 		add_child(_queue)
 		_summary = _paper(_queue)
 		_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_sites = VBoxContainer.new()
+		_sites.name = "TrainingSites"
+		_queue.add_child(_sites)
 		_cancel = _small_button(_queue, "Cancel all recruitment", func(): app._act("cancel_recruit"))
 		_cancel.tooltip_text = "Clear all orders, including reinforcements, in every province."
 	_block = _paper(self)
@@ -197,30 +202,36 @@ func _open_comparison() -> void:
 
 func _update_queue(military: Dictionary) -> void:
 	var lines := PackedStringArray()
-	var training := {}
-	var regular_started := false
-	for order: Dictionary in military.recruitment_queue:
+	var orders := Training.orders(military)
+	var sites := {}
+	var active := 0
+	for order: Dictionary in orders:
 		var site := str(order.province)
-		var province: Dictionary = app.map_catalog.provinces.get(site, {})
-		var progress: Dictionary = military.get("recruitment_training", {}).get(site, {})
-		var price: Dictionary = military.recruitment_prices.get(order.unit, {})
-		var line := "%s  ·  %s  ·  %d/%d days" % [
-			display_name(military, order.unit), province.get("name", site),
-			order.get("training_days", 0), price.get("days", progress.get("days", 0))]
+		var place := str(app.map_catalog.provinces.get(site, {}).get("name", site))
+		var status := "Waiting" if order.waiting else "Paused" if not order.reason.is_empty() else "%d d left" % order.eta
+		if order.eta > 0: active += 1
+		var line := "%s%s  ·  %s  ·  %s" % [order.name, " ×%d" % order.remaining if order.get("remaining",1)>1 else "", place, status]
 		if order.has("reinforce_army"):
-			line += "  →  " + str(app._player_army(order.reinforce_army).get("name", "Army"))
-		var waiting: bool = training.has(site) or (regular_started and not order.has("reinforce_army"))
-		if waiting:
-			line += "  ·  Waiting"
-		else:
-			training[site] = true
-			if not progress.get("reason", "").is_empty(): line += "\n" + str(progress.reason)
-		if not order.has("reinforce_army"): regular_started = true
+			line += "\n→ " + str(app._player_army(order.reinforce_army).get("name","Army")) + "  ·  Supply %.0f%%" % (100.0 * float(order.supply))
+		if not order.reason.is_empty(): line += "\n" + str(order.reason)
 		lines.append(line)
-	_orders.text = "National queue  ·  %d" % lines.size()
+		if not sites.has(site): sites[site] = place
+	_orders.text = "National queue  ·  %d" % orders.size()
 	_summary.text = "\n".join(lines) if not lines.is_empty() else "No regiments in training."
-	_orders.tooltip_text = _summary.text + "\nProvince orders train in sequence. Army orders can train in parallel at free sites."
+	_orders.tooltip_text = "%d training now\n" % active + _summary.text + "\nProvince orders train in sequence. Army orders can train in parallel at free sites. Times exclude marching."
 	_cancel.visible = not lines.is_empty()
+	# Keep keyboard focus while the countdown changes.
+	for button: Button in _sites.get_children():
+		var site: String = button.get_meta("site")
+		if sites.has(site):
+			sites.erase(site)
+		else:
+			_sites.remove_child(button)
+			button.queue_free()
+	for site: String in sites:
+		var locate := _small_button(_sites, "Show on map  ·  "+str(sites[site]), app._show_training_site.bind(site,true))
+		locate.set_meta("site",site)
+		locate.tooltip_text = "Centre the map and open this province's Recruitment tab."
 
 func show_province(military: Dictionary, province: Dictionary) -> void:
 	visible = not military.get("unit_roster", []).is_empty()
@@ -238,7 +249,8 @@ func show_province(military: Dictionary, province: Dictionary) -> void:
 	if access[0] != access[2]: reason = "You must own this province to recruit here."
 	elif access[1] != access[2]: reason = "Recruitment requires control of this province."
 	elif military.recruitment_queue_slots <= 0: reason = "National queue full. Open the queue to review orders."
-	elif military.recruitment_army_slots <= 0: reason = "Army at capacity. Expand military buildings."
+	elif military.recruitment_army_slots <= 0:
+		reason = "All army slots reserved. Finish or cancel orders, or expand military buildings." if not military.recruitment_queue.is_empty() else "Army at capacity. Expand military buildings."
 	refresh(military, reason)
 
 func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sending := false) -> void:

@@ -392,19 +392,28 @@ private:
         initialize_social_status(incoming);
         initialize_society_identities(incoming);
         military_reconcile_capitals(incoming);
-        // Only a new start receives a training site. Existing saves keep their exact inventory.
+        // Only a new start receives an opening levy and training sites.
+        // Retain a free regiment slot even for the larger standing armies.
+        std::map<std::string,int> opening_regiments;
         if(incoming.value("id",std::string{})=="japan_1400" && economy_rules.at("buildings").contains("Barracks")) {
+            std::map<std::string,int> holdings;
+            for(const auto& p:incoming.at("provinces"))if(military_detail::national_land(p))++holdings[province_owner(p)];
+            const auto shogun=jp_shogunate::holder(incoming);
             for(const auto& [tag,c]:incoming.at("countries").items()) {
                 if(military_detail::neutral(tag))continue;
                 const auto site=military_detail::capital(incoming,tag);
                 if(site.empty())continue;
                 auto& p=incoming["provinces"][site];
-                if(military_detail::level(p,"Barracks")>0)continue;
-                p["buildings"]["Barracks"]=1;
-                p["building_order"].push_back("Barracks");
+                const int size=jp_shogunate::opening_regiments(holdings[tag],tag==shogun);
+                opening_regiments[tag]=size;
+                const int current=military_detail::level(p,"Barracks");
+                const int needed=tag==shogun ? 1 : std::max(1,size-2);
+                if(current>=needed)continue;
+                p["buildings"]["Barracks"]=needed;
+                if(!current)p["building_order"].push_back("Barracks");
             }
         }
-        military_initialize(incoming);
+        military_initialize(incoming,&opening_regiments);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
         nation_normalize_unrest(incoming);
@@ -780,6 +789,11 @@ private:
             types["countries"] = countries;
         }
         types["military"] = military_summary(state, player);
+        if(state.at("id")=="japan_1400"){
+            const auto seat=jp_shogunate::holder(state);
+            types["shogunate"]={{"tag",seat},{"rate",jp_shogunate::tariff_pct},
+                                {"force_bonus",seat==player?jp_shogunate::force_bonus:0}};
+        }
         types["hud_monthly_change"] = hud_monthly::view(state, player);
         types["war_banners"] = war_banners(state,player);
         types["developer"]=economy_detail::object(state,"developer");

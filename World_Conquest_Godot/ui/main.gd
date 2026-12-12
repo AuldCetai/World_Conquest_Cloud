@@ -99,6 +99,7 @@ var _economy_shade: ColorRect
 var _finance_menu: FinanceMenu
 var _trade_routes_menu: TradeRoutesMenu
 var _selected_market := ""
+var _direct_trade := false
 var _economy_refresh_queued := false
 var _economy_refresh_date := ""
 var _difficulty := "Normal"
@@ -526,7 +527,12 @@ func _build_interface() -> void:
 	strip.add_child(speed)
 	var agent_row:=HBoxContainer.new();agent_row.name="AgentInfobar";root.add_child(agent_row)
 	for role: String in ["adventurer","merchant","priest"]:
-		var button: Button=_button(agent_row,role.capitalize()+" 1/1",func():_open_agents(role),false)
+		var button := _button(agent_row, role.capitalize()+" 1/1", _agent_pressed.bind(role))
+		if role == "merchant":
+			button.gui_input.connect(func(event: InputEvent):
+				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and state.get("id","") == "japan_1400":
+					button.accept_event()
+					_after_day(button, _open_agents.bind("merchant")))
 		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://assets/ui/agents/"+role+".svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+role+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
 	agent_row.add_child(_quick_bar)
 	_quick_bar.setup(self)
@@ -1184,6 +1190,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 func _connect_world_map() -> void:
 	if is_instance_valid(minimap): minimap.bind_map(world_map)
 	world_map.province_selected.connect(_select_province)
+	world_map.recruitment_selected.connect(_show_training_site)
 	world_map.army_selected.connect(_select_army)
 	world_map.armies_box_selected.connect(_select_army_box)
 	world_map.battle_selected.connect(func(id: String): _after_day(self,_open_battle.bind(id)))
@@ -1425,6 +1432,13 @@ func _render_state(next: Dictionary) -> void:
 	stability_label.text = "Stability\n%d" % country.get("stability", 0)
 	var gold_lines := PackedStringArray(["Treasury balance. Actual net changes include spending, loans and events."])
 	gold_lines.append_array(_hud_monthly_lines("treasury"))
+	var office: Dictionary = state.get("shogunate",{})
+	if not office.get("tag","").is_empty():
+		var holder := str(state.countries.get(office.tag,{}).get("name",office.tag))
+		gold_lines.append("Shogunal tariff  %d%%   ·   Kyoto held by %s" % [office.rate,holder])
+		var report: Dictionary = country.get("last_economy_report",{})
+		if report.has("shogun_tariff"):
+			gold_lines.append("Last tariff settlement  %+.2f gold" % report.shogun_tariff)
 	var monthly: Dictionary = state.get("hud_monthly_change", {})
 	if monthly.has("finance_settlement_net"):
 		gold_lines.append("Last Finance settlement net: %s." % _hud_signed_change("treasury", float(monthly.finance_settlement_net)))
@@ -1436,7 +1450,9 @@ func _render_state(next: Dictionary) -> void:
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
 		agent_buttons[role].text="%s %d/%d" % [role.capitalize(),count.get("available",0),count.get("max",1)]
-		if role == "merchant": agent_buttons[role].tooltip_text = TradeRouteView.merchant_tooltip(count)
+		if role == "merchant":
+			var hint := "Click for Trade Routes. Right-click for merchant assignments." if state.id == "japan_1400" else "Select a province, then click Merchant to assign a task."
+			agent_buttons[role].tooltip_text = hint + "\n" + TradeRouteView.merchant_tooltip(count)
 	_queue_economy_refresh()
 	infamy_label.text = "Infamy\n%.1f" % country.get("infamy", 0.)
 	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy")))
@@ -1503,6 +1519,8 @@ func _refresh_manpower(military: Dictionary) -> void:
 	lines.append("Spent today  " + ("−%d" % spent if spent > 0 else "0"))
 	lines.append("Queued recruitment  " + ("−%d on completion" % queued if queued > 0 else "0"))
 	lines.append("Army size / limit  %d / %d" % [military.men, military.army_capacity])
+	var guard := int(state.get("shogunate",{}).get("force_bonus",0))
+	if guard > 0: lines.append("Includes +%d army capacity for holding Kyoto." % guard)
 	lines.append_array(_hud_monthly_lines("manpower"))
 	var recovery_estimate := mini(maxi(0, daily) * 30, maxi(0, reserve_limit - reserve))
 	lines.append("30-day recovery estimate  +%d (current cap; no spending/cap changes)" % recovery_estimate)
@@ -1623,6 +1641,13 @@ func _event_answer(option: int) -> void:
 	else:
 		_message(result.get("message", "Could not answer the campaign event."))
 		_defer_next_event()
+
+
+func _show_training_site(province: String, centre := false) -> void:
+	if state.get("id", "") != "japan_1400" or not map_catalog.provinces.has(province): return
+	_select_province(province)
+	_province_inspector._tabs.current_tab = _province_inspector.page_body("Recruitment").get_parent().get_index()
+	if centre: world_map.focus_province(province)
 
 
 func _select_province(province: String, clear_army: bool = true) -> void:
@@ -1828,6 +1853,11 @@ func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
 	if state.is_empty() or not state.countries.has(tag): return
 	if body == null:
 		_open_nation_management("Diplomacy", tag)
+		return
+	if state.id == "japan_1400":
+		var diplomacy := preload("res://ui/japan_diplomacy.gd").new()
+		body.add_child(diplomacy)
+		diplomacy.setup(self,tag)
 		return
 	var picker := OptionButton.new()
 	picker.name = "DiplomacyTarget"
@@ -2179,22 +2209,47 @@ func _trade_destinations(market: Dictionary, hub: String) -> Array[Dictionary]:
 
 
 func _trade_context(market: Dictionary, hub: String) -> Dictionary:
-	return {"source": hub, "markets": _owned_market_options(market), "merchant": _merchant_summary()}
+	var context := {"source": hub, "markets": _owned_market_options(market), "merchant": _merchant_summary()}
+	if state.get("id", "") == "japan_1400" and context.markets.is_empty():
+		context.observed = _finance_routes(market)
+	return context
 
 
-func _open_trade_routes(hub: String, destination: String = "") -> void:
+func _agent_pressed(role: String) -> void:
+	if state.is_empty(): return
+	if role == "merchant" and state.id == "japan_1400":
+		_open_trade_routes("", "", true)
+	else:
+		_open_agents(role)
+
+
+func _open_trade_routes(hub: String, destination: String = "", direct := false) -> void:
 	_flush_nation_finance()
 	var result := Native.invoke("finance", {"compact": true})
-	if not result.get("ok", false) or not result.market.get("policies", {}).has(hub):
-		_message(result.get("message", "Only the market centre owner controls its routes."))
+	if not result.get("ok", false):
+		_message(result.get("message", "Could not open Trade Routes."))
 		return
 	var market: Dictionary = result.market
+	var policies: Dictionary = market.get("policies", {})
+	if direct:
+		hub = _selected_market if policies.has(_selected_market) else ""
+		if hub.is_empty():
+			var capital: String = state.countries[state.player_tag].get("capital", "")
+			for option: Dictionary in _owned_market_options(market):
+				if hub.is_empty(): hub = option.id
+				if market.centres.get(option.id) == capital:
+					hub = option.id
+					break
+	elif not policies.has(hub):
+		_message("Only the market centre owner controls its routes.")
+		return
+	_direct_trade = direct
 	_selected_market = hub
-	var market_name := _market_name(market, hub)
+	var market_name := _market_name(market, hub) if not hub.is_empty() else "No market centre"
 	_trade_routes_menu = TradeRoutesMenu.new()
 	_finance_menu = null
 	_show_economy_page(_trade_routes_menu, "Trade Routes")
-	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), market.policies[hub].manual, _trade_context(market, hub))
+	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), bool(policies.get(hub, {}).get("manual", false)), _trade_context(market, hub))
 	_trade_routes_menu.focus_destination(destination)
 	_trade_routes_menu.manual_requested.connect(func(shares: Dictionary):
 		_after_day(_trade_routes_menu, _set_trade_routes.bind(_selected_market, true, shares)))
@@ -2304,9 +2359,10 @@ func _show_economy_page(page: Control, heading: String) -> void:
 
 func _dismiss_economy_page() -> void:
 	if is_instance_valid(_trade_routes_menu):
+		var direct := _direct_trade
 		_close_economy_window()
 		if is_instance_valid(_nation_panel): _nation_panel.invalidate("Finance")
-		_open_finance()
+		if not direct: _open_finance()
 		return
 	if is_instance_valid(_finance_menu):
 		_finance_menu.flush_pending_budget_changes()
@@ -2317,6 +2373,7 @@ func _dismiss_economy_page() -> void:
 
 
 func _close_economy_window() -> void:
+	_direct_trade = false
 	if is_instance_valid(_economy_window):
 		_economy_window.hide()
 		_economy_window.queue_free()
@@ -2476,7 +2533,10 @@ func _sync_context_windows() -> void:
 	if is_instance_valid(_nation_dialog) and is_instance_valid(_nation_panel) and _nation_panel.current_tab==NationManagement.SECTIONS.find("Diplomacy"):
 		var at_war: bool=_at_war_with(_nation_panel.target)
 		if _diplomacy_was_at_war and not at_war:_close_diplomacy(_nation_panel.target)
-		else:_diplomacy_was_at_war=at_war
+		else:
+			_diplomacy_was_at_war=at_war
+			var relations: Node = _nation_panel.bodies.Diplomacy.get_node_or_null("ClanDiplomacy")
+			if is_instance_valid(relations) and relations.is_visible_in_tree(): relations.refresh()
 
 func _select_army_box(ids: Array[String], additive: bool) -> void:
 	if not additive: selected_armies.clear()

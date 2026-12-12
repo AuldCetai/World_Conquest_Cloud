@@ -260,8 +260,11 @@ inline json nation_offer_subject(json& world,const json& rules,const std::string
     double opinion=num(object(object(object(world,"military"),"relations"),key),"opinion");
     auto strength=[&](const std::string& tag){double total=0.;for(const auto& p:object(world,"provinces"))if(owner(p)==tag)total+=1.+development(p);return total;};
     if(num(world["countries"][overlord],"prestige")<systems::diplomatic_cost(world,"subject"))return result(false,"Insufficient prestige for a subject offer.");
-    opinion+=systems::diplomatic_modifier(world,overlord);
-    if(opinion<50.||strength(overlord)<strength(subject)*1.5)return result(false,"Subject offer declined: needs opinion50 and at least1.5 times their developed power.");
+    if(systems::text(world,"id")=="japan_1400")opinion=military_detail::opinion(world,subject,overlord);
+    else opinion+=systems::diplomatic_modifier(world,overlord);
+    if(opinion<50.||strength(overlord)<strength(subject)*1.5)return result(false,systems::text(world,"id")=="japan_1400"?
+        "Subject offer declined. Requires 50 opinion and at least 1.5 times their developed power.":
+        "Subject offer declined: needs opinion50 and at least1.5 times their developed power.");
     if(kind=="vassal")for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it)if(economy_detail::at_war(world,overlord,it.key())) {
         auto pair=subject<it.key()?subject+"|"+it.key():it.key()+"|"+subject;
         if(num(object(object(object(world,"military"),"relations"),pair),"truce_until")>day)return result(false,"Subject offer declined: a truce prevents joining the overlord war.");

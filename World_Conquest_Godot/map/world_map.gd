@@ -6,6 +6,7 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
 signal province_selected(province_id: String)
+signal recruitment_selected(province_id: String)
 signal province_hovered(province_id: String)
 signal province_context_requested(province_id: String)
 signal road_context_requested(province_id: String, road_province: String)
@@ -134,9 +135,17 @@ func _refresh_pointer() -> void:
 	if get_viewport().gui_get_hovered_control() != self: return
 	_track_pointer(get_local_mouse_position())
 
+func hover_target(point: Vector2) -> String:
+	if _japan:
+		var training: String = overlay_layer.recruitment.pick(overlay_layer, point)
+		if not training.is_empty(): return training
+	return get_province_at_screen(point)
+
 func _track_pointer(point: Vector2) -> void:
-	var id := get_province_at_screen(point)
+	var id := hover_target(point)
 	if id != hovered_province:
+		if _japan and not overlay_layer.recruitment.sites.is_empty():
+			overlay_layer.queue_redraw()
 		hovered_province = id
 		highlight_layer.hovered_id = id
 		highlight_layer.queue_redraw()
@@ -297,6 +306,8 @@ func set_selected_province(id: String) -> void:
 	selected_province = id if data != null and data.provinces.has(id) else ""
 	highlight_layer.selected_id = selected_province
 	highlight_layer.queue_redraw()
+	if _japan and not overlay_layer.recruitment.sites.is_empty():
+		overlay_layer.queue_redraw()
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 	overlay_layer.set_label_mode(mode)
@@ -384,6 +395,8 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	if state.get("armies") is Array:
 		set_armies(state["armies"])
+	var training_changed: bool = _japan and overlay_layer.recruitment.update(overlay_layer, state)
+	if training_changed: overlay_layer.queue_redraw()
 	if state.has("settlement_development") and overlay_layer.settlement_development != state.settlement_development:
 		overlay_layer.settlement_development = state.settlement_development.duplicate()
 		development_changed = true
@@ -417,7 +430,7 @@ func apply_state(state: Dictionary) -> void:
 	harbor_layer.apply_snapshot(state, visibility_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
 	if _japan and _preview.visible:
-		if visibility_changed or not changed.is_empty():
+		if visibility_changed or not changed.is_empty() or training_changed:
 			_preview.show_at(_preview._id, _preview._point)
 		elif development_changed or owners_changed:
 			_preview.refresh()
@@ -546,8 +559,13 @@ func _gui_input(event: InputEvent) -> void:
 						if not army_id.is_empty():
 							army_selected.emit(army_id)
 						else:
+							var training: String = overlay_layer.recruitment.pick(overlay_layer, event.position)
+							if not training.is_empty(): id = training
 							set_selected_province(id)
-							province_selected.emit(id)
+							if not training.is_empty() and not recruitment_selected.get_connections().is_empty():
+								recruitment_selected.emit(id)
+							else:
+								province_selected.emit(id)
 					elif event.button_index == MOUSE_BUTTON_RIGHT and not id.is_empty():
 						if _context_diplomacy or event.shift_pressed:
 							province_diplomacy_requested.emit(id)
@@ -589,6 +607,7 @@ func _clear_hover() -> void:
 		_preview.cancel()
 		_hover_after_pan.stop()
 	if not hovered_province.is_empty():
+		if _japan and not overlay_layer.recruitment.sites.is_empty(): overlay_layer.queue_redraw()
 		hovered_province = ""
 		highlight_layer.hovered_id = ""
 		highlight_layer.queue_redraw()

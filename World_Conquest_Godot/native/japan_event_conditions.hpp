@@ -162,7 +162,10 @@ struct Context {
         const double fatigue=real(other,"war_exhaustion");
         const bool allied=str(rel,"status")=="alliance";
         const bool treaty=number(rel,"non_aggression_until")>=today || number(rel,"access_until")>=today;
-        const double goodwill=md::opinion(w,partner,tag)+(allied?35.:0.)+(treaty?15.:0.)
+        // The autumn truce requires a war. Weigh prior ties, invasions and
+        // broken promises without penalising that same prerequisite again.
+        const int opinion=n==200?md::clan_opinion(w,partner,tag,nullptr,true):md::opinion(w,partner,tag);
+        const double goodwill=opinion+(allied?35.:0.)+(treaty?15.:0.)
             +.15*real(c,"prestige")+.18*(security-50.);
         if(n==200)return fatigue>=5. && goodwill+.8*fatigue>=3.;
         if(n==197)return goodwill>=40. && real(other,"treasury")>=50. && fatigue<40.;

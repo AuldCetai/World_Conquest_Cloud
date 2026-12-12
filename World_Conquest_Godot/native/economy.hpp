@@ -1,6 +1,7 @@
 #pragma once
 #include "value_requirements.hpp"
 #include "japan_units.hpp"
+#include "japan_shogunate.hpp"
 #include "world_systems.hpp"
 #include "province_index.hpp"
 #include "trade_merchants.hpp"
@@ -766,6 +767,7 @@ inline json economy_snapshot(const json& world,const json& config,bool with_cand
         r["cost"]=num(r,"upkeep")+std::max(0.,-trade);r["net"]=base+trade;
         for(auto& [key,v]:r.items()) if(key!="trade_exact") v=economy_money(num(v));
     }
+    if(str(world,"id","")=="japan_1400")jp_shogunate::assess(world,owners);
     json candidates=with_candidates?economy_route_candidates(world,config,model,forecast):json::object();
     return {{"model",std::move(model)},{"forecast",std::move(forecast)},{"owners",std::move(owners)},{"centres",std::move(centres)},{"candidates",std::move(candidates)}};
 }
@@ -885,11 +887,23 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
     const double estate_diversion=economy_money(income*std::clamp(num(country,"estate_diversion_rate"),0.,1.));
     income=economy_money(income-estate_diversion);cost=economy_money(cost);
+    // Inter-clan transfers are already assessed in gold. Do not levy tax or
+    // estate diversion again, and do not inflate the outgoing tariff.
+    if(japan && base.contains("shogun_tag")) {
+        const double tariff=num(base,"shogun_tariff");
+        income=economy_money(income+std::max(0.,tariff));
+        cost=economy_money(cost+std::max(0.,-tariff));
+    }
     json result={{"income",income},{"upkeep",cost},{"net",economy_money(income-cost)},{"trade",num(base,"trade")},
         {"gross",income},{"cost",cost},{"estate_diversion",estate_diversion},{"loan_interest",state_finance::interest(country)},{"debt",state_finance::debt(country)},{"inflation",num(country,"inflation")}};
     if(japan){
         result["road_upkeep"]=num(base,"road_upkeep");
         result["road_local_trade"]=num(base,"road_local_trade");
+        if(base.contains("shogun_tag")) {
+            for(const auto key:{"shogun_tag","shogun_tariff","shogun_payers"})result[key]=base.at(key);
+            result["shogun_tariff_pct"]=jp_shogunate::tariff_pct;
+            result["shogun_force_bonus"]=str(base,"shogun_tag","")==tag?jp_shogunate::force_bonus:0;
+        }
         if(base.contains("maritime_dues"))for(const auto key:{"maritime_dues","maritime_upkeep","maritime_trade_pp"})result[key]=num(base,key);
     }
     return result;
@@ -927,6 +941,9 @@ inline json collect_economy_country_ready(json& world,const json& config,const s
     }
     state["paid"].push_back(tag);
     country["last_economy_report"]={{"income",totals["income"]},{"upkeep",totals["upkeep"]},{"net",totals["net"]},{"trade",totals["trade"]}};
+    if(totals.contains("shogun_tag"))
+        for(const auto key:{"shogun_tag","shogun_tariff","shogun_payers","shogun_tariff_pct","shogun_force_bonus"})
+            country["last_economy_report"][key]=totals.at(key);
     if(totals.contains("road_upkeep"))
         for(const auto key:{"road_upkeep","road_local_trade"})country["last_economy_report"][key]=totals.at(key);
     if(totals.contains("maritime_dues"))
@@ -1209,7 +1226,10 @@ inline json construction_remove_level(json& world,const std::string& id,const st
 inline double economy_army_capacity(const json& world,const json& config,const std::string& tag,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     double result=num(config,"base_army_capacity",600.);
-    if(str(world,"id","")=="japan_1400")result+=num(object(object(world,"countries"),tag),"jp_event_army_limit");
+    if(str(world,"id","")=="japan_1400") {
+        result+=num(object(object(world,"countries"),tag),"jp_event_army_limit");
+        if(!tag.empty() && tag==jp_shogunate::holder(world))result+=jp_shogunate::force_bonus;
+    }
     const auto& provinces = object(world,"provinces");
     const auto& catalog = object(config,"buildings");
     auto add_capacity = [&](const json& province) {
@@ -1465,7 +1485,8 @@ inline void validate_economy_state(const json& world,const json& config) {
         const auto& row=it.value();
         const bool roads=str(world,"id","")=="japan_1400" && row.contains("road_upkeep");
         const bool maritime=str(world,"id","")=="japan_1400" && row.contains("maritime_dues");
-        const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u)+(maritime?3u:0u);
+        const bool tariff=str(world,"id","")=="japan_1400" && row.contains("shogun_tag");
+        const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u)+(maritime?3u:0u)+(tariff?3u:0u);
         if(!countries.contains(it.key())||!row.is_object()||row.size()!=expected) throw std::invalid_argument("Invalid frozen settlement owner");
         if(roads) {
             require_number(row,"road_upkeep");
@@ -1480,6 +1501,7 @@ inline void validate_economy_state(const json& world,const json& config) {
         if(row.contains("trade_exact")) require_number(row,"trade_exact",-1.e15);
         for(const auto& field:{"gross","upkeep","trade","income","cost","net"}) require_number(it.value(),field,-1.e15);
     }
+    if(str(world,"id","")=="japan_1400")jp_shogunate::validate(state.at("frozen"));
     for(auto it=provinces.begin();it!=provinces.end();++it) {
         const auto& p=it.value();
         for(const auto& field:{"urban","rural"}) if(!p.contains(field)||!p[field].is_number_integer()||num(p,field)<0) throw std::invalid_argument("Invalid saved population");

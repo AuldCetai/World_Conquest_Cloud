@@ -21,6 +21,8 @@ var _edited: Dictionary = {}
 var _headers: Dictionary = {}
 var _row_buttons: Dictionary = {}
 var _merchant: Dictionary = {}
+var _observed: Array = []
+var _read_only := false
 var _selected := ""
 var _manual := false
 var _sort_key := "name"
@@ -55,6 +57,12 @@ func setup(market_name: String, rows: Array[Dictionary], manual: bool, context: 
 		_save_draft()
 	_source = next_source
 	_market_name = market_name
+	_observed = context.get("observed", [])
+	_read_only = context.has("observed")
+	_activate.get_parent().visible = not _read_only
+	_automatic.visible = not _read_only
+	_split.visible = not _read_only
+	_mode.get_parent().visible = not _read_only
 	_manual = manual
 	_merchant = context.get("merchant", _merchant).duplicate()
 	if context.has("markets"):
@@ -66,6 +74,7 @@ func setup(market_name: String, rows: Array[Dictionary], manual: bool, context: 
 			if str(market.id) == _source:
 				_picker.select(index)
 		_picker.disabled = _picker.item_count == 0
+		if _read_only: _picker.text = "Regional trade   ·   No owned centre"
 	_rows.clear()
 	_shares.clear()
 	for record: Dictionary in rows:
@@ -299,13 +308,40 @@ func _rebuild_rows() -> void:
 	ordered.sort_custom(_row_before)
 	for index in ordered.size():
 		_build_row(ordered[index], index)
-	if ordered.is_empty():
+	if ordered.is_empty() and not _read_only:
 		_list.add_child(Style.label("No eligible destinations. The source centre's legal owner controls its routes.", 17, Style.MUTED))
+	if _read_only:
+		var active: Array = _observed.filter(func(r: Dictionary): return r.get("active",false))
+		active.sort_custom(func(a: Dictionary,b: Dictionary):
+			if _sort_key=="profit":
+				var amount_a := View.exact(a,"player_profit")
+				var amount_b := View.exact(b,"player_profit")
+				if amount_a!=amount_b: return amount_a<amount_b if _sort_ascending else amount_a>amount_b
+			return _row_before(a,b))
+		if active.is_empty(): _list.add_child(Style.label("No active routes this month.",17,Style.MUTED))
+		for row: Dictionary in active:
+			var card := Style.panel("field")
+			_list.add_child(card)
+			var line := HBoxContainer.new()
+			card.add_child(line)
+			line.add_child(Style.icon("ship",30))
+			var label := Style.label(str(row.name), 18, Style.INK,true)
+			label.size_flags_horizontal = SIZE_EXPAND_FILL
+			line.add_child(label)
+			line.add_child(Style.label("Exports  %.2f   ·   Route profit  %.2f" % [row.export,row.get("profit",0.0)],16,Style.MUTED))
+			var amount := View.exact(row,"player_profit")
+			var value := Style.label(View.signed_money(amount),19,View.profit_color(amount),true)
+			value.custom_minimum_size.x = 130
+			value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			line.add_child(value)
 	for key: String in _headers:
 		var base: String = {"name": "Destination", "share": "Export %", "profit": "Your profit / mo"}[key]
 		_headers[key].text = base + ("  ▲" if _sort_ascending else "  ▼") if _sort_key == key else base + "  ↕"
 		_headers[key].tooltip_text = "Your expected monthly share if this destination receives 100% of this source's exports. Sort using the exact, unrounded forecast." if key == "profit" else "Sort by destination" if key == "name" else "Sort by the unsaved export allocation"
-	_headers["share"].visible = _advanced
+	if _read_only:
+		_headers["name"].text = "Active route" + ("  ▲" if _sort_ascending else "  ▼") if _sort_key == "name" else "Active route  ↕"
+		_headers["profit"].tooltip_text = "Sort by your actual share of each active route before national modifiers."
+	_headers["share"].visible = _advanced and not _read_only
 	_update_selection()
 
 
@@ -390,6 +426,11 @@ func _update_selection() -> void:
 	_stop.disabled = _awaiting_result or not has_routes or _picker.disabled
 	_automatic.disabled = _awaiting_result or _picker.disabled
 	_apply.disabled = _awaiting_result or _rows.is_empty() or _picker.disabled
+	_split.disabled = _picker.item_count == 0
+	if _picker.item_count == 0:
+		_detail.tooltip_text = ""
+		_detail.text = "You do not own a market centre. Acquire a centre province to manage its exports.\nYou can still earn a share of trade in your region."
+		return
 	var profit_color := View.profit_color(View.exact(record, "forecast_player_profit")).to_html(false)
 	var road_color := View.profit_color(View.exact(record, "forecast_player_road_bonus_income")).to_html(false)
 	_detail.text = "%s → %s\n%s" % [_market_name.replace("[", "[lb]"), str(record.get("name", "Choose a destination")).replace("[", "[lb]"), "Your expected share [color=#%s]%s[/color] gold/month · road extra [color=#%s]%s[/color] included" % [profit_color, View.signed_money(View.exact(record, "forecast_player_profit")), road_color, View.signed_money(View.exact(record, "forecast_player_road_bonus_income"))] if record.has("forecast_player_profit") else "Live forecast unavailable — refresh to request it."]
@@ -428,7 +469,7 @@ func _refresh_totals() -> void:
 	_total.text = "Draft total: %.2f%%" % _allocation_total() if _advanced else ""
 	_total.add_theme_color_override("font_color", Style.NEGATIVE if _allocation_total() > MAX_ALLOCATION else Style.GOLD)
 	_mode.text = ("Unsaved split preserved · " if changed else "") + ("Manual routes" if _manual else "Automatic routes")
-	_apply.visible = _advanced
+	_apply.visible = _advanced and not _read_only
 
 
 func _submit(shares: Dictionary) -> void:

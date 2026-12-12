@@ -104,7 +104,8 @@ inline void battle_rout(json& w,json& b,const std::set<std::string>* present=nul
 #include "japan_command.inc.hpp"
 #include "japan_combat.inc.hpp"
 
-inline void fight(json& w,const std::string& province,const std::vector<std::string>& keys){
+inline void fight(json& w,const std::string& province,const std::vector<std::string>& keys,
+                  const std::set<std::string>* arrivals=nullptr){
     auto& b=w["military"]["battles"][province];auto& armies=w["military"]["armies"];auto& p=w["provinces"][province];const auto& rules=object(w,"battle_rules");
     if(!b.is_object()||str(b,"status")=="resolved"||number(b,"formation_version")!=2){auto history=str(b,"status")=="resolved"?json::array():array(b,"history");b={{"formation_version",2},{"id",province+":"+std::to_string(day(w))},{"province",province},{"start_day",day(w)},{"last_day",-1},{"status","active"},{"history",history},{"participants",json::array()},{"initial_men",json::object()},{"sides",json::array()},{"routs",json::array()}};}
     if(number(b,"last_day",-1)==day(w))return;
@@ -114,7 +115,7 @@ inline void fight(json& w,const std::string& province,const std::vector<std::str
     auto active=[&](const json& id){return id.is_string()&&index.count(id.get<std::string>())&&!routed(armies[index.at(id.get<std::string>()).army])&&battle_ready(regiment(id.get<std::string>()));};
     auto count_sides=[&](){int count=0;for(const auto& s:b["sides"]){bool any=false;for(const auto row:{"front","back","reserve"})for(const auto& id:s[row])any|=active(id);if(any)++count;}return count;};
     if(phased){
-        japan_combat::resolve(w,b,keys,index);
+        japan_combat::resolve(w,b,keys,index,arrivals);
     }else{
     const int time_roll=die(w);
     const std::string time_of_day=time_roll<=3?"Morning":time_roll<=7?"Noon":"Dusk";

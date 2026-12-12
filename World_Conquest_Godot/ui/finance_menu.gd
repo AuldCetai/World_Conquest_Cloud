@@ -34,6 +34,7 @@ var _market_indices: Dictionary = {}
 var _sort_column := 0
 var _sort_descending := false
 var _building := false
+var _tariff: Label
 var _merchant_label: Label
 var _rights_label: Label
 
@@ -67,6 +68,12 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 	_debounce.timeout.connect(_commit_pending)
 	add_child(_debounce)
 	_build_summary()
+	if japanese_combat:
+		_tariff = Style.label("", 16, Style.GOLD)
+		_tariff.name = "ShogunalTariff"
+		_tariff.mouse_filter = MOUSE_FILTER_STOP
+		_tariff.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		add_child(_tariff)
 	_build_budgets(budget)
 	_build_routes(markets, selected_market)
 	_update_merchant(merchant)
@@ -99,6 +106,15 @@ func update_totals(finance: Dictionary) -> void:
 	(_totals["income"] as Label).tooltip_text = "After estate embellishment: %.2f diverted to estate wealth this month." % float(finance.get("estate_diversion", 0.0))
 	(_totals["upkeep"] as Label).text = "%.2f" % upkeep
 	if japanese_combat:
+		_tariff.visible = finance.has("shogun_tag")
+		if _tariff.visible:
+			var revenue := float(finance.shogun_tariff)
+			var receives := int(finance.shogun_force_bonus)>0
+			var source := "%d contributing clans" % finance.shogun_payers if receives else "paid to Kyoto"
+			_tariff.text = "Shogunal tariff  ·  %d%%  ·  %s  ·  %+.2f gold / month" % [finance.shogun_tariff_pct,source,revenue]
+			_tariff.add_theme_color_override("font_color",Style.POSITIVE if receives else Style.NEGATIVE)
+			_tariff.tooltip_text = "Each other clan pays %d%% of production and positive trade income before tax and budget adjustments. The legal owner of Kyoto receives the total." % finance.shogun_tariff_pct
+			_tariff.tooltip_text += "\nIncluded in income. The shogun also gains +%d army capacity." % finance.shogun_force_bonus if receives else "\nIncluded in upkeep."
 		(_totals["upkeep"] as Label).tooltip_text="Includes %.2f gold per month for improved roads." % finance.get("road_upkeep",0.)
 		(_totals["income"] as Label).tooltip_text+="\nLocal road trade before national modifiers: +%.2f gold/month." % finance.get("road_local_trade",0.)
 	var net_label := _totals["net"] as Label

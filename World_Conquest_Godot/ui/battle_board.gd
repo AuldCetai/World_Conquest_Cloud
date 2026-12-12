@@ -326,9 +326,13 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 			draw_rect(Rect2(effects+7,y+39,42,17), Style.NAVY)
 			_ink(Vector2(effects+7,y+52),42,"R%d" % int(career.rank),13,Style.GOLD,true)
 	_ink(Vector2(effects+inset,y+22),140-inset,("General %+d" if duel else phase+" %d") % diff,14,Style.INK,true)
-	_ink(Vector2(effects+inset,y+44),140-inset,"Terrain %d" % -penalty,14,Color("#ffac91") if penalty > 0 else Style.GOLD,true)
+	var guard := float(b.get("defender_reduction",0.0)) * 100.0 if index == defender else 0.0
+	var effect_text := "Guard −%.0f%%" % guard if guard > 0.0 else "Terrain %d" % -penalty
+	_ink(Vector2(effects+inset,y+44),140-inset,effect_text,14,Color("#aee7a1") if guard > 0.0 else Color("#ffac91") if penalty > 0 else Style.GOLD,true)
 	var terrain := str(app.map_catalog.provinces.get(str(b.get("province","")),{}).get("terrain","Terrain"))
 	var effect_tip := "Opposing commanders’ %s skills adjust the roll by up to 6 in either direction.\n%s: −%d when attacking the defending side." % [phase,terrain,int(b.get("terrain_penalty",0))]
+	if guard > 0.0:
+		effect_tip += "\nHolding the field reduces incoming casualties and morale damage by %.0f%%, even on open ground." % guard
 	if duel and die >= 0:
 		effect_tip += "\nAdjusted roll: %d %+d − %d = %d" % [die,diff,penalty,die+diff-penalty]
 	if not career.is_empty():

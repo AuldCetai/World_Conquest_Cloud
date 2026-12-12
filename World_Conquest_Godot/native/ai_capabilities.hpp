@@ -10,9 +10,11 @@ inline void ai_receipt(json& w,const std::string& tag,const std::string& capabil
     row["attempts"]=row.value("attempts",0)+1;row["day"]=w.at("day");
     if(result.value("ok",false))row["successes"]=row.value("successes",0)+1;
 }
+#include "japan_envoys.inc.hpp"
 inline json ai_diplomatic_answer(json& w,int option){
     using namespace military_detail;auto& pending=w["events"]["pending"];if(pending.empty()||systems::text(pending[0],"type")!="ai_diplomacy")return result(false,"No diplomatic proposal.");
     const auto proposal=pending[0];if(option!=0&&option!=1)return result(false,"Choose Accept or Decline.");
+    if(str(w,"id")=="japan_1400")return clan_answer(w,proposal,option);
     const auto actor=systems::text(proposal,"sender"),player=systems::text(w,"player_tag"),action=systems::text(proposal,"action");
     if(option==1){
         // A positive player answer must be deterministic, not a second AI roll.
@@ -103,7 +105,8 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
         if(!object(c,"religious_modifiers").contains(policy.key())||num(c["religious_modifiers"][policy.key()],"expires_day",1e12)<=day){auto answer=systems::religious_policy(w,tag,policy.key(),false);ai_receipt(w,tag,"religion",answer);if(answer.value("ok",false))break;}
     }
     // Foreign relations are reviewed once per month, with a conservative reserve.
-    for(const auto& other:neighbours){
+    if(systems::text(w,"id")=="japan_1400")clan_envoys(w,nation_rules,tag,neighbours);
+    else for(const auto& other:neighbours){
         if(military_detail::war(w,tag,other))continue;const auto& rel=military_detail::relation(w,tag,other);const double view=military_detail::opinion(w,tag,other);
         if(other!=systems::text(w,"player_tag")&&view>=40&&view<75&&num(c,"prestige")>=3&&military_detail::strength(w,other)>military_detail::strength(w,tag)*1.5&&num(rel,"non_aggression_until",-1)<day){ai_receipt(w,tag,"diplomacy",military_treaty(w,tag,other,"non_aggression"));break;}
         if(other!=systems::text(w,"player_tag")&&view>=50&&view<75&&num(c,"prestige")>=2&&num(rel,"access_until",-1)<day){ai_receipt(w,tag,"diplomacy",military_treaty(w,tag,other,"access"));break;}

@@ -29,7 +29,7 @@ int main() try {
     faith["countries"]["A"]["heretic_tolerance"]=5;faith["countries"]["A"]["heathen_tolerance"]=5;wc::systems::refresh_religion(faith);
     check(near(faith["provinces"]["mixed"]["religious_unrest"],0),"+5 tolerance removes religious unrest");
     auto& country=faith["countries"]["A"];country["prestige"]=90.;country["infamy"]=90.;wc::systems::reputation(faith,"A",50,50);
-    check(country["prestige"]==100.&&country["infamy"]==100.,"reputation upper clamps");wc::systems::reputation(faith,"A",-500,-500);check(country["prestige"]==-100.&&country["infamy"]==0.,"reputation lower clamps");
+    check(country["prestige"]==100.&&country["infamy"]==140.,"prestige capped and flat infamy uncapped since v249");wc::systems::reputation(faith,"A",-500,-500);check(country["prestige"]==-100.&&country["infamy"]==0.,"reputation lower clamps");
     country["prestige"]=10.;const auto standing=wc::systems::diplomatic_modifier(faith,"A");country["infamy"]=80.;check(wc::systems::diplomatic_modifier(faith,"A")<standing,"infamy worsens diplomatic standing");
     country["treasury"]=500.;country["prestige"]=100.;
     check(wc::systems::estate_action(faith,"A","","diet").at("ok"),"diet spends gold and prestige");

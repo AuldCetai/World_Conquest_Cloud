@@ -9,6 +9,7 @@ var _delay := Timer.new()
 var _title: Label
 var _clan: Label
 var _detail: Label
+var _training: Label
 var _hint: Label
 var _flag: TextureRect
 var _point := Vector2.ZERO
@@ -43,6 +44,9 @@ func _ready() -> void:
 	_title = _row(header, 19, CREAM)
 	_clan = _row(box, 16, GOLD)
 	_detail = _row(box, 15, MIST)
+	_training = _row(box, 15, CREAM)
+	_training.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_training.hide()
 	_hint = _row(box, 14, Color("#aad8d0"))
 	_delay.one_shot = true
 	_delay.wait_time = .34
@@ -82,7 +86,7 @@ func _show_if_over_map() -> void:
 func show_at(id: String, point: Vector2) -> void:
 	var map = get_parent()
 	_delay.stop()
-	if id.is_empty() or map.data.is_water(id) or map._drag_button != 0 or map.get_province_at_screen(point) != id:
+	if id.is_empty() or map.data.is_water(id) or map._drag_button != 0 or map.hover_target(point) != id:
 		cancel()
 		return
 	if not map.overlay_layer.pick_army(point).is_empty() or not map.overlay_layer.pick_battle(point).is_empty():
@@ -131,6 +135,20 @@ func refresh() -> void:
 			_hint.text = "Right-click   Army orders"
 			break
 	var area: Rect2 = map.visible_map_rect().grow(-8)
+	var training = map.overlay_layer.recruitment
+	var avoid := Rect2(_point, Vector2.ZERO)
+	_training.visible = training.visible_at(map.overlay_layer, _id)
+	if _training.visible:
+		_training.custom_minimum_size.x = minf(345, area.size.x - 26)
+		# Hidden containers do not lay out until shown. Give the wrapping
+		# label its actual width before asking for the popup's minimum size.
+		_training.size.x = _training.custom_minimum_size.x
+		_training.text = training.summary(_id)
+		for card: Dictionary in training.records:
+			if card.province == _id and card.rect.has_point(_point):
+				avoid = card.rect
+				_hint.text = "Click   Open recruitment"
+				break
 	reset_size()
 	if size.x > area.size.x or size.y > area.size.y or not area.has_point(_point):
 		cancel()
@@ -138,13 +156,14 @@ func refresh() -> void:
 	# Prefer a free quadrant. In a crowded battle use the least overlap.
 	var best := INF
 	var markers: Array = map.overlay_layer.army_hit_boxes + map.overlay_layer.battle_hit_boxes
+	markers.append_array(training.records)
 	if map.has_meta("minimap"):
 		var mini := map.get_meta("minimap") as Control
 		if is_instance_valid(mini) and mini.is_visible_in_tree():
 			var local: Transform2D = map.get_global_transform().affine_inverse() * mini.get_global_transform()
 			markers.append({"rect": local * Rect2(Vector2.ZERO,mini.size)})
-	for x in [_point.x+21, _point.x-size.x-19]:
-		for y in [_point.y+22, _point.y-size.y-16]:
+	for x in [avoid.end.x+21, avoid.position.x-size.x-19]:
+		for y in [avoid.end.y+22, avoid.position.y-size.y-16]:
 			var pos := Vector2(x,y).clamp(area.position,area.end-size).round()
 			var candidate := Rect2(pos,size).grow(6)
 			if candidate.has_point(_point): continue
