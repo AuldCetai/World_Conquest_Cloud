@@ -1,6 +1,7 @@
 #pragma once
 #include "value_requirements.hpp"
 #include "japan_units.hpp"
+#include "japan_irrigation.hpp"
 #include "japan_shogunate.hpp"
 #include "world_systems.hpp"
 #include "province_index.hpp"
@@ -72,7 +73,7 @@ inline const json& tech_effects(const json& world,const std::string& tag) {
 inline double production_factor(const json& tech,const json& p,const std::string& building,const json& spec) {
     if(tech.empty()) return 1.;
     double pct=0.;
-    if(building=="Farm" || building=="Wineyard" || building=="Fishery") pct=num(tech,"agriculture_output_pct");
+    if(building=="Farm" || building=="Irrigated Rice" || building=="Wineyard" || building=="Fishery") pct=num(tech,"agriculture_output_pct");
     else if(building=="Mine" || building=="Lumber Camp" || num(spec,"craft_levels")>0.) {
         pct=num(tech,"industry_output_pct");
         if(building=="Mine") {
@@ -222,6 +223,12 @@ inline json labor_used(const json& province,const json& config) {
     return result;
 }
 
+// A conversion keeps the original Farm and its workforce until completion.
+// Only then do the 300 rice workers take over, freeing the other 700.
+inline bool rice_conversion(const std::string& building,const json& job) {
+    return building=="Irrigated Rice" && economy_detail::flag(job,"converts_farm");
+}
+
 // In Japan a disaster or migration may leave a previously legal job vacant.
 // Only jobs that already existed (including reservations) can be short-staffed.
 // Normal construction still checks the real local population.
@@ -230,6 +237,7 @@ inline void japan_record_vacancies(json& world,const json& config,const std::str
     auto& p=world.at("provinces").at(id);
     auto needed=labor_used(p,config);
     for(const auto& [key,job]:object(object(world,"building_projects"),id).items()){
+        if(rice_conversion(key,job))continue;
         const auto& spec=object(object(config,"buildings"),key);
         const auto kind=str(spec,"workforce","urban");
         needed[kind]=integer(needed,kind)+integer(spec,"workers");
@@ -251,7 +259,7 @@ inline bool valid_labor(const json& p,const json& labor,const std::string& kind,
 // a normal world province queried without it shows its pre-occupation output.
 inline json province_economy(const json& province,const json& config,const json& technology=json()) {
     using namespace economy_detail;
-    double gross=0,operating=0,academy_upkeep=0,capacity=0,exports=0,crafts=0;
+    double gross=0,operating=0,fixed_upkeep=0,capacity=0,exports=0,crafts=0;
     const auto labor=labor_used(province,config);
     const bool vacancies=province.contains("jp_vacancies");
     const auto& catalog=object(config,"buildings");
@@ -266,8 +274,8 @@ inline json province_economy(const json& province,const json& config,const json&
             if(required>0)staffed*=std::min(1.,num(province,group)/required);
         }
         gross+=staffed*num(*spec,"output")*production_factor(technology,province,key,*spec);
-        // A flat academy fee must not change how other buildings round half-cents.
-        if(key=="Academy")academy_upkeep=n*num(*spec,"upkeep");
+        // Whole-cent fees must not change how other buildings round half-cents.
+        if(key=="Academy" || key=="River Dam" || key=="Irrigated Rice")fixed_upkeep+=n*num(*spec,"upkeep");
         else operating+=n*num(*spec,"upkeep");
         capacity+=staffed*num(*spec,"army_capacity"); exports+=staffed*num(*spec,"export_capacity");
         crafts+=staffed*num(*spec,"craft_levels");
@@ -275,7 +283,9 @@ inline json province_economy(const json& province,const json& config,const json&
     const auto& population=province.contains("urban")?province:object(province,"trade_type_1");
     double households=(num(population,"urban")+num(population,"rural"))/1000.*num(object(config,"rules"),"household_upkeep_per_1000");
     if(!flag(province,"active",true)) gross=capacity=exports=crafts=0.;
-    gross=economy_money(gross*systems::effect(province,"production")*std::clamp(num(province,"authority",100.)/100.,0.,1.)); operating=economy_money(operating)+academy_upkeep; households=economy_money(households);
+    gross=economy_money(gross*systems::effect(province,"production")*std::clamp(num(province,"authority",100.)/100.,0.,1.));
+    operating=economy_money(economy_money(operating)+fixed_upkeep);
+    households=economy_money(households);
     return {{"gross",gross},{"operating",operating},{"households",households},
         {"upkeep",economy_money(operating+households)},{"net",economy_money(gross-operating-households)},
         {"army_capacity",capacity},{"exports",exports},{"crafts",crafts},{"labor",labor}};
@@ -964,17 +974,34 @@ inline void settle_economy(json& world,const json& config,int month) {
     for(const auto& tag:owners) collect_economy_country_ready(world,config,tag,month);
 }
 
+inline int free_workers(const json& world,const json& config,const std::string& id,const std::string& kind) {
+    using namespace economy_detail;
+    const auto& p=object(object(world,"provinces"),id);
+    double labor=num(labor_used(p,config),kind);
+    for(const auto& [key,job]:object(object(world,"building_projects"),id).items()){
+        if(rice_conversion(key,job))continue;
+        const auto& rule=object(object(config,"buildings"),key);
+        if(str(rule,"workforce","")==kind)labor+=num(rule,"workers");
+    }
+    return std::max(0,integer(p,kind)-static_cast<int>(labor));
+}
+
+inline bool rice_needs_farm(const json& world,const json& config,const std::string& id) {
+    using namespace economy_detail;
+    const auto& p=object(object(world,"provinces"),id);
+    const auto& rice=object(object(config,"buildings"),"Irrigated Rice");
+    return integer(levels(p),"Farm")>0 && free_workers(world,config,id,"rural")<integer(rice,"workers");
+}
+
 inline std::string economy_workforce_message(const json& world,const json& config,const std::string& id,const std::string& building) {
     using namespace economy_detail;
     const auto& p=object(object(world,"provinces"),id);if(!habitable(p)) return "Construction requires inhabitable land.";
     const auto& spec=object(object(config,"buildings"),building);if(spec.empty()) return "Unknown building.";
-    auto kind=str(spec,"workforce","urban");double labor=num(labor_used(p,config),kind);
-    for(auto it=object(object(world,"building_projects"),id).begin();it!=object(object(world,"building_projects"),id).end();++it) {
-        const auto& other=object(object(config,"buildings"),it.key());
-        if(str(other,"workforce","")==kind) labor+=num(other,"workers");
-    }
+    const auto kind=str(spec,"workforce","urban");
     const auto needed=integer(spec,"workers");
-    const auto free=std::max(0,integer(p,kind)-static_cast<int>(labor));
+    if(!needed)return "";
+    const auto free=free_workers(world,config,id,kind);
+    if(building=="Irrigated Rice" && integer(levels(p),"Farm")>0)return "";
     if(free>=needed)return "";
     return "Needs "+std::to_string(needed)+" "+kind+" workers. Free workers after construction reservations: "+std::to_string(free)+".";
 }
@@ -983,6 +1010,8 @@ inline int economy_construction_days(const json& config,const std::string& build
     const auto& source=construction_rules.is_object()?construction_rules:object(config,"construction");
     const auto& definitions=object(source,"buildings");
     if(definitions.contains(building)) return std::max(1,integer(definitions,building,30));
+    if(building=="River Dam") return 450;
+    if(building=="Irrigated Rice") return 75;
     if(source.contains("default_days")) return std::max(1,integer(source,"default_days",30));
     if(building=="Farm") return 30;
     if(building=="Mine"||building=="Market") return 60;
@@ -993,7 +1022,7 @@ inline double construction_cost(const json& world,const std::string& tag,const s
     const auto& tech=tech_effects(world,tag);
     // The full island contract is a fixed lump sum, including the sign.
     if(building=="Artificial Island" && str(world,"id","")=="japan_1400")return num(spec,"cost");
-    const double pct=num(tech,"building_cost_pct")+(building=="Farm"?num(tech,"farm_build_cost_pct"):0.);
+    const double pct=num(tech,"building_cost_pct")+((building=="Farm" || building=="Irrigated Rice")?num(tech,"farm_build_cost_pct"):0.);
     const double scale=spec.contains("group") && str(world,"id","")=="japan_1400"?1.+.05*std::max(0,levels_before):1.;
     return state_finance::price(world,tag,num(spec,"cost")*scale*std::max(0.,1.+pct*.01));
 }
@@ -1013,6 +1042,15 @@ inline int academy_slots_used(const json& world,const std::string& tag) {
 }
 inline std::string japan_site_blocker(const json& world,const json& config,const json& p,const std::string& id,const std::string& building) {
     using namespace economy_detail;
+    if(building=="River Dam" || building=="Irrigated Rice"){
+        const int limit=integer(p,"jp_irrigation_limit");
+        if(limit<=0)return "No suitable river site with space for a reservoir and rice fields.";
+        const bool dam=integer(levels(p),"River Dam")==1;
+        if(building=="River Dam")return dam?"This province already has a River Dam.":"";
+        if(!dam)return "Complete a River Dam in this province first.";
+        if(integer(levels(p),building)>=limit)
+            return "The reservoir already waters all "+std::to_string(limit)+" rice fields.";
+    }
     if(building=="Artificial Island" && !object(config,"_harbor_sites").contains(id))
         return "Requires a sea coast. Inland lakes cannot host a trading island.";
     if(building=="Fishery"){
@@ -1089,6 +1127,13 @@ inline std::string construction_removal_blocker(const json& world,const std::str
     if(!controlled(*province))return "This province is occupied.";
     if(object(object(world,"building_projects"),id).contains(building))return "The current project must finish before removal.";
     if(integer(object(*province,"buildings"),building)<=0)return "There is no completed level to remove.";
+    if(building=="River Dam" || building=="Farm"){
+        const auto& jobs=object(object(world,"building_projects"),id);
+        if(building=="River Dam" && (jobs.contains("Irrigated Rice") || integer(levels(*province),"Irrigated Rice")>0))
+            return "Finish any rice project and remove all Irrigated Rice fields before removing the dam.";
+        if(building=="Farm" && integer(levels(*province),"Farm")==1 && flag(object(jobs,"Irrigated Rice"),"converts_farm"))
+            return "This Farm is reserved for conversion to Irrigated Rice.";
+    }
     if(building=="Artificial Island"){
         const auto& country=object(object(world,"countries"),tag);
         if(country.contains("recruitment_queue"))for(const auto& order:country.at("recruitment_queue"))
@@ -1120,8 +1165,12 @@ inline json construction_previews(const json& world,const json& config,const jso
     for(const auto& [building,spec]:object(config,"buildings").items()){
         const auto level=integer(existing,building);
         const int queued=japan && jobs.contains(building)?1:0;
+        const bool conversion=japan && building=="Irrigated Rice" &&
+            (queued ? rice_conversion(building,jobs.at(building)) : rice_needs_farm(world,config,id));
+        if(conversion)operating_province["buildings"]["Farm"]=integer(existing,"Farm")-1;
         operating_province["buildings"][building]=level+1;
         const auto after=province_economy(operating_province,config,tech);
+        if(conversion)operating_province["buildings"]["Farm"]=integer(existing,"Farm");
         if(existing.contains(building))operating_province["buildings"][building]=existing.at(building);
         else operating_province["buildings"].erase(building);
         const auto eligibility=construction_check(world,config,id,building,tag,construction_rules);
@@ -1144,6 +1193,21 @@ inline json construction_previews(const json& world,const json& config,const jso
             view["trade_total_pct"]=total_trade;
             view["trade_cap_pct"]=japan_trade_cap_pct;
             view["research_points"]=integer(spec,"research_points");
+            if(building=="River Dam" || building=="Irrigated Rice"){
+                const bool rice=building=="Irrigated Rice";
+                const int limit=integer(province,"jp_irrigation_limit");
+                view["irrigation_limit"]=limit;
+                view["rice_levels"]=integer(existing,"Irrigated Rice");
+                view["dam_built"]=integer(existing,"River Dam")==1;
+                view["converts_farm"]=conversion;
+                view["food"]=rice ? jp_irrigation::yield-int(conversion) : 0;
+                // The old population model credits at most forty ordinary Farms.
+                const bool displaced=conversion && integer(existing,"Farm")<=40;
+                view["food_capacity"]=rice ? int(std::round((jp_irrigation::yield-int(displaced))*
+                    jp_irrigation::residents_per_food*jp_irrigation::agriculture_factor(num(tech,"agriculture_output_pct")))) : 0;
+                if(rice)view["max_level"]=limit;
+                if(queued)view["days_left"]=integer(jobs.at(building),"days")-integer(jobs.at(building),"progress");
+            }
         }
         if(building=="Artificial Island"){
             auto& view=previews[building];
@@ -1167,21 +1231,29 @@ inline json construction_previews(const json& world,const json& config,const jso
     return previews;
 }
 
-inline json construction_start_ready(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json()) {
+inline json construction_start_ready(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json(),bool convert_farm=false) {
     using namespace economy_detail;
     const auto check=construction_check(world,config,id,building,tag,construction_rules);
     if(!flag(check,"ok"))return check;
+    const bool conversion=building=="Irrigated Rice" && rice_needs_farm(world,config,id);
+    if(conversion && !convert_farm)
+        return {{"ok",false},{"message","Too few free workers. Confirm conversion of one Farm into Irrigated Rice."},{"converts_farm",true}};
     const double cost=num(check,"cost");
     const int days=integer(check,"days");
     auto& country=world["countries"][tag];
     country["treasury"]=economy_money(num(country,"treasury")-cost);
     if(!world.contains("building_projects")||!world["building_projects"].is_object()) world["building_projects"]=json::object();
     world["building_projects"][id][building]={{"owner",tag},{"start_day",day},{"last_day",day},{"progress",0},{"days",days}};
+    if(conversion){
+        world["building_projects"][id][building]["converts_farm"]=true;
+        return {{"ok",true},{"message","Farm conversion started. The Farm will keep producing until the rice field is ready."},
+            {"cost",cost},{"days",days},{"converts_farm",true}};
+    }
     const auto message=building=="Artificial Island"?"Artificial Island Project started.":building+" level construction started.";
     return {{"ok",true},{"message",message},{"cost",cost},{"days",days}};
 }
-inline json construction_start(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json()) {
-    seed_economy(world,config);return construction_start_ready(world,config,id,building,tag,day,construction_rules);
+inline json construction_start(json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,int day,const json& construction_rules=json(),bool convert_farm=false) {
+    seed_economy(world,config);return construction_start_ready(world,config,id,building,tag,day,construction_rules,convert_farm);
 }
 inline json construction_advance(json& world,const json& config,int day) {
     using namespace economy_detail;
@@ -1199,11 +1271,19 @@ inline json construction_advance(json& world,const json& config,int day) {
             if(!controlled(*p)) {++ji;continue;}
             job["progress"]=integer(job,"progress")+1;
             if(integer(job,"progress")>=integer(job,"days",economy_construction_days(config,building))) {
+                const bool conversion=rice_conversion(building,job);
+                if((building=="Irrigated Rice" || building=="River Dam") &&
+                    (!japan_site_blocker(world,config,*p,id,building).empty() || (conversion && integer(levels(*p),"Farm")<=0))){
+                    events.push_back({{"type","cancelled"},{"province",id},{"building",building},{"owner",tag}});
+                    ji=jobs.erase(ji);continue;
+                }
+                if(conversion)(*p)["buildings"]["Farm"]=integer(levels(*p),"Farm")-1;
                 (*p)["buildings"][building]=integer(object(*p,"buildings"),building)+1;
                 if(building=="Artificial Island")(*p)["dutch_settlement"]={{"months",0},{"founded",false},{"built_day",day}};
                 if(!p->contains("building_order")||!(*p)["building_order"].is_array()) (*p)["building_order"]=json::array();
                 if(!contains_tag((*p)["building_order"],building)) (*p)["building_order"].push_back(building);
                 events.push_back({{"type","completed"},{"province",id},{"building",building},{"owner",tag}});ji=jobs.erase(ji);
+                if(conversion)japan_record_vacancies(world,config,id);
             } else ++ji;
         }
         if(jobs.empty()) pi=all.erase(pi);else ++pi;
@@ -1268,7 +1348,10 @@ inline bool economy_can_recruit(const json& world,const json& config,const std::
 }
 inline double economy_food_allowance(const json& world,const std::string& tag) {
     using namespace economy_detail;
-    double supply=0.;for(const auto& p:object(world,"provinces")) if(owner(p)==tag&&controlled(p)&&habitable(p)) supply+=std::max(0.,num(levels(p),"Farm"));
+    const bool japan=str(world,"id","")=="japan_1400";
+    double supply=0.;
+    for(const auto& p:object(world,"provinces")) if(owner(p)==tag&&controlled(p)&&habitable(p))
+        supply+=std::max(0.,num(levels(p),"Farm"))+(japan ? jp_irrigation::food(p) : 0.);
     return supply;
 }
 inline json economy_estate_availability(const json& world,const std::string& tag) {
@@ -1335,6 +1418,9 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         std::string base;
         const auto capital=str(country,"capital","");
         int study=0,trade=0,highest=-1;
+        std::string reservoir,paddies;
+        int reservoir_rank=0,remaining_fields=0;
+        bool building_dam=false;
         double pending_fees=0.;
         for(const auto& id:holdings){
             const auto& p=provinces.at(id);
@@ -1344,6 +1430,21 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
             const int rank=(id==capital?100:0)+integer(built,"Barracks")+integer(built,"Stable");
             if(rank>highest){base=id;highest=rank;}
             trade+=building_trade_pct(p,catalog);
+            const int limit=integer(p,"jp_irrigation_limit");
+            if(limit>0 && catalog.contains("River Dam") && catalog.contains("Irrigated Rice")){
+                building_dam|=jobs.contains("River Dam");
+                const int remaining=limit-integer(built,"Irrigated Rice");
+                if(integer(built,"River Dam")){
+                    if(remaining>remaining_fields && !jobs.contains("Irrigated Rice") &&
+                        economy_workforce_message(world,config,id,"Irrigated Rice").empty()){
+                        remaining_fields=remaining;
+                        paddies=id;
+                    }
+                } else if(!jobs.contains("River Dam") && integer(p,"rural")>=integer(catalog.at("Irrigated Rice"),"workers")){
+                    const int score=limit*100+std::min(99,integer(p,"rural")/1000);
+                    if(score>reservoir_rank){reservoir_rank=score;reservoir=id;}
+                }
+            }
             for(const auto& [key,level]:built.items())
                 study+=integer(object(catalog,key),"research_points")*integer(built,key);
             for(const auto& [key,project]:jobs.items()){
@@ -1383,6 +1484,19 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         if(month%3==1 && study<30){
             for(const std::string school:{"Temple School","Library","Printing House"})
                 if(study+integer(catalog.at(school),"research_points")<=30 && invest(school))return investment;
+        }
+        // Exploit an existing reservoir before financing another. Leave a
+        // reserve for the first field and avoid taking on unaffordable upkeep.
+        if(!paddies.empty() && surplus>=0.){
+            const auto& spec=catalog.at("Irrigated Rice");
+            if(balance>=50.+construction_cost(world,tag,"Irrigated Rice",spec,integer(levels(provinces.at(paddies)),"Irrigated Rice")))
+                return construction_start_ready(world,config,paddies,"Irrigated Rice",tag,day,construction_rules,true);
+        }
+        if(!building_dam && paddies.empty() && !reservoir.empty() && month%3==2){
+            const auto& dam=catalog.at("River Dam");
+            const double reserve=80.+construction_cost(world,tag,"Irrigated Rice",catalog.at("Irrigated Rice"));
+            if(surplus>=num(dam,"upkeep")+3. && balance>=construction_cost(world,tag,"River Dam",dam)+reserve)
+                return construction_start_ready(world,config,reservoir,"River Dam",tag,day,construction_rules);
         }
         choices={"Fishery","Lumber Camp","Mine","Weavery","Wineyard","Paper Mill","Granary","Tax Office",
                  "Porcelain Kiln","Glassworks","Luxury Weavery","Jeweler","Farm","Smithy"};
@@ -1519,6 +1633,14 @@ inline void validate_economy_state(const json& world,const json& config) {
         if((islands>0 || island_job) && (str(world,"id","")!="japan_1400" ||
                 !object(config,"_harbor_sites").contains(it.key()) || islands+(island_job?1:0)>1))
             throw std::invalid_argument("Invalid Japanese trading island location or level");
+        const auto& jobs=object(object(world,"building_projects"),it.key());
+        const auto dams=num(levels(p),"River Dam"),rice=num(levels(p),"Irrigated Rice");
+        if(dams>0 || rice>0 || jobs.contains("River Dam") || jobs.contains("Irrigated Rice")){
+            const auto cap=integer(p,"jp_irrigation_limit");
+            if(str(world,"id","")!="japan_1400" || !habitable(p) || cap<=0 || dams+jobs.count("River Dam")>1 ||
+                    ((rice>0 || jobs.contains("Irrigated Rice")) && dams!=1) || rice+jobs.count("Irrigated Rice")>cap)
+                throw std::invalid_argument("Invalid Japanese river dam or irrigated rice site, level or reservation");
+        }
         if(p.contains("dutch_settlement"))dutch::validate(p,integer(object(p,"buildings"),"Artificial Island"));
         const auto ports=num(object(p,"buildings"),"Harbor");
         const bool dock_job=object(object(world,"building_projects"),it.key()).contains("Harbor");
@@ -1529,8 +1651,12 @@ inline void validate_economy_state(const json& world,const json& config) {
             if(!object(config,"buildings").contains(b.key())||!b.value().is_number_integer()||num(b.value())<0||(b.key()=="Fort"&&num(b.value())>1)) throw std::invalid_argument("Invalid economic building level");
         for(auto job=object(object(world,"building_projects"),it.key()).begin();job!=object(object(world,"building_projects"),it.key()).end();++job) {
             const auto& rule=object(object(config,"buildings"),job.key());if(rule.empty()) throw std::invalid_argument("Unknown reserved workforce");
-            auto kind=str(rule,"workforce","urban");labor[kind]=num(labor,kind)+num(rule,"workers");
             const auto& j=job.value();
+            const bool conversion=rice_conversion(job.key(),j);
+            if(j.contains("converts_farm") && (!conversion || integer(levels(p),"Farm")<=0))
+                throw std::invalid_argument("Invalid Farm conversion reservation");
+            const auto kind=str(rule,"workforce","urban");
+            if(!conversion)labor[kind]=num(labor,kind)+num(rule,"workers");
             if(!j.is_object()||!countries.contains(str(j,"owner",""))) throw std::invalid_argument("Invalid construction owner");
             for(const auto& field:{"start_day","last_day","progress","days"})
                 if(!j.contains(field)||!j[field].is_number_integer()||num(j,field)<0) throw std::invalid_argument("Invalid construction clock");

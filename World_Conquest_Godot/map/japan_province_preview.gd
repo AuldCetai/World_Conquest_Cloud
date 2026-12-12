@@ -10,6 +10,7 @@ var _title: Label
 var _clan: Label
 var _detail: Label
 var _training: Label
+var _construction: Label
 var _hint: Label
 var _flag: TextureRect
 var _point := Vector2.ZERO
@@ -47,6 +48,9 @@ func _ready() -> void:
 	_training = _row(box, 15, CREAM)
 	_training.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_training.hide()
+	_construction = _row(box, 15, GOLD)
+	_construction.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_construction.hide()
 	_hint = _row(box, 14, Color("#aad8d0"))
 	_delay.one_shot = true
 	_delay.wait_time = .34
@@ -137,7 +141,21 @@ func refresh() -> void:
 	var area: Rect2 = map.visible_map_rect().grow(-8)
 	var training = map.overlay_layer.recruitment
 	var avoid := Rect2(_point, Vector2.ZERO)
-	_training.visible = training.visible_at(map.overlay_layer, _id)
+	var construction = map.overlay_layer.construction
+	var build_hit: bool = construction.pick(map.overlay_layer, _point) == _id
+	var train_hit: bool = training.pick(map.overlay_layer, _point) == _id
+	_construction.visible = not train_hit and construction.visible_at(map.overlay_layer, _id)
+	if _construction.visible:
+		_construction.custom_minimum_size.x = minf(345,area.size.x-26)
+		_construction.size.x = _construction.custom_minimum_size.x
+		_construction.text = construction.summary(_id)
+		if build_hit:
+			for card: Dictionary in construction.records:
+				if card.province == _id:
+					avoid = card.rect
+					_hint.text = "Click   Open buildings"
+					break
+	_training.visible = not build_hit and training.visible_at(map.overlay_layer, _id)
 	if _training.visible:
 		_training.custom_minimum_size.x = minf(345, area.size.x - 26)
 		# Hidden containers do not lay out until shown. Give the wrapping
@@ -157,6 +175,7 @@ func refresh() -> void:
 	var best := INF
 	var markers: Array = map.overlay_layer.army_hit_boxes + map.overlay_layer.battle_hit_boxes
 	markers.append_array(training.records)
+	markers.append_array(construction.records)
 	if map.has_meta("minimap"):
 		var mini := map.get_meta("minimap") as Control
 		if is_instance_valid(mini) and mini.is_visible_in_tree():

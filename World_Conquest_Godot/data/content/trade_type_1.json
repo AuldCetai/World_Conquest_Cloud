@@ -2,6 +2,8 @@
   "schema": 1,
   "japan_buildings": {
     "Farm": {"group": "economy"},
+    "River Dam": {"group": "economy", "name": "River Dam", "workforce": "rural", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 1, "cost": 900, "output": 0, "upkeep": 1.25},
+    "Irrigated Rice": {"group": "economy", "name": "Irrigated Rice", "workforce": "rural", "workers": 300, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "cost": 70, "output": 0.66, "upkeep": 0.06},
     "Fishery": {"group": "economy", "name": "Fishery", "workforce": "rural", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 6, "cost": 25, "output": 0.17, "upkeep": 0.02},
     "Lumber Camp": {"group": "economy", "name": "Lumber Camp", "workforce": "rural", "workers": 0, "army_capacity": 0, "export_capacity": 0, "craft_levels": 0, "max_level": 6, "cost": 30, "output": 0.2, "upkeep": 0.02},
     "Wineyard": {"group": "economy", "max_level": 5, "cost": 35, "output": 0.24, "upkeep": 0.03},

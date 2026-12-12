@@ -7,6 +7,7 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 
 signal province_selected(province_id: String)
 signal recruitment_selected(province_id: String)
+signal construction_selected(province_id: String)
 signal province_hovered(province_id: String)
 signal province_context_requested(province_id: String)
 signal road_context_requested(province_id: String, road_province: String)
@@ -63,6 +64,7 @@ var _hover_after_pan: Timer
 @onready var road_layer: Node2D = $World/IntercityRoads
 @onready var bridge_layer: Node2D = $World/Bridges
 @onready var harbor_layer: Node2D = $World/Harbors
+@onready var waterworks: Node2D = $World/Waterworks
 @onready var tree_layer: Node2D = $World/Trees
 @onready var atmosphere_layer: Node2D = $World/Atmosphere
 @onready var building_layer = $World/BuildingDistricts
@@ -135,17 +137,21 @@ func _refresh_pointer() -> void:
 	if get_viewport().gui_get_hovered_control() != self: return
 	_track_pointer(get_local_mouse_position())
 
+func _has_project_badges() -> bool:
+	return _japan and (not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer))
+
 func hover_target(point: Vector2) -> String:
 	if _japan:
 		var training: String = overlay_layer.recruitment.pick(overlay_layer, point)
 		if not training.is_empty(): return training
+		var project: String = overlay_layer.construction.pick(overlay_layer, point)
+		if not project.is_empty(): return project
 	return get_province_at_screen(point)
 
 func _track_pointer(point: Vector2) -> void:
 	var id := hover_target(point)
 	if id != hovered_province:
-		if _japan and not overlay_layer.recruitment.sites.is_empty():
-			overlay_layer.queue_redraw()
+		if _has_project_badges(): overlay_layer.queue_redraw()
 		hovered_province = id
 		highlight_layer.hovered_id = id
 		highlight_layer.queue_redraw()
@@ -226,6 +232,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
+	waterworks.configure(data)
 	tree_layer.configure(data)
 	atmosphere_layer.configure(data)
 	if landscape_layer.base_texture != null:
@@ -244,6 +251,7 @@ func _set_scenery_mode(mode: String) -> void:
 	road_layer.set_map_mode(mode)
 	bridge_layer.set_map_mode(mode)
 	harbor_layer.set_map_mode(mode)
+	waterworks.set_map_mode(mode)
 	tree_layer.set_map_mode(mode)
 	atmosphere_layer.set_map_mode(mode)
 	border_layer.set_physical_coast(atmosphere_layer.visible and atmosphere_layer.has_natural_shoreline())
@@ -302,12 +310,21 @@ func focus_province(id: String, target_zoom: float = -1.0) -> void:
 	_fitted = false
 	_apply_camera()
 
+func show_waterworks(id: String) -> void:
+	if not _japan or not waterworks.has_site(id): return
+	zoom = clampf(maxf(zoom, 18.0), _zoom_floor(), maximum_zoom)
+	offset = visible_map_rect().get_center() - waterworks.site_center(id) * zoom
+	_fitted = false
+	_apply_camera()
+	waterworks.preview(id)
+
+
 func set_selected_province(id: String) -> void:
+	if _japan and selected_province != id: waterworks.preview("")
 	selected_province = id if data != null and data.provinces.has(id) else ""
 	highlight_layer.selected_id = selected_province
 	highlight_layer.queue_redraw()
-	if _japan and not overlay_layer.recruitment.sites.is_empty():
-		overlay_layer.queue_redraw()
+	if _has_project_badges(): overlay_layer.queue_redraw()
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 	overlay_layer.set_label_mode(mode)
@@ -396,7 +413,9 @@ func apply_state(state: Dictionary) -> void:
 	if state.get("armies") is Array:
 		set_armies(state["armies"])
 	var training_changed: bool = _japan and overlay_layer.recruitment.update(overlay_layer, state)
-	if training_changed: overlay_layer.queue_redraw()
+	var projects_changed: bool = _japan and overlay_layer.construction.update(overlay_layer, state)
+	if training_changed or (projects_changed and zoom >= overlay_layer.construction.MIN_ZOOM):
+		overlay_layer.queue_redraw()
 	if state.has("settlement_development") and overlay_layer.settlement_development != state.settlement_development:
 		overlay_layer.settlement_development = state.settlement_development.duplicate()
 		development_changed = true
@@ -428,9 +447,10 @@ func apply_state(state: Dictionary) -> void:
 	road_layer.apply_snapshot(state, visibility_changed)
 	bridge_layer.apply_snapshot(state, visibility_changed)
 	harbor_layer.apply_snapshot(state, visibility_changed)
+	waterworks.apply_snapshot(state, visibility_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
 	if _japan and _preview.visible:
-		if visibility_changed or not changed.is_empty() or training_changed:
+		if visibility_changed or not changed.is_empty() or training_changed or projects_changed:
 			_preview.show_at(_preview._id, _preview._point)
 		elif development_changed or owners_changed:
 			_preview.refresh()
@@ -516,6 +536,7 @@ func _apply_camera() -> void:
 		bridge_layer.set_zoom(zoom)
 		carts.set_view(_japan, zoom, landscape_layer.mode)
 		harbor_layer.set_zoom(zoom)
+		waterworks.set_zoom(zoom)
 		building_layer.set_smoke_zoom(zoom)
 		atmosphere_layer.set_zoom(zoom)
 		border_layer.view_zoom = zoom
@@ -560,10 +581,14 @@ func _gui_input(event: InputEvent) -> void:
 							army_selected.emit(army_id)
 						else:
 							var training: String = overlay_layer.recruitment.pick(overlay_layer, event.position)
+							var project: String = overlay_layer.construction.pick(overlay_layer, event.position)
 							if not training.is_empty(): id = training
+							elif not project.is_empty(): id = project
 							set_selected_province(id)
 							if not training.is_empty() and not recruitment_selected.get_connections().is_empty():
 								recruitment_selected.emit(id)
+							elif not project.is_empty() and not construction_selected.get_connections().is_empty():
+								construction_selected.emit(id)
 							else:
 								province_selected.emit(id)
 					elif event.button_index == MOUSE_BUTTON_RIGHT and not id.is_empty():
@@ -607,7 +632,7 @@ func _clear_hover() -> void:
 		_preview.cancel()
 		_hover_after_pan.stop()
 	if not hovered_province.is_empty():
-		if _japan and not overlay_layer.recruitment.sites.is_empty(): overlay_layer.queue_redraw()
+		if _has_project_badges(): overlay_layer.queue_redraw()
 		hovered_province = ""
 		highlight_layer.hovered_id = ""
 		highlight_layer.queue_redraw()

@@ -73,8 +73,9 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     s.occupied=md::controller(p)!=s.owner;
     s.access=japan_roads::delivery(p);
     const int terrain=str(p,"terrain")=="Plains" ? 3500 : str(p,"terrain")=="Mountains" ? -2200 : 0;
-    const double food=(std::min(40,farms)*620+std::min(8,fisheries)*1150+agriculture*2350)*
-        (1.+std::clamp(real(tech,"agriculture_output_pct"),0.,80.)*.01);
+    const double rice=s.occupied ? 0. : jp_irrigation::food(p);
+    const double food=((std::min(40,farms)+rice)*jp_irrigation::residents_per_food+std::min(8,fisheries)*1150+agriculture*2350)*
+        jp_irrigation::agriculture_factor(real(tech,"agriculture_output_pct"));
     s.capacity=std::max(5000,int(std::round(15800+terrain+food+infra*1200+commerce*1000+port*650+market*900)));
     if(dutch::founded(p))s.capacity+=dutch::settlers(p);
     const double density=double(s.total)/s.capacity;
@@ -99,6 +100,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     if(taxes>65.)reason("heavy taxation");
     if(harvest<.95)reason("poor harvest");
     reason(density>1.?"overcrowding":density>.9?"limited space":"room to grow");
+    if(rice>0.)reason("irrigated rice");
     if(market||port)reason("trade jobs");
     if(s.access>1.)reason("improved roads");
     return s;

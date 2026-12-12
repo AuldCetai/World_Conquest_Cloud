@@ -59,6 +59,22 @@ func _make_custom_tooltip(_text: String) -> Object:
 		return panel
 
 	var limit := int(view.get("max_level",0))
+	if building in ["River Dam","Irrigated Rice"] and (view.get("queued",0)>0 or (limit>0 and view.level>limit)):
+		var busy := int(view.get("queued",0))>0
+		_line(panel,building + ("  ·  Under construction" if busy else "  ·  Complete"))
+		if busy: _line(panel,"%d construction days remaining" % view.days_left)
+		_line(panel,"Irrigated paddies  %d / %d" % [view.rice_levels,view.irrigation_limit])
+		if building=="River Dam":
+			_line(panel,"The reservoir supplies fields in this province.")
+		elif busy:
+			if view.converts_farm: _line(panel,"Replaces one Farm at completion.",Color("#f8ce78"))
+			_line(panel,"Net +%d food · Can feed %d more people" % [view.food,view.food_capacity],POSITIVE)
+		else:
+			_line(panel,"See Goods for the current harvest and food capacity.")
+		_line(panel,str(view.reason),NEGATIVE)
+		var blocker := str(view.get("removal_blocker",""))
+		_line(panel, "Right-click to remove a completed level." if blocker.is_empty() else "Cannot remove · "+blocker,Color.WHITE if blocker.is_empty() else NEGATIVE)
+		return panel
 	var level_text := "%s · Level %d" % [building,view.level]
 	if limit>0: level_text += " / %d" % limit
 	if limit>0 and view.level>limit:
@@ -72,6 +88,22 @@ func _make_custom_tooltip(_text: String) -> Object:
 		_line(panel, "%.2f gold · %d days" % [view.cost, view.days])
 		_line(panel, "+10% national research speed while controlled", POSITIVE)
 		_line(panel, "One per province · %d / 5 built or queued nationally" % int(view.get("national_reserved",0)))
+	elif building == "River Dam":
+		_line(panel, "%.2f gold · %d days" % [view.cost,view.days])
+		if view.irrigation_limit > 0:
+			_line(panel,"Reservoir capacity  ·  %d irrigated paddies" % view.irrigation_limit,POSITIVE)
+			_line(panel,"Use Show site to see the dam and the next parcel.")
+		else:
+			_line(panel,"Needs an open river reach with room for a reservoir and fields.")
+	elif building == "Irrigated Rice":
+		_line(panel,"%.2f gold · %d days · %d rural workers" % [view.cost,view.days,view.workers])
+		_line(panel,"4 food per paddy · A Farm produces 1 with 1,000 workers.")
+		if view.get("converts_farm",false):
+			_line(panel,"Replaces one Farm at completion. Frees 700 rural workers.",Color("#f8ce78"))
+		_line(panel,"Net +%d food · Can feed %d more people" % [view.food,view.food_capacity],POSITIVE)
+		_line(panel,"Extra food supports population growth over time.")
+		if view.irrigation_limit > 0:
+			_line(panel, "Irrigated paddies  %d / %d · %s" % [view.rice_levels,view.irrigation_limit, "Dam complete" if view.dam_built else "Dam required"])
 	elif building == "Harbor":
 		_line(panel, "%.2f gold · %d days · %d/10" % [view.cost,view.days,mini(10,int(view.level))])
 		_line(panel, "Monthly catch  %.2f fish · %.2f pearls" % [view.goods.fish,view.goods.pearls])
@@ -95,7 +127,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 	var net := float(view.net)
 	var net_color := POSITIVE if net > 0 else NEGATIVE if net < 0 else Color.WHITE
 	_line(panel, "Local net per month  %+.2f gold" % net, net_color)
-	_line(panel, "Monthly value +%.2f · Upkeep +%.2f" % [view.gross, view.upkeep])
+	_line(panel, "Monthly value %+.2f · Upkeep %+.2f" % [view.gross, view.upkeep])
 	if building=="Mine" and view.has("group"):
 		if view.trade_good in ["iron","copper","silver","gold","gems","salt","clay","stone"]:
 			_line(panel,"Local deposit  " + str(view.trade_good).capitalize())

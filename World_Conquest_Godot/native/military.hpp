@@ -9,6 +9,7 @@
 #include "manpower.hpp"
 #include "japan_shogunate.hpp"
 #include "japan_roads.hpp"
+#include "japan_irrigation.hpp"
 #include "japan_units.hpp"
 #include "japan_dutch_settlement.hpp"
 #include "province_index.hpp"
@@ -255,7 +256,10 @@ public:
         for(const auto& item:ps.items()) {
             const auto& p=item.value();const auto tag=str(p,"owner");
             const auto host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
-            if(host==tag){data_.force_extra[tag]+=military_buildings(p,japan);if(habitable)data_.daily_provisions[tag]+=level(p,"Farm");}
+            if(host==tag){
+                data_.force_extra[tag]+=military_buildings(p,japan);
+                if(habitable)data_.daily_provisions[tag]+=level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.);
+            }
             if(cs.contains(tag)&&habitable&&!data_.capitals.count(tag))data_.capitals[tag]=item.key();
         }
         for(const auto& item:cs.items())for(const auto& key:{"capital","capital_province","capital_id"}) {
@@ -597,7 +601,8 @@ inline void attrition(json& w) {
     }
     for(const auto& g:groups) {
         if(!w["provinces"].contains(g.first))continue;const auto& p=w["provinces"][g.first];int total=0;for(const auto& key:g.second)total+=men(as[key]);
-        const int base_capacity=std::max(100,static_cast<int>(std::max(200,level(p,"Farm")*200)*systems::effect(p,"supply")*real(p,"religious_supply",1.)*(1.+real(p,"agent_supply_bonus"))));
+        const double food=level(p,"Farm")+(jp_provisions ? jp_irrigation::food(p) : 0.);
+        const int base_capacity=std::max(100,static_cast<int>(std::max(200.,food*200.)*systems::effect(p,"supply")*real(p,"religious_supply",1.)*(1.+real(p,"agent_supply_bonus"))));
         for(const auto& key:g.second) {
             auto& a=as[key];const auto tag=str(a,"owner");
             int capacity=base_capacity;

@@ -1,4 +1,5 @@
 extends RefCounted
+const Markers = preload("res://map/japan_site_markers.gd")
 ## At most five national orders, grouped at their actual training towns.
 ## Screen-space placement follows army layout, never displacing its hit boxes.
 const Training = preload("res://ui/japan_training.gd")
@@ -97,25 +98,6 @@ func _content(overlay: Control, id: String, compact: bool) -> Dictionary:
 		"eta":eta, "eta_width":timer_width, "progress":order.progress, "accent":accent,
 		"size":Vector2(width, 29 if compact else 46)}
 
-func _place(anchor: Vector2, dimensions: Vector2, bounds: Rect2, reserved: Array[Rect2], rings: int) -> Rect2:
-	if bounds.size.x < dimensions.x or bounds.size.y < dimensions.y: return Rect2()
-	for ring in rings:
-		var distance := 19.0 + ring * (dimensions.y + 7.0)
-		var up := Vector2(-dimensions.x * .5, -dimensions.y - distance)
-		var down := Vector2(up.x, distance)
-		for offset: Vector2 in [up, down, Vector2(distance, -dimensions.y * .5), Vector2(-dimensions.x - distance, -dimensions.y * .5),
-				up + Vector2.RIGHT * dimensions.x * .55, up + Vector2.LEFT * dimensions.x * .55,
-				down + Vector2.RIGHT * dimensions.x * .55, down + Vector2.LEFT * dimensions.x * .55]:
-			var top_left := (anchor + offset).clamp(bounds.position, bounds.end - dimensions).round()
-			var rect := Rect2(top_left, dimensions)
-			var free := true
-			for occupied: Rect2 in reserved:
-				if rect.intersects(occupied):
-					free = false
-					break
-			if free: return rect
-	return Rect2()
-
 func build(overlay: Control) -> void:
 	records.clear()
 	if sites.is_empty() or not overlay.show_armies: return
@@ -128,21 +110,11 @@ func build(overlay: Control) -> void:
 		if area.has_point(anchor): anchors[id] = anchor
 	if anchors.is_empty(): return
 	if _badge == null: _badge = Badge.new()
-	var reserved: Array[Rect2] = overlay._name_blockers()
-	for point: Vector2 in anchors.values(): reserved.append(Rect2(point - Vector2.ONE * 14, Vector2.ONE * 28))
-	for marker: Dictionary in overlay.tactical_records:
-		var id := str(marker.get("province", ""))
-		if marker.kind in ["fort", "siege"] and overlay.data.centers.has(id) and int(overlay.data.visibility.get(id, 0)) == 2:
-			reserved.append(Rect2(overlay._point(id) - Vector2(26, 23), Vector2(52, 23)))
-	if map.has_meta("minimap"):
-		var mini := map.get_meta("minimap") as Control
-		if is_instance_valid(mini) and mini.is_visible_in_tree() and mini.get_viewport() == map.get_viewport():
-			var local: Transform2D = map.get_global_transform().affine_inverse() * mini.get_global_transform()
-			reserved.append((local * Rect2(Vector2.ZERO, mini.size)).grow(4))
+	var reserved := Markers.obstacles(overlay, anchors)
 	for id: String in anchors:
 		for compact: bool in [true] if map.zoom < 3.5 else [false, true]:
 			var card := _content(overlay, id, compact)
-			var rect := _place(anchors[id], card.size, area.grow(-5), reserved, 12 if compact else 3)
+			var rect := Markers.place(anchors[id], card.size, area.grow(-5), reserved, 12 if compact else 3)
 			if not rect.has_area(): continue
 			reserved.append(rect.grow(6))
 			card.rect = rect
@@ -151,14 +123,7 @@ func build(overlay: Control) -> void:
 			break
 
 func draw_leaders(overlay: Control) -> void:
-	for card: Dictionary in records:
-		var anchor: Vector2 = card.anchor
-		var end := anchor.clamp(card.rect.position, card.rect.end)
-		var start := anchor.move_toward(end, 7)
-		overlay.draw_line(start, end, INK, 3.5, true)
-		overlay.draw_line(start, end, card.accent, 1.5, true)
-		overlay.draw_circle(start, 3.4, INK, true, -1, true)
-		overlay.draw_circle(start, 2.2, card.accent, true, -1, true)
+	Markers.draw_leaders(overlay, records)
 
 func _flag(overlay: Control, at: Vector2, accent: Color) -> void:
 	# A raised nobori with a plus sign distinguishes training from a mobile army.

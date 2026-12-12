@@ -62,6 +62,7 @@ var speed: SpeedControl
 var notice: Label
 var _notice_icon: Label
 var _province_inspector: ProvinceInspector
+var _irrigation := preload("res://ui/japan_irrigation.gd").new()
 var recruitment_text: Label
 var _recruit_buttons := {}
 var _province_roster: JapanUnitRoster
@@ -608,6 +609,8 @@ func _build_interface() -> void:
 		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind}), false).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var build_help := _label(building_page, "Click to build · Right-click to remove")
 	build_help.add_theme_font_size_override("font_size",14)
+	building_page.add_child(_irrigation)
+	_irrigation.setup(self)
 	var filters := HBoxContainer.new()
 	filters.name = "BuildingFilters"
 	filters.add_theme_constant_override("separation",1)
@@ -1191,6 +1194,7 @@ func _connect_world_map() -> void:
 	if is_instance_valid(minimap): minimap.bind_map(world_map)
 	world_map.province_selected.connect(_select_province)
 	world_map.recruitment_selected.connect(_show_training_site)
+	world_map.construction_selected.connect(_show_building_site)
 	world_map.army_selected.connect(_select_army)
 	world_map.armies_box_selected.connect(_select_army_box)
 	world_map.battle_selected.connect(func(id: String): _after_day(self,_open_battle.bind(id)))
@@ -1242,6 +1246,8 @@ func _message(message: String) -> void:
 func _building_action(kind: String, remove: bool) -> void:
 	if kind == "Artificial Island":
 		preload("res://ui/japan_trade_island.gd").review(self,remove)
+	elif kind == "Irrigated Rice" and not remove:
+		_irrigation.order_rice()
 	else:
 		_act("remove_building" if remove else "build",{"province":selected_province,"building":kind})
 
@@ -1643,6 +1649,13 @@ func _event_answer(option: int) -> void:
 		_defer_next_event()
 
 
+func _show_building_site(province: String) -> void:
+	if state.get("id","") != "japan_1400" or not map_catalog.provinces.has(province): return
+	_select_province(province)
+	_province_inspector._tabs.current_tab = _province_inspector.page_body("Buildings").get_parent().get_index()
+	_province_inspector.page_body("Buildings").get_parent().scroll_vertical = 0
+
+
 func _show_training_site(province: String, centre := false) -> void:
 	if state.get("id", "") != "japan_1400" or not map_catalog.provinces.has(province): return
 	_select_province(province)
@@ -1683,6 +1696,7 @@ func _render_inspection(province: String) -> void:
 		_update_project_actions()
 		return
 	_province_inspector.show_province(view)
+	_irrigation.sync()
 	_update_province_roster(view)
 	_update_project_actions(view)
 

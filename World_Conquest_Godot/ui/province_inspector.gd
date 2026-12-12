@@ -37,6 +37,7 @@ var _buildings: VBoxContainer
 var _building_grid: GridContainer
 var _harbor_goods: Label
 var _island_trade: Label
+var _rice_yield: Label
 var _building_rows: Dictionary = {}
 var _jobs: VBoxContainer
 var _job_rows: Dictionary = {}
@@ -116,6 +117,11 @@ func show_province(view: Dictionary) -> void:
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
 	_sync_population(province if inhabited else {})
+	_rice_yield.visible = inhabited and view.has("irrigation")
+	if _rice_yield.visible:
+		var works: Dictionary = view.irrigation
+		_rice_yield.text = "Irrigated rice  ·  %d / %d paddies\n%.2f food  ·  Supports %d residents" % [works.plots,works.limit,works.food,works.capacity]
+		_rice_yield.tooltip_text = "The reservoir supplies fields in this province. Each fully staffed paddy adds 4 food with 300 rural workers.\nFood increases population capacity and supplies armies. Vacancies reduce the harvest. Occupation interrupts it."
 	_island_trade.visible = inhabited and view.has("dutch_trade")
 	if _island_trade.visible:
 		var charter: Dictionary = province.get("dutch_settlement",{})
@@ -305,6 +311,11 @@ func _ensure_ui() -> void:
 	_harbor_goods.mouse_filter = Control.MOUSE_FILTER_STOP
 	_harbor_goods.hide()
 	_pages.Goods.add_child(_harbor_goods)
+	_rice_yield = Label.new()
+	_rice_yield.mouse_filter = Control.MOUSE_FILTER_STOP
+	_rice_yield.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rice_yield.hide()
+	_pages.Goods.add_child(_rice_yield)
 	_island_trade = Label.new()
 	_island_trade.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_island_trade.mouse_filter = Control.MOUSE_FILTER_STOP

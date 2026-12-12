@@ -331,6 +331,16 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
     const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
     if (render_japanese_settlements) {
+        auto& construction=result["building_projects"]=json::object();
+        for(const auto& [id,jobs]:object(world,"building_projects").items()){
+            const auto& p=object(object(world,"provinces"),id);
+            if(!visible.count(id)||owner(p)!=tag)continue;
+            for(const auto& [name,job]:jobs.items()){
+                if(str(job,"owner","")!=tag)continue;
+                construction[id][name]={{"days",num(job,"days")},{"progress",num(job,"progress")},
+                                        {"paused",!economy_detail::controlled(p)}};
+            }
+        }
         result["settlement_development"] = json::object();
         result["road_upgrades"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);

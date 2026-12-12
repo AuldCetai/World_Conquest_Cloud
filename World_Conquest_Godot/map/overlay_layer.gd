@@ -37,6 +37,7 @@ var battle_hit_boxes: Array = []
 var army_hit_boxes: Array = []
 var army_markers = preload("res://map/army_map_markers.gd").new()
 var recruitment = preload("res://map/japan_recruitment.gd").new()
+var construction = preload("res://map/japan_construction.gd").new()
 var marches = preload("res://map/japan_march_routes.gd").new()
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
@@ -54,6 +55,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	settlement_development = {}
 	settlement_layout_seed = 0
 	recruitment.clear()
+	construction.clear()
 	marches.configure(data)
 	set_process(false)
 	settlement_atlas = data.load_texture("res://assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
@@ -428,20 +430,24 @@ func _draw() -> void:
 		return
 	refresh_army_layout()
 	recruitment.build(self)
+	construction.build(self)
 	var names := name_opacities()
 	if names.x > .001:
 		for records: Array in country_centers.values():
 			for record: Dictionary in records: _draw_cached_label(record, names.x)
-	var training_boxes: Array[Rect2] = []
-	for card: Dictionary in recruitment.records: training_boxes.append(card.rect.grow(4))
+	var site_boxes: Array[Rect2] = []
+	for card: Dictionary in recruitment.records: site_boxes.append(card.rect.grow(4))
+	for card: Dictionary in construction.records: site_boxes.append(card.rect.grow(4))
 	if names.y > .001:
-		static_labels.draw(self, static_labels.provinces, names.y, _name_blockers() + training_boxes, true)
-	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces, 1.0, training_boxes)
-	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas, 1.0, training_boxes)
+		static_labels.draw(self, static_labels.provinces, names.y, _name_blockers() + site_boxes, true)
+	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces, 1.0, site_boxes)
+	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas, 1.0, site_boxes)
 	recruitment.draw_leaders(self)
+	construction.draw_leaders(self)
 	_draw_tactical()
 	_draw_armies()
 	recruitment.draw(self)
+	construction.draw(self)
 	if selection_box.has_area():
 		draw_rect(selection_box, Color(0.3, 0.9, 0.5, 0.13))
 		draw_rect(selection_box, Color(0.5, 1.0, 0.65, 0.9), false, 1.5)

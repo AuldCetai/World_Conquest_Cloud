@@ -173,7 +173,7 @@ public:
             return good("Budget changed.");
         }
         if (command == "build") return record(construction_start(state, economy_rules, id,
-            in.at("building"), player, state.at("day"), construction_rules));
+            in.at("building"), player, state.at("day"), construction_rules, in.value("convert_farm",false)));
         if (command == "remove_building") return record(construction_remove_level(state, id, in.at("building"), player),true);
         if (command == "trade_policy") return record(economy_set_trade_preferences(state, in.at("market"), player,
             in.value("manual", true), in.value("shares", json::object()), economy_rules));
@@ -342,6 +342,21 @@ private:
         return (date.at("year").get<int>() - state.at("start_year").get<int>()) * 12 + date.at("month").get<int>();
     }
 
+    // Site limits come from the installed river plans. Never accept a saved
+    // province's own capacity as authority, even when upgrading older saves.
+    static void bind_irrigation(json& world, const json& in) {
+        if(world.at("id")!="japan_1400")return;
+        const auto& sites=economy_detail::object(in,"japan_irrigation");
+        for(auto& [key,province]:world.at("provinces").items()){
+            province.erase("jp_irrigation_limit");
+            const auto slot=sites.find(key);
+            if(slot==sites.end() || !province.value("habitable",false) || province.value("water",false))continue;
+            if(!slot->is_number_integer() || *slot<1 || *slot>64)
+                throw std::invalid_argument("Invalid irrigation capacity at "+key);
+            province["jp_irrigation_limit"]=*slot;
+        }
+    }
+
     json start(const json& in) {
         json incoming = exact_input(in, "map");
         const auto player = in.at("country").get<std::string>();
@@ -350,6 +365,7 @@ private:
             !countries.at(player).value("playable", true) || !campaign_events::owns_land(incoming, player))
             return fail("Choose a playable country.");
         assign_rules(in,incoming.at("id")=="japan_1400");
+        bind_irrigation(incoming,in);
         incoming.erase("render_edges");
         incoming["player_tag"] = player;
         incoming["player_country"] = player;
@@ -456,6 +472,7 @@ private:
         }
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
+        bind_irrigation(restored,in);
         validate_economy_state(restored, economy_rules);
         military_detail::validate_dutch_units(restored);
         validate_social_status(restored);
@@ -695,6 +712,14 @@ private:
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
         if(state.at("id")=="japan_1400"){
+            if(military_detail::level(p,"River Dam")>0 && economy_detail::owner(p)==player){
+                const auto& tech=economy_detail::tech_effects(state,player);
+                const double food=economy_detail::controlled(p)?jp_irrigation::food(p):0.;
+                result["irrigation"]={{"limit",economy_detail::integer(p,"jp_irrigation_limit")},
+                    {"plots",military_detail::level(p,"Irrigated Rice")},{"food",food},
+                    {"capacity",int(std::round(food*jp_irrigation::residents_per_food*
+                        jp_irrigation::agriculture_factor(economy_detail::num(tech,"agriculture_output_pct"))))}};
+            }
             if(military_detail::level(p,"Artificial Island")>0){
                 const auto& spec=economy_rules.at("buildings").at("Artificial Island");
                 const auto dues=economy_detail::num(spec,"dutch_trade")+(dutch::founded(p)?dutch::bonus(p):0);

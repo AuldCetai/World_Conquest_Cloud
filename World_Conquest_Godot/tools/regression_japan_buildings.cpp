@@ -27,17 +27,19 @@ static json world(const json& rules) {
 static void catalogue(const json& rules,const json& clock) {
     const auto base=world(rules);
     const auto& catalog=rules.at("buildings");
-    check(catalog.size()==36,"Exactly 36 buildings");
+    check(catalog.size()==38,"Exactly 38 buildings");
     std::map<string,int> group_sizes;
     for(const auto& [id,spec]:catalog.items()) {
         ++group_sizes[spec.at("group").get<string>()];
         auto w=base;
         auto& p=w["provinces"]["A1"];
         if(id=="Wineyard")p["resource"]="fruit";
+        if(id=="River Dam" || id=="Irrigated Rice")p["jp_irrigation_limit"]=12;
+        if(id=="Irrigated Rice")p["buildings"]["River Dam"]=1;
         const auto quotes=wc::construction_previews(w,rules,p,"A1","A",clock);
         const auto& offer=quotes.at(id);
         require(offer.at("can_build"),id+" should be buildable at a suitable site: "+offer.at("reason").get<string>());
-        require(offer.at("group")==spec.at("group") && offer.at("max_level")==spec.value("max_level",0),id+" tooltip limits");
+        require(offer.at("group")==spec.at("group") && offer.at("max_level")==spec.value("max_level",id=="Irrigated Rice"?12:0),id+" tooltip limits");
         require(offer.at("days")==clock.at("buildings").at(id),id+" authored duration");
         const auto before=wc::province_economy(p,rules);
         const auto started=wc::construction_start_ready(w,rules,"A1",id,"A",1,clock);
@@ -53,7 +55,7 @@ static void catalogue(const json& rules,const json& clock) {
         wc::validate_economy_state(json::parse(w.dump()),rules);
         wc::economy_snapshot(w,rules);
     }
-    check(group_sizes==std::map<string,int>{{"economy",12},{"trade",6},{"military",10},{"research",4},{"admin",4}},
+    check(group_sizes==std::map<string,int>{{"economy",14},{"trade",6},{"military",10},{"research",4},{"admin",4}},
         "Building distribution");
     const auto previews=wc::construction_previews(base,rules,base.at("provinces").at("A1"),"A1","A",clock);
     for(const auto& [id,capacity]:std::map<string,int>{{"Barracks",200},{"Training Ground",300},{"Stable",100},
@@ -173,7 +175,7 @@ static void previous_inventory() {
     check(restored.at("provinces").at(port).at("buildings").at("Harbor")==2,"Existing coastal port retained");
     check(restored.at("building_projects")==w.at("building_projects"),"Previous project keeps progress and duration");
     const auto info=game.request({{"command","inspect"},{"province",home},{"building_previews",true}});
-    check(info.at("building_previews").size()==36 && info.at("building_previews").at("Academy").at("national_reserved")==1,
+    check(info.at("building_previews").size()==38 && info.at("building_previews").at("Academy").at("national_reserved")==1,
         "Full catalogue and active Academy available after loading");
 }
 

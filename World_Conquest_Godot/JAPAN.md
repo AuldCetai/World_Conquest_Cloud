@@ -1,5 +1,24 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Irrigation and construction
+
+In Japan, zoom to 7.5× or closer with locations enabled to see your construction projects. Each label shows the project, days left and the expected date under uninterrupted control. Occupation pauses work and hides the projected date. Click a label for Buildings. Recruitment and construction share space around a settlement and remain separately clickable.
+
+Under **Buildings → Income**, use **Next site** to cycle through your own surveyed provinces. **Show site** centres the camera and outlines the proposed reservoir and next parcel. Leave Buildings or press **Hide plan** to dismiss the overlay. Completed works stay on the physical map while in sight.
+
+| Project | Base gold | Base days | Monthly upkeep | Rural workers |
+| --- | ---: | ---: | ---: | ---: |
+| River Dam | 900 | 450 | 1.25 | 0 |
+| Irrigated Rice | 70 | 75 | 0.06 | 300 |
+
+Each suitable province can build one dam. A completed reservoir unlocks 6–16 local paddies. The current survey contains 214 dam sites and 2,629 individual plots along 145 rivers. Placement uses the river direction, both banks, open land, roads and reserved town and building footprints. A site must have space for a continuous reservoir and at least six connected plots. Structures use static drawing layers. Only a change of state or preview requires new draw commands.
+
+At full staffing, a paddy produces 4 food against a Farm’s 1 with 1,000 workers. If fewer than 300 rural workers are free, the player may confirm replacing one Farm at completion. This releases 700 positions and typically adds 3 net food. A Farm under conversion keeps producing until completion. Remove all paddies and finish any active rice project before dismantling a dam.
+
+**Goods** shows the local rice harvest and supported population. Each unit of food supports 620 people before agricultural technology. Food relieves crowding in monthly growth and migration calculations and adds to army provisions. It does not create residents instantly. Occupation interrupts local benefits and unfilled jobs reduce output.
+
+After changing Japanese terrain or infrastructure, run `python tools/prepare_japan_irrigation.py` after the other scenery generators. Use `--check` to validate all crossings, connected plots and clearances against the shipped `data/scenarios/japan_1400/irrigation.json`. Both new and restored games take capacities from this file. The native regression is `tools/regression_japan_irrigation.cpp`. Godot tests are `tools/regression_japan_waterworks.gd` and `tools/regression_japan_construction.gd` with `-- --smoke` and optional `--qa-output=<folder>`.
+
 ## Shogunate and clan relations
 
 These rules apply to the Japan campaign. When you start a new campaign, each clan has one field army. The starting size depends on the number of habitable provinces it owns.
