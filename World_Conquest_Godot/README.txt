@@ -29,6 +29,19 @@ Focused evidence: reports/VALIDATION_V250.txt; baseline BASELINE_V250.json.
 Same launcher/package and save envelope. No scenario geometry or budget changes.
 
 
+Campaign map
+- A marching army's counter shows the remaining game days. The bright centre
+  of the route fills as the army completes its current leg. A tilde marks an
+  estimate, and a pause symbol marks an interrupted march. Crossed swords mark
+  the first expected encounter that the observer can see along the route.
+- The Japan 1400 map shows the roofs, plots and footpaths of its farmsteads,
+  towns and palatial compounds from directly overhead. The campaign seed varies
+  the layout and orientation by province. They persist as the settlement grows
+  and when a save is loaded. Each point of
+  Agriculture, Commerce or Infrastructure increases the settlement's size.
+  At combined development 3, 6 and 10 the settlement gains a new layout.
+  Locations and Capitals can be toggled independently in the map options.
+
 v249 controls and systems
 - Both sidebars close with a circle-X at top right. Recruitment no longer lists
   armies. Army cards have borders, a destination and next-leg ETA. Routes have
@@ -477,12 +490,18 @@ az utolsó sorban a saját forrásod útvonalát add meg.
   .venv-import\Scripts\python.exe -m pip install -r tools\requirements-import.txt
   .venv-import\Scripts\python.exe tools\import_scenarios.py "C:\Projects\World_Conquest_Cloud_main\world_conquest_v065" --bake-triangles
 
-Ha a japán pályát az eredeti adatokból újraépíted, az alábbi két paranccsal
-készítheted el a simított belső határokat és az országválasztó előnézeteit.
+Ha a japán pályát az eredeti adatokból újraépíted, az alábbi parancsokkal
+készítheted el a simított határokat, a parton is elférő települések helyét
+és az országválasztó előnézeteit.
 Az EREDETI_JAPAN helyére a simítás előtti v250-es japan_1400 mappa útvonala kerül.
 
   .venv-import\Scripts\python.exe tools\refine_japan_shared_boundaries.py --source-dir "EREDETI_JAPAN" --output-dir data\scenarios\japan_1400 --report reports\japan_refinement.json --write
+  .venv-import\Scripts\python.exe tools\prepare_japan_settlement_sites.py
   .venv-import\Scripts\python.exe tools\prepare_campaign_previews.py
+
+A japán településgrafika újragenerálásához a játék mappájában futtasd:
+
+  .venv-import\Scripts\python.exe tools\generate_japanese_settlements.py
 
 A kampányokban a C++ szimuláció számolja a népességet, a
 munkaerőt, az építkezést, a dukátos kereskedelmet, az időt, a hadsereget, a

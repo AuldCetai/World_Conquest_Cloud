@@ -3,7 +3,11 @@ const Native=preload("res://ui/native_campaign.gd")
 var app: Control
 var checks:=0
 var failures: Array=[]
-func _initialize() -> void:call_deferred("verify")
+var capture_directory := "res://reports"
+func _initialize() -> void:
+	for argument: String in OS.get_cmdline_user_args():
+		if argument.begins_with("--capture-dir="):capture_directory=argument.trim_prefix("--capture-dir=")
+	call_deferred("verify")
 func check(value: bool,message: String) -> void:
 	checks+=1
 	if not value:failures.append(message);printerr("FAIL ",message)
@@ -16,10 +20,10 @@ func buttons(node: Node,title: String) -> Array:
 	return found
 func capture(title: String) -> void:
 	await RenderingServer.frame_post_draw
-	root.get_texture().get_image().save_png("res://reports/v249_"+title+".png")
+	root.get_texture().get_image().save_png(capture_directory.path_join("v249_"+title+".png"))
 func verify() -> void:
 	app=load("res://ui/Main.tscn").instantiate();root.add_child(app);await settle()
-	check(Native.invoke("ping").port_revision==249,"v249 DLL loaded")
+	check(int(Native.invoke("ping").get("port_revision",0))>=249,"native DLL supports the v249 UI regression minimum")
 	app._show_setup();await settle()
 	for i in app.scenario_menu.item_count:
 		if app.scenario_menu.get_item_metadata(i).id=="japan_1400":app.scenario_menu.select(i);app._setup_map_selected(i)
@@ -51,22 +55,26 @@ func verify() -> void:
 	check(app._army_sidebar.find_child("CloseSelection",true,false)!=null,"army circle-X close control")
 	var row: Dictionary=app._army_inspector.rows[str(own.id)]
 	check(row.panel.get_theme_stylebox("panel").border_width_left==1,"army card explicit border")
-	var displayed:=own.duplicate(true);displayed.target=cap;displayed.movement={"arrival_day":int(app.state.day)+7}
+	var displayed:=own.duplicate(true)
+	displayed.travel={"destination":cap,"target":cap,"days_remaining":7,"leg_days_remaining":7,"eta_estimated":false}
 	app._army_inspector.show_selection([displayed]);check(row.label.text.contains("Moving to:") and row.label.text.contains("7 days"),"destination and next-leg ETA shown")
 	await capture("army_sidebar")
 	var smooth:=preload("res://map/overlay_layer.gd").smooth_route(PackedVector2Array([Vector2.ZERO,Vector2(50,0),Vector2(50,50)]))
 	check(smooth.size()>3 and smooth[0]==Vector2.ZERO and smooth[-1]==Vector2(50,50) and not Vector2(50,0) in smooth,"route rounds corners and preserves endpoints")
 	app._open_nation_management("Country");await settle()
 	var tabs: TabContainer=app._nation_panel.bodies.Country.get_child(0)
-	check(tabs.get_child_count()==8 and tabs.get_child(5).name=="Reforms" and tabs.get_child(6).name=="Decisions" and tabs.get_child(7).name=="Council","Country has Reforms Decisions Council")
-	tabs.current_tab=5;await settle();check(buttons(tabs.get_child(5),"Feudal Monarchy").is_empty(),"Reforms has no direct government changer")
+	check(tabs.get_child_count()==5 and tabs.get_child(0).name=="Household" and tabs.get_child(3).name=="Reforms" and tabs.get_child(4).name=="Decisions","Country has Household Reforms Decisions")
+	var household: TabContainer=tabs.get_node("Household")
+	check(household.get_child_count()==3 and household.get_child(0).name=="Overview" and household.get_child(1).name=="Court" and household.get_child(2).name=="Dynasties","Household has Overview Court Dynasties")
+	var overview: Control=household.get_node("Overview")
+	tabs.current_tab=3;await settle();check(buttons(tabs.get_child(3),"Feudal Monarchy").is_empty(),"Reforms has no direct government changer")
 	var reform: Button=app.find_child("estate_crown",true,false)
 	check(reform!=null and reform.tooltip_text.contains("Gains") and not reform.tooltip_text.contains("income_multiplier"),"reform tooltip formatted gains")
-	tabs.current_tab=6;await settle();await capture("decisions")
-	tabs.current_tab=7;await settle()
-	check(buttons(tabs.get_child(7),"Fire").size()==3 and buttons(tabs.get_child(7),"Hire advisor")[0].disabled,"Council displays three employed advisors with cap")
+	tabs.current_tab=4;await settle();await capture("decisions")
+	tabs.current_tab=0;household.current_tab=0;await settle()
+	check(buttons(overview,"Fire").size()==3 and buttons(overview,"Hire advisor")[0].disabled,"Household Overview Council displays three employed advisors with cap")
 	await capture("council")
-	buttons(tabs.get_child(7),"Fire")[0].pressed.emit();await settle()
+	buttons(overview,"Fire")[0].pressed.emit();await settle()
 	check(Native.invoke("actors").employed.size()==2,"firing advisor commits and refreshes Council")
 	app._nation_panel.show_section("Technology");await settle()
 	var tech: TabContainer=app._nation_panel.bodies.Technology.get_child(0)

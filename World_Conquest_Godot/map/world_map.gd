@@ -218,6 +218,8 @@ func set_armies(records: Array) -> void:
 	# Main marks selected armies in its state array in place. Keep an independent
 	# retained copy so the next comparison can detect those selection changes.
 	overlay_layer.armies = records.duplicate(true)
+	overlay_layer.army_markers.invalidate()
+	overlay_layer.refresh_army_layout()
 	overlay_layer.queue_redraw()
 
 func apply_state(state: Dictionary) -> void:
@@ -226,6 +228,7 @@ func apply_state(state: Dictionary) -> void:
 	var changed: Dictionary = {}
 	var owners_changed := false
 	var capitals_changed := false
+	var development_changed := false
 	var visibility_changed := false
 	for field: String in ["territory_owner", "territory_controller"]:
 		var records: Dictionary = state.get(field, {})
@@ -254,6 +257,7 @@ func apply_state(state: Dictionary) -> void:
 					owners_changed = owners_changed or field == "owner"
 	if state.has("visibility") and state["visibility"] is Dictionary and data.visibility != state["visibility"]:
 		data.visibility = state["visibility"].duplicate()
+		overlay_layer.army_markers.invalidate()
 		visibility_changed = true
 	if state.has("player_tag"):
 		if player_tag != str(state["player_tag"]):
@@ -262,8 +266,15 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	if state.get("armies") is Array:
 		set_armies(state["armies"])
+	if state.has("settlement_development") and overlay_layer.settlement_development != state.settlement_development:
+		overlay_layer.settlement_development = state.settlement_development.duplicate()
+		development_changed = true
+	if state.has("settlement_layout_seed") and overlay_layer.settlement_layout_seed != int(state.settlement_layout_seed):
+		overlay_layer.settlement_layout_seed = int(state.settlement_layout_seed)
+		development_changed = true
 	if state.has("map_markers") and overlay_layer.tactical_records != state.map_markers:
 		overlay_layer.tactical_records = state.map_markers.duplicate(true)
+		overlay_layer.army_markers.invalidate()
 		overlay_layer.queue_redraw()
 	for tag: String in state.get("countries", {}):
 		var country: Dictionary = state.countries[tag]
@@ -283,7 +294,7 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
-	if owners_changed or visibility_changed or capitals_changed:
+	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
 
@@ -324,6 +335,7 @@ func refresh_after_metadata_edit() -> void:
 	# The editor may replace the underlying dictionaries before notifying us.
 	# Explicitly invalidate retained appearance and metadata dependent markers.
 	_territory_snapshot.clear()
+	overlay_layer.army_markers.invalidate()
 	overlay_layer.invalidate_static_labels()
 	_refresh_state_layers()
 
@@ -427,11 +439,10 @@ func _on_resized() -> void:
 
 func armies_in_box(rect: Rect2) -> Array[String]:
 	var ids: Array[String] = []
-	for army: Dictionary in overlay_layer.armies:
-		if str(army.get("owner", "")) != player_tag: continue
-		var province := str(army.get("province", ""))
-		if int(data.visibility.get(province, 0)) < 2: continue
-		if rect.has_point(world_to_screen(data.centers.get(province, Vector2.ZERO))): ids.append(str(army.id))
+	overlay_layer.refresh_army_layout()
+	for record: Dictionary in overlay_layer.army_hit_boxes:
+		if str(record.get("owner", "")) != player_tag: continue
+		if rect.intersects(record.rect): ids.append(str(record.id))
 	return ids
 
 func _finish_army_box(end: Vector2) -> void:

@@ -6,6 +6,7 @@
 #include "economy.hpp"
 #include "military.hpp"
 #include <algorithm>
+#include <limits>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -174,6 +175,126 @@ inline json intelligence_update(json& world,const std::string& observer="") {
     return values(changed);
 }
 
+namespace intelligence_detail {
+// Presentation only: build this from an already visibility-filtered army. The
+// current leg uses its persisted clock; future known legs use the actual military
+// travel formula and remain an estimate (weather, orders and contact can change).
+inline json travel_view(const json& world,const json& army) {
+    const auto& movement=object(army,"movement");
+    const auto status=str(army,"status","");
+    const bool marching=status=="moving"||status=="returning";
+    const bool paused=status=="engaged"||status=="sieging"||status=="blocked";
+    if(movement.empty()||(!marching&&!paused)||flag(movement,"hide_route"))return json();
+    const auto source=str(movement,"source","");
+    const auto target=str(movement,"target","");
+    const auto& provinces=object(world,"provinces");
+    if(source.empty()||target.empty()||source==target||!provinces.contains(source)||!provinces.contains(target))return json();
+    if(!movement.contains("departure_day")||!movement["departure_day"].is_number()||
+       !movement.contains("arrival_day")||!movement["arrival_day"].is_number())return json();
+    const int departure=static_cast<int>(num(movement,"departure_day"));
+    const int arrival=static_cast<int>(num(movement,"arrival_day"));
+    if(arrival<=departure)return json();
+    const int today=military_detail::day(world);
+    const int remaining=std::max(0,arrival-today);
+    const double progress=status=="engaged"||status=="sieging"?1.:
+        std::clamp(static_cast<double>(today-departure)/(arrival-departure),0.,1.);
+    json route=json::array({source,target});
+    const bool friendly=flag(army,"friendly");
+    if(friendly)for(const auto& waypoint:array(movement,"route")){
+        if(!waypoint.is_string()||!provinces.contains(str(waypoint)))break;
+        if(route.back()!=waypoint)route.push_back(waypoint);
+    }
+    int total=remaining;
+    if(friendly&&!paused)for(std::size_t i=2;i<route.size();++i){
+        total+=military_detail::travel_days(world,army,route[i-1].get<std::string>(),route[i].get<std::string>());
+    }
+    return {{"source",source},{"target",target},{"destination",route.back()},{"route",route},
+        {"progress",progress},{"leg_days_remaining",paused?json():json(remaining)},
+        {"days_remaining",paused?json():json(total)},{"arrival_day",paused?json():json(arrival)},
+        {"eta_day",paused?json():json(today+total)},{"eta_estimated",paused||route.size()>2||!friendly},
+        {"returning",status=="returning"},{"route_cancelled",flag(movement,"route_cancelled")},
+        {"paused",paused},{"expected_battle_target",""},{"battle_forecast","unknown"},
+        {"expected_battle_days_remaining",nullptr},{"expected_battle_arrival_day",nullptr}};
+}
+
+inline void add_travel_views(const json& world,json& armies,const std::set<std::string>& visible) {
+    struct Presence {
+        const json* army;
+        std::string province;
+        int begins,ends;
+        bool uncertain;
+    };
+    const int today=military_detail::day(world);
+    constexpr int indefinite=std::numeric_limits<int>::max();
+    std::vector<std::vector<Presence>> paths(armies.size());
+    // Both positions and orders come only from the already-filtered views.
+    // Unexposed enemy continuation is treated as unknown, never read from save.
+    for(std::size_t index=0;index<armies.size();++index) {
+        auto& army=armies[index];
+        const auto travel=travel_view(world,army);
+        if(!travel.is_null())army["travel"]=travel;
+        const bool routed=military_detail::routed(army);
+        if(travel.is_null()||flag(travel,"paused")) {
+            if(!routed)paths[index].push_back({&army,str(army,"province",""),today,indefinite,
+                flag(object(army,"movement"),"hide_route")});
+            continue;
+        }
+        const auto& route=array(travel,"route");
+        int arrival=std::max(today+1,static_cast<int>(num(travel,"arrival_day")));
+        // Routed formations are excluded from source contact until rallying on
+        // arrival. Ordinary/manual returning legs still fight at their source.
+        if(!routed)paths[index].push_back({&army,route[0].get<std::string>(),today,arrival,false});
+        for(std::size_t leg=1;leg<route.size();++leg) {
+            int departure=indefinite;
+            if(leg+1<route.size())departure=arrival+military_detail::travel_days(world,army,
+                route[leg].get<std::string>(),route[leg+1].get<std::string>());
+            // Physical presence remains at a leg's source until the next leg
+            // lands, not merely until its dispatch. End is exclusive: all legs
+            // land before daily combat, so equal-day opposite marches swap.
+            paths[index].push_back({&army,route[leg].get<std::string>(),arrival,departure,false});
+            arrival=departure;
+        }
+    }
+    std::map<std::string,std::vector<const Presence*>> by_province;
+    for(const auto& path:paths)for(const auto& presence:path) {
+        if(visible.count(presence.province))by_province[presence.province].push_back(&presence);
+    }
+    for(std::size_t index=0;index<armies.size();++index) {
+        auto& army=armies[index];
+        if(!army.contains("travel"))continue;
+        auto& travel=army["travel"];
+        if(flag(travel,"paused"))continue;
+        const auto tag=owner(army);
+        int contact_day=indefinite;
+        std::string contact;
+        bool uncertain=false;
+        for(const auto& own_presence:paths[index]) {
+            if(!visible.count(own_presence.province)){uncertain=true;continue;}
+            const auto found=by_province.find(own_presence.province);
+            if(found==by_province.end())continue;
+            for(const auto* other:found->second) {
+                if(!military_detail::war(world,tag,owner(*other->army)))continue;
+                const int overlap=std::max({today+1,own_presence.begins,other->begins});
+                if(overlap>=std::min(own_presence.ends,other->ends))continue;
+                if(other->uncertain){uncertain=true;continue;}
+                if(overlap<contact_day){contact_day=overlap;contact=own_presence.province;}
+            }
+        }
+        travel["battle_forecast"]=contact.empty()?(uncertain?"unknown":"none_visible"):"expected";
+        if(contact.empty())continue;
+        travel["expected_battle_target"]=contact;
+        travel["expected_battle_arrival_day"]=contact_day;
+        travel["expected_battle_days_remaining"]=contact_day-today;
+        // Never invent a route-completion time after an earlier expected fight.
+        if(contact!=str(travel,"destination","")) {
+            travel["days_remaining"]=nullptr;
+            travel["eta_day"]=nullptr;
+            travel["eta_estimated"]=true;
+        }
+    }
+}
+} // namespace intelligence_detail
+
 inline json intelligence_view(const json& world,const std::string& observer="",bool include_location_lists=true) {
     using namespace intelligence_detail;auto tag=intelligence_detail::observer(world,observer);const auto& s=state(world,tag);
     auto known=strings(array(s,"known")),visible=strings(array(s,"visible"));auto contracts=subjects(world);
@@ -182,9 +303,20 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     json result={{"visibility",json::object()},{"territory_owner",json::object()},{"territory_controller",json::object()},
         {"armies",json::array()},{"revision",num(s,"revision")}};
     if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
+    const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
+    if (render_japanese_settlements) {
+        result["settlement_development"] = json::object();
+        result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
+    }
     for(auto it=object(world,"provinces").begin();it!=object(world,"provinces").end();++it) {
         const auto& p=it.value();auto id=it.key();
-        result["visibility"][id]=visible.count(id)?2:known.count(id)?1:0;
+        const bool in_sight = visible.count(id) != 0;
+        result["visibility"][id]=in_sight?2:known.count(id)?1:0;
+        if (render_japanese_settlements && in_sight && flag(p,"habitable")) {
+            const auto& development = object(p,"development");
+            result["settlement_development"][id] = static_cast<int>(
+                num(development,"Agriculture") + num(development,"Commerce") + num(development,"Infrastructure"));
+        }
         // Like map_observed_owner, unknown provinces use a live fallback; their
         // owner color is hidden by visibility0 and must not be used by an inspect UI.
         result["territory_owner"][id]=reveal?owner(p):str(object(s,"seen_owners"),id,owner(p));
@@ -192,7 +324,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     }
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;
-        auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;
+        auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;view.erase("travel");
         view.erase("reinforce_retry_day");
         if(owner(a)!=tag)view.erase("reinforce_army");
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
@@ -224,6 +356,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         }
         result["armies"].push_back(std::move(view));
     }
+    add_travel_views(world,result["armies"],visible);
     return result;
 }
 

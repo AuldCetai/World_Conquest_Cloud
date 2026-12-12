@@ -185,13 +185,26 @@ func show_selection(selected: Array) -> void:
 			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;panel.add_child(label);rows[id]={"panel":panel,"label":label}
 		var known: bool=bool(army.get("known_strength",false)) or army.get("owner")==app.state.player_tag
 		var lines: PackedStringArray=[str(army.get("name",id))+" - "+str(army.owner),"Status: "+str(army.get("status",""))]
-		if army.has("target") and not str(army.target).is_empty():
-			var destination: String=str(app.world_map.data.provinces.get(str(army.target),{}).get("name",army.target))
-			var final_id: String=str(army.get("movement",{}).get("destination",army.target))
-			var final_name: String=str(app.world_map.data.provinces.get(final_id,{}).get("name",final_id))
-			lines.append("Moving to: "+final_name)
-			if final_id!=str(army.target):lines.append("Next province: "+destination)
-			if known and army.get("movement",{}).has("arrival_day"):lines.append("Next arrival: %d days" % maxi(0,int(army.movement.arrival_day)-int(app.state.day)))
+		var travel: Dictionary = army.get("travel", {})
+		if not travel.is_empty():
+			var provinces: Dictionary = app.world_map.data.provinces
+			var destination := str(travel.destination)
+			var destination_name := str(provinces.get(destination, {}).get("name", destination))
+			lines.append("Moving to: " + destination_name)
+			if travel.days_remaining != null:
+				var eta_label := "Estimated arrival" if travel.eta_estimated else "Arrival"
+				lines.append("%s in %d days" % [eta_label, travel.days_remaining])
+			if travel.target != destination:
+				var next_name := str(provinces.get(travel.target, {}).get("name", travel.target))
+				if travel.leg_days_remaining != null:
+					next_name += " (in %d days)" % travel.leg_days_remaining
+				lines.append("Next province: " + next_name)
+			var contact := str(travel.get("expected_battle_target", ""))
+			if not contact.is_empty():
+				var encounter := str(provinces.get(contact, {}).get("name", contact))
+				if travel.get("expected_battle_days_remaining") != null:
+					encounter += " in %d days" % travel.expected_battle_days_remaining
+				lines.append("Battle expected at " + encounter)
 		if known:
 			lines.append("%d men | Formation: %s" % [army.get("men",0),army.get("formation","line")])
 			if army.has("reinforce_army"):

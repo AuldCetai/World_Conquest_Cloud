@@ -35,12 +35,21 @@ var country_label_layout_us := 0
 var label_outline_bytes := 0
 var battle_hit_boxes: Array = []
 var army_hit_boxes: Array = []
+var army_markers = preload("res://map/army_map_markers.gd").new()
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
+var settlement_development: Dictionary = {}
+var settlement_layout_seed := 0
+var settlement_atlas: Texture2D
+var settlement_sites: Dictionary = {}
 
 func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
 	data = value
+	settlement_development = {}
+	settlement_layout_seed = 0
+	settlement_atlas = data.load_texture("res://assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
+	settlement_sites = data._read_json("res://data/scenarios/japan_1400/settlement_sites.json") if settlement_atlas != null else {}
 	_reset_static_labels()
 	_country_cache.clear()
 	_previous_owners.clear()
@@ -53,7 +62,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	var font_path := str(data.scenario.get("font_path", ""))
 	if not font_path.is_empty() and ResourceLoader.exists(font_path):
 		font = load(font_path) as Font
-	for kind: String in ["location", "capital", "fort", "battle", "siege", "contact"]:
+	for kind: String in ["location", "capital", "fort", "battle", "siege"]:
 		var path := "res://assets/graphics_lab/" + kind + ".png"
 		var texture := data.load_texture(path)
 		if texture != null:
@@ -97,55 +106,96 @@ func _build_static_labels(labels, budget: LoadBudget) -> void:
 	queue_redraw()
 
 func rebuild_markers() -> void:
-	# Locations and capitals have fixed pixel sizes. Retain their quads and let
-	# a vertex shader move them with the camera, instead of rebuilding thousands
-	# of individual Canvas draw commands for every mouse movement.
+	# All settlements share one roof atlas and at most two mesh draws.
 	for item: MeshInstance2D in [location_batch, capital_batch]:
 		if is_instance_valid(item):
 			remove_child(item)
 			item.queue_free()
 	location_batch = null
 	capital_batch = null
-	var points := PackedVector2Array()
-	var colors := PackedColorArray()
-	if sprite_cache.has("location"):
-		for id: String in data.province_ids:
-			if data.is_water(id) or int(data.visibility.get(id, 2)) < 2:
-				continue
-			points.append(data.centers[id])
-			colors.append(data.country_color(data.owner(id)))
-		location_batch = _marker_batch("Locations", points, colors, "location", 5.0)
-	points.clear()
-	colors.clear()
-	if sprite_cache.has("capital"):
-		for tag: String in data.countries:
-			var country: Dictionary = data.countries[tag]
-			var id := str(country.get("capital", country.get("capital_province", "")))
-			if not data.centers.has(id) or int(data.visibility.get(id, 2)) < 2:
-				continue
-			points.append(data.centers[id])
-			colors.append(Color(1.0, 0.83, 0.3))
-		capital_batch = _marker_batch("Capitals", points, colors, "capital", 9.0)
+	var japanese := settlement_atlas != null
+	var seats := {}
+	for tag: String in data.countries:
+		var country: Dictionary = data.countries[tag]
+		var id := str(country.get("capital", country.get("capital_province", "")))
+		if data.centers.has(id) and (not japanese or data.owner(id) == tag):
+			seats[id] = true
+	var towns := PackedStringArray()
+	var capitals := PackedStringArray()
+	for id: String in data.province_ids:
+		if int(data.visibility.get(id, 2)) < 2 or data.is_water(id):
+			continue
+		if seats.has(id):
+			capitals.append(id)
+		if not japanese or (not seats.has(id) and data.provinces[id].get("habitable", true)):
+			towns.append(id)
+	location_batch = _marker_batch("Locations", towns, false)
+	capital_batch = _marker_batch("Capitals", capitals, true)
 	update_camera()
 
-func _marker_batch(label: String, points: PackedVector2Array, colors: PackedColorArray, kind: String, pixels: float) -> MeshInstance2D:
-	if points.is_empty():
+func settlement_variant(id: String) -> int:
+	return hash([id, settlement_layout_seed]) & 31
+
+func settlement_site(id: String) -> Array:
+	var center: Vector2 = data.centers[id]
+	var site: Array = settlement_sites.get(id, [])
+	if site.size() == 5 and center.is_equal_approx(Vector2(site[0], site[1])):
+		return site
+	# A map editor can move a town away from its baked site. Bound the new
+	# footprint to the actual polygon, then reuse it for later snapshots.
+	var clearance := 0.0
+	for ring: PackedVector2Array in data.outlines.get(id, []):
+		if not Geometry2D.is_point_in_polygon(center, ring):
+			continue
+		clearance = INF
+		for i in ring.size():
+			var nearest := Geometry2D.get_closest_point_to_segment(center, ring[i - 1], ring[i])
+			clearance = minf(clearance, center.distance_to(nearest))
+		break
+	site = [center.x, center.y, center.x, center.y, clearance]
+	settlement_sites[id] = site
+	return site
+
+func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> MeshInstance2D:
+	if ids.is_empty():
 		return null
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
-	var tint := PackedColorArray()
+	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	vertices.resize(points.size() * 4)
-	uvs.resize(points.size() * 4)
-	tint.resize(points.size() * 4)
-	indices.resize(points.size() * 6)
+	vertices.resize(ids.size() * 4)
+	uvs.resize(ids.size() * 4)
+	colors.resize(ids.size() * 4)
+	indices.resize(ids.size() * 6)
 	var corners := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE])
-	for index in range(points.size()):
+	var japanese := settlement_atlas != null
+	for index in range(ids.size()):
+		var id := ids[index]
+		var encoded := Vector2.ZERO
+		var tint := Color.WHITE
+		var point: Vector2 = data.centers[id]
+		if japanese:
+			var site := settlement_site(id)
+			point = Vector2(site[2], site[3])
+			# Encode a conservative land clearance in eighths of a map unit.
+			tint.r = clampf(floorf(float(site[4]) * 8.0), 0.0, 255.0) / 255.0
+			var level: int
+			if settlement_development.has(id):
+				level = int(settlement_development[id])
+			else:
+				var dev: Dictionary = data.provinces[id].get("development", {})
+				level = int(dev.get("Agriculture", 0)) + int(dev.get("Commerce", 0)) + int(dev.get("Infrastructure", 0))
+			# Four house layouts, each with eight orientations. The same province
+			# retains both as it grows and when a campaign is loaded again.
+			encoded = Vector2(2 * maxi(level, 0), 2 * settlement_variant(id))
+		else:
+			tint = Color(1.0, 0.83, 0.3) if is_capital else data.country_color(data.owner(id))
 		var vertex := index * 4
 		for corner in range(4):
-			vertices[vertex + corner] = points[index]
-			uvs[vertex + corner] = corners[corner]
-			tint[vertex + corner] = colors[index]
+			vertices[vertex + corner] = point
+			# The shader unpacks both local corner and level before interpolating atlas UVs.
+			uvs[vertex + corner] = corners[corner] + encoded
+			colors[vertex + corner] = tint
 		var triangle := index * 6
 		for offset in range(6):
 			indices[triangle + offset] = vertex + [0, 1, 2, 2, 1, 3][offset]
@@ -153,7 +203,7 @@ func _marker_batch(label: String, points: PackedVector2Array, colors: PackedColo
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
-	arrays[Mesh.ARRAY_COLOR] = tint
+	arrays[Mesh.ARRAY_COLOR] = colors
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
@@ -162,11 +212,14 @@ func _marker_batch(label: String, points: PackedVector2Array, colors: PackedColo
 	mesh.custom_aabb = AABB(Vector3(-1000000, -1000000, -1), Vector3(2000000, 2000000, 2))
 	var material := ShaderMaterial.new()
 	material.shader = MARKER_SHADER
-	material.set_shader_parameter("sprite_size", pixels)
+	material.set_shader_parameter("capital", is_capital)
+	material.set_shader_parameter("illustrated", japanese)
 	var item := MeshInstance2D.new()
 	item.name = label
 	item.mesh = mesh
-	item.texture = sprite_cache[kind]
+	item.texture = settlement_atlas if japanese else sprite_cache.get("capital" if is_capital else "location")
+	if japanese:
+		item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	item.material = material
 	item.show_behind_parent = true
 	add_child(item)
@@ -314,10 +367,13 @@ func build_economic_markers() -> void:
 func _draw_tactical() -> void:
 	battle_hit_boxes.clear()
 	for record: Dictionary in tactical_records:
+		# Expected encounters are rendered once from observer-filtered travel.
+		# The old small contact sprite would otherwise duplicate the new swords.
+		if str(record.get("kind", "")) == "contact": continue
 		var id := str(record.get("province", ""))
 		if not data.centers.has(id) or int(data.visibility.get(id, 0)) < 2: continue
 		var point := _point(id)
-		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12), "contact": Vector2(0, 14)}.get(record.kind, Vector2.ZERO)
+		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12)}.get(record.kind, Vector2.ZERO)
 		if _on_screen(point): _sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
 		if record.kind == "battle" and _on_screen(point):
 			var flags: Array = record.get("flags",[])
@@ -346,110 +402,32 @@ func _on_screen(point: Vector2, margin: float = 25.0) -> bool:
 func _sprite(kind: String, point: Vector2, pixels: float, color: Color) -> void:
 	if sprite_cache.has(kind):
 		draw_texture_rect(sprite_cache[kind], Rect2(point - Vector2.ONE * pixels / 2.0, Vector2.ONE * pixels), false, color)
-	elif kind == "location":
-		draw_circle(point, pixels / 2.0, color)
-		draw_arc(point, pixels / 2.0, 0, TAU, 12, Color("#17232b"), 0.7, true)
 
 func _draw() -> void:
 	army_hit_boxes.clear()
 	if data == null or map_view == null:
 		return
-	if show_locations and not sprite_cache.has("location"):
-		for id: String in data.province_ids:
-			if data.is_water(id) or int(data.visibility.get(id, 2)) < 2:
-				continue
-			var point := _point(id)
-			if not _on_screen(point):
-				continue
-			if show_locations and not sprite_cache.has("location"):
-				_sprite("location", point, 5.0, data.country_color(data.owner(id)))
 	if show_country_names and label_mode in ["Political", "Ownership (polygons)", "Connections"]:
 		for records: Array in country_centers.values():
 			for record: Dictionary in records: _draw_cached_label(record)
 	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces)
 	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas)
-	if show_capitals and not sprite_cache.has("capital"):
-		_draw_capitals()
 	_draw_tactical()
-	if show_armies:
-		_draw_armies()
+	_draw_armies()
 	if selection_box.has_area():
 		draw_rect(selection_box, Color(0.3, 0.9, 0.5, 0.13))
 		draw_rect(selection_box, Color(0.5, 1.0, 0.65, 0.9), false, 1.5)
 
-func _draw_capitals() -> void:
-	for tag: String in data.countries:
-		var country: Dictionary = data.countries[tag]
-		var id := str(country.get("capital", country.get("capital_province", "")))
-		if not data.centers.has(id) or int(data.visibility.get(id, 2)) < 2:
-			continue
-		var point := _point(id)
-		if _on_screen(point):
-			_sprite("capital", point, 9.0, Color(1.0, 0.83, 0.3))
+func refresh_army_layout() -> void:
+	army_markers.build(self)
+	army_hit_boxes = army_markers.hit_boxes()
 
 func _draw_armies() -> void:
-	var stack_counts: Dictionary = {}
-	for army: Dictionary in armies:
-		var id := str(army.get("province", army.get("location", "")))
-		if not data.centers.has(id) or int(data.visibility.get(id, 2)) < 2:
-			continue
-		var tag := str(army.get("owner", "Neutral"))
-		var friendly := tag == player_tag or bool(army.get("friendly", false))
-		var enemy := bool(army.get("hostile", false))
-		var relation_color := Color(0.22, 0.85, 0.38) if friendly else Color(0.95, 0.18, 0.16) if enemy else Color(0.63, 0.65, 0.68)
-		var point := _point(id)
-		# A 1x zoom cap must still leave readable troop counts and click targets.
-		var height := 18.0 * clampf(sqrt(map_view.zoom), 0.67, 1.0)
-		var scale_factor := height / 10.5
-		point.y += float(stack_counts.get(id, 0)) * (height + 3.0)
-		stack_counts[id] = int(stack_counts.get(id, 0)) + 1
-		_draw_route(army, point, relation_color)
-		if not _on_screen(point, 70.0):
-			continue
-		var detailed := friendly or bool(army.get("known_strength", false))
-		var text := "%0.1fk" % (float(army.get("men", 0)) / 1000.0) if detailed else "??"
-		text = str(army.get("label", text)).replace(".", ",")
-		var width := (10.0 + maxf(24.0, 6.0 * text.length()) + 1.75) * scale_factor
-		var rect := Rect2(point - Vector2(width, height) / 2.0, Vector2(width, height))
-		var flag_width := height * 30.0 / 42.0
-		draw_rect(rect, Color("#d9efcf") if friendly else Color("#f6d2d2") if enemy else Color.WHITE)
-		var flag := data.flag(tag)
-		if flag != null:
-			draw_texture_rect(flag, Rect2(rect.position, Vector2(flag_width, height)), false)
-		var morale := clampf(float(army.get("morale", 1.0)), 0.0, 1.0)
-		var bar_width := height * 1.75 / 10.5
-		var bar := Rect2(rect.end - Vector2(bar_width, height), Vector2(bar_width, height))
-		draw_rect(bar, Color(220.0 * (1.0 - morale) / 255.0, (80.0 + 160.0 * morale) / 255.0, 64.0 / 255.0) if detailed else Color("#9b9b94"))
-		draw_rect(rect, Color("#111111"), false, 1.0)
-		var font_size := maxi(8, int(height * 27.0 / 42.0))
-		var text_size := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-		var label_center := rect.position + Vector2(flag_width + (width - flag_width - bar_width) / 2.0, height / 2.0)
-		draw_string(font, label_center + Vector2(-text_size.x / 2.0, font.get_ascent(font_size) / 2.0 - 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, Color("#111111"))
-		if bool(army.get("selected", false)):
-			draw_rect(rect.grow(2.0), relation_color, false, 2.0)
-		army_hit_boxes.append({"rect": rect.grow(3.0), "id": str(army.get("id", ""))})
-
-func _draw_route(army: Dictionary, start: Vector2, color: Color) -> void:
-	var route: Array = army.get("route", [])
-	if route.is_empty() and army.has("target"):
-		route = [army["target"]]
-	if route.is_empty():
-		return
-	var points := PackedVector2Array([start])
-	for id: Variant in route:
-		if not data.centers.has(str(id)) or int(data.visibility.get(str(id), 2)) == 0:
-			break
-		points.append(_point(str(id)))
-	if points.size() > 1:
-		points = smooth_route(points)
-		draw_polyline(points,Color(0.08,0.10,0.12,0.8),5.5,true)
-		draw_polyline(points, color, 3.5, true)
-		var direction := (points[-1] - points[-2]).normalized()
-		var end := points[-1]
-		var normal := direction.orthogonal()
-		draw_colored_polygon(PackedVector2Array([end, end - direction * 11.0 + normal * 5.0, end - direction * 11.0 - normal * 5.0]), color)
+	army_markers.draw(self)
+	army_hit_boxes = army_markers.hit_boxes()
 
 func pick_army(point: Vector2) -> String:
+	refresh_army_layout()
 	for index in range(army_hit_boxes.size() - 1, -1, -1):
 		var entry: Dictionary = army_hit_boxes[index]
 		if entry["rect"].has_point(point):

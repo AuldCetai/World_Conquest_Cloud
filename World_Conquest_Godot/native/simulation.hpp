@@ -299,7 +299,9 @@ private:
                 incoming["countries"][tag.get<std::string>()]["index"] = country_index++;
         }
         for (auto& country : incoming["countries"]) if (!country.contains("index")) country["index"] = country_index++;
-        std::mt19937 random(in.value("seed", 235u));
+        const auto campaign_seed = in.value("seed", 235u);
+        if (incoming.at("id") == "japan_1400") incoming["settlement_layout_seed"] = campaign_seed;
+        std::mt19937 random(campaign_seed);
         std::uniform_int_distribution<int> kind_index(0, 2);
         std::uniform_int_distribution<int> location_income(4, 7);
         for (auto& p : incoming["provinces"]) {
