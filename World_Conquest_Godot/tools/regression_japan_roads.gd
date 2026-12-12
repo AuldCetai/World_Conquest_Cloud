@@ -113,7 +113,7 @@ func run() -> void:
 	check(finite and vertices == stats.vertices and triangles == stats.triangles, "actual GPU arrays are finite and have valid indices")
 	var partition:=Native.read_json("res://data/scenarios/japan_1400/road_provinces.json")
 	check(triangles==int(partition.meshes[0].indices+partition.meshes[1].indices)/3,"exact province clipping retains every cached triangle")
-	check(triangles<80000 and stats.mesh_bytes<3700000,"province-clipped roads remain below80k triangles/3.7MB in two draws")
+	check(triangles < 250000 and stats.mesh_bytes < 12000000, "adjacent-province roads fit 250k triangles / 12 MB in two draws")
 	var builds: int = layer.mesh_builds
 	var batches: Array = layer.get_children()
 	for zoom: float in [1.0,2.0,3.0,6.0,16.0]:

@@ -69,6 +69,7 @@ func run() -> void:
 	var results := {}
 	var configurations := [
 		["sea", Vector2(2200,1830), 8.0, false],
+		["close_sea", Vector2(2200,1830), 16.0, false],
 		["near_land", Vector2(1180,1600), 16.0, true],
 		["distant_sky", Vector2(1390,1480), .72, true]
 	]
@@ -83,6 +84,10 @@ func run() -> void:
 		var b := await capture(viewport)
 		var diff := compare(a,b,mask,center,zoom,config[3])
 		results[config[0]] = diff
+		if config[0] == "distant_sky":
+			check(diff[1] < diff[0] * .55, "drifting clouds leave most land pixels clear")
+		if config[0] == "close_sea":
+			check(b.save_png(output_dir.path_join("Japan-wave-detail.png")) == OK, "close water sample saves")
 		check(diff[0] > 900, str(config[0]) + " has sufficient samples")
 		check(diff[1] == 0 if config[0] == "near_land" else diff[1] > 35,
 				str(config[0]) + " animation/zoom gate " + str(diff))

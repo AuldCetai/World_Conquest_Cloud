@@ -1,0 +1,58 @@
+#pragma once
+#include "japan_roads.hpp"
+namespace wc::japan_roads {
+inline json quote(const json& w,const std::string& tag,const std::string& id){
+    using namespace military_detail;
+    const auto& p=object(object(w,"provinces"),id);
+    const auto& country=object(object(w,"countries"),tag);
+    if(str(w,"id")!="japan_1400" || p.empty() || !land(p) || country.empty())
+        return result(false,"Select a road in Japan.");
+    const int current=level(p),next=std::min(2,current+1);
+    const bool stone=state_finance::development(p)>=6;
+    json options=json::array();
+    for(int n=0;n<3;++n){
+        const bool improved=n>0||stone;
+        options.push_back({{"name",n==2?"Imperial Highway":n==1?"Post Road":stone?"Stone Road":"Dirt Road"},
+            {"level",n},{"cost",state_finance::price(w,tag,cost(n))},{"upkeep",upkeep(n)},
+            {"speed_percent",speed(n,stone)},{"supply_percent",capacity(n,stone)},
+            {"trade_percent",improved?5+static_cast<int>(std::lround(100.*extra_trade(n))):0}});
+    }
+    const double price=current==2?0.:state_finance::price(w,tag,cost(next));
+    std::string reason;
+    if(str(p,"owner")!=tag)reason="You do not own this province.";
+    else if(controller(p)!=tag)reason="Restore control before upgrading the roads.";
+    else if(current==2)reason="These roads are already at the highest level.";
+    else if(real(country,"treasury")<price)reason="Insufficient gold for this upgrade.";
+    return {{"ok",true},{"province",id},{"level",current},{"next_level",next},{"can_upgrade",reason.empty()},
+        {"reason",reason},{"cost",price},{"upkeep",upkeep(current)},{"extra_upkeep",state_finance::money(upkeep(next)-upkeep(current))},
+        {"tiers",std::move(options)}};
+}
+inline json purchase(json& w,const std::string& tag,const std::string& id,int requested){
+    const auto q=quote(w,tag,id);
+    if(!q.at("ok").get<bool>())return q;
+    if(!q.at("can_upgrade").get<bool>())return military_detail::result(false,q.at("reason"));
+    if(requested!=q.at("next_level"))return military_detail::result(false,"Road level changed. Reopen this road to review the next upgrade.");
+    auto& country=w["countries"][tag];
+    country["treasury"]=state_finance::money(military_detail::real(country,"treasury")-q["cost"].get<double>());
+    auto& p=w["provinces"][id];
+    p["road_upgrade"]=requested;
+    return {{"ok",true},{"level",requested},{"cost",q["cost"]},
+        {"message",military_detail::str(p,"name",id)+" upgraded to "+q["tiers"][requested]["name"].get<std::string>()+"."}};
+}
+inline void plan(json& w,const std::string& tag,const std::vector<std::string>& owned){
+    using namespace military_detail;
+    const auto& nation=w["countries"][tag];
+    if(day(w)<60 || real(nation,"treasury")<600. || real(object(nation,"last_economy_report"),"net")<5.)return;
+    std::string best;
+    int score=0,request=0;
+    for(const auto& id:owned){
+        const auto& p=w["provinces"].at(id);
+        const int next=level(p)+1;
+        if(next>2 || controller(p)!=tag || !land(p) || real(nation,"treasury")<state_finance::price(w,tag,cost(next))*3.)continue;
+        const int value=state_finance::development(p)+static_cast<int>(array(p,"neighbors").size())+
+            (id==str(nation,"capital")?8:0)+(next==1?4:0);
+        if(value>score){best=id;score=value;request=next;}
+    }
+    if(!best.empty())purchase(w,tag,best,request);
+}
+} // namespace wc::japan_roads

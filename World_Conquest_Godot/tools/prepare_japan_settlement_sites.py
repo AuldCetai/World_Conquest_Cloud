@@ -24,8 +24,8 @@ import json
 import math
 from pathlib import Path
 
-from shapely import union_all
-from shapely.geometry import Point, Polygon
+from shapely import STRtree, union_all
+from shapely.geometry import LineString, Point, Polygon
 from japan_lake_water import lake_geometry
 from shapely.ops import nearest_points
 
@@ -109,6 +109,10 @@ def prepare(directory: Path, desired: float, limit: float):
     world = read(directory / "map.json")
     geometry = read(directory / "polygons.json")["polygons"]
     lakes = lake_geometry(directory)
+    rivers = read(directory / "rivers.json")["rivers"]
+    # Preserve the urban core plus a dry strip at both ends of a crossing.
+    banks = [LineString(r["points"]).buffer(.5 * r["width_map_units"] + .10) for r in rivers]
+    bank_index = STRtree(banks)
     sites, audit = {}, []
     for pid, province in sorted(world["provinces"].items()):
         if not province.get("habitable", False) or province.get("water", False) or province.get("terrain") in ("Ocean", "Sea Zone"):
@@ -124,6 +128,26 @@ def prepare(directory: Path, desired: float, limit: float):
         # to its nearest dry shore. Keep the usual placement allowance there.
         max_shift = limit + component.distance(city)
         anchor, full_radius = choose_anchor(component, city, desired, max_shift)
+        nearby = bank_index.query(component, predicate="intersects")
+        if len(nearby):
+            bank = union_all([banks[i] for i in nearby])
+            dry = component.difference(bank)
+            if dry.is_empty:
+                raise ValueError(f"No dry town site between rivers: {pid}")
+            clearance = min(2.4, component.boundary.distance(anchor))
+            if anchor.distance(bank) < clearance:
+                # Choose the closest bank to the existing site, without moving
+                # unrelated settlements or pulling towns out of their valleys.
+                safe = dry.buffer(-clearance - .005, quad_segs=32)
+                if safe.is_empty:
+                    anchor, _ = choose_anchor(dry, city, clearance, max_shift)
+                else:
+                    anchor = rounded(nearest_points(anchor, safe)[1])
+                    if city.distance(anchor) > max_shift:
+                        anchor, _ = choose_anchor(dry, city, clearance, max_shift)
+            component = dry
+            original_radius = component.boundary.distance(city) if component.contains(city) else 0.0
+            full_radius = component.boundary.distance(anchor) >= desired
         actual = component.boundary.distance(anchor)
         radius = safe_radius(actual)
         shift = city.distance(anchor)

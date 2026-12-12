@@ -33,7 +33,7 @@ func build(overlay: Control) -> void:
 		var record: Dictionary = {"id": str(army.get("id", "")), "owner": owner, "province": province,
 			"selected": bool(army.get("selected", false)), "friendly": friendly, "hostile": bool(army.get("hostile", false)),
 			"army": army, "travel": travel, "route_ids": route_ids, "leg_key": leg_key,
-			"anchor": overlay._point(province), "progress": clampf(float(travel.get("progress", 0.0)), 0.0, 1.0),
+			"anchor": overlay._point(province) if army.get("status") == "engaged" else overlay.army_location(province), "progress": clampf(float(travel.get("progress", 0.0)), 0.0, 1.0),
 			"route_points": PackedVector2Array(), "progress_points": PackedVector2Array(), "forecast_target": "",
 			"eta_text": "", "eta_rect": Rect2()}
 		records.append(record)
@@ -57,11 +57,22 @@ func build(overlay: Control) -> void:
 				var lane: float = float(record.get("lane", 0.0)) if index == 0 else 0.0
 				# Apply offset in a canonical direction even for opposing marches.
 				if ids[index] > ids[index + 1]: lane = -lane
-				var leg := curved_leg(a, b, lane)
+				var leg := PackedVector2Array()
+				if overlay.marches.enabled():
+					leg = overlay.marches.between(ids[index], ids[index + 1])
+					if not leg.is_empty():
+						leg = Transform2D(0.0, Vector2.ONE * view.zoom, 0.0, view.offset) * leg
+					else:
+						a = overlay.army_location(ids[index])
+						b = overlay.army_location(ids[index+1])
+				if leg.is_empty():
+					leg = curved_leg(a, b, lane)
 				if index == 0: first_leg = leg
 				for point: Vector2 in leg:
 					if route.is_empty() or point.distance_squared_to(route[-1]) > .0001: route.append(point)
 			record.route_points = route
+			if overlay.marches.enabled() and travel.get("leg_days_remaining") != null:
+				record.progress = overlay.marches.fraction(record.army, travel, record.progress)
 			record.progress_points = prefix(first_leg, float(record.progress))
 			if not record.progress_points.is_empty(): record.anchor = record.progress_points[-1]
 		if not travel.is_empty():
@@ -91,7 +102,7 @@ func build(overlay: Control) -> void:
 		protected_cities[str(record.province)] = true
 		for id: String in record.route_ids: protected_cities[id] = true
 	for id: String in protected_cities:
-		placed.append(Rect2(overlay._point(id) - Vector2.ONE * 12, Vector2.ONE * 24))
+		placed.append(Rect2(overlay.army_location(id) - Vector2.ONE * 12, Vector2.ONE * 24))
 	for tactical: Dictionary in overlay.tactical_records:
 		var id := str(tactical.get("province", ""))
 		if not overlay.data.centers.has(id) or int(overlay.data.visibility.get(id, 0)) < 2: continue

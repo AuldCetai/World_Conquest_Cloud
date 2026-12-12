@@ -86,6 +86,54 @@ func fixture_snapshot(base: Dictionary, id: String, kinds: Array, level: int) ->
 	return result
 
 
+func validate_japanese_approaches(map, base: Dictionary, districts: Dictionary) -> void:
+	# Reveal the geography in a presentation-only copy and give each town a
+	# single workshop. This also covers lots assigned to the side street.
+	var roads := Native.read_json("res://data/scenarios/japan_1400/roads.json")
+	var terminals := {}
+	for node: Dictionary in roads.nodes:
+		if node.kind == "town":
+			terminals[node.id] = Vector2(node.point[0],node.point[1])
+	var snapshot := base.duplicate(true)
+	snapshot.settlement_buildings = {}
+	for id: String in districts:
+		snapshot.visibility[id] = 2
+		snapshot.settlement_buildings[id] = {"Farm":1}
+	map.apply_state(snapshot)
+	var layer = map.building_layer
+	var roads_by_town := {}
+	var connected := true
+	var branch_count := 0
+	var textured := true
+	var cursor := 0
+	var arrays: Array = layer._lane_layer.mesh.surface_get_arrays(0)
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	for street: Dictionary in layer.local_lanes:
+		var points: PackedVector2Array = street.points
+		var id: String = street.province
+		var station := 0.0
+		if not roads_by_town.has(id):
+			connected = connected and terminals.has(id) and points[0].distance_to(terminals[id]) < .0003
+			roads_by_town[id] = points
+		else:
+			var main: PackedVector2Array = roads_by_town[id]
+			var junction := main.find(points[0])
+			connected = connected and junction > 0
+			for i in range(1, junction + 1):
+				station += main[i-1].distance_to(main[i])
+			branch_count += 1
+		for i in points.size():
+			if i > 0: station += points[i-1].distance_to(points[i])
+			textured = textured and uv[cursor].distance_to(Vector2(-1,station)) < .0002
+			textured = textured and uv[cursor+1].distance_to(Vector2(1,station)) < .0002
+			cursor += 2
+	check(roads_by_town.size() == terminals.size() and terminals.size() == 494 and connected,
+			"each town's first occupied lot connects to its intercity road terminal")
+	check(branch_count > 0, "side streets serve occupied addresses even before the twelfth plot")
+	check(textured and cursor == uv.size(), "road texture distance runs continuously through every lane and fork")
+	map.apply_state(base)
+
+
 func preferred_country(map: Dictionary) -> String:
 	for province: Dictionary in map.provinces.values():
 		var owner := str(province.get("owner", "Neutral"))
@@ -148,6 +196,8 @@ func run() -> void:
 		if id.is_empty():
 			continue
 		var original: Dictionary = app.state.duplicate(true)
+		if scenario == "japan_1400":
+			validate_japanese_approaches(map, original, districts)
 		var previous: Array = []
 		for tier: int in range(4):
 			var demo := fixture_snapshot(original, id, kinds, [1,4,10,20][tier])
@@ -182,8 +232,20 @@ func run() -> void:
 		fogged.visibility[id] = 1
 		map.apply_state(fogged)
 		check(not layer.placements.has(id), scenario + " fog hides completed building objects")
+		if scenario == "japan_1400":
+			check(layer._smoke.mesh == null and not layer._smoke.visible, "hidden workshops never emit smoke")
+		else:
+			check(layer._smoke == null, "other maps have no chimney layer")
 		map.apply_state(fixture_snapshot(original, id, kinds, 20))
 		check(layer.placements == stable, scenario + " re-observation restores exactly the same plots")
+		if scenario == "japan_1400":
+			layer.set_smoke_zoom(16.)
+			check(layer._smoke.visible and layer._smoke.mesh.surface_get_array_len(0) == 8, "one town has at most two subtle workshop plumes")
+			layer.set_smoke_zoom(6.)
+			check(not layer._smoke.visible, "strategic zoom hides smoke")
+			map.apply_state(fixture_snapshot(original, id, ["Farm","Market"], 4))
+			check(layer._smoke.mesh == null, "farms and markets have no chimney animation")
+			layer.set_smoke_zoom(map.zoom)
 		map.apply_state(original)
 		var native_save := Native.invoke_raw("save")
 		var restored: Dictionary = app.rule_data.duplicate(true)

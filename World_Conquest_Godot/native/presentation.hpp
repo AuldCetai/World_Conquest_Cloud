@@ -65,6 +65,7 @@ inline json battle_report(const json& w,const std::string& viewer,const std::str
     if(!seen&&(!own||str(b,"status")=="active"))return result(false,"This battle is outside current sight.");
     if(viewer==str(w,"player_tag")&&object(w,"developer").value("reveal_information",false))own=true;
     if(!own){json public_battle={{"province",province},{"status",str(b,"status")},{"sides",json::array()},{"history",json::array()}};
+        if(str(b,"combat_mode")=="japan_phases")public_battle["combat_mode"]="japan_phases";
         for(const auto& side:array(b,"sides"))public_battle["sides"].push_back({{"tags",array(side,"tags")},{"unknown",true},{"front",json::array()},{"back",json::array()},{"reserve",json::array()},{"retreated",json::array()}});
         return {{"ok",true},{"public_only",true},{"battle",public_battle},{"units",json::object()}};}
     return {{"ok",true},{"battle",b},{"units",object(b,"unit_snapshot")}};

@@ -65,6 +65,8 @@ static func potential_tooltip(record: Dictionary) -> String:
 	lines.append("net production value, before country tax, budget and estate modifiers.")
 	if record.get("road_available", false):
 		lines.append("Paved-road bonus: +%.2f%% · %.2f / %.2f road units paved (%.1f%%)." % [float(record.get("road_bonus_percent", 0.0)), float(record.get("road_paved_length", 0.0)), float(record.get("road_total_length", 0.0)), 100.0 * float(record.get("road_paved_fraction", 0.0))])
+		if record.has("road_upgrade_bonus_percent"):
+			lines.append("Natural paving and surface bonus +%.2f%% · Post Roads and Imperial Highways +%.2f%%. Only the land distance counts." % [record.get("road_paving_bonus_percent",0.),record.road_upgrade_bonus_percent])
 	else:
 		lines.append("No connected land road: paved-road bonus +0%.")
 	if record.get("forecast_requires_merchant", false):

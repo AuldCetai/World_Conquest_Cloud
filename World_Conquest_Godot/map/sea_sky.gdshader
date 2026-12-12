@@ -12,7 +12,7 @@ float vapour(vec2 p, float hour) {
 	vec2 curl = texture(pattern, advected * 2.0 + vec2(0.35, 0.16)).rg - 0.5;
 	float bulk = texture(pattern, advected + 0.063 * curl).r;
 	float billows = texture(pattern, p / 345.0 - vec2(4.0, 1.0) * hour + 0.09 * curl).g;
-	return 0.75 * bulk + 0.25 * billows;
+	return 0.73 * bulk + 0.27 * billows;
 }
 
 void fragment() {
@@ -24,21 +24,27 @@ void fragment() {
 	float alpha = 0.0;
 	if (sea > 0.001) {
 		float shore = natural_shoreline ? 0.0 : smoothstep(0.006, 0.48, textureLod(TEXTURE, UV, 3.4).r);
-		vec2 wind = vec2(0.88 * p.x + 0.47 * p.y, -0.47 * p.x + 0.88 * p.y);
-		float shoals = texture(pattern, p / 148.0 - vec2(4.0, 1.0) * hour).g;
-		float swell = texture(pattern, wind / vec2(113.0, 32.0) - vec2(3.0, 13.0) * hour).g;
-		float turns = wind.y * 0.27 + shoals * 1.4 - 291.0 * hour;
-		float crest = sin(6.2831853 * turns);
+		// Wind blows in the same easterly direction as the cloud field.
+		// The two channels share each filtered noise lookup. Break long
+		// crests into short glints, with finer ripples only at close zoom.
+		vec2 wind = vec2(0.97 * p.y - 0.24 * p.x, 0.97 * p.x + 0.24 * p.y);
+		vec2 shoals = texture(pattern, p / 148.0 - vec2(4.0, 1.0) * hour).rg;
+		vec2 swell = texture(pattern, wind / vec2(86.0, 34.0) - vec2(1.0, 21.0) * hour).rg;
+		float turns = wind.y * 0.26 + shoals.g * 1.18 + swell.r * 0.23 - 267.0 * hour;
 		float fine = 1.0 - smoothstep(0.16, 0.46, fwidth(turns));
-		float glint = smoothstep(0.69, 0.99, crest) * smoothstep(0.45, 0.76, swell) * fine;
-		alpha = sea * (0.014 + 0.032 * swell + 0.12 * glint + shore * (0.045 + 0.11 * glint));
-
+		float crest = smoothstep(0.66, 0.99, sin(6.2831853 * turns));
+		float glint = crest * smoothstep(0.43, 0.79, swell.g) * fine;
+		float ripple = wind.y * 0.62 + wind.x * 0.16 + shoals.r * 1.7 - 477.0 * hour;
+		float close_view = 1.0 - smoothstep(0.15, 0.39, fwidth(ripple));
+		float flecks = smoothstep(0.78, 0.99, sin(6.2831853 * ripple)) * close_view;
+		glint += 0.24 * flecks * smoothstep(0.51, 0.79, swell.r);
+		alpha = sea * (0.014 + 0.032 * swell.g + 0.105 * glint + shore * (0.045 + 0.11 * glint));
 	}
 	if (cloud_lod > 0.001) {
 		float density = vapour(p, hour);
-		float cloud = smoothstep(0.59, 0.80, density) * cloud_lod;
-		float shadow = smoothstep(0.60, 0.80, vapour(p - vec2(12., 9.), hour)) * 0.12 * cloud_lod;
-		float cover = cloud * 0.37;
+		float cloud = smoothstep(0.60, 0.84, density) * cloud_lod;
+		float shadow = smoothstep(0.61, 0.85, vapour(p - vec2(12., 9.), hour)) * 0.10 * cloud_lod;
+		float cover = cloud * 0.31;
 		vec3 light = mix(vec3(0.74, 0.80, 0.81), vec3(0.98, 0.97, 0.91), smoothstep(0.58, 0.79, density));
 		vec3 combined = rgb * alpha * (1.0-shadow) + vec3(0.19, 0.25, 0.31) * shadow;
 		alpha = alpha * (1.0-shadow) + shadow;

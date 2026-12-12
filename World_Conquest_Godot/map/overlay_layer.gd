@@ -36,6 +36,7 @@ var label_outline_bytes := 0
 var battle_hit_boxes: Array = []
 var army_hit_boxes: Array = []
 var army_markers = preload("res://map/army_map_markers.gd").new()
+var marches = preload("res://map/japan_march_routes.gd").new()
 var location_batch: MeshInstance2D
 var capital_batch: MeshInstance2D
 var settlement_development: Dictionary = {}
@@ -51,6 +52,8 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	data = value
 	settlement_development = {}
 	settlement_layout_seed = 0
+	marches.configure(data)
+	set_process(false)
 	settlement_atlas = data.load_texture("res://assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
 	settlement_sites = data._read_json("res://data/scenarios/japan_1400/settlement_sites.json") if settlement_atlas != null else {}
 	_reset_static_labels()
@@ -447,6 +450,23 @@ func _name_blockers() -> Array[Rect2]:
 		if item.get("kind", "") == "battle" and data.centers.has(id) and int(data.visibility.get(id, 0)) >= 2:
 			blockers.append(Rect2(_point(id) + Vector2(-45,-56),Vector2(90,48)))
 	return blockers
+
+func sync_march_clock(clock: Timer, day: int, visible_armies: Array) -> void:
+	if not marches.enabled():
+		return
+	marches.sync_clock(clock, day, visible_armies)
+	set_process(marches.is_running())
+
+func _process(_delta: float) -> void:
+	if show_armies and is_visible_in_tree() and marches.advance():
+		army_markers.invalidate()
+		queue_redraw()
+
+func army_location(id: String) -> Vector2:
+	if marches.enabled() and settlement_sites.has(id):
+		var site := settlement_site(id)
+		return map_view.world_to_screen(Vector2(site[2],site[3]))
+	return _point(id)
 
 func refresh_army_layout() -> void:
 	army_markers.build(self)

@@ -12,6 +12,7 @@ var rows: Dictionary={}
 static var art_catalog: Dictionary={}
 var image_path: String=""
 var missing_image: Label
+var _replenish: Button
 var _recruit_button: Button
 var _recruit_panel: VBoxContainer
 var _recruit_rows: Dictionary = {}
@@ -31,7 +32,8 @@ func configure(host: Control) -> void:
 	missing_image=Province.missing_art_label(image)
 	summary=app._label(self);summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var actions:=HFlowContainer.new();actions.name="ArmyActions";add_child(actions)
-	app._army_order_buttons.append(app._button(actions,"Replenish lead",func():app._act("replenish",{"army":app.selected_army}),false))
+	_replenish=app._button(actions,"Replenish lead",func():app._act("replenish",{"army":app.selected_army}),false)
+	app._army_order_buttons.append(_replenish)
 	app._army_order_buttons.append(app._button(actions,"Retreat lead",func():app._act("retreat",{"army":app.selected_army}),false))
 	var stop: Button=app._button(actions,"Stop Movement",app._stop_selected_armies,false);stop.name="StopMovement";app._army_order_buttons.append(stop)
 	app._army_order_buttons.append(app._button(actions,"Generals",app._open_generals,false))
@@ -92,6 +94,8 @@ func _refresh_recruitment() -> void:
 			var progress: Dictionary = training.get(site, {})
 			var line := "%s · %s · %d/%d days" % [str(order.get("unit", "")).capitalize(),
 				province.get("name", site), order.get("training_days", 0), progress.get("days", 0)]
+			if progress.has("supply"):
+				line += " · Capital supply %.0f%%" % (100.0*progress.supply)
 			var reason := str(progress.get("reason", ""))
 			if not reason.is_empty():
 				line += "\n" + reason
@@ -176,6 +180,8 @@ func show_selection(selected: Array) -> void:
 	missing_image.text="Missing image:\nassets/ui/armies/"+expected_art(int(app.state.date.year),region)
 	image.tooltip_text="Army of "+tag+" | Capital region: "+region
 	frame.get_theme_stylebox("panel").border_color=Color("#d9ad62") if app.dark_theme else Color("#78634c")
+	_replenish.text="Replenish lead"
+	_replenish.tooltip_text=""
 	summary.text="%d selected %s" % [selected.size(),"army" if selected.size()==1 else "armies"]
 	for army: Dictionary in selected:
 		var id: String=str(army.id);active[id]=true
@@ -185,6 +191,25 @@ func show_selection(selected: Array) -> void:
 			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;panel.add_child(label);rows[id]={"panel":panel,"label":label}
 		var known: bool=bool(army.get("known_strength",false)) or army.get("owner")==app.state.player_tag
 		var lines: PackedStringArray=[str(army.get("name",id))+" - "+str(army.owner),"Status: "+str(army.get("status",""))]
+		if army.has("supply_line"):
+			var supply: Dictionary=army.supply_line
+			var home := str(supply.get("capital",""))
+			var capital_name := str(app.map_catalog.provinces.get(home,{}).get("name",home))
+			var label := "Supply from %s" % capital_name if not home.is_empty() else "Supply"
+			lines.append("%s · %.0f%% · %d links · %d upgraded provinces" % [label,100.*supply.efficiency,supply.links,supply.improved] if supply.connected else label+" cut off · no replacements")
+			var requested := bool(army.get("request_replacements",false))
+			lines.append("At rest  +%.2f morale points/day · %.2f men/day per depleted regiment" % [100.*supply.morale_gain,supply.replacement_rate])
+			if requested:
+				var country: Dictionary=app.state.countries.get(army.owner,{})
+				var wait := "Delivering replacements"
+				if not supply.connected: wait="Replacements paused · supply cut off"
+				elif army.status not in ["stationed","visiting"]: wait="Replacements paused · army must rest"
+				elif country.get("manpower",0)<=0: wait="Replacements paused · no manpower"
+				elif country.get("treasury",0)<=0: wait="Replacements paused · no gold"
+				lines.append(wait)
+			if id == app.selected_army:
+				_replenish.text="Stop refills" if requested else "Replenish lead"
+				_replenish.tooltip_text="Stop requesting replacements." if requested else "Refill surviving regiments while at rest. Each replacement costs one manpower and 0.01 gold before inflation. Better roads from the capital speed up delivery."
 		var travel: Dictionary = army.get("travel", {})
 		if not travel.is_empty():
 			var provinces: Dictionary = app.world_map.data.provinces

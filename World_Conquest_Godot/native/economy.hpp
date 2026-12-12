@@ -206,7 +206,7 @@ inline void validate_economy_model(const json& model) {
         std::string kind=str(spec,"workforce","");
         if(kind!="urban" && kind!="rural") throw std::invalid_argument("Invalid workforce kind");
         for(const auto& field:{"workers","output","upkeep","cost","army_capacity","export_capacity","craft_levels"}) require_number(spec,field);
-        if(!spec["workers"].is_number_integer()||num(spec,"workers")<=0) throw std::invalid_argument("Invalid building workforce");
+        if(!spec["workers"].is_number_integer()||num(spec,"workers")<0||(num(spec,"workers")==0 && str(spec,"name","")!="Harbor")) throw std::invalid_argument("Invalid building workforce");
     }
     for(const auto& region:model["regions"]) if(!region.contains("player_controlled")||!region["player_controlled"].is_boolean()) throw std::invalid_argument("Invalid manual trade controller");
     for(const auto& p:model["provinces"]) {
@@ -238,8 +238,21 @@ inline double economy_route_base_factor(const json& route,const json& regions) {
     return std::max(0.,1.+margin)*(1.-num(route,"risk"));
 }
 inline double economy_route_factor(const json& route,const json& regions) {
+    using namespace economy_detail;
     const double base=economy_route_base_factor(route,regions);
-    return base+std::max(0.,base-1.)*std::clamp(economy_detail::num(route,"road_bonus_rate"),0.,.05);
+    const double extra=flag(route,"road_available")?std::clamp(num(route,"road_upgrade_bonus_percent")*.01,0.,.45):0.;
+    const double rate=std::clamp(num(route,"road_bonus_rate"),0.,.05+extra);
+    if(base>=1.)return base+(base-1.)*rate;
+    // Improved roads can save freight on a losing shipment, at most to
+    // break-even. Never reimburse the principal, risk or a blocked export.
+    if(extra<=0 || base<=0 || flag(route,"blocked"))return base;
+    const double road=num(route,"road_total_length"),sea=num(route,"road_sea_length");
+    const double land_share=sea>0.?road/(road+sea):1.;
+    return base+std::min(1.-base,num(route,"transport_cost")*land_share*extra*(1.-num(route,"risk")));
+}
+
+inline double economy_road_local_trade(const json& production,int tier) {
+    return std::max(0.,economy_detail::num(production,"net"))*(tier==2?.20:tier==1?.10:0.);
 }
 
 // Exact standalone model boundary: useful both for fixtures and imported saves.
@@ -249,6 +262,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
     validate_economy_model(model);
     if(owner_totals)*owner_totals=json::object();
     const auto& rules=model["rules"];
+    const bool japan=str(model,"map_id","")=="japan_1400";
     json regions=json::object(),offers=json::object(),rows=json::object(),income=json::object();
     std::map<std::string,double> incoming;
     for(auto it=model["regions"].begin();it!=model["regions"].end();++it)
@@ -263,14 +277,26 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         region["export_capacity"]=num(region,"export_capacity")+num(row,"exports");
         region["attraction_weight"]=num(region,"attraction_weight")+(flag(p,"active",true)?num(p,"market_attraction_bonus")*(num(p,"urban")+num(p,"rural")):0.);
         auto tag=owner(p);
+        const int road=japan?japan_roads::level(p):0;
+        const double local_trade=road?economy_road_local_trade(row,road):0.;
         if(owner_totals) {
             auto& totals=*owner_totals;
             if(!totals.contains(tag))totals[tag]={{"gross",0.},{"upkeep",0.}};
             totals[tag]["gross"]=num(totals[tag],"gross")+num(row,"gross");
             totals[tag]["upkeep"]=num(totals[tag],"upkeep")+num(row,"upkeep");
+            if(road>0) {
+                // Freeze the bill with its owner on the same date as income.
+                // Selling a province between national paydays cannot bill twice.
+                auto& owner_row=totals[tag];
+                owner_row["road_upkeep"]=num(owner_row,"road_upkeep")+japan_roads::upkeep(road);
+                owner_row["road_local_trade"]=num(owner_row,"road_local_trade")+local_trade;
+                owner_row["trade_exact"]=num(owner_row,"trade_exact")+local_trade;
+            }
         }
         region["owners"][tag]=num(region["owners"],tag)+num(row,"net");
-        income[tag]=num(income,tag)+num(row,"net");
+        // Local commerce reaches the owner directly. It does not inflate the
+        // pool, merchant share or export capacity a second time.
+        income[tag]=num(income,tag)+num(row,"net")+local_trade;
     }
     for(auto& region:regions) {
         for(const auto& key:{"gross","upkeep","net"}) region[key]=economy_money(num(region,key));
@@ -352,8 +378,9 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         row["accepted"]=accepted;row["returned"]=returned;row["profit"]=profit;
         const double base_factor=economy_route_base_factor(route,regions);
         row["base_factor"]=base_factor;row["base_profit"]=accepted*(base_factor-1.);
-        row["road_bonus_income"]=accepted*std::max(0.,base_factor-1.)*std::clamp(num(route,"road_bonus_rate"),0.,.05);
         for(const auto& [key,value]:route.items())if(key.rfind("road_",0)==0)row[key]=value;
+        row["road_bonus_income"]=japan ? accepted*(num(row,"factor")-base_factor)
+            : accepted*std::max(0.,base_factor-1.)*std::clamp(num(route,"road_bonus_rate"),0.,.05);
         row["merchant_owner"]=str(route,"merchant_owner","");row["merchant_limited"]=limited.count(it.key())!=0;
         row["active"]=num(row,"offered")>0;row["income"]=returned;row["cost"]=accepted;
         row["unsold"]=num(row,"offered")-accepted;row["source"]=sourceId;row["target"]=target;
@@ -432,6 +459,8 @@ inline json economy_model(const json& world,const json& config,const std::string
         {"buildings",object(config,"buildings")},{"nations",json::object()},
         {"regions",json::object()},{"provinces",json::object()},{"routes",json::object()}};
     data["player_tag"]=str(world,"player_tag","");
+    const bool japan=str(world,"id","")=="japan_1400";
+    if(japan)data["map_id"]="japan_1400";
     const auto& provinces=object(world,"provinces");
     for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it)
         data["nations"][it.key()]={{"name",str(it.value(),"name",it.key())},{"treasury",0.}};
@@ -456,6 +485,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         json v={{"name",str(p,"name",it.key())},{"owner",tag},{"region",hub},
             {"urban",integer(p,"urban")},{"rural",integer(p,"rural")},{"buildings",levels(p)},{"active",controlled(p)}};
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
+        if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(p.contains("weather_effects"))v["weather_effects"]=p["weather_effects"];
         v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
         data["provinces"][it.key()]=v;
@@ -701,11 +731,20 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     if (!owned) for (const auto& p : object(world,"provinces")) if (owner(p)==tag) ++count;
     cost+=(budget("diplomatic",25.)+budget("cultural",25.))*std::max(1,count)/250.;
     cost=state_finance::price(world,tag,cost)+state_finance::interest(country);
+    // Published road upkeep is fixed gold, independent of inflation,
+    // military funding or how many trade routes cross a province.
+    const bool japan=str(world,"id","")=="japan_1400";
+    if(japan)cost+=num(base,"road_upkeep");
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
     const double estate_diversion=economy_money(income*std::clamp(num(country,"estate_diversion_rate"),0.,1.));
     income=economy_money(income-estate_diversion);cost=economy_money(cost);
-    return {{"income",income},{"upkeep",cost},{"net",economy_money(income-cost)},{"trade",num(base,"trade")},
+    json result={{"income",income},{"upkeep",cost},{"net",economy_money(income-cost)},{"trade",num(base,"trade")},
         {"gross",income},{"cost",cost},{"estate_diversion",estate_diversion},{"loan_interest",state_finance::interest(country)},{"debt",state_finance::debt(country)},{"inflation",num(country,"inflation")}};
+    if(japan){
+        result["road_upkeep"]=num(base,"road_upkeep");
+        result["road_local_trade"]=num(base,"road_local_trade");
+    }
+    return result;
 }
 
 // Ready entry points assume seed_economy ran at campaign start/load. They avoid
@@ -740,6 +779,8 @@ inline json collect_economy_country_ready(json& world,const json& config,const s
     }
     state["paid"].push_back(tag);
     country["last_economy_report"]={{"income",totals["income"]},{"upkeep",totals["upkeep"]},{"net",totals["net"]},{"trade",totals["trade"]}};
+    if(totals.contains("road_upkeep"))
+        for(const auto key:{"road_upkeep","road_local_trade"})country["last_economy_report"][key]=totals.at(key);
     if(!country.contains("finance_history")||!country["finance_history"].is_array()) country["finance_history"]=json::array();
     auto& history=country["finance_history"];
     history.push_back({{"month",month},{"income",totals["income"]},{"deficit",std::max(0.,num(totals,"upkeep")-num(totals,"income"))},{"total",country["treasury"]}});
@@ -793,6 +834,8 @@ inline json construction_check(const json& world,const json& config,const std::s
     const auto spec=catalog.find(building);
     if(spec==catalog.end())return fail("Unknown building.");
     if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.");
+    if(building=="Harbor" && (str(world,"id","")!="japan_1400" || !object(config,"_harbor_sites").contains(id)))
+        return fail("Requires a sea coast. Inland lakes cannot host a harbor.");
     if(building=="Fort"&&num(levels(*p),building)>0) return fail("Fort already exists.");
     auto error=economy_workforce_message(world,config,id,building);if(!error.empty()) return fail(error);
     const auto& countries=object(world,"countries");
@@ -845,6 +888,7 @@ inline json construction_previews(const json& world,const json& config,const jso
             {"army_capacity",num(spec,"army_capacity")},{"export_capacity",num(spec,"export_capacity")},
             {"craft_bonus",num(spec,"craft_levels")*num(object(config,"rules"),"craft_bonus_per_level")*100.},
             {"trade_good",str(province,"resource","none")}};
+        if(building=="Harbor")previews[building]["goods"]=object(spec,"goods");
     }
     return previews;
 }
@@ -1067,7 +1111,13 @@ inline void validate_economy_state(const json& world,const json& config) {
     }
     for(auto it=state["frozen"].begin();it!=state["frozen"].end();++it) {
         const auto& row=it.value();
-        if(!countries.contains(it.key())||!row.is_object()||row.size()!=(row.contains("trade_exact")?7u:6u)) throw std::invalid_argument("Invalid frozen settlement owner");
+        const bool roads=str(world,"id","")=="japan_1400" && row.contains("road_upkeep");
+        const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u);
+        if(!countries.contains(it.key())||!row.is_object()||row.size()!=expected) throw std::invalid_argument("Invalid frozen settlement owner");
+        if(roads) {
+            require_number(row,"road_upkeep");
+            require_number(row,"road_local_trade");
+        }
         if(row.contains("trade_exact")) require_number(row,"trade_exact",-1.e15);
         for(const auto& field:{"gross","upkeep","trade","income","cost","net"}) require_number(it.value(),field,-1.e15);
     }
@@ -1075,6 +1125,12 @@ inline void validate_economy_state(const json& world,const json& config) {
         const auto& p=it.value();
         for(const auto& field:{"urban","rural"}) if(!p.contains(field)||!p[field].is_number_integer()||num(p,field)<0) throw std::invalid_argument("Invalid saved population");
         if(!p.contains("buildings")||!p["buildings"].is_object()) throw std::invalid_argument("Missing economic building levels");
+        if(p.contains("road_upgrade") && (str(world,"id","")!="japan_1400" || !p.at("road_upgrade").is_number_integer() ||
+                num(p,"road_upgrade")<0 || num(p,"road_upgrade")>2))throw std::invalid_argument("Invalid provincial road level");
+        const auto ports=num(object(p,"buildings"),"Harbor");
+        const bool dock_job=object(object(world,"building_projects"),it.key()).contains("Harbor");
+        if((ports>0 || dock_job) && (!object(config,"_harbor_sites").contains(it.key()) || ports+(dock_job?1:0)>10))
+            throw std::invalid_argument("Invalid Japanese harbor location or level");
         auto labor=labor_used(p,config);
         for(auto b=p["buildings"].begin();b!=p["buildings"].end();++b)
             if(!object(config,"buildings").contains(b.key())||!b.value().is_number_integer()||num(b.value())<0||(b.key()=="Fort"&&num(b.value())>1)) throw std::invalid_argument("Invalid economic building level");

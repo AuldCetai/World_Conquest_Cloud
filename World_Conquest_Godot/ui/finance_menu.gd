@@ -17,6 +17,7 @@ const BUDGET_ROWS: Array[Dictionary] = [
 	{"kind": "taxation", "name": "Taxation", "icon": "tax", "default": 50},
 ]
 
+var japanese_combat := false
 var _totals: Dictionary = {}
 var _sliders: Dictionary = {}
 var _percentages: Dictionary = {}
@@ -97,6 +98,9 @@ func update_totals(finance: Dictionary) -> void:
 	(_totals["income"] as Label).text = "%.2f" % income
 	(_totals["income"] as Label).tooltip_text = "After estate embellishment: %.2f diverted to estate wealth this month." % float(finance.get("estate_diversion", 0.0))
 	(_totals["upkeep"] as Label).text = "%.2f" % upkeep
+	if japanese_combat:
+		(_totals["upkeep"] as Label).tooltip_text="Includes %.2f gold per month for improved roads." % finance.get("road_upkeep",0.)
+		(_totals["income"] as Label).tooltip_text+="\nLocal road trade before national modifiers: +%.2f gold/month." % finance.get("road_local_trade",0.)
 	var net_label := _totals["net"] as Label
 	net_label.text = "%.2f" % net
 	net_label.add_theme_color_override("font_color", Style.POSITIVE if net >= 0.0 else Style.NEGATIVE)
@@ -144,6 +148,8 @@ func _add_card(parent: HBoxContainer, key: String, title: String, symbol: String
 	numbers.add_child(Style.label(title, 20, Style.INK, true))
 	var amount: Label = Style.label("0.00", 28, color, true)
 	amount.name = "Amount"
+	if japanese_combat:
+		amount.mouse_filter = Control.MOUSE_FILTER_STOP
 	numbers.add_child(amount)
 	_totals[key] = amount
 
@@ -203,6 +209,8 @@ func _build_budgets(budget: Dictionary) -> void:
 		slider.focus_mode = Control.FOCUS_ALL
 		slider.tooltip_text = "%s: use the slider or arrow keys." % spec.name
 		slider.set_value_no_signal(clampi(int(budget.get(kind, spec["default"])), 0, 100))
+		if japanese_combat and kind == "army_maintenance":
+			_update_maintenance_tip(slider,slider.value)
 		line.add_child(slider)
 		var value_frame: PanelContainer = Style.panel("field")
 		value_frame.custom_minimum_size.x = 76
@@ -384,11 +392,17 @@ func _sort_routes(column: int, mouse_button: int) -> void:
 	_populate_routes()
 
 
+func _update_maintenance_tip(slider: HSlider, value: float) -> void:
+	slider.tooltip_text = "Army maintenance at %d%%\nMorale resistance in battle: %.1f%% before tradition.\nHigher resistance reduces morale loss. 75%% maintenance gives 100%% resistance." % [roundi(value),70.0+0.4*value]
+
+
 func _on_budget_changed(kind: String, value: float) -> void:
 	if _building:
 		return
 	var amount := clampi(int(round(value)), 0, 100)
 	(_percentages[kind] as Label).text = "%d%%" % amount
+	if japanese_combat and kind == "army_maintenance":
+		_update_maintenance_tip(_sliders[kind],value)
 	_pending[kind] = amount
 	if not _dragging.has(kind):
 		_debounce.start()

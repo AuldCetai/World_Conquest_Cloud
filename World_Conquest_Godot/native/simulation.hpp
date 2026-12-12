@@ -20,6 +20,7 @@
 #include "country_systems.hpp"
 #include "actors.hpp"
 #include "hud_monthly.hpp"
+#include "japan_infrastructure.hpp"
 
 namespace wc {
 class Simulation {
@@ -115,6 +116,11 @@ public:
         if(command=="hire_person")return record(people::hire(state,player,in.value("role",std::string{})));
         if (command == "country")return {{"ok",true},{"country",state["countries"][player]},{"rules",country_rules}};
         if (command == "enact_law")return record(country_enact_law(state,player,in.at("category"),in.at("law")));
+        if (command == "road_quote"){
+            if(!intelligence_explored(state,id,player))return fail("Explore this road first.");
+            return japan_roads::quote(state,player,id);
+        }
+        if (command == "upgrade_road")return record(japan_roads::purchase(state,player,id,in.value("level",0)),true);
         if (command == "battle_report")return battle_report(state,player,id);
         if (command == "society") return {{"ok", true}, {"cultures", society_shares(state, player, "cultures")},
                                            {"religions", society_shares(state, player, "religions")},
@@ -248,7 +254,7 @@ private:
         return in.contains(text_key) ? json::parse(in.at(text_key).get<std::string>()) : in.at(field);
     }
 
-    void assign_rules(const json& in) {
+    void assign_rules(const json& in,bool japan) {
         systems_rules = exact_input(in,"world_systems_rules");
         battle_rules=exact_input(in,"battle_rules");country_rules=exact_input(in,"country_rules");
         economy_rules = exact_input(in, "economy_rules");
@@ -258,6 +264,14 @@ private:
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
         prices = exact_input(in, "goods_rules").at("prices");
+        if(japan && economy_rules.contains("japan_harbor")){
+            auto spec=economy_rules.at("japan_harbor");
+            double output=0.;
+            for(const auto& item:spec.at("goods").items())output+=item.value().get<double>()*prices.at(item.key()).get<double>();
+            spec["output"]=economy_money(output);
+            economy_rules["buildings"]["Harbor"]=std::move(spec);
+            for(const auto& id:economy_rules.at("japan_coast"))economy_rules["_harbor_sites"][id.get<std::string>()]=true;
+        }
         if (in.contains("war_rules_json") && in.at("war_rules_json") != "") war_rules = exact_input(in, "war_rules");
     }
 
@@ -281,7 +295,7 @@ private:
         if (military_detail::neutral(player) || !countries.contains(player) ||
             !countries.at(player).value("playable", true) || !campaign_events::owns_land(incoming, player))
             return fail("Choose a playable country.");
-        assign_rules(in);
+        assign_rules(in,incoming.at("id")=="japan_1400");
         incoming.erase("render_edges");
         incoming["player_tag"] = player;
         incoming["player_country"] = player;
@@ -365,7 +379,7 @@ private:
             if (!restored.at("provinces").contains(it.key())) return fail("Saved province identifiers do not match the map.");
         }
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
-        assign_rules(in);
+        assign_rules(in,restored.at("id")=="japan_1400");
         validate_economy_state(restored, economy_rules);
         validate_social_status(restored);
         seed_economy(restored, economy_rules);
@@ -388,7 +402,7 @@ private:
         if(restored["military"].value("combat_model_version",0)>2)return fail("Unsupported battle formation version.");
         if(restored["military"].value("combat_model_version",0)!=2)restored["log"].push_back("Combat upgraded to formation v2; active battles deploy surviving regiments on next contact.");
         if(restored["military"].contains("daily_battle_model")&&restored["military"]["daily_battle_model"]!=1)return fail("Unsupported daily battle schedule model.");
-        if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back("Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
+        if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back(restored.at("id")=="japan_1400"?"Japanese battles use three days of Fire followed by three days of Shock. Previous history retained.":"Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
         if(systems_upgrade)restored["log"].push_back("World systems upgraded to v1: prestige, infamy, estate accounts, climate, weather and religion initialized.");
         if (!restored.contains("events")) campaign_events::initialize(restored, event_rules, 235u);
         const auto peace_validation = peace_validate_state(restored);
@@ -433,6 +447,7 @@ private:
             if (tag != player) {
                 nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"), &owned);
                 economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules, &owned);
+                if(state.at("id")=="japan_1400" && month%3==0)japan_roads::plan(state,tag,owned);
             }
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
@@ -545,6 +560,15 @@ private:
         json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules)},{"jobs",jobs},{"projects",projects}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
+        if(state.at("id")=="japan_1400"){
+            const int harbor=military_detail::level(p,"Harbor");
+            if(harbor>0 && economy_rules["buildings"].contains("Harbor")){
+                const auto& spec=economy_rules.at("buildings").at("Harbor");
+                const double factor=economy_detail::controlled(p)?harbor*systems::effect(p,"production")*std::clamp(economy_detail::num(p,"authority",100.)/100.,0.,1.):0.;
+                for(const auto& item:spec.at("goods").items())result["harbor_goods"][item.key()]=item.value().get<double>()*factor;
+                result["harbor_net"]=economy_money(spec["output"].get<double>()*factor-spec["upkeep"].get<double>()*harbor);
+            }
+        }
         if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules);
         return result;
     }

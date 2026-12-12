@@ -109,13 +109,17 @@ func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
 		var target := i*16
 		var radius := _records[source+2]*_crown_scale
 		var angle := _records[source+3]
-		var ca := cos(angle)*radius
-		var sa := sin(angle)*radius
+		var axis := Vector2.from_angle(angle)
+		var ca := axis.x * radius
+		var sa := axis.y * radius
 		# MultiMesh 2D transform is two padded vec4 rows, then color/custom.
 		buffer[target]=ca; buffer[target+1]=-sa; buffer[target+2]=0.; buffer[target+3]=_records[source]
 		buffer[target+4]=sa; buffer[target+5]=ca; buffer[target+6]=0.; buffer[target+7]=_records[source+1]
 		buffer[target+8]=_records[source+5]; buffer[target+9]=_records[source+6]; buffer[target+10]=_records[source+7]; buffer[target+11]=1.
-		buffer[target+12]=_records[source+4]; buffer[target+13]=0.; buffer[target+14]=0.; buffer[target+15]=0.
+		buffer[target+12] = _records[source+4]
+		buffer[target+13] = axis.x
+		buffer[target+14] = axis.y
+		buffer[target+15] = 0.
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_2D
 	batch.use_colors = true

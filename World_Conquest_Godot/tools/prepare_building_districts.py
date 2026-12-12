@@ -73,26 +73,43 @@ def bake(folder):
             candidates = shapely.points(xx.ravel(), yy.ravel())
             candidates = candidates[shapely.covers(interior, candidates)]
             if len(candidates):
-                radii = np.minimum(13., shapely.distance(candidates, interior.boundary))
                 offsets = shapely.distance(candidates, town)
+                radii = np.minimum(13., np.minimum(offsets, shapely.distance(candidates, interior.boundary)))
                 for i in np.argsort(radii - .91 * np.abs(offsets - radii * .95))[::-1]:
+                    if radii[i] <= .002:
+                        continue
                     target = candidates[i]
-                    if dry_approach.covers(LineString([(x, y), (target.x, target.y)])):
+                    # Check the whole carriageway, including its half-width
+                    # at both ends, against the same dry mask as the plots.
+                    lane = LineString([town, target])
+                    if dry_approach.covers(lane.buffer(.014 * radii[i] + .0002)):
                         cx, cy = target.x, target.y
                         break
+                else:
+                    raise ValueError(f"No dry approach to any candidate in {pid}")
         cx, cy = round(cx, 5), round(cy, 5)
         center = Point(cx, cy)
-        radius = min(13. if towns else 24., center.distance(interior.boundary)) - .002
+        limit = min(13., town.distance(center)) if towns else 24.
+        radius = min(limit, center.distance(interior.boundary)) - .002
         if radius <= 0 or not interior.covers(center):
             continue
-        districts[pid] = [round(x, 5), round(y, 5), cx, cy, round(radius, 5)]
-        distance = town.distance(center)
-        if towns and distance > radius * .975:
-            entry = shapely.line_interpolate_point(LineString([town, center]), distance-radius*.975)
-            line = LineString([town, entry])
-            if dry_approach.covers(line.buffer(radius*.014, cap_style="flat")):
-                approaches[pid] = [round(entry.x,5), round(entry.y,5)]
+        terminal = [x, y] if towns else [round(x, 5), round(y, 5)]
+        districts[pid] = [*terminal, cx, cy, round(radius, 5)]
+        if towns:
+            # The residential template starts 97.5% of a radius towards
+            # town. Store its actual entry for the renderer and tree mask.
+            distance = town.distance(center)
+            if distance <= radius * .975:
+                raise ValueError(f"District would overlap its road terminal in {pid}")
+            entry = LineString([town, center]).interpolate(distance - radius * .975)
+            endpoint = [round(entry.x, 5), round(entry.y, 5)]
+            lane = LineString([town, endpoint])
+            if not dry_approach.covers(lane.buffer(radius*.014, cap_style="flat")):
+                raise ValueError(f"Unsafe residential approach in {pid}")
+            approaches[pid] = endpoint
     if towns:
+        if set(approaches) != set(towns):
+            raise ValueError(f"Missing district connections: {sorted(set(towns) - set(approaches))}")
         (folder / "district_approaches.json").write_text(json.dumps(approaches, separators=(",",":")))
     (folder / "building_districts.json").write_text(json.dumps(districts, separators=(",", ":")))
     print(folder.name, len(districts), "land districts")

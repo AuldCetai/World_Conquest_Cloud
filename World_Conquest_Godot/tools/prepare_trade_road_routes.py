@@ -1,6 +1,8 @@
 """Precompute physical-road lengths for every authored trade-hub pair.
 
 Japan uses the actual retained road graph and exact centreline/province clips.
+Island markets transfer at existing march landings. The commercial ferry has
+no paved length and never creates an extra military adjacency.
 World/NA keep working ordinary trade, but have no physical intercity dataset
 and explicitly receive no road infrastructure bonus. Development/paved status
 is intentionally NOT baked: C++ weights these lengths with the current state.
@@ -169,6 +171,38 @@ def route_from_tree(source, target, distances, previous, edges):
         "road_path": road_path, "node_path": node_path}
 
 
+def island_route(folder, source, target, roads, edges, trees, sailings):
+    """Two independent dry paths. No edge or province is assigned to water."""
+    from japan_strait_paths import strait_paths
+    outgoing, incoming = trees
+    landings = {n["id"]: n["point"] for n in roads["nodes"] if n["kind"] == "landing"}
+    # Keep shipping on the nearest pair of real ramps. A longer sailing must
+    # never increase the amount of road eligible for an upgrade bonus.
+    choices = ((math.dist(landings[a], landings[b]), a, b)
+               for a in landings if a in outgoing[0]
+               for b in landings if b in incoming[0])
+    match = min(choices, default=None)
+    if not match:
+        return None
+    _, a, b = match
+    pair = (a.removeprefix("landing:"), b.removeprefix("landing:"))
+    if pair not in sailings:
+        sailings.update(strait_paths(folder, roads, [pair]))
+    points = sailings[pair]
+    first = route_from_tree(source, a, *outgoing, edges)
+    second = route_from_tree(target, b, *incoming, edges)
+    for key in ("road_path", "node_path", "path"):
+        second[key].reverse()
+    weights = defaultdict(float)
+    for leg in (first, second):
+        for pid, length in leg["province_lengths"].items():
+            weights[pid] += length
+    return {"available": True, "total_length": round(first["total_length"] + second["total_length"], 9),
+            "province_lengths": dict(sorted(weights.items())), "path": first["path"] + second["path"],
+            "road_path": [], "node_path": [], "land_legs": [first, second],
+            "sea_leg": {"from": a, "to": b, "points": points, "length": round(LineString(points).length, 9)}}
+
+
 def prepare(root):
     result = {"schema": 1, "maps": {}}
     report = {}
@@ -182,14 +216,18 @@ def prepare(root):
         if physical:
             roads, edges, adjacency, seams = graph_data(folder)
             adapter["source_sha256"].update({name: digest(folder/name) for name in ("roads.json", "polygons.json")})
-            adapter["method"] = "Shortest physical road-centreline length; exact province clips with stable lexicographic boundary tie"
+            adapter["method"] = "Shortest dry road legs clipped to provinces, with separate unpriced sea transfers between existing landings"
             adapter["numerical_seam_tolerance"] = .0021
             adapter["numerical_seam_length"] = round(seams, 9)
             trees = {hub: shortest_paths(adjacency, pid) for hub, pid in centres.items()}
+            sailings = {}
         for a, b in itertools.combinations(sorted(centres), 2):
             common = {"source": a, "target": b, "source_province": centres[a], "target_province": centres[b]}
             if physical:
                 values = route_from_tree(centres[a], centres[b], *trees[a], edges)
+                if not values["available"]:
+                    values = island_route(folder, centres[a], centres[b], roads, edges,
+                                          (trees[a], trees[b]), sailings) or values
             else:
                 values = {"available": False, "total_length": 0., "province_lengths": {}, "path": [], "road_path": [], "node_path": [], "reason": "no_physical_road_dataset"}
             adapter["routes"][a+"|"+b] = {**common, **values}

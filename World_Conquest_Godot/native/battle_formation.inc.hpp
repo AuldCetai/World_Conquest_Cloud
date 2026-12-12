@@ -14,8 +14,17 @@ inline void validate_battle_formations(const json& w){
     for(const auto& b:object(object(w,"military"),"battles")){
         if(number(b,"formation_version")!=2||str(b,"status")=="resolved")continue;
         if(!b.contains("sides")||!b["sides"].is_array()||!b.contains("participants")||!b["participants"].is_array())throw std::invalid_argument("Invalid saved battle deployment.");
+        const bool phased=str(b,"combat_mode")=="japan_phases";
+        if(phased){
+            const int days=number(b,"combat_days");
+            if(days<1 || number(b,"phase_length")!=3 || number(b,"phase_day")!=(days-1)%3+1 ||
+               str(b,"phase")!=(((days-1)/3)%2?"Shock":"Fire"))
+                throw std::invalid_argument("Invalid Japanese combat phase.");
+        }
         const auto index=battle_index(w,b);std::set<std::string> occupied;
         for(const auto& side:b["sides"]){
+            if(phased && (number(side,"die",-1)<0 || number(side,"die")>9))
+                throw std::invalid_argument("Invalid saved phase die.");
             for(const auto row:{"front","back","reserve","retreated"}){
                 if(!side.contains(row)||!side[row].is_array()||((std::string(row)=="front"||std::string(row)=="back")&&side[row].size()!=9))throw std::invalid_argument("Invalid battlefield row width.");
                 for(const auto& id:side[row])if(!id.is_null()){
@@ -46,7 +55,7 @@ inline void battle_fill(json& w,json& b){
         }
     }
 }
-inline void battle_enroll(json& w,json& b,const std::vector<std::string>& keys){
+inline void battle_enroll(json& w,json& b,const std::vector<std::string>& keys,bool fill=true){
     auto& armies=w["military"]["armies"];
     for(const auto& key:keys){auto& a=armies[key];if(!live(a)||routed(a)||men(a)<=0)continue;const auto owner=str(a,"owner");bool hostile=false;for(const auto& other:keys)if(other!=key&&live(armies[other])&&!routed(armies[other])&&war(w,owner,str(armies[other],"owner")))hostile=true;if(!hostile)continue;
         if(std::find(b["participants"].begin(),b["participants"].end(),key)!=b["participants"].end())continue;
@@ -55,31 +64,57 @@ inline void battle_enroll(json& w,json& b,const std::vector<std::string>& keys){
         auto& side=b["sides"][side_id];if(std::find(side["tags"].begin(),side["tags"].end(),owner)==side["tags"].end())side["tags"].push_back(owner);
         b["participants"].push_back(key);b["initial_men"][key]=men(a);
         for(const auto& r:a["regiments"])if(number(r,"men")>0){const auto id=str(r,"regiment_id");if(battle_ready(r))side["reserve"].push_back(id);else side["retreated"].push_back(id);}
-    }battle_fill(w,b);
+    }if(fill)battle_fill(w,b);
 }
-inline void battle_rout(json& w,json& b){
+inline void battle_rout(json& w,json& b,const std::set<std::string>* present=nullptr){
     auto& armies=w["military"]["armies"];const auto& rules=object(w,"battle_rules");
-    for(const auto& key:array(b,"participants")){auto& a=armies[key.get<std::string>()];if(!live(a)||routed(a)||men(a)<=0)continue;bool ready=false;for(const auto& r:a["regiments"])ready|=battle_ready(r);if(ready)continue;
-        int remaining=std::min(men(a),static_cast<int>(std::ceil(real(b["initial_men"],key.get<std::string>())*real(rules,"rout_loss",.1)))),lost=remaining;
+    for(const auto& key:array(b,"participants")){if(present && !present->count(key.get<std::string>()))continue;
+        auto& a=armies[key.get<std::string>()];if(!live(a)||routed(a)||men(a)<=0)continue;bool ready=false;for(const auto& r:a["regiments"])ready|=battle_ready(r);if(ready)continue;
+        const double pursuit=present ? men(a)*real(object(rules,"japan_phases"),"rout_loss",.04)
+                                      : real(b["initial_men"],key.get<std::string>())*real(rules,"rout_loss",.1);
+        int remaining=std::clamp(static_cast<int>(std::ceil(pursuit)),0,men(a)),lost=remaining;
         for(auto& r:a["regiments"]){int n=std::min(remaining,number(r,"men"));r["men"]=number(r,"men")-n;remaining-=n;}
         const auto tag=str(a,"owner");w["countries"][tag]["military_losses"]=number(w["countries"][tag],"military_losses")+lost;
-        std::map<std::string,int> credit;for(const auto& other:array(b,"participants")){const auto enemy=str(armies[other.get<std::string>()],"owner");if(war(w,tag,enemy))credit[enemy]=1;}
-        auto records=record_casualties(w,tag,credit,lost,static_cast<int>(credit.size()));for(const auto& share:credit)add_battle_score(w,share.first,tag,lost/std::max(1,static_cast<int>(credit.size())));
+        std::map<std::string,int> credit;for(const auto& other:array(b,"participants")){if(present && !present->count(other.get<std::string>()))continue;
+            const auto enemy=str(armies[other.get<std::string>()],"owner");if(war(w,tag,enemy))credit[enemy]=1;}
+        auto records=record_casualties(w,tag,credit,lost,static_cast<int>(credit.size()),present!=nullptr);
+        if(!present)for(const auto& share:credit)add_battle_score(w,share.first,tag,lost/std::max(1,static_cast<int>(credit.size())));
         b["routs"].push_back({{"army",key},{"day",day(w)},{"loss",lost},{"wars",records}});update(a);if(!live(a))continue;
-        const auto home=capital(w,tag);if(home.empty()){for(auto& r:a["regiments"])r["men"]=0;update(a);continue;}
+        auto home=capital(w,tag);
+        if(present && home==str(b,"province")){
+            // A broken capital garrison should not restart the same fight the
+            // next morning if there is another controlled province to rally in.
+            const auto& provinces=object(w,"provinces");
+            std::string refuge;
+            for(const auto& neighbor:array(object(provinces,home),"neighbors")){
+                if(!neighbor.is_string())continue;
+                const auto id=neighbor.get<std::string>();
+                const auto& site=object(provinces,id);
+                if(str(site,"owner")==tag && controller(site)==tag && land(site)
+                   && (refuge.empty() || id<refuge))refuge=id;
+            }
+            if(!refuge.empty())home=refuge;
+        }
+        if(home.empty()){for(auto& r:a["regiments"])r["men"]=0;update(a);continue;}
         if(home==str(b,"province")){for(auto& r:a["regiments"])r["morale"]=real(rules,"rally_morale",.25);a["status"]="returning";a["movement"]={{"source",home},{"target",home},{"arrival_day",day(w)+1},{"departure_day",day(w)},{"travel_days",1},{"route",json::array()}};}
         else dispatch(w,a,str(b,"province"),home,json::array(),true);
         a["routed_from"]=str(b,"id");
     }
 }
+#include "japan_combat.inc.hpp"
+
 inline void fight(json& w,const std::string& province,const std::vector<std::string>& keys){
     auto& b=w["military"]["battles"][province];auto& armies=w["military"]["armies"];auto& p=w["provinces"][province];const auto& rules=object(w,"battle_rules");
     if(!b.is_object()||str(b,"status")=="resolved"||number(b,"formation_version")!=2){auto history=str(b,"status")=="resolved"?json::array():array(b,"history");b={{"formation_version",2},{"id",province+":"+std::to_string(day(w))},{"province",province},{"start_day",day(w)},{"last_day",-1},{"status","active"},{"history",history},{"participants",json::array()},{"initial_men",json::object()},{"sides",json::array()},{"routs",json::array()}};}
     if(number(b,"last_day",-1)==day(w))return;
-    battle_enroll(w,b,keys);const auto index=battle_index(w,b);
+    const bool phased=str(w,"id")=="japan_1400";
+    battle_enroll(w,b,keys,!phased);const auto index=battle_index(w,b);
     auto regiment=[&](const std::string& id)->json&{const auto& ref=index.at(id);return armies[ref.army]["regiments"][ref.index];};
     auto active=[&](const json& id){return id.is_string()&&index.count(id.get<std::string>())&&!routed(armies[index.at(id.get<std::string>()).army])&&battle_ready(regiment(id.get<std::string>()));};
     auto count_sides=[&](){int count=0;for(const auto& s:b["sides"]){bool any=false;for(const auto row:{"front","back","reserve"})for(const auto& id:s[row])any|=active(id);if(any)++count;}return count;};
+    if(phased){
+        japan_combat::resolve(w,b,keys,index);
+    }else{
     const int time_roll=die(w);
     const std::string time_of_day=time_roll<=3?"Morning":time_roll<=7?"Noon":"Dusk";
     if(count_sides()>=2){
@@ -122,7 +157,8 @@ inline void fight(json& w,const std::string& province,const std::vector<std::str
         bool own=false;for(const auto& key:b["participants"])own|=str(armies[key.get<std::string>()],"owner")==str(w,"player_tag");if(own){std::string message="Battle "+str(p,"name",province)+" - "+phase+":";for(const auto& loss:losses.items())message+=" "+loss.key()+" "+std::to_string(loss.value().get<int>())+" lost;";w["log"].push_back(message);if(w["log"].size()>150)w["log"].erase(w["log"].begin());}
     }
     battle_rout(w,b);
+    }
     if(!b.contains("unit_snapshot"))b["unit_snapshot"]=json::object();
-    for(const auto& item:battle_index(w,b)){const auto& army=armies[item.second.army];if((routed(army)||physical(army)!=province)&&b["unit_snapshot"].contains(item.first))continue;auto r=army["regiments"][item.second.index];r["owner"]=str(army,"owner");r["army"]=item.second.army;b["unit_snapshot"][item.first]=r;}
+    for(const auto& item:battle_index(w,b)){const auto& army=armies[item.second.army];if((routed(army)||physical(army)!=province)&&b["unit_snapshot"].contains(item.first)&&!(phased&&b["daily_damage"].contains(item.first)))continue;auto r=army["regiments"][item.second.index];r["owner"]=str(army,"owner");r["army"]=item.second.army;b["unit_snapshot"][item.first]=r;}
     b["last_day"]=day(w);b["status"]=count_sides()>1?"active":"resolved";auto& history=b["history"];if(history.size()>180)history.erase(history.begin(),history.end()-180);
 }

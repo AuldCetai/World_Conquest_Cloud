@@ -49,7 +49,32 @@ def main(args):
     nodes = {node["id"]:node for node in graph["nodes"]}
     route = japan["routes"]["kyoto|tosaminato"]
     check(route["available"] and route["total_length"] > 0, "Kyoto/Tosaminato actually share Honshu's physical road graph")
-    check(not japan["routes"]["hakata|kyoto"]["available"] and not japan["routes"]["hakata|tosaminato"]["available"], "Hakata cannot obtain a phantom road across sea")
+    from japan_strait_paths import _coast
+    coast = _coast(folder)
+    for pair in ("hakata|kyoto", "hakata|tosaminato"):
+        ferry = japan["routes"][pair]
+        check(ferry["available"] and not ferry["road_path"] and len(ferry["land_legs"]) == 2,
+              "Cross-island commerce has two independent land legs")
+        first, second = ferry["land_legs"]
+        sea = ferry["sea_leg"]
+        check(first["node_path"][0] == ferry["source_province"] and second["node_path"][-1] == ferry["target_province"],
+              "Dry legs connect their actual hubs")
+        check(first["node_path"][-1] == sea["from"] and second["node_path"][0] == sea["to"],
+              "Roads terminate at both ends of the sailing")
+        for key, index in (("from", 0), ("to", -1)):
+            node = nodes[sea[key]]
+            check(node["kind"] == "landing" and node["point"] == sea["points"][index], "Transfer uses a real landing")
+        check(LineString(sea["points"][1:-1]).intersection(coast).length < .001, "Sailing passes through open water")
+        measured = 0.
+        for leg in (first, second):
+            check(len(leg["node_path"]) == len(leg["road_path"])+1, "Each land leg is continuous")
+            for i, key in enumerate(leg["road_path"]):
+                check(set(leg["node_path"][i:i+2]) == {roads[key]["from"], roads[key]["to"]},
+                      "Ferry approach is a rendered road")
+                measured += road_lengths[key]
+        check(sea["length"] > 0 and abs(ferry["total_length"]-measured) < .000001 and
+              abs(sum(ferry["province_lengths"].values())-measured) < .000001,
+              "Only measured land distance earns a road bonus")
     check(route["node_path"][0] == japan["market_centres"]["kyoto"] and route["node_path"][-1] == japan["market_centres"]["tosaminato"], "physical route reaches actual market towns")
     check(len(route["node_path"]) == len(route["road_path"])+1 and len(set(route["node_path"])) == len(route["node_path"]), "route is a connected simple walk")
     coordinates = []

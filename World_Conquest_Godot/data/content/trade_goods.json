@@ -44,6 +44,8 @@
     "weapons": 27,
     "livestock": 12,
     "fruit": 6,
+    "fish": 5,
+    "pearls": 36,
     "wine": 20
   },
   "recipes": {
@@ -136,6 +138,8 @@
     "weapons": "#798fa9",
     "livestock": "#bd9564",
     "fruit": "#bd6190",
+    "fish": "#61a6b0",
+    "pearls": "#e6dae4",
     "wine": "#a43c58"
   },
   "background_yield": {
@@ -159,6 +163,8 @@
   },
   "notes": "Livestock includes horses, cattle, sheep, goats and other domestic animals. Fruit represents fermentable orchard/vine produce; Wine represents alcoholic drinks abstractly. Regional primary resources are approximate gameplay proxies.",
   "descriptions": {
+    "fish": "Fishing boats supply fresh catch to Japanese harbor markets.",
+    "pearls": "Pearls from Japanese coastal divers are a luxury export.",
     "fruit": "Fermentable orchard and vine produce, including grapes, apples, dates and plums.",
     "wine": "Represents alcoholic drinks generally; Fruit-based production is a gameplay abstraction.",
     "livestock": "Domestic livestock generally, including horses, cattle, sheep, goats and other domestic animals."

@@ -1,6 +1,14 @@
 {
   "version": 1,
   "commands": {
+    "road_quote": {
+      "kind": "interface",
+      "implementation": "Japan provincial road tiers, bonuses and purchase checks"
+    },
+    "upgrade_road": {
+      "kind": "planner",
+      "implementation": "japan_roads::plan uses the same validated purchase as the player each quarter"
+    },
     "advance": {
       "kind": "planner",
       "implementation": "simulation scheduler, weather, estates, faith and AI periodic jobs"

@@ -20,6 +20,9 @@ var _zoom := 1.0
 var _source_sha256 := ""
 var _road_state
 var _data
+var _pick_rows := PackedFloat32Array()
+var _pick_indices := PackedInt32Array()
+var _pick_groups: Array[PackedInt32Array] = []
 
 func configure(data) -> void:
 	for child: Node in get_children():
@@ -29,6 +32,9 @@ func configure(data) -> void:
 	mesh_builds=0;road_count=0;point_count=0;triangle_count=0
 	vertex_count=0;mesh_bytes=0;data_loads=0;active=false
 	_source_sha256="";_road_state=null
+	_pick_rows=PackedFloat32Array()
+	_pick_indices=PackedInt32Array()
+	_pick_groups.clear()
 	if data==null or str(data.scenario.get("id",""))!="japan_1400":
 		_update_visibility()
 		return
@@ -46,7 +52,7 @@ func configure(data) -> void:
 	if file==null or file.get_buffer(4).get_string_from_ascii()!="WRPV" or file.get_32()!=1:return
 	data_loads=1
 	_road_state=State.new()
-	_road_state.configure(data,config.get("province_ids",[]))
+	_road_state.configure(data,config.get("province_ids",[]),true)
 	for section: Dictionary in config.get("meshes",[]):
 		file.seek(int(section.offset))
 		var count:=file.get_32()
@@ -77,6 +83,9 @@ func configure(data) -> void:
 		shader.set_shader_parameter("province_state",_road_state.texture)
 		shader.set_shader_parameter("province_count",float(_road_state.width))
 		var shoulder:=str(section.name)=="shoulders"
+		if not shoulder:
+			_pick_rows=records
+			_pick_indices=indices
 		shader.set_shader_parameter("shoulder",shoulder)
 		shader.set_shader_parameter("base_color",Color(.48,.44,.34,.36) if shoulder else Color(.71,.65,.53,.80))
 		var instance:=MeshInstance2D.new()
@@ -96,6 +105,54 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool=false) -> void:
 
 func is_paved(province_id: String) -> bool:
 	return _road_state!=null and _road_state.paved(province_id)
+
+func upgrade_level(province_id: String) -> int:
+	return _road_state.upgrade_level(province_id) if _road_state!=null else 0
+
+# U=0 is the centre of each road strip, including triangles cut at a border.
+# Group on the first right click only. No JSON reread or work during pan/zoom.
+func _index_strips() -> void:
+	for id in _road_state.ids:
+		_pick_groups.append(PackedInt32Array())
+	for i in range(0, _pick_indices.size(), 3):
+		var row := _pick_indices[i]*6
+		if _pick_rows[row+5] < .5:
+			_pick_groups[int(_pick_rows[row+4])].append(i)
+
+func _center_at(a: int, b: int) -> Vector2:
+	var u := _pick_rows[a+2]
+	var f := u / (u - _pick_rows[b+2])
+	return Vector2(lerpf(_pick_rows[a], _pick_rows[b], f),
+		lerpf(_pick_rows[a+1], _pick_rows[b+1], f))
+
+func road_at(world_position: Vector2, tolerance: float) -> String:
+	if not active or not is_visible_in_tree() or tolerance < 0.0:
+		return ""
+	if _pick_groups.is_empty():
+		_index_strips()
+	var nearest := tolerance*tolerance
+	var result := ""
+	for i in _pick_groups.size():
+		var id: String = _road_state.ids[i]
+		var bounds: Rect2 = _data.bounds[id]
+		if not bounds.grow(tolerance+.001).has_point(world_position) or not _road_state.selectable(id):
+			continue
+		for offset: int in _pick_groups[i]:
+			var a := _pick_indices[offset]*6
+			var b := _pick_indices[offset+1]*6
+			var c := _pick_indices[offset+2]*6
+			var left_a := _pick_rows[a+2] < 0.
+			var left_b := _pick_rows[b+2] < 0.
+			var left_c := _pick_rows[c+2] < 0.
+			if left_a == left_b and left_b == left_c:
+				continue
+			var start := _center_at(a,b) if left_a != left_b else _center_at(a,c)
+			var end := _center_at(b,c) if left_b != left_c else _center_at(a,c)
+			var distance := world_position.distance_squared_to(Geometry2D.get_closest_point_to_segment(world_position,start,end))
+			if distance <= nearest:
+				nearest = distance
+				result = id
+	return result
 
 func set_map_mode(mode: String) -> void:
 	_mode=mode

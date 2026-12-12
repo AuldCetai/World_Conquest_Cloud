@@ -97,6 +97,7 @@ var _binding_action := ""
 var _binding_button: Button
 var _bindings_dialog: AcceptDialog
 var _battle_dialog: AcceptDialog
+var _road_menu: Control
 var _battle_province: String=""
 var _peace_dialog: AcceptDialog
 var _peace_target: String=""
@@ -491,7 +492,9 @@ func _build_interface() -> void:
 	buildings.name = "BuildingIcons"
 	buildings.columns = 4
 	building_page.add_child(buildings)
-	var building_catalog: Dictionary = Native.read_json("res://data/content/trade_type_1.json").get("buildings", {})
+	var trade_rules := Native.read_json("res://data/content/trade_type_1.json")
+	var building_catalog: Dictionary = trade_rules.get("buildings", {})
+	building_catalog["Harbor"] = trade_rules.japan_harbor
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
 		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Wineyard": "wine"}
 	for kind: String in building_catalog:
@@ -507,7 +510,11 @@ func _build_interface() -> void:
 		var path := "res://assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
 		if not ResourceLoader.exists(path): path = "res://assets/ui/goods/" + str(icons.get(kind, "")) + ".png"
 		if definition.has("icon_asset"): path = "res://" + str(definition.icon_asset)
-		button.icon = _texture(path)
+		if kind == "Harbor":
+			button.icon = preload("res://ui/economy_style.gd")._icon_texture("ship",24)
+			button.hide()
+		else:
+			button.icon = _texture(path)
 		button.text = kind if button.icon == null else ""
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 24)
@@ -937,6 +944,9 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
+	var harbor_button := find_child("Build_Harbor",true,false) as Button
+	if harbor_button:
+		harbor_button.visible = map_catalog.get("id","")=="japan_1400"
 	selected_province = ""
 	selected_army = ""
 	selected_armies.clear()
@@ -959,6 +969,7 @@ func _connect_world_map() -> void:
 	world_map.armies_box_selected.connect(_select_army_box)
 	world_map.battle_selected.connect(func(id: String): _after_day(self,_open_battle.bind(id)))
 	world_map.province_context_requested.connect(_map_context)
+	world_map.road_context_requested.connect(func(id: String, road_id: String): _map_context(id, false, road_id))
 	world_map.province_diplomacy_requested.connect(func(id: String): _map_context(id, true))
 	world_map.load_failed.connect(_message)
 
@@ -1012,7 +1023,7 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command in ["enact_law","reform","government"]: _nation_panel.invalidate("Society")
 			if command == "enact_law": _nation_panel.invalidate("Country")
 			if command == "research": _nation_panel.invalidate("Technology")
-			if command in ["advisor","decision","agent_task"]: _nation_panel.invalidate("Finance")
+			if command in ["advisor","decision","agent_task","upgrade_road"]: _nation_panel.invalidate("Finance")
 			if command == "royal_marriage": _nation_panel.invalidate("Diplomacy")
 			if command in ["take_loan","repay_loan","bankruptcy","hire_person","hire_general","developer_option","reform","government","royal_marriage","advisor","decision","agent_task"]: _nation_panel.invalidate("Country")
 		_render_state(Native.invoke("snapshot"))
@@ -1129,6 +1140,10 @@ func _pause_clock() -> void:
 
 func _refresh_clock_indicator() -> void:
 	speed.set_clock(_clock_level, not _clock_running())
+	if is_instance_valid(world_map) and is_instance_valid(world_map.overlay_layer) and world_map.overlay_layer.marches.enabled():
+		var overlay = world_map.overlay_layer
+		overlay.marches.restart_clock()
+		overlay.set_process(overlay.marches.is_running())
 
 
 func _clock_running() -> bool:
@@ -1193,7 +1208,9 @@ func _render_state(next: Dictionary) -> void:
 	recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
 	for item: Dictionary in state.armies:
 		item.selected = str(item.id) in selected_armies or str(item.id) == selected_army
+	world_map.overlay_layer.sync_march_clock(timer, int(state.day), state.armies)
 	world_map.apply_state(state)
+	if is_instance_valid(_road_menu): _road_menu.refresh()
 	_update_army_selection()
 	if current_map_mode in NATIVE_MAP_MODES:
 		var layer: Dictionary = state.get("map_overlay", {})
@@ -1406,7 +1423,7 @@ func _update_army_selection() -> void:
 	world_map.set_armies(state.armies)
 
 
-func _map_context(id: String, diplomatic: bool = false) -> void:
+func _map_context(id: String, diplomatic: bool = false, road_id: String = "") -> void:
 	if state.is_empty():
 		return
 	diplomatic = diplomatic or Input.is_key_pressed(KEY_SHIFT)
@@ -1422,9 +1439,20 @@ func _map_context(id: String, diplomatic: bool = false) -> void:
 		else:
 			_act("move", {"army": selected_army, "province": id})
 		return
+	if not diplomatic and not road_id.is_empty():
+		_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
+		return
 	var tag: String = state.territory_owner.get(id, "Neutral")
 	if diplomatic and tag != "Neutral":
 		_after_day(self, _diplomacy.bind(tag))
+
+
+func _open_road_menu(id: String, generation: int) -> void:
+	if generation != _campaign_generation or current_scenario.get("id") != "japan_1400": return
+	if not is_instance_valid(_road_menu) or _road_menu.dialog.is_queued_for_deletion():
+		_road_menu = preload("res://ui/japan_road_menu.gd").new()
+		_road_menu.setup(self)
+	_road_menu.open(id)
 
 
 func _player_army(id: String) -> Dictionary:
@@ -1768,6 +1796,7 @@ func _open_finance(body: VBoxContainer = null) -> void:
 				_selected_market = hub.id
 				break
 	_finance_menu = FinanceMenu.new()
+	_finance_menu.japanese_combat = map_catalog.get("id", "") == "japan_1400"
 	_trade_routes_menu = null
 	body.add_child(_finance_menu)
 	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market, _merchant_summary())
@@ -2087,7 +2116,7 @@ func _open_battle(id: String) -> void:
 	_close_battle();_close_peace();_close_diplomacy()
 	var body:=_dialog("Battle - "+str(map_catalog.provinces.get(id,{}).get("name",id)))
 	_battle_dialog=body.get_meta("dialog");_battle_province=id
-	body.custom_minimum_size.x=1000
+	body.custom_minimum_size.x=clampf(get_window().get_visible_rect().size.x-90.0,960,1140) if map_catalog.get("id","")=="japan_1400" else 1000
 	var panel:=preload("res://ui/battle_panel.gd").new();panel.name="BattlePanel";body.add_child(panel)
 	panel.configure(self,id,response);PopupLayout.show_body(body)
 

@@ -307,6 +307,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
     if (render_japanese_settlements) {
         result["settlement_development"] = json::object();
+        result["road_upgrades"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
     }
     for(auto it=object(world,"provinces").begin();it!=object(world,"provinces").end();++it) {
@@ -314,6 +315,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const bool in_sight = visible.count(id) != 0;
         result["visibility"][id]=in_sight?2:known.count(id)?1:0;
         if (render_japanese_settlements && in_sight && flag(p,"habitable")) {
+            if(japan_roads::level(p))result["road_upgrades"][id]=japan_roads::level(p);
             const auto& development = object(p,"development");
             result["settlement_development"][id] = static_cast<int>(
                 num(development,"Agriculture") + num(development,"Commerce") + num(development,"Infrastructure"));
@@ -334,10 +336,14 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["territory_owner"][id]=reveal?owner(p):str(object(s,"seen_owners"),id,owner(p));
         result["territory_controller"][id]=reveal?str(p,"controller",owner(p)):str(object(s,"seen_controllers"),id,str(p,"controller",owner(p)));
     }
+    military_detail::SupplyAtlas supply;
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;
         auto view=a;auto physical=location(a);view["id"]=it.key();view["province"]=physical;view.erase("travel");
         view.erase("reinforce_retry_day");
+        view.erase("replacement_credit");
+        if(render_japanese_settlements && owner(a)==tag)view["supply_line"]=supply.line(world,tag,physical).view();
+        else view.erase("request_replacements");
         if(owner(a)!=tag)view.erase("reinforce_army");
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
         view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly||(tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_information"));

@@ -7,6 +7,7 @@
 // v235 physical-presence rules. CB validation, coalition/subject calls and
 // configured treaty behavior are native; negotiated settlement is in peace.hpp.
 #include "manpower.hpp"
+#include "japan_roads.hpp"
 #include "province_index.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -239,7 +240,12 @@ inline int terrain_travel_days(const json& source,const json& target,int base) {
 inline int travel_days(const json& w,const json& a,const std::string& source,const std::string& target) {
     int base=0;for(const auto& r:array(a,"regiments"))if(number(r,"men")>0)base=std::max(base,unit(str(r,"unit")).travel);
     const auto& ps=object(w,"provinces");const int duration=terrain_travel_days(ps.at(source),ps.at(target),base);
-    return std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver")))));
+    double multiplier=1.;
+    if(str(w,"id")=="japan_1400"){
+        auto speed=[](const json& p){return japan_roads::speed(japan_roads::level(p),japan_roads::paved(p));};
+        multiplier+=(speed(ps.at(source))+speed(ps.at(target)))*.005;
+    }
+    return std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver"))/multiplier)));
 }
 inline void fatigue(json& a,const json& destination) {
     const double factor=std::max(0.,1.-.1*std::max(.25,terrain_cost(destination)));
@@ -332,13 +338,14 @@ inline void add_battle_score(json& w,const std::string& attacker,const std::stri
     auto& wars=w["military"]["wars"];auto it=wars.find(pair(attacker,defender));if(it==wars.end())return;
     const double sign=str(*it,"a")==attacker?1.:-1.;(*it)["battle_score"]=std::clamp(real(*it,"battle_score")+sign*lost/100.,-40.,40.);
 }
-inline json record_casualties(json& w,const std::string& victim,const std::map<std::string,int>& credit,int loss,int damage) {
+inline json record_casualties(json& w,const std::string& victim,const std::map<std::string,int>& credit,int loss,int damage,bool score_shares=false) {
     json recorded=json::object();if(damage<=0)return recorded;
     struct Share {std::string attacker;int amount;long long remainder;};std::vector<Share> shares;int assigned=0;
     for(const auto& item:credit){const auto numerator=static_cast<long long>(loss)*item.second;int amount=static_cast<int>(numerator/damage);shares.push_back({item.first,amount,numerator%damage});assigned+=amount;}
     std::sort(shares.begin(),shares.end(),[](const auto& a,const auto& b){return a.remainder==b.remainder?a.attacker<b.attacker:a.remainder>b.remainder;});
     for(int i=0;i<loss-assigned&&i<static_cast<int>(shares.size());++i)++shares[i].amount;
     for(const auto& share:shares){auto& wars=w["military"]["wars"];auto wi=wars.find(pair(share.attacker,victim));if(wi==wars.end())continue;
+        if(score_shares)add_battle_score(w,share.attacker,victim,share.amount);
         auto& war=*wi;const auto id=str(war,"declaration_id");if(id.empty())continue;
         // Existing wars keep unknown totals: missing historical rounds cannot be
         // reconstructed. New declarations initialize complete combat counters.
@@ -347,6 +354,7 @@ inline json record_casualties(json& w,const std::string& victim,const std::map<s
     }return recorded;
 }
 #include "battle_formation.inc.hpp"
+#include "japan_supply.inc.hpp"
 inline void land_army(json& w,json& a,const std::string& province) {
     a["province"]=province;a["status"]=controller(w["provinces"][province])==str(a,"owner")?"stationed":"visiting";a.erase("movement");
 }
@@ -1004,6 +1012,19 @@ inline json military_treaty(json& w,const std::string& a,const std::string& b,co
 
 inline json military_replenish(json& w,const std::string& tag,const std::string& key) {
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key))return result(false,"Unknown army.");auto& a=as[key];const auto p=str(a,"province");
+    if(str(w,"id")=="japan_1400"){
+        if(str(a,"owner")!=tag || !live(a))return result(false,"Choose your own army.");
+        if(a.value("request_replacements",false)){
+            if(tag!=str(w,"player_tag"))return result(false,"Already reinforcing.");
+            a.erase("request_replacements");a.erase("replacement_credit");
+            return result(true,"Replacement orders cancelled.");
+        }
+        if(!japan_missing(a))return result(false,"Surviving regiments are already full.");
+        if(str(a,"status")!="stationed" && str(a,"status")!="visiting")return result(false,"Rest this army before calling for replacements.");
+        if(SupplyAtlas{}.line(w,tag,p).ratio<=0.)return result(false,"No friendly supply line from the capital.");
+        a["request_replacements"]=true;
+        return result(true,"Replacements requested. Daily deliveries use manpower and 1 gold per 100 men before inflation.");
+    }
     if(str(a,"owner")!=tag||str(a,"status")!="stationed"||!w["provinces"].contains(p)||str(w["provinces"][p],"owner")!=tag||controller(w["provinces"][p])!=tag)return result(false,"Replenish a stationary army in controlled homeland.");
     int missing=0;for(const auto& r:a["regiments"])if(number(r,"men")>0)missing+=200-number(r,"men");if(!missing)return result(false,"Regiments are already full.");auto& c=w["countries"][tag];const int food=(missing+199)/200;const double gold=state_finance::price(w,tag,(missing+99)/100);
     if(number(c,"manpower")<missing||real(c,"treasury")<gold||(!value_economy(w)&&number(c["resources"],"food")<food))return result(false,"Insufficient manpower, gold or provisions.");
@@ -1013,10 +1034,17 @@ inline json military_replenish(json& w,const std::string& tag,const std::string&
 }
 
 inline json military_retreat(json& w,const std::string& tag,const std::string& key) {
-    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,str(w,"id")=="japan_1400"?"Only an army in a battle or siege can withdraw.":"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
     for(const auto& n:array(w["provinces"][p],"neighbors"))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
     const auto origin=str(object(a,"movement"),"source");if(!origin.empty()&&allowed(w,origin,tag)&&!war(w,tag,controller(w["provinces"][origin])))target=origin;
-    if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);return result(true,"Withdrawal started; the army remains at the battle origin until arrival, following v235 rules.");
+    if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);
+    if(str(w,"id")=="japan_1400" && status=="engaged"){
+        // A voluntary withdrawal leaves the line now and has no rally bonus.
+        a["routed_from"]=str(object(object(w["military"],"battles"),p),"id",p);
+        a["movement"]["voluntary"]=true;
+        return result(true,"Left the battle. Withdrawing to "+target+".");
+    }
+    return result(true,"Withdrawal started; the army remains at the battle origin until arrival, following v235 rules.");
 }
 
 inline json military_set_formation(json& w,const std::string& tag,const std::string& key,const std::string& formation) {
@@ -1188,6 +1216,8 @@ inline void military_deliver_reinforcements(json& w,json& army) {
 
 inline void military_tick(json& w,int current_day,bool monthly=false) {
     using namespace military_detail;military_initialize(w);auto& m=w["military"];if(current_day<=number(m,"last_day",-1))return;m["current_day"]=current_day;m["last_day"]=current_day;auto& as=m["armies"];
+    const bool japan=str(w,"id")=="japan_1400";
+    SupplyAtlas training_lines;
     // One map pass supplies all national reserve/force-limit aggregates.
     std::map<std::string,std::pair<int,int>> reserve_limits;
     std::map<std::string,int> force_limits;
@@ -1223,7 +1253,13 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
             const int men=uses_value_economy?personnel[tag]:0;
             if(*recruitment_supply_blocker(w,c,rule,gold,men,force_limits[tag])){++order;continue;}
             (*order)["last_training_day"]=current_day;
-            (*order)["training_days"]=number(*order,"training_days")+1;
+            int progress=1;
+            if(japan && !target.empty()){
+                const double amount=training_lines.line(w,tag,site).ratio+real(*order,"supply_fraction");
+                progress=static_cast<int>(amount);
+                (*order)["supply_fraction"]=amount-progress;
+            }
+            (*order)["training_days"]=number(*order,"training_days")+progress;
             if(number(*order,"training_days")<rule.training){++order;continue;}
             c["treasury"]=state_finance::money(real(c,"treasury")-gold);
             c["manpower"]=number(c,"manpower")-regiment_size;
@@ -1259,7 +1295,7 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
         auto& a=entry.value();if(!live(a)||!a.contains("movement"))continue;const auto status=str(a,"status");if(status=="engaged"||status=="sieging")continue;
         const json mv=a["movement"];if(current_day<number(mv,"arrival_day"))continue;const auto target=str(mv,"target"),source=str(mv,"source"),tag=str(a,"owner");
         if(!allowed(w,target,tag)){if(allowed(w,source,tag)&&source!=target)dispatch(w,a,target,source,json::array(),true);else a["status"]="blocked";continue;}
-        arrived.insert(entry.key());if(status=="returning"){land_army(w,a,target);if(a.contains("routed_from")){for(auto& r:a["regiments"])if(number(r,"men")>0)r["morale"]=std::max(real(r,"morale"),real(object(w,"battle_rules"),"rally_morale",.25));a.erase("routed_from");}continue;}a["status"]="engaged";a["province"]=target;
+        arrived.insert(entry.key());if(status=="returning"){land_army(w,a,target);if(a.contains("routed_from")){if(!mv.value("voluntary",false))for(auto& r:a["regiments"])if(number(r,"men")>0)r["morale"]=std::max(real(r,"morale"),real(object(w,"battle_rules"),"rally_morale",.25));a.erase("routed_from");}continue;}a["status"]="engaged";a["province"]=target;
     }
     std::map<std::string,std::vector<std::string>> groups;
     for(const auto& entry:as.items())if(live(entry.value())&&men(entry.value())>0&&!routed(entry.value()))groups[physical(entry.value())].push_back(entry.key());
@@ -1276,11 +1312,14 @@ inline void military_tick(json& w,int current_day,bool monthly=false) {
         }
     }
     // Rest, food and field attrition. Homeland immunity from the source remains.
+    SupplyAtlas supply;
     for(auto& [key,army]:as.items()){
         if(!live(army))continue;
-        if((str(army,"status")=="stationed"||str(army,"status")=="visiting")&&!arrived.count(key))
-            for(auto& regiment:army["regiments"])
+        if((str(army,"status")=="stationed"||str(army,"status")=="visiting")&&!arrived.count(key)){
+            if(japan)japan_rest(w,army,supply);
+            else for(auto& regiment:army["regiments"])
                 if(number(regiment,"men")>0)regiment["morale"]=std::min(1.,real(regiment,"morale",1.)+.02);
+        }
         if(army.contains("reinforce_army"))military_deliver_reinforcements(w,army);
     }
     const CapitalScope late_capital_scope(w);attrition(w);
@@ -1320,6 +1359,7 @@ inline json military_summary(const json& w,const std::string& tag) {
     const int manpower_used=number(out,"men"),capacity=number(out,"army_capacity");
     int queued=0;
     json training=json::object();
+    SupplyAtlas training_lines;
     for(const auto& order:out["recruitment_queue"]){
         queued+=number(order,"remaining");
         if(!order.contains("reinforce_army"))continue;
@@ -1331,6 +1371,11 @@ inline json military_summary(const json& w,const std::string& tag) {
         if(province.empty()||str(province,"owner")!=tag)reason="The recruitment province was lost.";
         else if(controller(province)!=tag)reason="Training suspended while the province is occupied.";
         training[site]={{"days",rule.training},{"gold",price},{"reason",reason}};
+        if(str(w,"id")=="japan_1400"){
+            const auto line=training_lines.line(w,tag,site);
+            training[site]["supply"]=line.ratio;
+            if(reason.empty() && line.ratio==0.)training[site]["reason"]="No supply from the capital. Restore access or cancel the order.";
+        }
     }
     out["recruitment_training"]=std::move(training);
     out["manpower_queued"]=queued*regiment_size;

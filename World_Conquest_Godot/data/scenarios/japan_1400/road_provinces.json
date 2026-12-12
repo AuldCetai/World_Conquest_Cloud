@@ -2,7 +2,7 @@
   "schema": 1,
   "map_id": "japan_1400",
   "binary": "res://data/scenarios/japan_1400/road_provinces.bin",
-  "binary_sha256": "d69c7eaa8a890bd8686340a623624cfe4c02cf96a63baa367188c4f31d49ab93",
+  "binary_sha256": "9d3c78e7efca6b2450a7d012b8ccc8dc59ff50a14cbb9b5b26293c0c37f97673",
   "province_ids": [
     "JPN-000158",
     "JPN-000159",
@@ -514,29 +514,32 @@
     {
       "name": "shoulders",
       "offset": 8,
-      "vertices": 42100,
-      "indices": 114888,
-      "clipped_source_triangles": 1324,
-      "outside_province_area": 0.0011857184044353417,
-      "source_triangles": 34630
+      "vertices": 61507,
+      "indices": 157224,
+      "clipped_source_triangles": 2320,
+      "outside_province_area": 0.0,
+      "resolved_seam_area": 0.0023479514784726656,
+      "source_triangles": 45806
     },
     {
       "name": "surface",
-      "offset": 1469968,
-      "vertices": 41865,
-      "indices": 114198,
-      "clipped_source_triangles": 1267,
-      "outside_province_area": 0.0008412717514498788,
-      "source_triangles": 34630
+      "offset": 2105080,
+      "vertices": 61273,
+      "indices": 156459,
+      "clipped_source_triangles": 2266,
+      "outside_province_area": 0.0,
+      "resolved_seam_area": 0.001716464154615726,
+      "source_triangles": 45806
     }
   ],
   "paved_threshold": 6,
   "source_sha256": {
-    "roads.json": "bfa543ea4464792b6cb5412af3fa0aaf20a860cef3dbdb7bfbb961115207ddc2",
+    "roads.json": "594b24c6cf329cefe70afc9575d777faabc6ff5bcc1cd972008aed1f739fc101",
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
     "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1"
   },
-  "method": "Original bounded curved strip/cap triangles clipped to raw province polygons; interpolated original UV; stable ID overlap tie break.",
-  "road_count": 667,
-  "point_count": 15386
+  "method": "Constant-width miter and rounded joins, exposed end sectors, stable province clipping with Float32 seam closure.",
+  "uv": "Strip U across the carriageway, V in map units from edge start. Round joins use radial XY.",
+  "road_count": 2274,
+  "point_count": 24010
 }

@@ -34,6 +34,7 @@ var _inhabited_rows: Array[Control] = []
 var _fields: Dictionary = {}
 var _buildings: VBoxContainer
 var _building_grid: GridContainer
+var _harbor_goods: Label
 var _building_rows: Dictionary = {}
 var _jobs: VBoxContainer
 var _job_rows: Dictionary = {}
@@ -107,6 +108,10 @@ func show_province(view: Dictionary) -> void:
 	_project_status.visible = not projects.is_empty()
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
+	_harbor_goods.visible = inhabited and view.has("harbor_goods")
+	if _harbor_goods.visible:
+		_harbor_goods.text = "Harbor  ·  Level %d/10\nFish %.3f  ·  Pearls %.3f  ·  Net %+.2f gold/month" % [province.buildings.Harbor,view.harbor_goods.fish,view.harbor_goods.pearls,view.harbor_net]
+		_harbor_goods.tooltip_text = "Income is included in local production. Each level adds 0.30 export capacity and 0.12 percentage points to the craft trade bonus before its cap."
 	if inhabited:
 		var urban: Variant = province.get("urban")
 		var rural: Variant = province.get("rural")
@@ -279,6 +284,11 @@ func _ensure_ui() -> void:
 	_inhabited_rows.append(_pages.Goods.get_child(-1))
 	var net := HBoxContainer.new()
 	_pages.Goods.add_child(net)
+	_harbor_goods = Label.new()
+	_harbor_goods.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_harbor_goods.mouse_filter = Control.MOUSE_FILTER_STOP
+	_harbor_goods.hide()
+	_pages.Goods.add_child(_harbor_goods)
 	_cell(net, "Net", "net", true)
 	_inhabited_rows.append(net)
 	_buildings = _group("Built levels", "development", "Buildings")

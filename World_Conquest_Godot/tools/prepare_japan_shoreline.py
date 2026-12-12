@@ -160,6 +160,22 @@ def bake(scenario):
         limited=water_width_limit(points,normal,sea_width,miter,dry,segments,tree)
         width_limits+=int(np.sum(limited<sea_width-1e-6))
         sea_width=limited
+        # On the inside of a bend, adjacent offset rays converge. Stop
+        # before their intersection so even a short shoreline segment cannot
+        # fold a shoal or a beach back over a neighboring triangle.
+        rays = normal * miter[:, None]
+        next_rays = np.roll(rays, -1, axis=0)
+        along = np.roll(points, -1, axis=0) - points
+        def cross(a, b):
+            return a[:, 0]*b[:, 1] - a[:, 1]*b[:, 0]
+        determinant = cross(rays, next_rays)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            here = cross(along, next_rays) / determinant
+            there = cross(along, rays) / determinant
+        for direction, width in [(1., land_width), (-1., sea_width)]:
+            reach = np.stack([here, np.roll(there, 1)]) * direction
+            limit = np.min(np.where(reach > 0., reach*.78, np.inf), axis=0)
+            np.minimum(width, limit, out=width)
         first = len(vertices)
         for i in range(len(points)+1):
             j = i % len(points)

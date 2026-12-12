@@ -29,8 +29,9 @@ void fragment() {
 	float local = noise2(world_point/3.1+vec2(37.4,11.8));
 	float grit = noise2(world_point/0.61+vec2(91.2,46.7));
 	float rock = clamp(shore_parameters.a+(coarse-0.5)*0.25,0.0,1.0);
-	float land_width = shore_parameters.r*2.0;
-	float water_width = shore_parameters.g*8.0;
+	// Narrow turns can be shorter than one quantized vertex-color step.
+	float land_width = max(.004, shore_parameters.r*2.0);
+	float water_width = max(.016, shore_parameters.g*8.0);
 	// Bounded, static micro-bays and rocky points. No moving land, sine rings,
 	// periodically repeated strips, or displacement of geographic masks.
 	float waterline = (local-0.5)*0.12+(grit-0.5)*0.04;

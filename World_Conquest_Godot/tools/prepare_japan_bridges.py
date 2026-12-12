@@ -20,8 +20,10 @@ from pathlib import Path
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-BANK_PADDING = .10  # Must match the retained river bank renderer.
+BANK_PADDING = .10  # Deck clearance outside the nominal river radius.
 ABUTMENT = .30
+# One pair of stone heads together with their short road transitions.
+MIN_DRY_GAP = 2 * (ABUTMENT + .30)
 
 
 def read(path):
@@ -91,7 +93,36 @@ def spans(roads, rivers):
     groups = defaultdict(list)
     for index, row in enumerate(wet):
         groups[find(index)].append(row)
-    return [rows for rows in groups.values() if any(row["hits"] for row in rows)]
+    # Only true crossings can seed a deck. If two such crossings on a road
+    # are closer than a pair of dry abutments, share the deck rather than
+    # laying two overlapping pairs of parapets down the carriageway.
+    by_road = defaultdict(list)
+    for group_id, rows in groups.items():
+        if any(row["hits"] for row in rows):
+            for row in rows:
+                by_road[row["road"]["id"]].append((group_id, row))
+    merged = []
+    for entries in by_road.values():
+        entries.sort(key=lambda entry: entry[1]["lo"])
+        group_id, current = entries[0]
+        for next_id, following in entries[1:]:
+            if following["lo"] - current["hi"] < MIN_DRY_GAP:
+                parent[find(next_id)] = find(group_id)
+                current["hi"] = following["hi"]
+                current["bank_span"] += following["bank_span"]
+                current["hits"].extend(following["hits"])
+                current["river_ids"].update(following["river_ids"])
+                road_line = LineString(current["road"]["points"])
+                current["deck"] = substring(road_line, max(0., current["lo"] - ABUTMENT),
+                                            min(road_line.length, current["hi"] + ABUTMENT))
+            else:
+                merged.append((group_id, current))
+                group_id, current = next_id, following
+        merged.append((group_id, current))
+    connected = defaultdict(list)
+    for group_id, span in merged:
+        connected[find(group_id)].append(span)
+    return list(connected.values())
 
 
 def bake(folder):
@@ -131,7 +162,8 @@ def bake(folder):
     tree = shapely.STRtree(provinces)
     land = shapely.union_all(provinces).buffer(.002).buffer(-.002)
     from japan_lake_water import lake_geometry, lake_sources
-    land = land.difference(lake_geometry(folder))
+    land = land.difference(lake_geometry(folder)).buffer(.00002)
+    shapely.prepare(land)
     bridges = []
     for group in spans(roads, rivers):
         hits = sorted({(round(point.x, 6), round(point.y, 6)) for row in group for point in row["hits"]})
@@ -142,27 +174,44 @@ def bake(folder):
         if not len(candidates):
             raise ValueError("Crossing outside land province: "+str(point))
         pid = min(ids[i] for i in candidates)
-        paths = [[[round(x, 6), round(y, 6)] for x, y in row["deck"].coords] for row in group]
+        # A two-way graph split in midspan is one uninterrupted deck. Retain
+        # only true multi-arm junctions for the renderer to join.
+        joined = shapely.line_merge(shapely.MultiLineString([row["deck"] for row in group]))
+        lines = line_parts(joined)
+        paths = [[[round(x, 6), round(y, 6)] for x, y in line.coords] for line in lines]
         width = max(.54, max(row["road"]["width_map_units"] for row in group)+.22)
         # A bridge rail still needs to fit the authored coast/lake geometry.
         for trial in (width, .50, .42, .34):
             footprint = shapely.union_all([LineString(path).buffer(trial*.5+.18) for path in paths])
-            if land.buffer(.00002).covers(footprint):
+            if land.covers(footprint):
                 width = trial; break
         else:
             raise ValueError("Bridge footprint would leave dry land: "+str(point))
-        longest = max(group, key=lambda row: row["deck"].length)
-        start, end = longest["deck"].coords[0], longest["deck"].coords[-1]
+        longest = max(lines, key=lambda line: line.length)
+        start, end = longest.coords[0], longest.coords[-1]
         default = sum(world["provinces"][pid].get("development", {}).get(key, 0) for key in ("Agriculture", "Commerce", "Infrastructure"))
         bridges.append({"province": pid, "point": [point.x, point.y],
             "angle": round(math.atan2(end[1]-start[1], end[0]-start[0]), 8),
             "deck_paths": paths, "width_map_units": round(width, 6), "footprint_padding": .18,
             "bank_span": round(max(row["bank_span"] for row in group), 6),
-            "deck_length": round(longest["deck"].length, 6),
+            "deck_length": round(longest.length, 6),
             "road_ids": sorted({row["road"]["id"] for row in group}),
             "river_ids": sorted({river for row in group for river in row["river_ids"]}),
             "crossings": [list(p) for p in hits], "authored_development": default,
             "lane_kind": "local" if all(row["road"].get("lane_kind") == "local" for row in group) else "intercity"})
+    # Check the final, rounded geometry used by Godot. Small abutments must
+    # never leave a crossing uncovered or put two decks on the same road.
+    decks = []
+    for bridge in bridges:
+        deck = shapely.union_all([LineString(path) for path in bridge["deck_paths"]])
+        if any(Point(xy).distance(deck) > .00001 for xy in bridge["crossings"]):
+            raise ValueError(f"Uncovered crossing for {bridge['road_ids']}")
+        decks.append(deck)
+    if decks:
+        pairs = shapely.STRtree(decks).query(decks, predicate="intersects").T
+        for i, j in pairs:
+            if i < j and decks[i].intersection(decks[j]).length > .00001:
+                raise ValueError(f"Overlapping decks at {bridges[i]['point']}")
     bridges.sort(key=lambda row: (row["province"], row["point"]))
     for index, bridge in enumerate(bridges):
         bridge["id"] = "bridge:%04d" % index
@@ -172,7 +221,8 @@ def bake(folder):
         "development_rule": {"fields": ["Agriculture", "Commerce", "Infrastructure"], "timber_minimum": 3, "mixed_minimum": 6, "stone_minimum": 10,
             "live_source": "settlement_development", "hidden_observed_province": "wood", "preview": "authored_development"},
         "provenance": {"bank_padding": BANK_PADDING, "dry_abutment": ABUTMENT,
-            "method": "actual road/river centreline intersections grouped by connected measured bank intervals",
+            "method": "actual road/river centreline intersections grouped by bank interval and dry abutment clearance",
+            "minimum_separate_bank_gap": MIN_DRY_GAP,
             "source_sha256": sources}, "local_lane_audit": {"dry_disks": len(districts), "unsafe_disks": 0,
                 "town_approaches": len(approaches), "approach_crossing_provinces": local_crossings}}
     qa = {"bridges": len(bridges), "crossings": sum(len(b["crossings"]) for b in bridges),
@@ -192,7 +242,11 @@ def regression():
     assert len(spans([road("cross", [[-5,0],[5,0]])], confluence)) == 1
     assert len(spans([road("overlap", [[-3,-3],[0,-3],[0,3],[3,3]])], river)) == 1
     assert len(spans([road("twice", [[-4,-4],[4,-4],[4,4],[-4,4]])], river)) == 2
-    return 6
+    close = river + [{"id": "second", "points": [[2.55,-10],[2.55,10]], "width_map_units": 2.}]
+    joint = spans([road("pair", [[-5,0],[6,0]])], close)
+    assert len(joint) == len(joint[0]) == 1 and len(joint[0][0]["hits"]) == 2
+    assert math.isclose(joint[0][0]["deck"].length, 5.35)
+    return 8
 
 
 if __name__ == "__main__":

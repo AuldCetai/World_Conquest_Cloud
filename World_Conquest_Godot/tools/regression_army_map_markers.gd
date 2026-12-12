@@ -325,6 +325,35 @@ func verify_marker_flow() -> void:
 	check(not mid.body_rect.has_point(mid.anchor) and not mid.eta_rect.has_point(mid.anchor), "moving card and ETA do not obscure the route progress head")
 	check(mid.anchor.distance_to(departing.anchor) > 0.1, "army card moves along its route rather than remaining at departure")
 	await capture("friendly-progress")
+	var path: PackedVector2Array = overlay.marches.between(HOME, FRIEND)
+	check(path.size() > 2 and path.size() == mid.route_points.size(), "road march follows the exact baked point count")
+	var reverse: PackedVector2Array = overlay.marches.between(FRIEND, HOME)
+	reverse.reverse()
+	check(path == reverse, "the return leg retraces the same road")
+	var error := 0.0
+	for i in mini(path.size(), mid.route_points.size()):
+		error = maxf(error, app.world_map.world_to_screen(path[i]).distance_to(mid.route_points[i]))
+	check(error < .005, "every movement point follows the rendered road at the current zoom")
+	var native_progress := float(mid.progress)
+	app._set_clock_level(1)
+	app._run_clock()
+	await create_timer(.24).timeout
+	await settle()
+	var moving_anchor: Vector2 = card(OWN).anchor
+	var fraction := float(card(OWN).progress)
+	check(fraction > native_progress and fraction < native_progress + (1.-native_progress)/float(travel.leg_days_remaining), "live banner moves smoothly between daily simulation snapshots")
+	check(overlay.pick_army(card(OWN).body_rect.get_center()) == OWN, "moving banner remains clickable")
+	app._pause_clock()
+	await settle()
+	var paused_anchor: Vector2 = card(OWN).anchor
+	await create_timer(.15).timeout
+	await settle()
+	check(paused_anchor.distance_to(card(OWN).anchor) < .005 and paused_anchor.distance_to(moving_anchor) < 1., "pausing freezes the moving banner in place")
+	app._run_clock()
+	await create_timer(.16).timeout
+	await settle()
+	check(float(card(OWN).progress) > fraction, "resuming continues the march without resetting to departure")
+	app._pause_clock()
 	# Two observed enemies approach a stationary defender simultaneously.
 	world = fixture()
 	set_leg(world, OWN, HOME, FRIEND)
@@ -383,7 +412,7 @@ func verify_marker_flow() -> void:
 	travel = army(OWN).get("travel", {})
 	check(travel.get("route", []).size() == 3 and int(travel.get("days_remaining", 0)) > int(travel.get("leg_days_remaining", 0)), "multi-leg native ETA includes the known continuation")
 	check(str(card(OWN).eta_text).begins_with("~"), "multi-leg ETA is visibly marked as an estimate")
-	var next_point: Vector2 = app.world_map.world_to_screen(app.world_map.data.centers[NEXT])
+	var next_point: Vector2 = overlay.army_location(NEXT)
 	check(card(OWN).route_points[-1].distance_to(next_point) < 0.01, "multi-leg map route reaches the actual final destination")
 	world = fixture()
 	set_leg(world, OWN, HOME, FRIEND)
@@ -397,13 +426,15 @@ func verify_marker_flow() -> void:
 	world.military.armies[OWN].movement.route = [NEXT]
 	if not await load_world(world):
 		return
-	var return_point: Vector2 = app.world_map.world_to_screen(app.world_map.data.centers[FRIEND])
+	var return_point: Vector2 = overlay.army_location(FRIEND)
 	check(army(OWN).get("travel", {}).get("route_cancelled", false) and card(OWN).route_points[-1].distance_to(return_point) < 0.01, "cancelled returning route shows its current leg without resurrecting future waypoints")
 	world.military.armies[OWN].status = "engaged"
 	if not await load_world(world):
 		return
 	check(army(OWN).get("travel", {}).get("paused", false) and army(OWN).travel.get("days_remaining") == null, "paused combat movement exposes no invented numeric ETA")
 	check(str(card(OWN).eta_text) == "Ⅱ" or str(card(OWN).eta_text).to_lower().contains("pause"), "paused movement is labeled clearly on the rendered card")
+	check(card(OWN).anchor.distance_to(overlay._point(army(OWN).province)) < .01, "engaged army uses the battle province centre")
+	check(card(OWN).route_points.is_empty(), "a battle suspends the road overlay")
 	world = fixture()
 	set_leg(world, OWN, HOME, FRIEND)
 	world.day = 10

@@ -1,4 +1,5 @@
 #pragma once
+#include "japan_roads.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -32,18 +33,39 @@ inline nlohmann::json trade_road_bonus(const nlohmann::json& world,const nlohman
     if(!route.value("available",false)){result["road_reason"]=route.value("reason",std::string{"no_connected_road"});return result;}
     const double total=route.value("total_length",0.);
     if(!std::isfinite(total)||total<=0)return result;
-    double paved=0.;
+    const bool japan=id=="japan_1400";
+    double paved=0.,post=0.,imperial=0.;
     const auto& provinces=world.at("provinces");
     for(const auto& [province,length]:route.at("province_lengths").items()) {
         if(!provinces.contains(province)||!length.is_number())continue;
         const auto& p=provinces.at(province);
-        const auto& development=p.value("development",json::object());
-        const double level=development.value("Agriculture",0.)+development.value("Commerce",0.)+development.value("Infrastructure",0.);
         const double distance=length.get<double>();
-        if(level>=6&&std::isfinite(distance)&&distance>0)paved+=distance;
+        if(!std::isfinite(distance)||distance<=0)continue;
+        if(japan) {
+            if(japan_roads::paved(p))paved+=distance;
+            const int tier=japan_roads::level(p);
+            if(tier==1)post+=distance;
+            else if(tier==2)imperial+=distance;
+        }else{
+            const auto& development=p.value("development",json::object());
+            const double level=development.value("Agriculture",0.)+development.value("Commerce",0.)+development.value("Infrastructure",0.);
+            if(level>=6)paved+=distance;
+        }
     }
     paved=std::clamp(paved,0.,total);
-    const double fraction=paved/total,rate=fraction>0?.01+.04*fraction:0.;
+    const double fraction=paved/total,paving=fraction>0?.01+.04*fraction:0.;
+    double rate=paving;
+    if(japan) {
+        // Each physical segment counts once, regardless of who owns it.
+        // Tier 2 supersedes tier 1 and both also qualify for ordinary paving.
+        const double high=std::clamp(imperial/total,0.,fraction);
+        const double low=std::clamp(post/total,0.,fraction-high);
+        const double extra=low*japan_roads::extra_trade(1)+high*japan_roads::extra_trade(2);
+        rate=std::min(.50,paving+extra);
+        result["road_sea_length"]=route.contains("sea_leg")?route.at("sea_leg").value("length",0.):0.;
+        result.update({{"road_post_fraction",low},{"road_imperial_fraction",high},
+            {"road_paving_bonus_percent",paving*100.},{"road_upgrade_bonus_percent",extra*100.}});
+    }
     result.update({{"road_available",true},{"road_total_length",total},{"road_paved_length",paved},
         {"road_paved_fraction",fraction},{"road_bonus_rate",rate},{"road_bonus_percent",rate*100.},
         {"road_reason",fraction>0?"paved_share":"no_paved_sections"}});

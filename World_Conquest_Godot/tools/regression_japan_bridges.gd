@@ -46,10 +46,24 @@ func run() -> void:
 	var baked_bridges: Array = Native.read_json(folder+"bridges.json").bridges
 	check(not baked_bridges.is_empty() and layer.bridge_count == baked_bridges.size() and layer.data_loads == 1, "every baked crossing loads once")
 	var crossing: Dictionary = {}
+	var local_decks := 0
+	var missed := 0
 	for row: Dictionary in layer.records:
-		if row.province == PID and "outlet-biwa" in row.river_ids and row.bank_span > 0 and not row.deck_paths.is_empty():
-			crossing = row
-			break
+		if row.province == PID:
+			local_decks += 1
+			if "outlet-biwa" in row.river_ids and row.bank_span > 0 and not row.deck_paths.is_empty():
+				crossing = row
+		for hit: Array in row.crossings:
+			var point := Vector2(hit[0], hit[1])
+			var nearest := INF
+			for path: Array in row.deck_paths:
+				for i in range(1, path.size()):
+					var a := Vector2(path[i - 1][0], path[i - 1][1])
+					var b := Vector2(path[i][0], path[i][1])
+					nearest = minf(nearest, point.distance_to(Geometry2D.get_closest_point_to_segment(point, a, b)))
+			if nearest > .001:
+				missed += 1
+	check(missed == 0, "every measured river crossing lies on its float32 deck")
 	check(not crossing.is_empty(), "the road across Biwa's natural outlet at Otsu has a measured deck")
 	if crossing.is_empty():
 		map.free()
@@ -64,7 +78,9 @@ func run() -> void:
 	for level: int in [0,2,3,5,6,9,10,20]:
 		var snapshot: Dictionary = base.duplicate(true)
 		snapshot.settlement_development[PID] = level
+		var plans_before: int = layer.deck_builds
 		map.apply_state(snapshot)
+		check(layer.deck_builds - plans_before <= local_decks, "one development change rebuilds only the affected decks")
 		var expected := "stone" if level>=10 else "mixed" if level>=6 else "timber" if level>=3 else "wood"
 		check(layer.bridge_style(PID) == expected and layer.is_stone(PID) == (level>=10), "live threshold%d chooses%s" % [level,expected])
 		if previous_style == expected:
@@ -88,17 +104,20 @@ func run() -> void:
 	hidden.visibility[PID] = 0
 	map.apply_state(hidden)
 	check(layer.displayed_bridges < fog1 and layer.bridge_style(PID) == "wood", "unexplored province hides bridges and never exposes stone")
+	var former_development: Dictionary = hidden.settlement_development.duplicate()
 	var other: Dictionary = base.duplicate(true)
 	other.player_tag = "OTHER"
 	other.settlement_development = {}
 	map.apply_state(other)
 	check(layer.bridge_style(PID) == "wood", "observer change does not reuse former visible development")
+	check(hidden.settlement_development == former_development, "observer switch preserves the caller's previous snapshot")
 	map.apply_state(base)
 	var builds: int = layer.mesh_builds
-	for zoom: float in [1.0,4.0,8.0,16.0]:
+	for zoom: float in [1.0,2.0,2.5,4.0,6.0,8.0,16.0]:
 		map.zoom = zoom
 		map._apply_camera()
 		check(layer.mesh_builds == builds, "zoom only changes LOD")
+		check(layer.visible == map.road_layer.visible, "roads and their decks fade at the same zoom")
 	check(layer.modulate.a == 1.0, "high zoom propagates opaque bridge objects")
 	for mode: String in ["Trade goods","Development","Unrest"]:
 		map.set_map_mode(mode)

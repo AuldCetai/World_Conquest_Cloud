@@ -40,8 +40,8 @@ class Shoreline(unittest.TestCase):
     def test_triangle_and_profile_validity(self):
         triangles=self.vertices[self.indices.reshape((-1,3)),:2].astype(float)
         first,second=triangles[:,1]-triangles[:,0],triangles[:,2]-triangles[:,0]
-        area=np.abs(first[:,0]*second[:,1]-first[:,1]*second[:,0])*.5
-        self.assertTrue((area>1e-8).all(),f"zero-area cached triangles: {int((area<=1e-8).sum())}")
+        area=(first[:,0]*second[:,1]-first[:,1]*second[:,0])*.5
+        self.assertTrue((area>1e-8).all(),f"folded or zero-area shore triangles: {int((area<=1e-8).sum())}")
         self.assertTrue(((self.vertices[:,4:8]>=0)&(self.vertices[:,4:8]<=1)).all())
 
     def test_both_water_types_and_bounded_decoration(self):

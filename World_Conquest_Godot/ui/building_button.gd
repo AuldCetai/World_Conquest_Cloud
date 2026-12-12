@@ -22,7 +22,12 @@ func _make_custom_tooltip(_text: String) -> Object:
 		return panel
 
 	_line(panel, "%s · Level %d" % [building, view.level])
-	_line(panel, "%.2f gold · %d days · %d %s workers" % [view.cost, view.days, view.workers, view.workforce])
+	if building == "Harbor":
+		_line(panel, "%.2f gold · %d days · %d/10" % [view.cost,view.days,mini(10,int(view.level))])
+		_line(panel, "Monthly catch  %.2f fish · %.2f pearls" % [view.goods.fish,view.goods.pearls])
+		_line(panel, "At full authority in normal weather. Crew pay is included in upkeep.")
+	else:
+		_line(panel, "%.2f gold · %d days · %d %s workers" % [view.cost, view.days, view.workers, view.workforce])
 	var net := float(view.net)
 	var net_color := POSITIVE if net > 0 else NEGATIVE if net < 0 else Color.WHITE
 	_line(panel, "Local net per month  %+.2f gold" % net, net_color)

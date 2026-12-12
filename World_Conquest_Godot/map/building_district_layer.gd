@@ -25,7 +25,11 @@ var _plans := {}
 var _seed := 0
 var _japan := false
 var _road_state
+var _atlas_texel := Vector2.ZERO
 var _lane_layer: MeshInstance2D
+var _smoke: MeshInstance2D
+var _smoke_zoom := 1.0
+const FIRES := ["Smithy", "Porcelain Kiln", "Glassworks"]
 var local_lanes: Array[Dictionary] = []
 
 func configure(value) -> void:
@@ -48,6 +52,10 @@ func configure(value) -> void:
 		remove_child(_lane_layer)
 		_lane_layer.queue_free()
 	_lane_layer=null
+	if is_instance_valid(_smoke):
+		remove_child(_smoke)
+		_smoke.queue_free()
+	_smoke = null
 	if _japan:
 		_road_state=RoadState.new()
 		_road_state.configure(_data,_data.province_ids)
@@ -58,9 +66,18 @@ func configure(value) -> void:
 		road_material.shader=preload("res://map/road_surface.gdshader")
 		road_material.set_shader_parameter("province_state",_road_state.texture)
 		road_material.set_shader_parameter("province_count",float(_road_state.width))
-		road_material.set_shader_parameter("base_color",Color(.65,.59,.47,.70))
+		road_material.set_shader_parameter("base_color", Color(.71,.65,.53,.80))
 		_lane_layer.material=road_material
 		add_child(_lane_layer)
+		_smoke = MeshInstance2D.new()
+		_smoke.name = "WorkshopSmoke"
+		_smoke.texture = _data.load_texture("res://assets/terrain/sea_sky_noise.png")
+		_smoke.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		var smoke_material := ShaderMaterial.new()
+		smoke_material.shader = preload("res://map/workshop_smoke.gdshader")
+		_smoke.material = smoke_material
+		add_child(_smoke)
+		set_smoke_zoom(_smoke_zoom)
 	_kinds = _data._read_json("res://data/content/trade_type_1.json").get("buildings", {}).keys()
 	_kinds.sort()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -98,6 +115,7 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		if _japan: _approaches = _data._read_json("res://data/scenarios/japan_1400/district_approaches.json")
 	if texture == null and not counts.is_empty():
 		texture = _data.load_texture(ATLAS)
+		_atlas_texel = Vector2.ONE / texture.get_size() if texture != null else Vector2.ZERO
 		if _layouts.is_empty(): _layouts = _data._read_json("res://data/content/town_quarters.json").get("layouts", [])
 	placed_counts = counts
 	_rebuild_mesh()
@@ -125,6 +143,20 @@ func _plan(id: String) -> Dictionary:
 			var local := Vector2(coord[0],coord[1]) * mirror
 			points.append(center + local.rotated(heading) * radius)
 		lanes.append(points)
+	# Attach the street at the exact intercity terminal. The lane coordinates
+	# and addresses in a quarter template start at its outskirts.
+	var approach_count := 0
+	if _approaches.has(id):
+		var entry: Array = _approaches[id]
+		var front: PackedVector2Array = lanes[0]
+		if front[0].distance_squared_to(Vector2(entry[0],entry[1])) < .0001:
+			front.insert(0, town)
+			lanes[0] = front
+			approach_count = 1
+	var junction := lanes[0].find(lanes[1][0])
+	var junction_station := 0.0
+	for i in range(1, junction + 1):
+		junction_station += lanes[0][i-1].distance_to(lanes[0][i])
 	var plots := PackedVector2Array()
 	var angles := PackedFloat32Array()
 	var widths := PackedFloat32Array()
@@ -139,7 +171,8 @@ func _plan(id: String) -> Dictionary:
 		plots.append(point)
 		angles.append(heading + float(lot[3]) * mirror.y)
 		widths.append(float(lot[2]) * radius)
-		addresses.append(Vector2(lot[4],lot[5]))
+		var street := int(lot[4])
+		addresses.append(Vector2(street, int(lot[5]) + (approach_count if street == 0 else 0)))
 		var additions: Array = []
 		if _japan:
 			for unit: Array in layout.cottages[lot_index]:
@@ -150,7 +183,8 @@ func _plan(id: String) -> Dictionary:
 		cottages.append(additions)
 		if plots.size() == _kinds.size() * THRESHOLDS.size(): break
 	var plan := {"points":plots, "angles":angles, "widths":widths, "addresses":addresses,
-			"lanes":lanes, "cottages":cottages, "first":rng.randi_range(0, _kinds.size()-1)}
+			"lanes":lanes, "junction":junction, "junction_station":junction_station,
+			"cottages":cottages, "first":rng.randi_range(0, _kinds.size()-1)}
 	_plans[id] = plan
 	return plan
 
@@ -225,29 +259,81 @@ func _add_sprite(object: Dictionary, cell: Vector2, vertices: PackedVector2Array
 	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
 		var offset: Vector2 = (corner - Vector2(.5,.5)) * object.width
 		vertices.append(object.point + offset.rotated(object.angle))
-		uv.append((cell + corner) / Vector2(4,8))
+		# Sample between outer texel centres so the next atlas cell cannot
+		# leak a different roof or lane into the rotated sprite perimeter.
+		var inset := (Vector2(.5,.5) - corner) * _atlas_texel
+		uv.append((cell + corner) / Vector2(4,8) + inset)
 	for index: int in [0,1,2,2,1,3]: indices.append(start + index)
 
 func is_lane_paved(id: String) -> bool:
 	return _road_state!=null and _road_state.paved(id)
 
-func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width: float, vertices: PackedVector2Array, uv: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
-	var start:=vertices.size()
-	var color: Color=_road_state.encoded(id)
-	var end:=mini(last,lane.size()-1)
+func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width: float,
+		station: float, junction: int, vertices: PackedVector2Array, uv: PackedVector2Array,
+		colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	var start := vertices.size()
+	var color: Color = _road_state.encoded(id)
+	var end := mini(last, lane.size()-1)
 	for i in range(end+1):
-		var tangent:=lane[mini(i+1,lane.size()-1)]-lane[maxi(0,i-1)]
-		var normal:=tangent.normalized().orthogonal()*half_width
-		var fade:=minf(1.,.35+float(end-i)*.37)
-		vertices.append(lane[i]-normal*fade);vertices.append(lane[i]+normal*fade)
-		uv.append(Vector2(-1,0));uv.append(Vector2(1,0))
-		colors.append(color);colors.append(color)
-		if i>0:
-			var j:=start+2*i
+		if i > 0:
+			station += lane[i-1].distance_to(lane[i])
+		var tangent := lane[mini(i+1,end)] - lane[maxi(0,i-1)]
+		var normal := tangent.normalized().orthogonal() * half_width
+		# Keep the entire connecting path full width. Only free ends taper.
+		var fade := 1.0 if i <= junction else minf(1., .50 + float(end-i)*.30)
+		vertices.append(lane[i] - normal * fade)
+		vertices.append(lane[i] + normal * fade)
+		uv.append(Vector2(-1,station))
+		uv.append(Vector2(1,station))
+		colors.append(color)
+		colors.append(color)
+		if i > 0:
+			var j := start + 2*i
 			indices.append_array(PackedInt32Array([j-2,j,j-1,j-1,j,j+1]))
 	local_lanes.append({"province":id,"points":lane.slice(0,end+1),"width_map_units":half_width*2})
 
+func set_smoke_zoom(zoom: float) -> void:
+	_smoke_zoom = zoom
+	if not is_instance_valid(_smoke):
+		return
+	var opacity := smoothstep(7.5, 12.5, zoom)
+	_smoke.visible = opacity > .001 and _smoke.mesh != null
+	_smoke.self_modulate = Color(1,1,1,opacity)
+
+func _chimneys(sources: Array[Dictionary]) -> void:
+	if not is_instance_valid(_smoke):
+		return
+	_smoke.mesh = null
+	if not sources.is_empty():
+		var vertices := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var tint := PackedColorArray()
+		var indices := PackedInt32Array()
+		for object: Dictionary in sources:
+			var start := vertices.size()
+			var roof: Vector2 = object.point + Vector2(.1,-.08).rotated(object.angle) * object.width
+			var length := clampf(object.width * 2.3, 1.0, 3.2)
+			var seed := float(hash(roof) & 255) / 255.
+			for corner in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+				var offset := Vector2(corner.x, (corner.y - .5) * .63)
+				vertices.append(roof + offset.rotated(-.24 + seed * .12) * length)
+				tint.append(Color(seed, 1, 1, 1))
+				uv.append(corner)
+			for index in [0,1,2,2,1,3]:
+				indices.append(start + index)
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_TEX_UV] = uv
+		arrays[Mesh.ARRAY_COLOR] = tint
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var batch := ArrayMesh.new()
+		batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		_smoke.mesh = batch
+	set_smoke_zoom(_smoke_zoom)
+
 func _rebuild_mesh() -> void:
+	var chimneys: Array[Dictionary] = []
 	cottage_count = 0
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -267,27 +353,28 @@ func _rebuild_mesh() -> void:
 		for object: Dictionary in objects:
 			var address: Vector2 = object.address
 			ends[int(address.x)] = maxi(ends[int(address.x)], int(address.y))
-		# A front road reaches the occupied neighbourhood. Its one secondary
-		# lane joins tangentially as enough lots fill; courtyards share access.
-		if objects.size() >= 3:
-			if ends[1] > 0: ends[0] = maxi(12, ends[0])
-			for i in (2 if objects.size() >= 12 else 1):
+		# On the Japanese road network, the first occupied lot needs its
+		# street too. Only draw a branch when a building actually uses it.
+		if _japan or objects.size() >= 3:
+			var junction := int(plan.junction) if ends[1] > 0 else -1
+			ends[0] = maxi(junction, ends[0])
+			for i in (2 if _japan or objects.size() >= 12 else 1):
 				var end := ends[i]
-				if end < 2: continue
+				if end < 1: continue
 				var lane: PackedVector2Array = plan.lanes[i]
-				if i == 0 and _approaches.has(id):
-					var site: Array = _districts[id]
-					var entry: Array = _approaches[id]
-					if lane[0].distance_squared_to(Vector2(entry[0],entry[1])) < .0001:
-						lane = lane.duplicate()
-						lane.insert(0,Vector2(site[0],site[1]))
-						end += 1
 				if _japan:
-					_add_live_lane(id,lane,end,radius*(.014 if i==0 else .010),lane_vertices,lane_uv,lane_colors,lane_indices)
+					var station := 0.0 if i == 0 else float(plan.junction_station)
+					_add_live_lane(id, lane, end, radius * (.014 if i == 0 else .010),
+							station, junction if i == 0 else -1, lane_vertices, lane_uv, lane_colors, lane_indices)
 				else:
 					_add_lane(lane,end,radius*(.014 if i==0 else .010),vertices,uv,indices)
 				local_lane_count += 1
+		var fires := 0
 		for object: Dictionary in objects:
+			# One chimney per trade, at most two per visible town.
+			if _japan and fires < 2 and object.kind in FIRES and int(object.slot) < _kinds.size():
+				chimneys.append(object)
+				fires += 1
 			var tile: int = object.tile
 			var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
 			_add_sprite(object, cell, vertices, uv, indices)
@@ -298,6 +385,7 @@ func _rebuild_mesh() -> void:
 				var home: Dictionary = neighbours[i]
 				_add_sprite(home, home.cell, vertices, uv, indices)
 				cottage_count += 1
+	_chimneys(chimneys)
 	mesh_builds += 1
 	if is_instance_valid(_lane_layer):
 		if lane_vertices.is_empty():_lane_layer.mesh=null

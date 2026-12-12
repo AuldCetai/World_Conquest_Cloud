@@ -8,6 +8,7 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 signal province_selected(province_id: String)
 signal province_hovered(province_id: String)
 signal province_context_requested(province_id: String)
+signal road_context_requested(province_id: String, road_province: String)
 signal province_diplomacy_requested(province_id: String)
 signal battle_selected(province_id: String)
 signal army_selected(army_id: String)
@@ -48,6 +49,7 @@ var _previous_size := Vector2.ZERO
 @onready var landscape_layer: Node2D = $World/Landscape
 @onready var road_layer: Node2D = $World/IntercityRoads
 @onready var bridge_layer: Node2D = $World/Bridges
+@onready var harbor_layer: Node2D = $World/Harbors
 @onready var tree_layer: Node2D = $World/Trees
 @onready var atmosphere_layer: Node2D = $World/Atmosphere
 @onready var building_layer = $World/BuildingDistricts
@@ -141,6 +143,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	landscape_layer.configure(data)
 	road_layer.configure(data)
 	bridge_layer.configure(data)
+	harbor_layer.configure(data)
 	tree_layer.configure(data)
 	atmosphere_layer.configure(data)
 	if landscape_layer.base_texture != null:
@@ -156,6 +159,7 @@ func _set_scenery_mode(mode: String) -> void:
 	landscape_layer.set_map_mode(mode)
 	road_layer.set_map_mode(mode)
 	bridge_layer.set_map_mode(mode)
+	harbor_layer.set_map_mode(mode)
 	tree_layer.set_map_mode(mode)
 	atmosphere_layer.set_map_mode(mode)
 	border_layer.set_physical_coast(atmosphere_layer.visible and atmosphere_layer.has_natural_shoreline())
@@ -330,6 +334,7 @@ func apply_state(state: Dictionary) -> void:
 		fog_layer.queue_redraw()
 	road_layer.apply_snapshot(state, visibility_changed)
 	bridge_layer.apply_snapshot(state, visibility_changed)
+	harbor_layer.apply_snapshot(state, visibility_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
 	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
@@ -391,6 +396,8 @@ func _apply_camera() -> void:
 	landscape_layer.set_view_zoom(zoom)
 	road_layer.set_zoom(zoom)
 	bridge_layer.set_zoom(zoom)
+	harbor_layer.set_zoom(zoom)
+	building_layer.set_smoke_zoom(zoom)
 	tree_layer.set_camera(zoom, offset, size)
 	atmosphere_layer.set_zoom(zoom)
 	border_layer.view_zoom = zoom
@@ -435,7 +442,14 @@ func _gui_input(event: InputEvent) -> void:
 						if _context_diplomacy or event.shift_pressed:
 							province_diplomacy_requested.emit(id)
 						else:
-							province_context_requested.emit(id)
+							var road := ""
+							if data.scenario.get("id","") == "japan_1400":
+								road = road_layer.road_at(screen_to_world(event.position),5.0 / zoom)
+							if road.is_empty():
+								province_context_requested.emit(id)
+							else:
+								# Near a border the pointer and the road can be in different provinces.
+								road_context_requested.emit(id,road)
 				elif _drag_button == MOUSE_BUTTON_LEFT:
 					_finish_army_box(event.position)
 				_drag_button = 0

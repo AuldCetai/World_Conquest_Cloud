@@ -29,7 +29,7 @@
   "source_sha256": {
     "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1",
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
-    "settlement_sites.json": "44a62ca10a3bbcc67e7b6da917e11c8232346f3e9e4d9ea60b38e73989de8f6c",
+    "settlement_sites.json": "5a4f2c0f4f1c03bb7d20b23a71c52c0b346666befab7e22c5fb9f7ac1d2bfc54",
     "forest_topdown_tile.png": "9f06a58d65d0fffcf6f8026caafc9299e18e3bc30ac23e95d0a26aa3b630520e",
     "fields_topdown_tile.png": "928e00f0367fc41cb6f1a67009fd6febde82605e21fad67e0a2e0fb1fda0f994",
     "rivers.json": "368061b36bf962f02df3503dc3cf3d0316fc949779f9a5cff05b8130a910e750",
@@ -37,7 +37,7 @@
     "natural_earth_lakes.geojson": "6f32cf22d1c0bc0db490ca3488f1d0957548d2b0664b95e965c85f7b190edb7d",
     "historical_lakes.geojson": "7cba2a8907331b624c81f88a121bc2fbe33a4df2139577d7a17345fe6e633be4"
   },
-  "mask_sha256": "8bf42852cc6d47348f0b0361f79adf54a1053583d6e8cb214b352f90fa1a244d",
+  "mask_sha256": "078b75253ce6438a21edc64b18cee106175fe4112818be3665d52e43253e7881",
   "seed": 140020261212,
   "coast_guard": 3.5,
   "river_margin": 3.5,
@@ -57,7 +57,7 @@
     "threshold": 0.43910229206085205
   },
   "legal_area": 751582.2719098008,
-  "forest_visible_pixels": 136544,
+  "forest_visible_pixels": 136522,
   "field_visible_pixels": 38474,
   "rice_field_parcels": 496,
   "removed_forest_specks": 2428,

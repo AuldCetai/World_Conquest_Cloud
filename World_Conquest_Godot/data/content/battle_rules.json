@@ -1,5 +1,17 @@
 {
   "version": 2,
+  "japan_phases": {
+    "casualties": 6.8,
+    "daily_pressure": 0.018,
+    "morale_damage": 0.059,
+    "reserve_loss": 0.005,
+    "rear_shield": 0.12,
+    "rear_stress": 0.35,
+    "flank_shock": 0.10,
+    "rout_loss": 0.04,
+    "Fire":  { "infantry": 0.78, "cavalry": 0.42, "artillery": 1.55 },
+    "Shock": { "infantry": 1.16, "cavalry": 1.65, "artillery": 0.35 }
+  },
   "front_widths": [
     2,
     5,
