@@ -32,31 +32,10 @@ func settle() -> void:
 		await RenderingServer.frame_post_draw
 
 
-func native_json(value: Variant) -> Variant:
-	if value is float:
-		var number := float(value)
-		return int(number) if is_finite(number) and number == floorf(number) and absf(number) < 9007199254740992.0 else number
-	if value is Dictionary:
-		var result := {}
-		for key: Variant in value:
-			result[key] = native_json(value[key])
-		return result
-	if value is Array:
-		var result: Array = []
-		for item: Variant in value:
-			result.append(native_json(item))
-		return result
-	return value
-
-
 func restore(world: Dictionary, entry: Dictionary) -> bool:
-	var serializable: Dictionary = native_json(world)
-	serializable.people.rng_state = 247123
-	serializable.world_systems.rng = 244
-	serializable.events.rng = 235
 	var request: Dictionary = app.rule_data.duplicate(true)
 	request.map_json = FileAccess.get_file_as_string(entry.map)
-	request.save_json = JSON.stringify({"format": "world-conquest-godot-1", "state": serializable})
+	request.save_json = preload("res://tools/native_save_fixture.gd").encode(world)
 	var response := Native.invoke("load", request)
 	check(response.get("ok", false), "native fixture restores: " + str(response.get("message", "")))
 	if response.get("ok", false):

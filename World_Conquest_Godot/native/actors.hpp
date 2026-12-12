@@ -1,5 +1,6 @@
 #pragma once
 #include "people.hpp"
+#include "trade_merchants.hpp"
 #include "country_actions.hpp"
 #include "country_systems.hpp"
 #include "intelligence.hpp"
@@ -15,9 +16,37 @@ inline bool living_record(const json& records, std::string_view id) {
     return it != records.end() && people::alive(*it);
 }
 inline void release_project(json& w,const std::string& id){auto& ps=w["nation"]["projects"];for(auto it=ps.begin();it!=ps.end();)if(text(it.value(),"advisor")==id)it=ps.erase(it);else ++it;}
+inline std::string create_agent(json& w, const std::string& tag, const std::string& role) {
+ auto& people_model = w["people"];
+ const auto name = role + " " + std::to_string(people_model["next_id"].get<int>());
+ const auto id = people::create(w,tag,name,"agent",people::year(w)-25,"Service family of "+tag);
+ auto& person = people_model["records"][id];
+ person["agent_role"] = role;
+ person["traits"] = json::array({"trained_"+role});
+ auto& country = w["countries"][tag];
+ country["agent_pool"][role].push_back(id);
+ people::add(country["court_people"],id);
+ return id;
+}
 inline void refresh(json& w,const std::string& only=""){
  auto& records=w["people"]["records"];
  auto& jobs=w["actors"]["tasks"];
+ // Preserve the oldest ongoing assignments if a loss of population reduces the corps.
+ std::map<std::string,std::vector<std::pair<int,std::string>>> merchant_jobs;
+ for (const auto& job : jobs.items()) {
+  const auto& task = job.value();
+  if (state_finance::text_view(task,"role") == "merchant" && living_record(records,state_finance::text_view(task,"person")))
+   merchant_jobs[text(task,"owner")].emplace_back(static_cast<int>(num(task,"start_day")),job.key());
+ }
+ for (auto& [tag, assignments] : merchant_jobs) {
+  const auto limit = static_cast<std::size_t>(trade_merchants::capacity(obj(obj(w,"countries"),tag)));
+  if (assignments.size() <= limit) continue;
+  std::sort(assignments.begin(),assignments.end());
+  for (std::size_t i = limit; i < assignments.size(); ++i) {
+   jobs.erase(assignments[i].second);
+   state_finance::log(w,tag,"Merchant assignment ended after the country's population fell below its requirement.");
+  }
+ }
  std::map<std::string_view,std::map<std::string_view,int>> busy;
  for (auto it=jobs.begin(); it!=jobs.end();) {
   const auto tag=state_finance::text_view(it.value(),"owner");
@@ -61,11 +90,16 @@ inline void refresh(json& w,const std::string& only=""){
     if (!living_record(records,it->get_ref<const std::string&>())) it=pool.erase(it);
     else ++it;
    }
-   const int cap=static_cast<int>(num(v["agent_capacity"],role,1));while(pool.size()<static_cast<std::size_t>(cap)){const auto id=people::create(w,c.key(),std::string(role)+" "+std::to_string(w["people"]["next_id"].get<int>()),"agent",people::year(w)-25,"Service family of "+c.key());records[id]["agent_role"]=role;records[id]["traits"]=json::array({"trained_"+std::string(role)});pool.push_back(id);people::add(v["court_people"],id);}
+   const int cap=static_cast<int>(num(v["agent_capacity"],role,1));
+   while(pool.size()<static_cast<std::size_t>(cap)) create_agent(w,c.key(),role);
    int assigned = 0;
    if (assignments != busy.end()) {
     const auto found = assignments->second.find(role);
     if (found != assignments->second.end()) assigned = found->second;
+   }
+   if (std::string_view(role) == "merchant") {
+    trade_merchants::update_summary(v, assigned);
+    continue;
    }
    auto& count = summary[role];
    if (!count.is_object() || count.size() != 2) count=json::object();
@@ -113,11 +147,15 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
  }
  if(num(c,"treasury")<state_finance::price(w,tag,num(spec,"gold")))return "Insufficient treasury.";
  for(const auto& t:obj(obj(w,"actors"),"tasks"))if(text(t,"owner")==tag&&text(t,"type")==type&&text(t,"target")==target)return "This task is already assigned.";
+ if (text(spec,"role") == "merchant" && trade_merchants::route_capacity(w,tag) <= c.value("trade_routes_used",0))
+  return "No free merchant. Release a trade route or finish a merchant assignment first.";
  return "";
 }
 inline json start(json& w,const std::string& tag,const std::string& type,const std::string& target){
  const auto reason=block(w,tag,type,target);if(!reason.empty())return systems::result(false,reason);const auto& spec=rules(w)["tasks"][type];const auto role=text(spec,"role");if(num(obj(obj(w["countries"][tag],"agent_summary"),role),"available")<=0)return systems::result(false,"No available "+role+".");std::set<std::string> busy;for(const auto& t:w["actors"]["tasks"])busy.insert(text(t,"person"));std::string id;
- for(const auto& raw:w["countries"][tag]["agent_pool"][role])if(living(w,raw)&&!busy.count(raw)){id=raw;break;}if(id.empty())return systems::result(false,"No available "+role+".");
+ for(const auto& raw:w["countries"][tag]["agent_pool"][role])if(living(w,raw)&&!busy.count(raw)){id=raw;break;}
+ if(id.empty() && role=="merchant") id=create_agent(w,tag,role);
+ if(id.empty())return systems::result(false,"No available "+role+".");
  const int duration=std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role))))));
  const auto key="task-"+std::to_string(w["actors"]["next_id"].get<int>());w["actors"]["next_id"]=w["actors"]["next_id"].get<int>()+1;
  w["actors"]["tasks"][key]={{"id",key},{"owner",tag},{"person",id},{"role",role},{"type",type},{"target",target},{"start_day",w["day"]},{"end_day",static_cast<int>(num(w,"day"))+duration},{"target_owner",text(obj(obj(w,"provinces"),target),"owner")}};
@@ -137,7 +175,7 @@ inline void daily(json& w){
   if(foreign){auto& rel=w["military"]["relations"][military_detail::pair(tag,target)];rel["opinion"]=std::clamp(num(rel,"opinion")+20.,-200.,200.);}
   else{auto& p=w["provinces"][target];if(type=="improve_claim"){auto& claim=p["claims"][tag];const int quality=std::min(3,static_cast<int>(num(claim,"quality",2))+1);claim["quality"]=quality;claim["expires_day"]=static_cast<int>(num(w,"day"))+(quality==3?3650:1825);}
    if(type=="undermine_fort")p["agent_fort_weakened_until"]=static_cast<int>(num(w,"day"))+180;
-   if(type=="colonize"){p["owner"]=tag;p["controller"]=tag;p["authority"]=0.;p["authority_recovering"]=true;}
+   if(type=="colonize"){p["owner"]=tag;p["controller"]=tag;p["authority"]=0.;p["authority_recovering"]=true;refresh_social_status(p);}
    if(type=="market_attraction")p["market_attraction_bonus"]=std::min(1.,num(p,"market_attraction_bonus")+.1);
    if(type=="local_supply")p["agent_supply_bonus"]=std::min(1.,num(p,"agent_supply_bonus")+.15);
    if(type=="lower_unrest")p["unrest"]=std::max(0.,num(p,"unrest")-15.);

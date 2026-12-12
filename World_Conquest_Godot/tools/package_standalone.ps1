@@ -41,6 +41,7 @@ try {
         foreach ($file in Get-ChildItem -LiteralPath $project -Recurse -File -Force) {
             $relative = $file.FullName.Substring($project.Length + 1).Replace('\', '/')
             if ($relative -match '(^|/)(configurations|__pycache__)(/|$)|\.(wcport|log|tmp|err|pid|pyc)$') { continue }
+            if ($relative -match '^native/(extension\.obj|world_conquest\.(lib|exp|pdb))$') { continue }
             if ($relative.StartsWith('.godot/')) {
                 if ($relative -notmatch '^\.godot/(imported/|\.gdignore$|extension_list\.cfg$|global_script_class_cache\.cfg$|uid_cache\.bin$)') { continue }
             } elseif ($relative.Contains('/') -and $relative.Split('/')[0] -notin $allowedRoot) {

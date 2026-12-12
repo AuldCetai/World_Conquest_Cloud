@@ -239,6 +239,8 @@ func verify_finance_controls(app) -> bool:
 	if not is_instance_valid(app._trade_routes_menu):
 		return finance_failure("Edit Trade Routes did not open the route editor")
 	var trade = app._trade_routes_menu
+	if not trade._split.button_pressed and not await click_ui_button(trade._split):
+		return finance_failure("Split exports did not open the percentage editors")
 	for editor: SpinBox in trade._editors.values():
 		editor.value = 0
 	if not await type_ui_text((trade._editors[target] as SpinBox).get_line_edit(), "42,75"):
@@ -288,9 +290,9 @@ func tree_route_ids(tree: Tree) -> Array[String]:
 func verify_finance_sort_signal() -> bool:
 	var finance = load("res://ui/finance_menu.gd").new()
 	var rows: Array[Dictionary] = [
-		{"id": "a", "name": "A", "source": "hub", "target": "a", "export": 2.0, "profit": 9.0},
-		{"id": "b", "name": "B", "source": "hub", "target": "b", "export": 10.0, "profit": 100.0},
-		{"id": "c", "name": "C", "source": "hub", "target": "c", "export": 100.0, "profit": 2.0}]
+		{"id": "a", "name": "A", "source": "hub", "target": "a", "export": 2.0, "player_profit": 9.0},
+		{"id": "b", "name": "B", "source": "hub", "target": "b", "export": 10.0, "player_profit": 100.0},
+		{"id": "c", "name": "C", "source": "hub", "target": "c", "export": 100.0, "player_profit": 2.0}]
 	var markets: Array[Dictionary] = [{"id": "hub", "name": "Test market"}]
 	finance.setup({}, {}, rows, markets, "hub")
 	var tree: Tree = finance._tree

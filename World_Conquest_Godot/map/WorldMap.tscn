@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://map/japan_tree_layer.gd" id="10_trees"]
 [ext_resource type="Script" path="res://map/intercity_roads_layer.gd" id="11_roads"]
 [ext_resource type="Script" path="res://map/japan_atmosphere.gd" id="12_sky"]
+[ext_resource type="Script" path="res://map/japan_bridge_layer.gd" id="13_bridges"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -43,6 +44,9 @@ script = ExtResource("12_sky")
 
 [node name="IntercityRoads" type="Node2D" parent="World"]
 script = ExtResource("11_roads")
+
+[node name="Bridges" type="Node2D" parent="World"]
+script = ExtResource("13_bridges")
 
 [node name="Trees" type="Node2D" parent="World"]
 script = ExtResource("10_trees")

@@ -4,8 +4,11 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 const STROKE_SHADER = preload("res://map/border_stroke.gdshader")
 const COUNTRY_CHUNK_EDGES := 4096
 const PRELOAD_CHECK_EDGES := 2048
-## Original shared-edge topology, in four retained draw batches. Widths and
-## colours come from the Python renderer's Office visual profile.
+## Retained, shared-edge batches. Widths are measured in screen pixels.
+const PROVINCE_WIDTH := 0.80
+const COUNTRY_WIDTH := 1.95
+var _physical_coast := false
+var _coast_batch: MeshInstance2D
 var data: MapData
 var edges: Array = []
 var packed_edges := PackedFloat32Array()
@@ -178,7 +181,10 @@ func _classify_packed_edges(budget: LoadBudget) -> void:
 			if not left_is_water:
 				coast_lines.append(a)
 				coast_lines.append(b)
-		elif left_is_water and _water_signature[right] != 0:
+		elif left_is_water != (_water_signature[right] != 0):
+			coast_lines.append(a)
+			coast_lines.append(b)
+		elif left_is_water:
 			water_lines.append(a)
 			water_lines.append(b)
 		else:
@@ -207,11 +213,11 @@ func _refresh_country_edges(signature: PackedStringArray) -> void:
 			var base := index * 6
 			var left := int(packed_edges[base + 4])
 			var right := int(packed_edges[base + 5])
-			active = right >= 0 and (_water_signature[left] == 0 or _water_signature[right] == 0) and signature[left] != signature[right]
+			active = right >= 0 and _water_signature[left] == 0 and _water_signature[right] == 0 and signature[left] != signature[right]
 		else:
 			var left: String = edges[index][2]
 			var right: String = edges[index][3]
-			active = not right.is_empty() and not (data.is_water(left) and data.is_water(right)) and data.owner(left) != data.owner(right)
+			active = not right.is_empty() and not data.is_water(left) and not data.is_water(right) and data.owner(left) != data.owner(right)
 		var enabled := 1 if active else 0
 		if _country_edge_active[index] != enabled:
 			_country_edge_active[index] = enabled
@@ -229,7 +235,10 @@ func _classify(a: Vector2, b: Vector2, left: String, right: String, index: int) 
 		if not data.is_water(left):
 			coast_lines.append(a)
 			coast_lines.append(b)
-	elif data.is_water(left) and data.is_water(right):
+	elif data.is_water(left) != data.is_water(right):
+		coast_lines.append(a)
+		coast_lines.append(b)
+	elif data.is_water(left):
 		water_lines.append(a)
 		water_lines.append(b)
 	else:
@@ -248,14 +257,20 @@ func _upload_strokes(budget: LoadBudget) -> void:
 	_country_batches.clear()
 	_country_chunk_lines.clear()
 	await _add_strokes("Water", water_lines, Color(0.34, 0.48, 0.55, 0.58), 0.45, budget)
-	await _add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.48), 0.65, budget)
-	await _add_strokes("Coasts", coast_lines, Color(0.09, 0.17, 0.21), 1.7, budget)
+	await _add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.56), PROVINCE_WIDTH, budget)
+	_coast_batch = await _add_strokes("Coasts", coast_lines, Color(0.12, 0.22, 0.25, 0.73), 1.05, budget)
+	if _coast_batch != null: _coast_batch.visible = not _physical_coast
 	for chunk in range(ceili(float(segment_count()) / COUNTRY_CHUNK_EDGES)):
 		if budget != null:
 			await budget.yield_if_needed(get_tree())
 			if budget.cancelled:
 				return
 		_rebuild_country_chunk(chunk)
+
+func set_physical_coast(enabled: bool) -> void:
+	_physical_coast = enabled
+	if is_instance_valid(_coast_batch):
+		_coast_batch.visible = not enabled
 
 func _rebuild_country_chunk(chunk: int) -> void:
 	if _country_batches.has(chunk):
@@ -276,7 +291,7 @@ func _rebuild_country_chunk(chunk: int) -> void:
 			lines.append(edges[index][0])
 			lines.append(edges[index][1])
 	_country_chunk_lines[chunk] = lines
-	var item := await _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.95), 2.7)
+	var item := await _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.92), COUNTRY_WIDTH)
 	if item != null:
 		_country_batches[chunk] = item
 

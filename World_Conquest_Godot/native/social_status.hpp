@@ -6,6 +6,20 @@
 #include <string>
 
 namespace wc {
+// Restore old rounded shares without letting a negative minority subtract people.
+inline void normalize_population_shares(nlohmann::json& shares) {
+    if (!shares.is_object()) return;
+    double sum = 0;
+    for (auto& value : shares) {
+        const double n = value.get<double>();
+        if (n < 0) value = 0.;
+        else sum += n;
+    }
+    if (sum > 0 && std::abs(sum - 100.) > 1e-9) {
+        for (auto& value : shares) value = value.get<double>() * 100. / sum;
+    }
+}
+
 // Social status is an exclusive partition of the settlement population, not
 // additional people or a second labor pool. Urban/rural economy inputs stay intact.
 inline void refresh_social_status(nlohmann::json& p) {
@@ -16,11 +30,12 @@ inline void refresh_social_status(nlohmann::json& p) {
     if (!d.is_object()) d = json::object();
     auto& cultures = d["cultures"];
     if (cultures.is_object()) {
-        const bool removed = cultures.erase("Uninhabited") + cultures.erase("Uninhabited Arctic") > 0;
-        double sum = 0;
-        for (const auto& v : cultures) sum += v.get<double>();
-        if (removed && sum > 0) for (auto& v : cultures) v = v.get<double>() * 100.0 / sum;
+        cultures.erase("Uninhabited");
+        cultures.erase("Uninhabited Arctic");
+        normalize_population_shares(cultures);
     }
+    const auto religions = d.find("religions");
+    if (religions != d.end()) normalize_population_shares(*religions);
     const auto profile = d.value("social_profile", json::object());
     const bool neutral = p.value("owner", std::string("Neutral")) == "Neutral";
     const bool inhabited = p.value("habitable", false) && !p.value("water", false) && total > 0;

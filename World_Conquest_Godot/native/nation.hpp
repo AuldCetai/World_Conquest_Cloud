@@ -4,6 +4,7 @@
 // subjects, receipts and rebellion records are persisted under world.nation.
 // nation_daily replaces society.hpp daily_unrest (do not run both).
 #include "economy.hpp"
+#include "society.hpp"
 #include "people.hpp"
 #include <algorithm>
 #include <array>
@@ -152,22 +153,7 @@ inline void nation_initialize(json& world,const json& rules) {
 }
 
 inline json nation_culture_shares(const json& world,const std::string& tag,const std::string& group="cultures",const ProvinceIds* owned=nullptr) {
-    using namespace nation_detail;std::map<std::string,double> totals;double total=0.;
-    const auto& provinces = object(world,"provinces");
-    const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces,tag);
-    for (const auto& id : owned ? *owned : local_ids) {
-        const auto& p = provinces.at(id);
-        if(!habitable(p)||str(p,"resource","")=="none") continue;
-        double weight=development(p);if(!weight) continue;
-        const auto& parts=object(object(p,"demographics"),group);double denominator=0.;for(const auto& v:parts)denominator+=std::max(0.,num(v));
-        if(!denominator)continue;
-        for(auto it=parts.begin();it!=parts.end();++it) {
-            if(it.key()=="Uninhabited"||it.key()=="Uninhabited Arctic"||it.key()=="No established religion")continue;
-            double v=weight*std::max(0.,num(it.value()))/denominator;totals[it.key()]+=v;total+=v;
-        }
-    }
-    json shares=json::object();for(const auto& p:totals)shares[p.first]={{"development",p.second},{"percentage",total?p.second/total*100.:0.}};
-    return shares;
+    return national_group_totals(world,tag,group,owned);
 }
 
 inline std::string nation_culture_status(const json& world,const std::string& tag,const std::string& culture) {

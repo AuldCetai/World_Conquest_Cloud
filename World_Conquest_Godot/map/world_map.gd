@@ -47,6 +47,7 @@ var _previous_size := Vector2.ZERO
 @onready var political_layer: Node2D = $World/PoliticalFills
 @onready var landscape_layer: Node2D = $World/Landscape
 @onready var road_layer: Node2D = $World/IntercityRoads
+@onready var bridge_layer: Node2D = $World/Bridges
 @onready var tree_layer: Node2D = $World/Trees
 @onready var atmosphere_layer: Node2D = $World/Atmosphere
 @onready var building_layer = $World/BuildingDistricts
@@ -139,6 +140,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	_territory_snapshot.clear()
 	landscape_layer.configure(data)
 	road_layer.configure(data)
+	bridge_layer.configure(data)
 	tree_layer.configure(data)
 	atmosphere_layer.configure(data)
 	if landscape_layer.base_texture != null:
@@ -153,8 +155,10 @@ func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
 	road_layer.set_map_mode(mode)
+	bridge_layer.set_map_mode(mode)
 	tree_layer.set_map_mode(mode)
 	atmosphere_layer.set_map_mode(mode)
+	border_layer.set_physical_coast(atmosphere_layer.visible and atmosphere_layer.has_natural_shoreline())
 
 func _finish_scenario() -> void:
 	_refresh_overlay_options()
@@ -324,6 +328,8 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
+	road_layer.apply_snapshot(state, visibility_changed)
+	bridge_layer.apply_snapshot(state, visibility_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
 	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
@@ -384,6 +390,7 @@ func _apply_camera() -> void:
 	background_layer.set_view_zoom(zoom)
 	landscape_layer.set_view_zoom(zoom)
 	road_layer.set_zoom(zoom)
+	bridge_layer.set_zoom(zoom)
 	tree_layer.set_camera(zoom, offset, size)
 	atmosphere_layer.set_zoom(zoom)
 	border_layer.view_zoom = zoom

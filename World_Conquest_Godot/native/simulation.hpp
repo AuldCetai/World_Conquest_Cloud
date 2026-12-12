@@ -67,7 +67,7 @@ public:
         if (command == "inspect") return inspect(id,in.value("building_previews",false));
         if (command == "map_layer") return map_layer(in.value("mode", std::string{}));
         if (command == "finance") {
-            auto market = economy_snapshot(state, economy_rules);
+            auto market = economy_snapshot(state, economy_rules, true);
             auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player));
             if (in.value("compact", false)) {
                 using economy_detail::object;
@@ -135,9 +135,9 @@ public:
         }
         if (command == "build") return record(construction_start(state, economy_rules, id,
             in.at("building"), player, state.at("day"), construction_rules));
-        if (command == "remove_building") return record(construction_remove_level(state, id, in.at("building"), player));
+        if (command == "remove_building") return record(construction_remove_level(state, id, in.at("building"), player),true);
         if (command == "trade_policy") return record(economy_set_trade_preferences(state, in.at("market"), player,
-            in.value("manual", true), in.value("shares", json::object())));
+            in.value("manual", true), in.value("shares", json::object()), economy_rules));
         if (command == "recruit") return record(military_queue_recruit(state, player, id, in.at("unit"), in.value("quantity", 1)));
         if (command == "recruit_for_army") return record(military_queue_army_recruits(state, player, in.at("army"), in.at("quantities")));
         if (command == "cancel_recruit") return record(military_cancel_recruitment(state, player));
@@ -236,8 +236,8 @@ private:
         while (history.size() > 150) history.erase(history.begin());
     }
 
-    json record(json change) {
-        if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);}}
+    json record(json change,bool trade_dirty=false) {
+        if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty);}}
         if (change.contains("message")) log(change["message"]);
         else if (change.contains("reason")) log(change["reason"]);
         return change;
@@ -252,6 +252,7 @@ private:
         systems_rules = exact_input(in,"world_systems_rules");
         battle_rules=exact_input(in,"battle_rules");country_rules=exact_input(in,"country_rules");
         economy_rules = exact_input(in, "economy_rules");
+        economy_rules["_trade_roads"]=in.contains("trade_roads_json")&&!in.at("trade_roads_json").get<std::string>().empty()?json::parse(in.at("trade_roads_json").get<std::string>()):in.value("trade_roads",json::object());
         construction_rules = exact_input(in, "construction_rules");
         content_rules = exact_input(in, "content_rules");
         nation_rules = exact_input(in, "nation_rules");
@@ -318,10 +319,10 @@ private:
             for(const auto& government:content_rules.at("governments"))if(government.at("id")=="tribal_council")country["government"]=government;
             country["technologies"] = json::array();
         }
-        initialize_society_identities(incoming);
         seed_economy(incoming, economy_rules);
         validate_social_status(incoming);
         initialize_social_status(incoming);
+        initialize_society_identities(incoming);
         military_reconcile_capitals(incoming);
         military_initialize(incoming);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
@@ -342,6 +343,7 @@ private:
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         intelligence_update(state);
         remember_active_countries(state);
+        economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
         return snapshot();
     }
@@ -399,6 +401,7 @@ private:
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
         systems::refresh_religion(state);
         intelligence_update(state);
+        economy_refresh_trade_route_usage(state,economy_rules);actors::refresh(state);
         return snapshot();
     }
 
@@ -472,6 +475,7 @@ private:
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         check_victory();
+        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty());
         intelligence_update(state);
     }
 

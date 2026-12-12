@@ -8,8 +8,22 @@ var _extent := Rect2()
 var _zoom := 1.0
 var _mode := "Political"
 var _basins: MeshInstance2D
+var _natural_shore: MeshInstance2D
+var _shoreline_enabled := true
+
+func has_natural_shoreline() -> bool:
+	return _shoreline_enabled and _natural_shore != null and _natural_shore.is_available()
+
+func set_shoreline_enabled(value: bool) -> void:
+	_shoreline_enabled = value
+	if _natural_shore != null: _natural_shore.visible = value
+	if material != null: material.set_shader_parameter("natural_shoreline",has_natural_shoreline())
 
 func configure(data) -> void:
+	if _natural_shore != null:
+		remove_child(_natural_shore)
+		_natural_shore.queue_free()
+		_natural_shore = null
 	if _basins != null:
 		remove_child(_basins)
 		_basins.queue_free()
@@ -28,6 +42,11 @@ func configure(data) -> void:
 			surface.set_shader_parameter("world_size", data.map_size)
 			surface.set_shader_parameter("view_zoom", _zoom)
 			material = surface
+			_natural_shore = load("res://map/japan_shoreline.gd").new()
+			add_child(_natural_shore)
+			_natural_shore.configure(data)
+			_natural_shore.set_zoom(_zoom)
+			set_shoreline_enabled(_shoreline_enabled)
 	set_map_mode(_mode)
 	queue_redraw()
 
@@ -55,6 +74,7 @@ func set_zoom(value: float) -> void:
 	if value == _zoom: return
 	_zoom = value
 	if material != null: material.set_shader_parameter("view_zoom", value)
+	if _natural_shore != null: _natural_shore.set_zoom(value)
 
 func _draw() -> void:
 	if _shore != null: draw_texture_rect(_shore, _extent, false)

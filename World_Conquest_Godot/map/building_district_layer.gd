@@ -3,6 +3,7 @@ extends MeshInstance2D
 ## Every type keeps its own reserved plots as other industries grow or close.
 const ATLAS := "res://assets/graphics_lab/building_objects.png"
 const THRESHOLDS := [1, 4, 10, 20]
+const RoadState = preload("res://map/road_development.gd")
 var placed_counts: Dictionary = {}
 var mesh_builds := 0
 var placements: Dictionary:
@@ -23,6 +24,9 @@ var cottage_count := 0
 var _plans := {}
 var _seed := 0
 var _japan := false
+var _road_state
+var _lane_layer: MeshInstance2D
+var local_lanes: Array[Dictionary] = []
 
 func configure(value) -> void:
 	_data = value
@@ -38,6 +42,25 @@ func configure(value) -> void:
 	mesh = null
 	texture = null
 	_japan = _data.scenario.get("id", "") == "japan_1400"
+	_road_state=null
+	local_lanes.clear()
+	if is_instance_valid(_lane_layer):
+		remove_child(_lane_layer)
+		_lane_layer.queue_free()
+	_lane_layer=null
+	if _japan:
+		_road_state=RoadState.new()
+		_road_state.configure(_data,_data.province_ids)
+		_lane_layer=MeshInstance2D.new()
+		_lane_layer.name="LocalRoadSurface"
+		_lane_layer.show_behind_parent=true
+		var road_material:=ShaderMaterial.new()
+		road_material.shader=preload("res://map/road_surface.gdshader")
+		road_material.set_shader_parameter("province_state",_road_state.texture)
+		road_material.set_shader_parameter("province_count",float(_road_state.width))
+		road_material.set_shader_parameter("base_color",Color(.65,.59,.47,.70))
+		_lane_layer.material=road_material
+		add_child(_lane_layer)
 	_kinds = _data._read_json("res://data/content/trade_type_1.json").get("buildings", {}).keys()
 	_kinds.sort()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -46,6 +69,7 @@ func set_display(show_locations: bool, mode: String) -> void:
 	visible = show_locations and mode in ["Political", "Ownership (polygons)", "Provinces", "Terrain", "Connections"]
 
 func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
+	if _road_state!=null:_road_state.apply_snapshot(state,visibility_changed)
 	var levels: Dictionary = state.get("settlement_buildings", _levels)
 	var seed_value := int(state.get("settlement_layout_seed", _seed))
 	var new_seed := seed_value != _seed
@@ -204,11 +228,35 @@ func _add_sprite(object: Dictionary, cell: Vector2, vertices: PackedVector2Array
 		uv.append((cell + corner) / Vector2(4,8))
 	for index: int in [0,1,2,2,1,3]: indices.append(start + index)
 
+func is_lane_paved(id: String) -> bool:
+	return _road_state!=null and _road_state.paved(id)
+
+func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width: float, vertices: PackedVector2Array, uv: PackedVector2Array, colors: PackedColorArray, indices: PackedInt32Array) -> void:
+	var start:=vertices.size()
+	var color: Color=_road_state.encoded(id)
+	var end:=mini(last,lane.size()-1)
+	for i in range(end+1):
+		var tangent:=lane[mini(i+1,lane.size()-1)]-lane[maxi(0,i-1)]
+		var normal:=tangent.normalized().orthogonal()*half_width
+		var fade:=minf(1.,.35+float(end-i)*.37)
+		vertices.append(lane[i]-normal*fade);vertices.append(lane[i]+normal*fade)
+		uv.append(Vector2(-1,0));uv.append(Vector2(1,0))
+		colors.append(color);colors.append(color)
+		if i>0:
+			var j:=start+2*i
+			indices.append_array(PackedInt32Array([j-2,j,j-1,j-1,j,j+1]))
+	local_lanes.append({"province":id,"points":lane.slice(0,end+1),"width_map_units":half_width*2})
+
 func _rebuild_mesh() -> void:
 	cottage_count = 0
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
+	var lane_vertices:=PackedVector2Array()
+	var lane_uv:=PackedVector2Array()
+	var lane_colors:=PackedColorArray()
+	var lane_indices:=PackedInt32Array()
+	local_lanes.clear()
 	local_lane_count = 0
 	for id: String in placed_counts:
 		var objects := _objects(id, placed_counts[id])
@@ -234,7 +282,10 @@ func _rebuild_mesh() -> void:
 						lane = lane.duplicate()
 						lane.insert(0,Vector2(site[0],site[1]))
 						end += 1
-				_add_lane(lane, end, radius * (.014 if i == 0 else .010), vertices, uv, indices)
+				if _japan:
+					_add_live_lane(id,lane,end,radius*(.014 if i==0 else .010),lane_vertices,lane_uv,lane_colors,lane_indices)
+				else:
+					_add_lane(lane,end,radius*(.014 if i==0 else .010),vertices,uv,indices)
 				local_lane_count += 1
 		for object: Dictionary in objects:
 			var tile: int = object.tile
@@ -248,6 +299,18 @@ func _rebuild_mesh() -> void:
 				_add_sprite(home, home.cell, vertices, uv, indices)
 				cottage_count += 1
 	mesh_builds += 1
+	if is_instance_valid(_lane_layer):
+		if lane_vertices.is_empty():_lane_layer.mesh=null
+		else:
+			var lanes:=[]
+			lanes.resize(Mesh.ARRAY_MAX)
+			lanes[Mesh.ARRAY_VERTEX]=lane_vertices
+			lanes[Mesh.ARRAY_TEX_UV]=lane_uv
+			lanes[Mesh.ARRAY_COLOR]=lane_colors
+			lanes[Mesh.ARRAY_INDEX]=lane_indices
+			var lane_mesh:=ArrayMesh.new()
+			lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,lanes,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+			_lane_layer.mesh=lane_mesh
 	if vertices.is_empty():
 		mesh = null
 		return

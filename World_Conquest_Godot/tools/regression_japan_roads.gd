@@ -102,25 +102,18 @@ func run() -> void:
 		for index: int in indices:
 			finite = finite and index >= 0 and index < points.size()
 		var bounded := true
-		var offset := 0
-		var caps := {}
-		for edge: Dictionary in roads.edges:
-			var radius: float = float(edge.width_map_units) * .5 + (.06 if batch.name == "RoadShoulders" else 0.0)
-			for coordinate: Array in edge.points:
-				var center := Vector2(float(coordinate[0]), float(coordinate[1]))
-				bounded = bounded and points[offset].distance_to(center) <= radius + .0003 and points[offset + 1].distance_to(center) <= radius + .0003
-				offset += 2
-			for coordinate: Array in [edge.points[0], edge.points[-1]]:
-				var center := Vector2(float(coordinate[0]), float(coordinate[1]))
-				caps[center] = maxf(radius, float(caps.get(center, 0)))
-		for center: Vector2 in caps:
-			for index in range(10):
-				bounded = bounded and points[offset + index].distance_to(center) <= float(caps[center]) + .0003
-			offset += 10
-		check(bounded and offset == points.size(), str(batch.name) + " all GPU strip/cap corners stay within the baked dry capsule radius")
+		var uv: PackedVector2Array=arrays[Mesh.ARRAY_TEX_UV]
+		var colors: PackedColorArray=arrays[Mesh.ARRAY_COLOR]
+		var config:=Native.read_json("res://data/scenarios/japan_1400/road_provinces.json")
+		for i in points.size():
+			var province:=roundi(colors[i].r*255.)*256+roundi(colors[i].b*255.)
+			bounded=bounded and province>=0 and province<config.province_ids.size()
+			bounded=bounded and (uv[i].length()<=1.00001 if colors[i].g>.5 else absf(uv[i].x)<=1.00001)
+		check(bounded,"province-clipped "+str(batch.name)+" retains bounded original UV and valid province attributes")
 	check(finite and vertices == stats.vertices and triangles == stats.triangles, "actual GPU arrays are finite and have valid indices")
-	check(triangles == 2 * (2 * (int(stats.points) - int(stats.roads)) + 8 * roads.nodes.size()), "each adjacent sample pair has exactly two gap-free strip triangles plus shared round endpoints")
-	check(triangles < 80000 and stats.mesh_bytes < 2500000, "shared strips reduce the former300k-triangle mesh below80k/2.5MB")
+	var partition:=Native.read_json("res://data/scenarios/japan_1400/road_provinces.json")
+	check(triangles==int(partition.meshes[0].indices+partition.meshes[1].indices)/3,"exact province clipping retains every cached triangle")
+	check(triangles<80000 and stats.mesh_bytes<3700000,"province-clipped roads remain below80k triangles/3.7MB in two draws")
 	var builds: int = layer.mesh_builds
 	var batches: Array = layer.get_children()
 	for zoom: float in [1.0,2.0,3.0,6.0,16.0]:

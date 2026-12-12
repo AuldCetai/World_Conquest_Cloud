@@ -3,6 +3,7 @@ render_mode unshaded;
 uniform sampler2D pattern : repeat_enable, filter_linear_mipmap;
 uniform vec2 world_size;
 uniform float view_zoom = 1.0;
+uniform bool natural_shoreline = false;
 
 // The low-frequency field moves with the wind, independent of the camera.
 // Integer-period velocities meet again at Godot's hourly TIME rollover.
@@ -22,7 +23,7 @@ void fragment() {
 	vec3 rgb = vec3(0.64, 0.83, 0.82);
 	float alpha = 0.0;
 	if (sea > 0.001) {
-		float shore = smoothstep(0.006, 0.48, textureLod(TEXTURE, UV, 3.4).r);
+		float shore = natural_shoreline ? 0.0 : smoothstep(0.006, 0.48, textureLod(TEXTURE, UV, 3.4).r);
 		vec2 wind = vec2(0.88 * p.x + 0.47 * p.y, -0.47 * p.x + 0.88 * p.y);
 		float shoals = texture(pattern, p / 148.0 - vec2(4.0, 1.0) * hour).g;
 		float swell = texture(pattern, wind / vec2(113.0, 32.0) - vec2(3.0, 13.0) * hour).g;

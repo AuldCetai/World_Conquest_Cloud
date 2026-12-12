@@ -4,8 +4,10 @@ extends VBoxContainer
 
 signal budget_requested(kind: String, value: int)
 signal routes_requested(market_id: String, destination_id: String)
+signal refresh_requested
 
 const Style = preload("res://ui/economy_style.gd")
+const View = preload("res://ui/trade_route_view.gd")
 const COMMIT_DELAY := 0.24
 const BUDGET_ROWS: Array[Dictionary] = [
 	{"kind": "army_maintenance", "name": "Army Maintenance", "icon": "army", "default": 75},
@@ -31,9 +33,11 @@ var _market_indices: Dictionary = {}
 var _sort_column := 0
 var _sort_descending := false
 var _building := false
+var _merchant_label: Label
+var _rights_label: Label
 
 
-func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], markets: Array[Dictionary], selected_market: String = "") -> void:
+func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], markets: Array[Dictionary], selected_market: String = "", merchant: Dictionary = {}) -> void:
 	_building = true
 	if is_instance_valid(_debounce):
 		_debounce.stop()
@@ -64,8 +68,23 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 	_build_summary()
 	_build_budgets(budget)
 	_build_routes(markets, selected_market)
+	_update_merchant(merchant)
 	update_totals(finance)
 	_building = false
+
+
+func update_routes(rows: Array[Dictionary], markets: Array[Dictionary], merchant: Dictionary) -> void:
+	# Never rebuild budget controls during a live ledger refresh.
+	_rows.assign(rows)
+	var selected := str(_picker.get_item_metadata(_picker.selected)) if not _picker.disabled and _picker.selected >= 0 else ""
+	_fill_markets(markets, selected)
+	_update_merchant(merchant)
+	_populate_routes()
+
+
+func _update_merchant(summary: Dictionary) -> void:
+	_merchant_label.text = View.merchant_text(summary)
+	_merchant_label.tooltip_text = View.merchant_tooltip(summary)
 
 
 func update_totals(finance: Dictionary) -> void:
@@ -216,6 +235,17 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 	var section := _section("Trade Routes", "ship")
 	section.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	(section.get_parent() as PanelContainer).size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var pool_row := HBoxContainer.new()
+	section.add_child(pool_row)
+	_merchant_label = Style.label("", 17, Style.GOLD)
+	_merchant_label.name = "MerchantPool"
+	_merchant_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pool_row.add_child(_merchant_label)
+	var refresh := Style.button("Refresh")
+	refresh.name = "RefreshFinance"
+	refresh.tooltip_text = "Refresh live income, routes and merchant capacity without resetting budget edits."
+	refresh.pressed.connect(func(): refresh_requested.emit())
+	pool_row.add_child(refresh)
 	_tree = Tree.new()
 	_tree.name = "TradeLedger"
 	_tree.columns = 3
@@ -234,6 +264,7 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 		_tree.set_column_title_alignment(column, HORIZONTAL_ALIGNMENT_CENTER)
 	_tree.column_title_clicked.connect(_sort_routes)
 	_tree.item_activated.connect(_edit_selected_route)
+	_tree.item_selected.connect(_select_route_source)
 	section.add_child(_tree)
 	_route_icon = _texture("crate", 20)
 	var footer := HBoxContainer.new()
@@ -246,8 +277,25 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 	_picker.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_picker.add_theme_font_size_override("font_size", 20)
 	_picker.add_theme_constant_override("icon_max_width", 28)
-	_picker.tooltip_text = "Choose one of your market centres."
+	_picker.tooltip_text = "Choose an owned source market centre. Its legal owner controls its routes."
 	footer.add_child(_picker)
+	_edit_button = Style.button("Edit Trade Routes", true, "ship")
+	_edit_button.name = "EditTradeRoutes"
+	_edit_button.custom_minimum_size.y = 48
+	_edit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_edit_button.pressed.connect(_open_trade_routes)
+	footer.add_child(_edit_button)
+	_rights_label = Style.label("", 16, Style.MUTED)
+	_rights_label.name = "RouteOwnershipReason"
+	_rights_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	section.add_child(_rights_label)
+	_fill_markets(markets, selected_market)
+	_populate_routes()
+
+
+func _fill_markets(markets: Array[Dictionary], selected_market: String) -> void:
+	_market_indices.clear()
+	_picker.clear()
 	var market_icon := _texture("market", 26)
 	var selected := 0
 	for market: Dictionary in markets:
@@ -256,23 +304,13 @@ func _build_routes(markets: Array[Dictionary], selected_market: String) -> void:
 		var index := _picker.item_count - 1
 		_picker.set_item_metadata(index, market_id)
 		_market_indices[market_id] = index
-		if market_id == selected_market:
-			selected = index
-	if _picker.item_count > 0:
-		_picker.select(selected)
-	else:
-		_picker.add_item("No owned market centre")
-		_picker.disabled = true
-	_edit_button = Style.button("Edit Trade Routes", true, "ship")
-	_edit_button.name = "EditTradeRoutes"
-	_edit_button.custom_minimum_size.y = 48
-	_edit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if market_id == selected_market: selected = index
+	_picker.disabled = markets.is_empty()
+	if markets.is_empty(): _picker.add_item("No owned source market centre")
+	else: _picker.select(selected)
 	_edit_button.disabled = markets.is_empty()
-	_edit_button.tooltip_text = "Set export shares from the selected market centre." if not _edit_button.disabled else (
-		"You need to own a market centre to edit its export routes.")
-	_edit_button.pressed.connect(_open_trade_routes)
-	footer.add_child(_edit_button)
-	_populate_routes()
+	_edit_button.tooltip_text = "Choose a destination, activate or switch this source's route, or restore automatic routing." if not markets.is_empty() else "Only the source market centre's legal owner can change its routes."
+	_rights_label.text = "Only the source centre's legal owner controls its routes. You currently own no source centre." if markets.is_empty() else "Select a route or source, then Edit Trade Routes. One active route uses one merchant."
 
 
 func _populate_routes() -> void:
@@ -282,7 +320,7 @@ func _populate_routes() -> void:
 	_rows.sort_custom(_route_less)
 	_tree.clear()
 	var root := _tree.create_item()
-	var headings: Array[String] = ["Route", "Export", "Profit"]
+	var headings: Array[String] = ["Current route", "Exports", "Your profit / mo"]
 	for column in headings.size():
 		var arrow := "  ▾" if _sort_descending else "  ▴"
 		_tree.set_column_title(column, headings[column] + (arrow if column == _sort_column else "  ↕"))
@@ -293,13 +331,14 @@ func _populate_routes() -> void:
 		item.set_metadata(0, id)
 		item.set_metadata(1, row)
 		item.set_text(0, str(row.get("name", id)))
-		item.set_tooltip_text(0, "Double-click to edit this route’s export share." if _market_indices.has(row.get("source")) else (
-			"The owner of the source market centre controls this route."))
+		var tip := View.actual_tooltip(row) + ("\nDouble-click to edit this source's routes." if _market_indices.has(row.get("source")) else "\nThis source is controlled by another country's legal owner.")
+		for column in 3: item.set_tooltip_text(column, tip)
 		item.set_icon(0, _route_icon)
 		item.set_icon_max_width(0, 22)
 		item.set_text(1, "%.2f" % float(row.get("export", 0.0)))
-		var profit := float(row.get("profit", 0.0))
-		item.set_text(2, "%.2f" % profit)
+		var profit := View.exact(row, "player_profit")
+		item.set_text(2, View.signed_money(profit))
+		if row.get("merchant_limited", false): item.set_text(0, str(row.get("name", id)) + " · paused: merchant limit")
 		item.set_custom_color(2, Style.POSITIVE if profit > 0.0 else Style.NEGATIVE if profit < 0.0 else Style.INK)
 		item.set_text_alignment(1, HORIZONTAL_ALIGNMENT_CENTER)
 		item.set_text_alignment(2, HORIZONTAL_ALIGNMENT_CENTER)
@@ -325,9 +364,9 @@ func _route_less(a: Dictionary, b: Dictionary) -> bool:
 		if comparison != 0:
 			return comparison > 0 if _sort_descending else comparison < 0
 	else:
-		var key := "export" if _sort_column == 1 else "profit"
-		var a_value := float(a.get(key, 0.0))
-		var b_value := float(b.get(key, 0.0))
+		var key := "export" if _sort_column == 1 else "player_profit"
+		var a_value := View.exact(a, key)
+		var b_value := View.exact(b, key)
 		if a_value != b_value:
 			return a_value > b_value if _sort_descending else a_value < b_value
 	var tie := a_name.naturalnocasecmp_to(b_name)
@@ -383,10 +422,23 @@ func _edit_selected_route() -> void:
 	_open_trade_routes(str(route.get("target", "")))
 
 
+func _select_route_source() -> void:
+	var item := _tree.get_selected()
+	if item == null or not item.get_metadata(1) is Dictionary: return
+	var route: Dictionary = item.get_metadata(1)
+	var source := str(route.get("source", ""))
+	if _market_indices.has(source): _picker.select(int(_market_indices[source]))
+
+
 func _open_trade_routes(destination_id: String = "") -> void:
 	if _picker.disabled or _picker.selected < 0:
 		return
 	flush_pending_budget_changes()
+	var item := _tree.get_selected()
+	if destination_id.is_empty() and item != null and item.get_metadata(1) is Dictionary:
+		var route: Dictionary = item.get_metadata(1)
+		if str(route.get("source", "")) == str(_picker.get_item_metadata(_picker.selected)):
+			destination_id = str(route.get("target", ""))
 	routes_requested.emit(str(_picker.get_item_metadata(_picker.selected)), destination_id)
 
 

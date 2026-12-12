@@ -100,10 +100,12 @@ func verify() -> void:
 	var projects: Array=Native.invoke("inspect",{"province":target}).get("projects",[])
 	check(not projects.is_empty() and projects[0].get("claim_quality")==1 and projects[0].get("claim_lifetime_days")==365,"unassisted UI claim creates weak one-year claim")
 	app._select_province(cap);await settle();app._open_agents("merchant");await settle()
+	var merchants_before: Dictionary = Native.invoke("actors").summary.merchant
 	var attraction: Array=buttons(app,"Increase market attraction")
 	check(attraction.size()==1 and not attraction[0].disabled,"merchant task available for selected owned province")
 	if not attraction.is_empty():attraction[0].pressed.emit();await settle()
-	check(Native.invoke("actors").summary.merchant.available==0 and app.agent_buttons.merchant.text.contains("0/1"),"agent task reserves actor and updates infobar")
+	var merchants_after: Dictionary = Native.invoke("actors").summary.merchant
+	check(merchants_after.tasks == merchants_before.tasks + 1 and merchants_after.available == merchants_before.available - 1 and app.agent_buttons.merchant.text.contains("%d/%d" % [merchants_after.available, merchants_after.max]),"agent task reserves one merchant and updates the population-based limit in the infobar")
 	var short_arc:=preload("res://map/overlay_layer.gd").smooth_route(PackedVector2Array([Vector2.ZERO,Vector2(100,0)]))
 	check(short_arc.size()>2 and short_arc[6].y!=0 and short_arc[-1]==Vector2(100,0),"single-leg journey also has a slight curve")
 	var dark:=preload("res://ui/campaign_style.gd").parchment_theme()

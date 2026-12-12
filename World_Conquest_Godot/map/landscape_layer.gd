@@ -160,23 +160,28 @@ func _configure_rivers(source: Dictionary) -> void:
 		if channel.taper_source and points[0].distance_to(points[1]) > channel.taper_length:
 			points.insert(1, points[0].move_toward(points[1], channel.taper_length))
 			channel.points = points
-	var shader := ShaderMaterial.new()
-	shader.shader = load(RIVER_SURFACE) as Shader
-	# Two meshes for the entire network: bank first, water second. All river
-	# coordinates, widths, joins and end caps are baked just once on load.
-	_add_river_mesh("RiverBanks", channels, 1.0, .10, Color("#637b72"), shader)
-	_add_river_mesh("RiverWater", channels, .82, 0, Color("#91adb1"), shader)
+	var water := ShaderMaterial.new()
+	water.shader = load(RIVER_SURFACE) as Shader
+	water.set_shader_parameter("pattern", data.load_texture("res://assets/terrain/sea_sky_noise.png"))
+	var banks := water.duplicate() as ShaderMaterial
+	banks.set_shader_parameter("bank_pass", true)
+	# A stationary wet margin below the moving water. The true bank and
+	# navigable channel keep the original widths used to place bridges.
+	_add_river_mesh("RiverBanks", channels, 1.0, .22, banks)
+	_add_river_mesh("RiverWater", channels, .92, 0.0, water)
 	river_mesh_builds += 1
 
-func _add_river_mesh(label: String, channels: Array, width_scale: float, padding: float, color: Color, shader: ShaderMaterial) -> void:
+func _add_river_mesh(label: String, channels: Array, width_scale: float, padding: float, shader: ShaderMaterial) -> void:
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
+	var cap_axis := PackedColorArray()
 	var indices := PackedInt32Array()
 	for channel: Dictionary in channels:
 		var points: PackedVector2Array = channel.points
 		var radius: float = float(channel.width) * width_scale * .5 + padding
 		var first := vertices.size()
 		var distance := 0.0
+		var phase := float(posmod(str(channel.id).hash(), 4096)) / 32.0
 		for index in points.size():
 			if index > 0: distance += points[index - 1].distance_to(points[index])
 			var local_radius: float = radius * smoothstep(0.0, float(channel.taper_length), distance) if channel.taper_source else radius
@@ -187,24 +192,37 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			var normal := (before.orthogonal() + after.orthogonal()).normalized()
 			if normal.length_squared() < .001: normal = after.orthogonal()
 			var offset: Vector2 = normal * minf(local_radius * 2.0, local_radius / maxf(.25, absf(normal.dot(after.orthogonal()))))
-			vertices.append(points[index] - offset); uvs.append(Vector2(-1, 0))
-			vertices.append(points[index] + offset); uvs.append(Vector2(1, 0))
+			vertices.append(points[index] - offset)
+			uvs.append(Vector2(-1, distance+phase))
+			vertices.append(points[index] + offset)
+			uvs.append(Vector2(1, distance+phase))
+			cap_axis.append(Color(.5,1,1))
+			cap_axis.append(Color(.5,1,1))
 			if index > 0:
 				var corner := first + index * 2
 				for vertex: int in [corner - 2, corner - 1, corner, corner, corner - 1, corner + 1]: indices.append(vertex)
-		for endpoint: Vector2 in [points[0], points[-1]]:
-			if channel.taper_source and endpoint == points[0]: continue
+		for end in [0, points.size()-1]:
+			if channel.taper_source and end == 0: continue
+			var endpoint: Vector2 = points[end]
+			var tangent := (points[1]-points[0]).normalized() if end == 0 else (points[-1]-points[-2]).normalized()
+			var station := phase if end == 0 else phase+distance
 			var center := vertices.size()
-			vertices.append(endpoint); uvs.append(Vector2.ZERO)
+			vertices.append(endpoint)
+			uvs.append(Vector2(0,station))
+			cap_axis.append(Color(.5,1,1))
 			for step in range(13):
 				var direction := Vector2.from_angle(TAU * step / 12.0)
-				vertices.append(endpoint + direction * radius); uvs.append(direction)
+				var along := direction.dot(tangent)
+				vertices.append(endpoint + direction * radius)
+				uvs.append(Vector2(direction.dot(tangent.orthogonal()),station+along*radius))
+				cap_axis.append(Color(.5+.5*along,1,1))
 				if step > 0:
 					indices.append(center); indices.append(center + step); indices.append(center + step + 1)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
 	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = cap_axis
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
@@ -213,7 +231,6 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 	item.mesh = mesh
 	item.material = shader
 	item.use_parent_material = false
-	item.self_modulate = color
 	add_child(item)
 	river_triangles += indices.size() / 3
 

@@ -168,15 +168,21 @@ inline void refresh_authority(json& w){
 inline void refresh_if_needed(json& w){
     const int today = day(w);
     std::size_t signature=0;
+    std::map<std::string_view,long long> residents;
     auto mix=[&](std::size_t value){signature^=value+0x9e3779b9+(signature<<6)+(signature>>2);};
     auto word=[&](std::string_view value){mix(std::hash<std::string_view>{}(value));};
     auto scalar=[&](double value){mix(std::hash<double>{}(value));};
     for(const auto& item:obj(w,"provinces").items()){const auto& p=item.value();if(!land(p))continue;
         const auto owner = text_view(p,"owner");word(item.key());word(owner);word(text_view(p,"controller",owner));
+        if (owner != "Neutral") residents[owner] += p.value("urban", 0LL) + p.value("rural", 0LL);
         scalar(num(p,"base_authority",100));scalar(num(p,"authority_local_modifier"));scalar(num(p,"x"));scalar(num(p,"y"));scalar(num(obj(p,"buildings"),"Courthouse"));scalar(development(p));
         const auto modifiers = p.find("authority_modifiers");
         if(modifiers != p.end()) for(const auto& m:*modifiers){const double expiry = num(m,"expires_day");if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}}}
-    for(const auto& item:obj(w,"countries").items()){const auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));}
+    for(auto& item:w.at("countries").items()){
+        auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));
+        const auto found = residents.find(item.key());
+        c["merchant_population"] = found == residents.end() ? 0LL : found->second;
+    }
     auto& receipt=w["governance_finance"];
     if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){refresh_authority(w);receipt["authority_signature"]=signature;}
 }

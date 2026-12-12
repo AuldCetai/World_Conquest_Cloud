@@ -2,6 +2,8 @@
 #include "value_requirements.hpp"
 #include "world_systems.hpp"
 #include "province_index.hpp"
+#include "trade_merchants.hpp"
+#include "trade_road_bonus.hpp"
 // Native C++17 port of v235 core/trade_type1. No Python runtime is used.
 // Monetary arithmetic, simultaneous offers, labor reservations and monthly
 // receipts follow the original value-economy-1 model. Public state is JSON.
@@ -227,13 +229,17 @@ inline void validate_economy_model(const json& model) {
     for(const auto& p:shares) if(p.second>100.0000001) throw std::invalid_argument("Export allocation exceeds100%");
 }
 
-inline double economy_route_factor(const json& route,const json& regions) {
+inline double economy_route_base_factor(const json& route,const json& regions) {
     using namespace economy_detail;
     if(flag(route,"blocked")) return 0.;
     const auto& source=regions.at(str(route,"source",""));
     const auto& target=regions.at(str(route,"target",""));
     double margin=num(source,"craft_bonus")-num(target,"craft_bonus")+num(route,"direction_bonus")-num(route,"transport_cost")+num(target,"attraction_bonus");
     return std::max(0.,1.+margin)*(1.-num(route,"risk"));
+}
+inline double economy_route_factor(const json& route,const json& regions) {
+    const double base=economy_route_base_factor(route,regions);
+    return base+std::max(0.,base-1.)*std::clamp(economy_detail::num(route,"road_bonus_rate"),0.,.05);
 }
 
 // Exact standalone model boundary: useful both for fixtures and imported saves.
@@ -281,6 +287,46 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         routes_by_source[str(route.value(),"source","")].push_back(route.key());
         factors[route.key()] = economy_route_factor(route.value(),regions);
     }
+    std::map<std::string,int> capacity,used;
+    std::set<std::string> selected,limited;
+    std::map<std::string,double> requests,remaining;
+    std::vector<std::string> manual,automatic;
+    for(const auto& [id,route]:model["routes"].items()) {
+        const auto source=str(route,"source",""),tag=str(route,"merchant_owner","");
+        const auto& region=regions.at(source);
+        requests[id]=0.;remaining[source]=std::min(num(region,"pool"),num(region,"export_capacity"));
+        if(route.contains("merchant_capacity"))capacity[tag]=std::max(0,integer(route,"merchant_capacity"));
+        if(flag(route,"blocked")||remaining[source]<=0||num(regions.at(str(route,"target","")),"demand")<=0)continue;
+        if(flag(model["regions"].at(source),"player_controlled")) {
+            if(num(route,"share")>0)manual.push_back(id);
+        }else if(factors.at(id)>1.)automatic.push_back(id);
+    }
+    auto reserve=[&](const std::string& id) {
+        const auto tag=str(model["routes"].at(id),"merchant_owner","");
+        if(capacity.count(tag)&&used[tag]>=capacity.at(tag)){limited.insert(id);return false;}
+        ++used[tag];selected.insert(id);return true;
+    };
+    // Explicit player allocations take priority over automatic exports. Legacy
+    // overcommitted saves keep their policy, with smaller shares paused first.
+    std::sort(manual.begin(),manual.end(),[&](const auto& a,const auto& b){
+        const double x=num(model["routes"].at(a),"share"),y=num(model["routes"].at(b),"share");return x==y?a<b:x>y;});
+    for(const auto& id:manual)if(reserve(id)) {
+        const auto& r=model["routes"].at(id);requests[id]=num(regions.at(str(r,"source","")),"pool")*num(r,"share")/100.;
+    }
+    std::sort(automatic.begin(),automatic.end(),[&](const auto& a,const auto& b){return factors.at(a)==factors.at(b)?a<b:factors.at(a)>factors.at(b);});
+    json potential=json::object();
+    for(const auto& id:manual){const auto tag=str(model["routes"].at(id),"merchant_owner","");potential[tag]=integer(potential,tag)+1;}
+    auto unconstrained=remaining;
+    for(const auto& id:automatic) {
+        const auto& r=model["routes"].at(id);const auto source=str(r,"source","");
+        const double amount=std::min(unconstrained[source],num(regions.at(str(r,"target","")),"demand"));
+        if(amount>0){unconstrained[source]-=amount;const auto tag=str(r,"merchant_owner","");potential[tag]=integer(potential,tag)+1;}
+    }
+    for(const auto& id:automatic) {
+        const auto& r=model["routes"].at(id);const auto source=str(r,"source","");
+        const double amount=std::min(remaining[source],num(regions.at(str(r,"target","")),"demand"));
+        if(amount>0&&reserve(id)){requests[id]=amount;remaining[source]-=amount;}
+    }
     for(auto ri=regions.begin();ri!=regions.end();++ri) {
         const auto& source=ri.value();
         const auto group = routes_by_source.find(ri.key());
@@ -288,25 +334,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         const auto& routes = group->second;
         std::map<std::string,double> requested;
         for (const auto& id : routes) requested.emplace(id, 0.);
-        double available=std::min(num(source,"pool"),num(source,"export_capacity"));
-        if(flag(model["regions"].at(ri.key()),"player_controlled")) {
-            for(const auto& id:routes) {
-                const auto& r=model["routes"][id];
-                requested[id]=flag(r,"blocked")?0.:num(source,"pool")*num(r,"share")/100.;
-            }
-        } else {
-            auto ranked=routes;
-            std::sort(ranked.begin(),ranked.end(),[&](const std::string& a,const std::string& b) {
-                const double fa=factors.at(a),fb=factors.at(b);
-                return fa==fb?a<b:fa>fb;
-            });
-            for(const auto& id:ranked) {
-                const auto& r=model["routes"][id];
-                if(factors.at(id)<=1.) continue;
-                double amount=std::min(available,num(regions.at(str(r,"target","")),"demand"));
-                requested[id]=amount;available-=amount;
-            }
-        }
+        for(const auto& id:routes)requested[id]=requests.at(id);
         double total=0.;for(const auto& r:requested) total+=r.second;
         double cap=std::min(num(source,"pool"),num(source,"export_capacity"));
         double scale=total?std::min(1.,cap/total):1.;
@@ -322,15 +350,39 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         double scale=incoming[target]?std::min(1.,num(regions.at(target),"demand")/incoming[target]):1.;
         double accepted=num(row,"offered")*scale,returned=accepted*num(row,"factor"),profit=returned-accepted;
         row["accepted"]=accepted;row["returned"]=returned;row["profit"]=profit;
+        const double base_factor=economy_route_base_factor(route,regions);
+        row["base_factor"]=base_factor;row["base_profit"]=accepted*(base_factor-1.);
+        row["road_bonus_income"]=accepted*std::max(0.,base_factor-1.)*std::clamp(num(route,"road_bonus_rate"),0.,.05);
+        for(const auto& [key,value]:route.items())if(key.rfind("road_",0)==0)row[key]=value;
+        row["merchant_owner"]=str(route,"merchant_owner","");row["merchant_limited"]=limited.count(it.key())!=0;
+        row["active"]=num(row,"offered")>0;row["income"]=returned;row["cost"]=accepted;
         row["unsold"]=num(row,"offered")-accepted;row["source"]=sourceId;row["target"]=target;
         double pool=num(source,"pool");
-        for(auto o=source["owners"].begin();o!=source["owners"].end();++o)
-            if(num(o.value())>0 && pool) income[o.key()]=num(income,o.key())+profit*num(o.value())/pool;
-        for(const auto& key:{"requested","offered","accepted","returned","profit","unsold"}) row[key]=economy_money(num(row,key));
+        const auto player=str(model,"player_tag","");
+        const double player_share=pool>0?std::max(0.,num(source["owners"],player))/pool:0.;
+        row["player_profit"]=economy_money(profit*player_share);
+        row["player_road_bonus_income"]=economy_money(num(row,"road_bonus_income")*player_share);
+        row["player_profit_exact"]=profit*player_share;
+        row["player_road_bonus_income_exact"]=num(row,"road_bonus_income")*player_share;
+        row["manual"]=flag(model["regions"].at(sourceId),"player_controlled");row["automatic"]=!flag(model["regions"].at(sourceId),"player_controlled");
+        for(auto o=source["owners"].begin();o!=source["owners"].end();++o) {
+            if(num(o.value())<=0 || pool<=0) continue;
+            const double earned=profit*num(o.value())/pool;
+            income[o.key()]=num(income,o.key())+earned;
+            if(owner_totals) {
+                auto& owner=(*owner_totals)[o.key()];
+                owner["trade_exact"]=num(owner,"trade_exact")+earned;
+            }
+        }
+        for(const auto& key:{"requested","offered","accepted","returned","profit","unsold","base_profit","road_bonus_income","income","cost"}) row[key]=economy_money(num(row,key));
         rows[it.key()]=std::move(row);
     }
     for(auto& value:income) value=economy_money(num(value));
-    return {{"regions",std::move(regions)},{"routes",std::move(rows)},{"income",std::move(income)}};
+    json usage=json::object();
+    for(const auto& row:rows)if(flag(row,"active")&&!str(row,"merchant_owner","").empty()) {
+        const auto tag=str(row,"merchant_owner","");usage[tag]=integer(usage,tag)+1;
+    }
+    return {{"regions",std::move(regions)},{"routes",std::move(rows)},{"income",std::move(income)},{"merchant_usage",std::move(usage)},{"merchant_potential",std::move(potential)}};
 }
 
 inline void seed_economy(json& world,const json& config) {
@@ -374,11 +426,12 @@ inline void seed_economy(json& world,const json& config) {
 
 // Translate normalized world state into the exact model. Market centre policy
 // belongs to its legal owner, not to the owner of every province in the region.
-inline json economy_model(const json& world,const json& config) {
+inline json economy_model(const json& world,const json& config,const std::string& override_hub="",const json& override_preference=json()) {
     using namespace economy_detail;
     json data={{"format","value-economy-1"},{"month",0},{"rules",object(config,"rules")},
         {"buildings",object(config,"buildings")},{"nations",json::object()},
         {"regions",json::object()},{"provinces",json::object()},{"routes",json::object()}};
+    data["player_tag"]=str(world,"player_tag","");
     const auto& provinces=object(world,"provinces");
     for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it)
         data["nations"][it.key()]={{"name",str(it.value(),"name",it.key())},{"treasury",0.}};
@@ -413,7 +466,7 @@ inline json economy_model(const json& world,const json& config) {
     for(const auto& pair:centres) {
         const auto& source=pair.first;const auto& p=provinces.at(pair.second);
         auto controller=owner(p);
-        json pref=object(preferences,source);
+        json pref=source==override_hub?override_preference:object(preferences,source);
         if(str(pref,"owner","")!=controller) pref=json::object();
         data["regions"][source]["player_controlled"]=flag(pref,"manual");
         std::vector<std::pair<double,std::string>> distances;
@@ -450,12 +503,86 @@ inline json economy_model(const json& world,const json& config) {
             if(!centres.count(a)||!centres.count(b)) continue;
             const auto& p=provinces.at(centres.at(a));const auto& q=provinces.at(centres.at(b));
             r["blocked"]=flag(r,"blocked")||at_war(world,owner(p),owner(q))||!controlled(p)||!controlled(q);
+            const auto pref=a==override_hub?override_preference:object(preferences,a);
+            if(str(pref,"owner","")==owner(p))r["share"]=num(object(pref,"shares"),b);
         }
+    }
+    std::map<std::string,int> merchant_capacity;
+    for(auto& route:data["routes"]) {
+        const auto a=str(route,"source",""),b=str(route,"target","");
+        if(!centres.count(a)||!centres.count(b))continue;
+        const auto tag=owner(provinces.at(centres.at(a)));
+        route["merchant_owner"]=tag;
+        const auto& countries=object(world,"countries");
+        if(countries.contains(tag)&&countries.at(tag).contains("merchant_population")) {
+            if(!merchant_capacity.count(tag))merchant_capacity[tag]=trade_merchants::route_capacity(world,tag);
+            route["merchant_capacity"]=merchant_capacity.at(tag);
+        }else if(tag=="Neutral")route["merchant_capacity"]=0;
+        route.update(trade_road_bonus(world,config,a,b,centres.at(a),centres.at(b)));
     }
     return data;
 }
 
-inline json economy_snapshot(const json& world,const json& config) {
+inline json economy_route_candidates(const json& world,const json& config,const json& model,const json& forecast) {
+    using namespace economy_detail;
+    json candidates=json::object();
+    const auto& regions=object(forecast,"regions");
+    const auto& definitions=object(model,"regions");
+    const auto& provinces=object(world,"provinces");
+    const auto scenario=str(world,"id","");
+    const auto& overrides=object(object(config,"route_overrides"),scenario);
+    std::map<std::string,double> incoming;
+    std::map<std::string,int> manual_usage;
+    for(const auto& row:object(forecast,"routes")) {
+        incoming[str(row,"target","")]+=num(row,"offered");
+        if(flag(row,"active")&&flag(definitions.at(str(row,"source","")),"player_controlled"))++manual_usage[str(row,"merchant_owner","")];
+    }
+    for(const auto& [source,definition]:definitions.items()) {
+        const auto centre=str(definition,"centre","");const auto& p=provinces.at(centre);
+        const auto tag=owner(p),player=str(world,"player_tag","");
+        if(!player.empty()&&tag!=player)continue;
+        int source_manual=0;
+        for(const auto& row:object(forecast,"routes"))if(str(row,"source","")==source&&flag(row,"active")&&flag(definition,"player_controlled"))++source_manual;
+        const int cap=object(world,"countries").contains(tag)?trade_merchants::route_capacity(world,tag):0;
+        for(const auto& [target,target_definition]:definitions.items()) {
+            if(source==target)continue;
+            const auto& q=provinces.at(str(target_definition,"centre",""));
+            const double distance=std::hypot(coordinate(p,false)-coordinate(q,false),coordinate(p,true)-coordinate(q,true));
+            const auto id=source+">"+target;
+            if(world.contains("economy_routes")&&world["economy_routes"].is_object()&&!object(model,"routes").contains(id))continue;
+            json route={{"source",source},{"target",target},{"direction_bonus",num(config,"default_direction_bonus",.06)},
+                {"transport_cost",std::min(.15,distance/20000.)},{"risk",std::min(.2,distance/15000.)},
+                {"blocked",at_war(world,tag,owner(q))||!controlled(p)||!controlled(q)}};
+            for(const auto field:{"direction_bonus","transport_cost","risk"})if(object(overrides,id).contains(field))route[field]=overrides.at(id).at(field);
+            if(object(model,"routes").contains(id))route=object(model,"routes").at(id);
+            route.update(trade_road_bonus(world,config,source,target,centre,str(target_definition,"centre","")));
+            const auto& current=object(object(forecast,"routes"),id);
+            const double offered=flag(route,"blocked")?0.:std::min(num(regions.at(source),"pool"),num(regions.at(source),"export_capacity"));
+            const double other=std::max(0.,incoming[target]-num(current,"offered"));
+            const double accepted=(other+offered)>0?offered*std::min(1.,num(regions.at(target),"demand")/(other+offered)):0.;
+            const double factor=economy_route_factor(route,regions),base=economy_route_base_factor(route,regions);
+            route["forecast_income"]=economy_money(accepted*factor);route["forecast_cost"]=economy_money(accepted);
+            route["forecast_profit"]=economy_money(accepted*(factor-1.));
+            route["road_bonus_income"]=economy_money(accepted*(factor-base));
+            const double pool=num(regions.at(source),"pool");
+            const double share=pool>0?std::max(0.,num(object(regions.at(source),"owners"),player))/pool:0.;
+            route["forecast_player_profit"]=economy_money(accepted*(factor-1.)*share);
+            route["forecast_player_road_bonus_income"]=economy_money(accepted*(factor-base)*share);
+            route["forecast_player_profit_exact"]=accepted*(factor-1.)*share;
+            route["forecast_player_road_bonus_income_exact"]=accepted*(factor-base)*share;
+            route["forecast_basis"]="source_100_percent_single_destination";
+            route["forecast_requires_merchant"]=true;route["merchant_owner"]=tag;
+            route["merchant_available"]=cap-(manual_usage[tag]-source_manual)>0;
+            route["active"]=flag(current,"active");route["manual"]=flag(definition,"player_controlled");
+            route["automatic"]=!flag(definition,"player_controlled");route["current_profit"]=num(current,"profit");
+            route["merchant_limited"]=flag(current,"merchant_limited");
+            candidates[id]=std::move(route);
+        }
+    }
+    return candidates;
+}
+
+inline json economy_snapshot(const json& world,const json& config,bool with_candidates=false) {
     using namespace economy_detail;
     json model=economy_model(world,config),owners=json::object(),centres=json::object();
     for(auto r=model["regions"].begin();r!=model["regions"].end();++r) centres[r.key()]=r.value()["centre"];
@@ -465,9 +592,61 @@ inline json economy_snapshot(const json& world,const json& config) {
         auto& r=it.value();double base=num(r,"gross")-num(r,"upkeep"),trade=num(forecast["income"],it.key())-base;
         r["trade"]=trade;r["income"]=num(r,"gross")+std::max(0.,trade);
         r["cost"]=num(r,"upkeep")+std::max(0.,-trade);r["net"]=base+trade;
-        for(auto& v:r) v=economy_money(num(v));
+        for(auto& [key,v]:r.items()) if(key!="trade_exact") v=economy_money(num(v));
     }
-    return {{"model",std::move(model)},{"forecast",std::move(forecast)},{"owners",std::move(owners)},{"centres",std::move(centres)}};
+    json candidates=with_candidates?economy_route_candidates(world,config,model,forecast):json::object();
+    return {{"model",std::move(model)},{"forecast",std::move(forecast)},{"owners",std::move(owners)},{"centres",std::move(centres)},{"candidates",std::move(candidates)}};
+}
+
+inline std::string economy_trade_usage_signature(const json& world) {
+    using namespace economy_detail;
+    std::uint64_t hash=1469598103934665603ull;
+    auto add=[&](const std::string& value){for(unsigned char c:value){hash^=c;hash*=1099511628211ull;}hash^=255;hash*=1099511628211ull;};
+    std::map<std::string,int> tasks;
+    for(const auto& task:object(object(world,"actors"),"tasks"))if(str(task,"role","")=="merchant")++tasks[str(task,"owner","")];
+    std::set<std::string> seat_owners;
+    for(const auto& [hub,definition]:object(world,"market_centres").items()) {
+        add(hub);const auto centre=definition.is_string()?str(definition):str(definition,"province",str(definition,"centre",""));
+        add(centre);const auto& p=object(object(world,"provinces"),centre);add(owner(p));add(str(p,"controller",""));seat_owners.insert(owner(p));
+        const auto& preference=object(prefs(world),hub);
+        if(str(preference,"owner","")==owner(p)) {
+            if(flag(preference,"manual")) {
+                add("manual");
+                for(const auto& [target,share]:object(preference,"shares").items())if(num(share)>0){add(target);add(std::to_string(num(share)));}
+            }else {
+                // AI periodically persists an explicit default automatic policy.
+                // It is the same allocation as the absent policy, not a change.
+                for(const auto& [target,share]:object(preference,"shares").items()){add("auto_extra");add(target);}
+            }
+        }
+    }
+    const auto& countries=object(world,"countries");const auto& state=object(world,"economy");
+    const auto& potential=object(state,"trade_route_potential");
+    for(const auto& tag:seat_owners)if(countries.contains(tag)) {
+        const int slots=std::max(0,trade_merchants::capacity(countries.at(tag))-tasks[tag]);
+        // A 12->11 slot change cannot affect a node with at most one funded
+        // profitable outbound route. Zero-cash seats similarly need no scan.
+        add(tag);add(std::to_string(std::min(slots,state.contains("trade_route_potential")?integer(potential,tag):slots)));
+    }
+    for(const auto& war:object(object(world,"military"),"wars"))if(flag(war,"active",true)&&seat_owners.count(str(war,"attacker",""))&&seat_owners.count(str(war,"defender",""))){add(str(war,"attacker",""));add(str(war,"defender",""));}
+    return std::to_string(hash);
+}
+inline void economy_apply_trade_route_usage(json& world,const json& market) {
+    using namespace economy_detail;
+    const auto& usage=object(object(market,"forecast"),"merchant_usage");
+    std::map<std::string,int> tasks;
+    for(const auto& task:object(object(world,"actors"),"tasks"))if(str(task,"role","")=="merchant")++tasks[str(task,"owner","")];
+    for(auto& [tag,country]:world["countries"].items()) {
+        country["trade_routes_used"]=integer(usage,tag);
+        trade_merchants::update_summary(country,tasks[tag]);
+    }
+    world["economy"]["trade_route_potential"]=object(object(market,"forecast"),"merchant_potential");
+    world["economy"]["trade_usage_signature"]=economy_trade_usage_signature(world);
+}
+inline void economy_refresh_trade_route_usage(json& world,const json& config,bool force=true) {
+    using namespace economy_detail;
+    if(!force&&str(object(world,"economy"),"trade_usage_signature","")==economy_trade_usage_signature(world))return;
+    economy_apply_trade_route_usage(world,economy_snapshot(world,config));
 }
 
 inline double economy_military_upkeep(const json& world,const std::string& tag) {
@@ -500,6 +679,14 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     json snap,base=summary;
     if(base.is_null()) {snap=economy_snapshot(world,config);base=object(snap["owners"],tag);}
     const auto& country=object(object(world,"countries"),tag);
+    // Pay only whole cents, carrying sub-cent trade gains and losses between months.
+    // Older frozen reports contain only the amount already rounded for that month.
+    if(base.contains("trade_exact")) {
+        const double posted=economy_money(num(base,"trade_exact")+num(country,"trade_remainder"));
+        base["trade"]=posted;
+        base["income"]=num(base,"gross")+std::max(0.,posted);
+        base["cost"]=num(base,"upkeep")+std::max(0.,-posted);
+    }
     const auto& supplied=country.contains("budget")?object(country,"budget"):object(country,"budgets");
     const auto& defaults=world.contains("budget_defaults")?object(world,"budget_defaults"):object(world,"default_budgets");
     auto budget=[&](const std::string& k,double d) {return num(supplied,k,num(defaults,k,d));};
@@ -527,7 +714,9 @@ inline json economy_totals(const json& world,const json& config,const std::strin
 inline void freeze_economy_ready(json& world,const json& config,int month) {
     auto& state=world.at("economy");
     if(state["month"].is_null()||state["month"]!=month) {
-        state["frozen"]=economy_snapshot(world,config)["owners"];state["month"]=month;state["paid"]=json::array();
+        const auto market=economy_snapshot(world,config);
+        economy_apply_trade_route_usage(world,market);
+        state["frozen"]=market["owners"];state["month"]=month;state["paid"]=json::array();
     }
 }
 inline void freeze_economy(json& world,const json& config,int month) {
@@ -543,6 +732,12 @@ inline json collect_economy_country_ready(json& world,const json& config,const s
     for(const auto key:{"upkeep","cost"})totals[key]=economy_money(num(totals,key)+adjustment);totals["net"]=economy_money(num(totals,"net")-adjustment);totals["loan_interest"]=actual_interest;
     for(auto& loan:country["loans"])loan["last_interest_day"]=world.at("day");
     country["treasury"]=economy_money(num(country,"treasury",100.)+num(totals,"net"));
+    const auto& frozen=object(state["frozen"],tag);
+    if(frozen.contains("trade_exact")) {
+        const double remainder=num(country,"trade_remainder")+num(frozen,"trade_exact")-num(totals,"trade");
+        if(std::abs(remainder)<1.e-12) country.erase("trade_remainder");
+        else country["trade_remainder"]=remainder;
+    }
     state["paid"].push_back(tag);
     country["last_economy_report"]={{"income",totals["income"]},{"upkeep",totals["upkeep"]},{"net",totals["net"]},{"trade",totals["trade"]}};
     if(!country.contains("finance_history")||!country["finance_history"].is_array()) country["finance_history"]=json::array();
@@ -755,7 +950,7 @@ inline json economy_estate_availability(const json& world,const std::string& tag
     return {{"missing",shortage?json::array({"Household provisioning"}):json::array()},
         {"required",0},{"penalty",shortage?3.:0.},{"basis","ducat household upkeep"}};
 }
-inline json economy_set_trade_preferences(json& world,const std::string& hub,const std::string& tag,bool manual,const json& shares) {
+inline json economy_set_trade_preferences(json& world,const std::string& hub,const std::string& tag,bool manual,const json& shares,const json& config=json()) {
     using namespace economy_detail;
     if(!shares.is_object()) return {{"ok",false},{"message","Shares must be a destination object."}};
     double total=0.;
@@ -768,6 +963,24 @@ inline json economy_set_trade_preferences(json& world,const std::string& hub,con
     if(it==centre.end()) return {{"ok",false},{"message","Unknown market centre."}};
     auto id=it->is_string()?str(*it):str(*it,"province",str(*it,"centre",""));
     if(owner(object(object(world,"provinces"),id))!=tag) return {{"ok",false},{"message","Only the market centre owner controls its policy."}};
+    if(config.is_object()&&object(world,"countries").contains(tag)) {
+        const json preference={{"owner",tag},{"manual",manual},{"shares",shares}};
+        auto model=economy_model(world,config,hub,preference);
+        for(const auto& [target,value]:shares.items())if(target==hub||!model["regions"].contains(target))
+            return {{"ok",false},{"message","Unknown or identical trade destination."}};
+        for(const auto& [target,value]:shares.items())if(num(value)>0&&world.contains("economy_routes")&&!model["routes"].contains(hub+">"+target))
+            return {{"ok",false},{"message","This imported economy has no configured trade link to that destination."}};
+        auto limited=[&](const json& m) {
+            int count=0;const auto forecast=economy_forecast(m);
+            for(const auto& [key,row]:forecast["routes"].items())
+                if(str(row,"merchant_owner","")==tag&&flag(row,"merchant_limited")&&flag(m["regions"].at(str(row,"source","")),"player_controlled"))++count;
+            return count;
+        };
+        const int paused=limited(model);
+        if(paused>0&&paused>limited(economy_model(world,config)))return {{"ok",false},
+            {"message","Each active trade route needs one available merchant. Reduce another route or release a merchant task."},
+            {"merchant_capacity",trade_merchants::route_capacity(world,tag)}};
+    }
     world["economy"]["preferences"][hub]={{"owner",tag},{"manual",manual},{"shares",shares}};
     return {{"ok",true},{"message","Export allocation updated for the next unsettled month."}};
 }
@@ -848,8 +1061,14 @@ inline void validate_economy_state(const json& world,const json& config) {
         }
         if(sum>100.0000001) throw std::invalid_argument("Export allocation exceeds100%");
     }
+    for(const auto& country:countries) if(country.contains("trade_remainder")) {
+        require_number(country,"trade_remainder",-.005000001);
+        if(num(country,"trade_remainder")>.005000001) throw std::invalid_argument("Invalid fractional trade balance");
+    }
     for(auto it=state["frozen"].begin();it!=state["frozen"].end();++it) {
-        if(!countries.contains(it.key())||!it.value().is_object()||it.value().size()!=6) throw std::invalid_argument("Invalid frozen settlement owner");
+        const auto& row=it.value();
+        if(!countries.contains(it.key())||!row.is_object()||row.size()!=(row.contains("trade_exact")?7u:6u)) throw std::invalid_argument("Invalid frozen settlement owner");
+        if(row.contains("trade_exact")) require_number(row,"trade_exact",-1.e15);
         for(const auto& field:{"gross","upkeep","trade","income","cost","net"}) require_number(it.value(),field,-1.e15);
     }
     for(auto it=provinces.begin();it!=provinces.end();++it) {

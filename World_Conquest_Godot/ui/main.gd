@@ -8,6 +8,7 @@ const WorldMapPreload = preload("res://map/world_map_preload.gd")
 const EconomyWindow = preload("res://ui/economy_window.gd")
 const FinanceMenu = preload("res://ui/finance_menu.gd")
 const TradeRoutesMenu = preload("res://ui/trade_routes_menu.gd")
+const TradeRouteView = preload("res://ui/trade_route_view.gd")
 const SpeedControl = preload("res://ui/speed_control.gd")
 const CampaignStyle = preload("res://ui/campaign_style.gd")
 const ProvinceInspector = preload("res://ui/province_inspector.gd")
@@ -89,6 +90,8 @@ var _economy_shade: ColorRect
 var _finance_menu: FinanceMenu
 var _trade_routes_menu: TradeRoutesMenu
 var _selected_market := ""
+var _economy_refresh_queued := false
+var _economy_refresh_date := ""
 var _difficulty := "Normal"
 var _binding_action := ""
 var _binding_button: Button
@@ -1179,6 +1182,8 @@ func _render_state(next: Dictionary) -> void:
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
 		agent_buttons[role].text="%s %d/%d" % [role.capitalize(),count.get("available",0),count.get("max",1)]
+		if role == "merchant": agent_buttons[role].tooltip_text = TradeRouteView.merchant_tooltip(count)
+	_queue_economy_refresh()
 	infamy_label.text = "Infamy\n%.1f" % country.get("infamy", 0.)
 	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy")))
 	corruption_label.text = "Corruption\n%.1f%%" % country.get("corruption", 0.)
@@ -1754,18 +1759,8 @@ func _open_finance(body: VBoxContainer = null) -> void:
 		_message(result.get("message", "Could not open Finance."))
 		return
 	var market: Dictionary = result.market
-	var routes: Array[Dictionary] = []
-	var forecast: Dictionary = market.get("forecast", {}).get("routes", {})
-	for id: String in forecast:
-		var row: Dictionary = forecast[id]
-		routes.append({"id": id, "name": "%s → %s" % [
-			_market_name(market, row.source), _market_name(market, row.target)],
-			"source": row.source, "target": row.target,
-			"export": row.get("accepted", 0.0), "profit": row.get("profit", 0.0)})
-	var markets: Array[Dictionary] = []
-	for hub: String in market.get("policies", {}):
-		markets.append({"id": hub, "name": _market_name(market, hub)})
-	markets.sort_custom(func(a: Dictionary, b: Dictionary): return a.name.naturalnocasecmp_to(b.name) < 0)
+	var routes := _finance_routes(market)
+	var markets := _owned_market_options(market)
 	if not market.get("policies", {}).has(_selected_market):
 		var capital: String = state.countries[state.player_tag].get("capital", "")
 		for hub: Dictionary in markets:
@@ -1775,30 +1770,72 @@ func _open_finance(body: VBoxContainer = null) -> void:
 	_finance_menu = FinanceMenu.new()
 	_trade_routes_menu = null
 	body.add_child(_finance_menu)
-	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market)
+	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market, _merchant_summary())
 	var debt := preload("res://ui/debt_panel.gd").new()
 	debt.name = "DebtPanel"
 	body.add_child(debt); debt.configure(self)
 	_finance_menu.budget_requested.connect(_set_finance_budget)
 	_finance_menu.routes_requested.connect(func(hub: String, destination: String):
 		_after_day(_finance_menu, _open_trade_routes.bind(hub, destination)))
+	_finance_menu.refresh_requested.connect(func(): _queue_economy_refresh(true))
+	_economy_refresh_date = JSON.stringify(state.get("date", {}))
 
 
 func _market_name(market: Dictionary, id: String) -> String:
 	return str(market.get("names", {}).get(id, id.capitalize()))
 
 
+func _merchant_summary() -> Dictionary:
+	return state.get("countries", {}).get(state.get("player_tag", ""), {}).get("agent_summary", {}).get("merchant", {})
+
+
+func _owned_market_options(market: Dictionary) -> Array[Dictionary]:
+	var markets: Array[Dictionary] = []
+	for hub: String in market.get("policies", {}):
+		markets.append({"id": hub, "name": _market_name(market, hub)})
+	markets.sort_custom(func(a: Dictionary, b: Dictionary): return a.name.naturalnocasecmp_to(b.name) < 0)
+	return markets
+
+
+func _finance_routes(market: Dictionary) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for id: String in market.get("forecast", {}).get("routes", {}):
+		var row: Dictionary = market.forecast.routes[id].duplicate(true)
+		var allocation: float = market.get("policies", {}).get(str(row.source), {}).get("shares", {}).get(str(row.target), 0.0)
+		if not row.get("active", false) and not row.get("merchant_limited", false) and allocation <= 0.0: continue
+		row["id"] = id
+		row["name"] = "%s → %s" % [_market_name(market, str(row.source)), _market_name(market, str(row.target))]
+		row["export"] = row.get("accepted", 0.0)
+		rows.append(row)
+	return rows
+
+
 func _trade_destinations(market: Dictionary, hub: String) -> Array[Dictionary]:
 	var destinations: Array[Dictionary] = []
 	var shares: Dictionary = market.get("policies", {}).get(hub, {}).get("shares", {})
 	var forecast: Dictionary = market.get("forecast", {}).get("routes", {})
+	var candidates: Dictionary = market.get("candidates", {})
 	for target: String in market.get("centres", {}):
 		if target == hub:
 			continue
-		var row: Dictionary = forecast.get("%s>%s" % [hub, target], {})
-		destinations.append({"id": target, "name": _market_name(market, target),
-			"share": shares.get(target, 0.0), "profit": row.get("profit", 0.0)})
+		var key := "%s>%s" % [hub, target]
+		var actual: Dictionary = forecast.get(key, {})
+		# Explicit route networks may permit only some centre pairs.
+		if not candidates.has(key) and actual.is_empty() and float(shares.get(target, 0.0)) <= 0.0: continue
+		var row: Dictionary = candidates.get(key, {}).duplicate(true)
+		row["id"] = target
+		row["name"] = _market_name(market, target)
+		row["share"] = shares.get(target, 0.0)
+		row["candidate_available"] = candidates.has(key)
+		row["active"] = actual.get("active", false)
+		row["merchant_limited"] = actual.get("merchant_limited", false)
+		row["current_player_profit"] = actual.get("player_profit", 0.0)
+		destinations.append(row)
 	return destinations
+
+
+func _trade_context(market: Dictionary, hub: String) -> Dictionary:
+	return {"source": hub, "markets": _owned_market_options(market), "merchant": _merchant_summary()}
 
 
 func _open_trade_routes(hub: String, destination: String = "") -> void:
@@ -1812,13 +1849,31 @@ func _open_trade_routes(hub: String, destination: String = "") -> void:
 	var market_name := _market_name(market, hub)
 	_trade_routes_menu = TradeRoutesMenu.new()
 	_finance_menu = null
-	_show_economy_page(_trade_routes_menu, "Trade Routes — " + market_name)
-	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), market.policies[hub].manual)
+	_show_economy_page(_trade_routes_menu, "Trade Routes")
+	_trade_routes_menu.setup(market_name, _trade_destinations(market, hub), market.policies[hub].manual, _trade_context(market, hub))
 	_trade_routes_menu.focus_destination(destination)
 	_trade_routes_menu.manual_requested.connect(func(shares: Dictionary):
-		_after_day(_trade_routes_menu, _set_trade_routes.bind(hub, true, shares)))
+		_after_day(_trade_routes_menu, _set_trade_routes.bind(_selected_market, true, shares)))
 	_trade_routes_menu.automatic_requested.connect(func():
-		_after_day(_trade_routes_menu, _set_trade_routes.bind(hub, false, {})))
+		_after_day(_trade_routes_menu, _set_trade_routes.bind(_selected_market, false, {})))
+	_trade_routes_menu.source_requested.connect(func(source: String):
+		_after_day(_trade_routes_menu, _change_trade_source.bind(source)))
+	_trade_routes_menu.refresh_requested.connect(func(): _queue_economy_refresh(true))
+	_economy_refresh_date = JSON.stringify(state.get("date", {}))
+
+
+func _change_trade_source(hub: String) -> void:
+	if not is_instance_valid(_trade_routes_menu): return
+	if hub == _selected_market:
+		_queue_economy_refresh(true)
+		return
+	var result := Native.invoke("finance", {"compact": true})
+	if not result.get("ok", false) or not result.market.get("policies", {}).has(hub):
+		_trade_routes_menu.show_result("Only the source market centre's legal owner controls its routes.", false)
+		_queue_economy_refresh(true)
+		return
+	_selected_market = hub
+	_trade_routes_menu.setup(_market_name(result.market, hub), _trade_destinations(result.market, hub), result.market.policies[hub].manual, _trade_context(result.market, hub))
 
 
 func _set_finance_budget(kind: String, value: int) -> void:
@@ -1835,16 +1890,54 @@ func _set_finance_budget(kind: String, value: int) -> void:
 
 
 func _set_trade_routes(hub: String, manual: bool, shares: Dictionary) -> void:
+	if not is_instance_valid(_trade_routes_menu): return
 	var response := Native.invoke("trade_policy", {"market": hub, "manual": manual, "shares": shares})
 	var message: String = response.get("message", "Could not update trade routes.")
 	var success: bool = response.get("ok", false)
 	_message(message)
 	if success:
+		_trade_routes_menu.accept_policy()
 		_render_state(Native.invoke("snapshot"))
 		var result := Native.invoke("finance", {"compact": true})
 		if result.get("ok", false) and result.market.get("policies", {}).has(hub):
-			_trade_routes_menu.refresh_market(_trade_destinations(result.market, hub), result.market.policies[hub].manual)
+			_trade_routes_menu.refresh_market(_trade_destinations(result.market, hub), result.market.policies[hub].manual, _trade_context(result.market, hub))
+			_economy_refresh_date = JSON.stringify(state.get("date", {}))
 	_trade_routes_menu.show_result(message, success)
+
+
+func _queue_economy_refresh(force: bool = false) -> void:
+	var has_trade := is_instance_valid(_trade_routes_menu) and not _trade_routes_menu.is_queued_for_deletion()
+	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and _finance_menu.is_visible_in_tree()
+	if not has_trade and not has_finance: return
+	var date_key := JSON.stringify(state.get("date", {}))
+	if _economy_refresh_queued or (not force and date_key == _economy_refresh_date): return
+	_economy_refresh_queued = true
+	_refresh_economy_context.call_deferred(_campaign_generation)
+
+
+func _refresh_economy_context(generation: int) -> void:
+	while _advancing and not _quitting: await day_advanced
+	_economy_refresh_queued = false
+	if _quitting or generation != _campaign_generation: return
+	var has_trade := is_instance_valid(_trade_routes_menu) and not _trade_routes_menu.is_queued_for_deletion()
+	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and _finance_menu.is_visible_in_tree()
+	if not has_trade and not has_finance: return
+	var result := Native.invoke("finance", {"compact": true})
+	if not result.get("ok", false):
+		if has_trade: _trade_routes_menu.show_result(str(result.get("message", "Could not refresh forecasts.")), false)
+		return
+	_economy_refresh_date = JSON.stringify(state.get("date", {}))
+	var market: Dictionary = result.market
+	if has_finance:
+		_finance_menu.update_totals(result.finance)
+		_finance_menu.update_routes(_finance_routes(market), _owned_market_options(market), _merchant_summary())
+	if has_trade:
+		if not market.get("policies", {}).has(_selected_market):
+			var owned := _owned_market_options(market)
+			if not owned.is_empty():
+				_change_trade_source(str(owned.front().id))
+				return
+		_trade_routes_menu.refresh_market(_trade_destinations(market, _selected_market) if market.get("policies", {}).has(_selected_market) else [], bool(market.get("policies", {}).get(_selected_market, {}).get("manual", false)), _trade_context(market, _selected_market))
 
 
 func _show_economy_page(page: Control, heading: String) -> void:

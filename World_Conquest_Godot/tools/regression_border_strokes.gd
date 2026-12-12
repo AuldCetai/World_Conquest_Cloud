@@ -1,0 +1,88 @@
+extends SceneTree
+## Shared-edge classes, incremental transfers and subpixel coverage in screen space.
+const MapData = preload("res://map/map_data.gd")
+const Border = preload("res://map/border_layer.gd")
+var failures: Array[String] = []
+var checks := 0
+
+func _initialize() -> void:
+	run.call_deferred()
+
+func check(ok: bool, message: String) -> void:
+	checks += 1
+	if not ok:
+		failures.append(message)
+		printerr("FAIL ",message)
+
+func sample_map(packed: bool) -> RefCounted:
+	var map := MapData.new()
+	map.scenario.id = "japan_1400"
+	map.province_ids.assign(["a","b","c","ocean","bay"])
+	for id in map.province_ids:
+		map.provinces[id] = {"owner":"Blue" if id in ["a","b"] else "Red",
+				"water":id in ["ocean","bay"]}
+	var rows := [[-800,0,800,0,0,1], [-800,25,800,25,1,2], [-800,45,800,45,0,3],
+			[-800,55,800,55,4,0], [-800,70,800,70,4,3], [-800,85,800,85,2,-1]]
+	if packed:
+		for row: Array in rows:
+			for n in row: map.border_rows.append(n)
+	else:
+		map.edges = rows
+	return map
+
+func measure(view: SubViewport, border: Node2D, zoom: float, y: float, phase: float) -> float:
+	border.scale = Vector2.ONE * zoom
+	border.position = Vector2(30, 48.0 + phase - y*zoom)
+	border.view_zoom = zoom
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var frame := view.get_texture().get_image()
+	var dark := 0.0
+	for ix in range(32,64):
+		for iy in range(43,54):
+			dark += 1.0 - frame.get_pixel(ix,iy).g
+	return dark/32.0
+
+func run() -> void:
+	var view := SubViewport.new()
+	view.size = Vector2i(128,96)
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(view)
+	var paper := ColorRect.new()
+	paper.size = Vector2(view.size)
+	paper.color = Color.WHITE
+	view.add_child(paper)
+	var stats := {}
+	for packed in [false,true]:
+		var data = sample_map(packed)
+		var border := Border.new()
+		view.add_child(border)
+		await border.configure(data)
+		check(border.province_lines.size() == 4, "only true land-land edges appear in province batch")
+		check(border.coast_lines.size() == 6 and border.water_lines.size() == 2, "both coast orientations, unmatched shore, and water zones")
+		check(border.nation_lines.size() == 2, "a land-water boundary cannot become a national frontier")
+		check(border.province_outline("a").size() == 6, "inspected province keeps original clickable outline")
+		var province_mesh = border.get_node("Provinces").mesh
+		var coast_batch = border.get_node("Coasts")
+		border.set_physical_coast(true)
+		check(not coast_batch.visible, "physical shoreline replaces map-ink coastline")
+		border.set_physical_coast(false)
+		check(coast_batch.visible, "analytical map restores ordinary coastline")
+		data.provinces["a"].owner = "Red"
+		await border.rebuild()
+		check(border.nation_lines.size() == 4 and border.coast_lines.size() == 6, "land ownership change updates frontiers without reclassifying coast")
+		check(province_mesh == border.get_node("Provinces").mesh, "ownership change keeps the internal border mesh")
+		data.provinces["a"].owner = "Blue"
+		await border.rebuild()
+		if packed and DisplayServer.get_name() != "headless":
+			for z: float in [1.0,8.0,16.0]:
+				for phase: float in [0.0,.38]:
+					var province := await measure(view,border,z,0.,phase)
+					var nation := await measure(view,border,z,25.,phase)
+					stats[str(z)+"/"+str(phase)] = [province,nation]
+					check(province > .21 and province < .50, "internal province line remains a readable hairline")
+					check(nation > province*2.7 and nation < 1.9, "national line remains distinct and at most two pixels of ink")
+		border.free()
+	print("Border profiles ",stats)
+	print("%s %d border checks" % ["PASS" if failures.is_empty() else "FAIL",checks])
+	quit(0 if failures.is_empty() else 1)

@@ -125,6 +125,10 @@
       "kind": "planner",
       "implementation": "military_ai_step"
     },
+    "recruit_for_army": {
+      "kind": "interface",
+      "implementation": "Army roster bulk-order interface to the shared recruitment queues and reinforcement delivery. NPC recruitment continues through military_ai_step."
+    },
     "religious_policy": {
       "kind": "planner",
       "implementation": "ai_country_month law/ideas/values/temporary-policy choices"
@@ -179,7 +183,7 @@
     },
     "trade_policy": {
       "kind": "planner",
-      "implementation": "ai_country_month automatic profit-directed market allocation"
+      "implementation": "economy_forecast allocates automatic exports to profitable routes using the source owner's merchant slots and paved-road bonuses."
     },
     "treaty": {
       "kind": "planner",

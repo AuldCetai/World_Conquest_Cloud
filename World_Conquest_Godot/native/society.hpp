@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 #include <string>
 #include <nlohmann/json.hpp>
 
@@ -13,28 +14,47 @@ using json = nlohmann::json;
 
 inline constexpr std::array development_types{"Agriculture", "Commerce", "Infrastructure"};
 
-inline json society_shares(const json& world, const std::string& owner, const std::string& group, const ProvinceIds* owned = nullptr) {
-    json shares = json::object();
-    double weighted_total = 0;
+inline json national_group_totals(const json& world, const std::string& owner, const std::string& group, const ProvinceIds* owned = nullptr) {
     const auto& provinces = world.at("provinces");
     const auto local_ids = owned ? ProvinceIds{} : owned_province_ids(provinces, owner);
+    struct Totals { double people = 0, development = 0; };
+    std::map<std::string,Totals> totals;
+    double represented = 0;
     for (const auto& id : owned ? *owned : local_ids) {
         const auto& p = provinces.at(id);
-        if (!p.at("habitable")) continue;
-        const auto parts = p.at("demographics").value(group, json::object());
-        double weight = 0, sum = 0;
-        for (const auto& d : p.at("development")) weight += d.get<double>();
-        for (const auto& amount : parts) sum += amount.get<double>();
-        if (sum <= 0 || weight <= 0) continue;
-        for (auto iter = parts.begin(); iter != parts.end(); ++iter) {
-            if (iter.key() == "Uninhabited" || iter.key() == "Uninhabited Arctic" ||
-                iter.key() == "No established religion") continue;
-            double weighted = weight * iter.value().get<double>() / sum;
-            shares[iter.key()] = shares.value(iter.key(), 0.0) + weighted;
-            weighted_total += weighted;
+        if (!p.value("habitable",false) || p.value("water",false) || p.value("impassable",false)) continue;
+        const double population = p.value("urban",0LL) + p.value("rural",0LL);
+        if (population <= 0) continue;
+        const auto demographics = p.find("demographics");
+        if (demographics == p.end()) continue;
+        const auto parts = demographics->find(group);
+        if (parts == demographics->end() || !parts->is_object()) continue;
+        double sum = 0, dev = 0;
+        for (const auto& v : *parts) sum += std::max(0., v.get<double>());
+        if (sum <= 0) continue;
+        const auto development = p.find("development");
+        if (development != p.end()) for (const auto& v : *development) dev += v.get<double>();
+        for (const auto& [key, amount] : parts->items()) {
+            if (key == "Uninhabited" || key == "Uninhabited Arctic" || key == "No established religion") continue;
+            const double fraction = amount.get<double>() / sum;
+            if (fraction <= 0) continue;
+            auto& out = totals[key];
+            out.people += population * fraction;
+            out.development += dev * fraction;
+            represented += population * fraction;
         }
     }
-    if (weighted_total > 0) for (auto& share : shares) share = share.get<double>() * 100.0 / weighted_total;
+    json result = json::object();
+    for (const auto& [key, t] : totals) {
+        result[key] = {{"population", t.people}, {"percentage", 100. * t.people / represented}, {"development",t.development}};
+    }
+    return result;
+}
+
+inline json society_shares(const json& world, const std::string& owner, const std::string& group, const ProvinceIds* owned = nullptr) {
+    json shares = json::object();
+    const auto totals = national_group_totals(world, owner, group, owned);
+    for (const auto& [key, values] : totals.items()) shares[key] = values.at("percentage");
     return shares;
 }
 
@@ -152,15 +172,8 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
                 *other = other->get<double>() - delta;
                 parts[target] = parts[target].get<double>() + delta;
             }
-            // This preserves the source's tenth-percent demographic display/update precision.
-            double used = 0;
-            for (auto it = parts.begin(); it != parts.end(); ++it) {
-                if (std::next(it) == parts.end()) *it = 100.0 - used;
-                else {
-                    *it = std::nearbyint(std::nearbyint(it->get<double>() * 100) / 10) / 10;
-                    used += it->get<double>();
-                }
-            }
+            // Keep sub-tenth monthly changes. The UI rounds shares for display.
+            normalize_population_shares(parts);
         }
         refresh_social_status(p);
     }

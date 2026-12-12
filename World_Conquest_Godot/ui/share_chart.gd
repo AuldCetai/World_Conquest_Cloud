@@ -1,5 +1,5 @@
 extends Control
-## Development-weighted shares: each slice has its own filled polygon. Avoid
+## Population shares: each slice has its own filled polygon. Avoid
 ## outline-arc/fill confusion and the zero-span 100% circle case.
 var slices: Array = []
 const BORDER := Color("#353b40")

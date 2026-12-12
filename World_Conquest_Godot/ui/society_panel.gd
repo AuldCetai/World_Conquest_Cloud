@@ -23,7 +23,7 @@ func configure(app: Control, result: Dictionary) -> void:
 		grid.add_theme_constant_override("h_separation", 14)
 		grid.add_theme_constant_override("v_separation", 7)
 		page.add_child(grid)
-		for heading: String in (["Culture", "Status", "Development", "Share", "Acceptance"] if group == "cultures" else ["Religion", "Share", "Policy"]): app._label(grid, heading)
+		for heading: String in (["Culture", "Status", "Population", "Share", "Acceptance"] if group == "cultures" else ["Religion", "Share", "Policy"]): app._label(grid, heading)
 		var nation: Dictionary = result.get("nation", {})
 		for name: String in result.get(group, {}):
 			var caption := name
@@ -36,7 +36,7 @@ func configure(app: Control, result: Dictionary) -> void:
 				icon.custom_minimum_size = Vector2(22,22); icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; icon.tooltip_text = status
 				state_row.add_child(icon); app._label(state_row,status)
-			if group == "cultures": app._label(grid, "%.2f" % nation.get("cultures", {}).get(name, {}).get("development", 0))
+			if group == "cultures": app._label(grid, str(roundi(float(nation.get("cultures", {}).get(name, {}).get("population", 0)))))
 			app._label(grid, "%.2f%%" % result[group][name])
 			var actions := HBoxContainer.new()
 			grid.add_child(actions)
