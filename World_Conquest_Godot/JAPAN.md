@@ -36,9 +36,19 @@ Open a Japanese land province and select Society. From February 1400 onward, hov
 - A shrinking workforce reduces the output of labor-dependent buildings. Standing structures and existing projects remain in place. New work still requires enough available workers. Changes to social groups, trade and recruitment continue to use actual residents.
 - On loading an earlier save, the first census takes place at the next month boundary. Past migrations, battles and income records are not reconstructed.
 
+### Japan controls and close-up preview
+
+While playing or paused, choose a speed with **1–5**, the numeric keypad or the gold segments in the top bar. Selecting a speed while paused leaves the campaign paused. A custom binding takes precedence over a number shortcut.
+
+Every Japanese event window has a fixed time bar below the choices. Change speed there or with **1–5**. Use **Space** (or your rebound pause key) or the play/pause button to choose between **Resume at speed N** and **Stay paused**. Time stays frozen through all decisions and results. Postponing an event leaves the clock stopped.
+
+Press **F10** in the campaign to compare the original and the new Japan close-up view. The preview starts enabled and is independent of saves. Above 7× the landscape gains fields, small groves and residential details. At 7.5× the army marker changes to a clan crest, headcount and helmet on a lacquered plate. Unknown armies keep their hidden strength. The tactical overlay and movement rules use the same positions. The fields and houses are decorative. They do not generate income or change development.
+
+The placement data in `data/scenarios/japan_1400/countryside.bin` ships with the game. Regenerate it with `tools/prepare_japan_countryside.py` after changing the Japan roads, settlement sites, trees or river geometry.
+
 ### Events and illustrations
 
-The Japanese campaign uses 220 English events, 440 choices and 12 branching stories from 1400 through 1600. Original Hungarian design fields remain in the data for reference. Each chain has a dedicated painting. Twenty Shiba tales each have an original illustration. They appear at most once per clan in the normal pool, independently of island ownership. Seasons, regional features and the state of the clan determine eligibility. Five tales have a choice with a chance of two different results. Other events use nine subject paintings. Each of the 40 main technologies has its own illustration. The 80 related innovations share their parent painting.
+The Japanese campaign uses 232 English events, 464 choices and 12 branching stories from 1400 through 1600. Original Hungarian design fields remain in the data for reference. Each chain has a dedicated painting. Each of the 22 Shiba tales and 10 Court Politics events has its own painting. They appear at most once per clan in the normal pool, independently of island ownership. Seasons, regional features and the state of the clan determine eligibility. Nine of these 32 stories include a risky choice with two possible outcomes. The Dogecoin Conspiracy requires peace. His Excellency, the Good Boy can appear in any surviving clan. Other events use nine subject paintings. Each of the 40 main technologies has its own illustration. The 80 related innovations share their parent painting.
 
 - Each eligible clan rolls once per month. The highest applicable chance wins, 8% in peace, 12% below 40 stability and 16% at war. At least three month numbers separate decisions. Due continuations take priority. Unseen eligible stories are preferred, then relative weights determine the result. The ordinary national event pool is replaced for Japan. Global events, secret objectives, peace and diplomatic messages remain.
 - Check both options for exact prices, chances and later consequences. Income-based prices use up to 12 past monthly receipts and range from 5 to 150 gold. Disabled options explain what is missing. Esc or × leaves the decision pending. Reopen it from the bottom bar or with the pause key. Time waits for the decision.

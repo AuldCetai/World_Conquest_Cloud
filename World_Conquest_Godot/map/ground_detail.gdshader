@@ -9,6 +9,8 @@ uniform float world_tile_units = 16.0;
 uniform float view_zoom = 1.0;
 uniform float detail_strength = 1.0;
 uniform bool detail_enabled = true;
+uniform bool close_detail = true;
+uniform sampler2D land_noise : repeat_enable, filter_linear_mipmap;
 varying vec2 world_point;
 varying vec4 draw_tint;
 
@@ -58,6 +60,26 @@ void fragment() {
 		float low_grass = smoothstep(0.20, 0.85, fine.b) * (1.0 - biome.g * 0.75) * (1.0 - biome.r * 0.65);
 		vec3 grass = mix(ground.rgb, vec3(0.24, 0.34, 0.12), 0.28) * (0.94 + fine.r * 0.10);
 		soil = mix(soil, grass, low_grass * 0.58);
+		if (close_detail && view_zoom > 7.0) {
+			// Small folds in the terrain, lit from the same northwest as the
+			// canopy. The underlying DEM still determines the main ridgelines.
+			vec2 mass = texture(land_noise, world_point / 206.0).rg - .5;
+			vec2 p = (world_point + 4.0*mass) / 91.0;
+			vec2 folds = texture(land_noise, p).rg - .5;
+			vec2 sun = vec2(.0036, .0048);
+			vec2 slope = texture(land_noise,p+sun).rg - texture(land_noise,p-sun).rg;
+			float humid = smoothstep(-.19,.25, mass.r - .6*mass.y + .57*folds.r + .27*folds.g);
+			float hill = smoothstep(-.14,.28,mass.g + folds.r*.46 + biome.r*.47);
+			vec3 pigment = mix(vec3(.71,.64,.37), vec3(.24,.38,.16), humid);
+			float light = dot(slope, vec2(.75,.38)) * (.34+.73*hill);
+			vec2 fleck = texture(land_noise, world_point / 17.0 + folds*.08).rg - .5;
+			light += .135*fleck.y + .120*fleck.x + .21*folds.x;
+			vec3 close_soil = mix(soil, pigment, .41) + vec3(light,light*.96,light*.75);
+			close_soil += vec3(.40,.37,.31)*(grain+micro_light);
+			float tuft = smoothstep(.19,.37,fleck.x+fleck.y*.44+folds.x*.31);
+			close_soil = mix(close_soil, vec3(.33,.38,.16), .36 * tuft);
+			soil = mix(soil, close_soil, smoothstep(7.,13.,view_zoom));
+		}
 		// Low-frequency DEM illumination and soil hue stay authoritative.
 		COLOR = vec4(mix(ground.rgb, clamp(soil, vec3(0.0), vec3(1.0)), clamp(lod * land, 0.0, 1.0)), ground.a);
 	} else {

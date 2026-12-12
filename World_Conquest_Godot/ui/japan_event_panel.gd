@@ -26,15 +26,17 @@ static func _rule(parent: Control) -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(line)
 
-static func _art(parent: Control, category: String, narrow: bool, chain: String, shiba: int = -1) -> void:
+static func _art(parent: Control, category: String, narrow: bool, chain: String, shiba: int = -1, court: int = -1) -> void:
 	var index := CHAINS.find(chain)
 	var columns := 4 if index>=0 else 3
 	var path := CHAIN_ART if index>=0 else ART
 	var rows := 3
 	var inset := 3
-	if shiba >= 0 and shiba < 20:
-		path = "res://assets/backgrounds/japan_shiba_%d.png" % floori(shiba/4.0)
-		index = shiba % 4
+	if (shiba >= 0 and shiba < 20) or (court >= 0 and court < 12):
+		var series := "court" if court >= 0 and court < 12 else "shiba"
+		var art := court if series == "court" else shiba
+		path = "res://assets/backgrounds/japan_%s_%d.png" % [series, floori(art/4.0)]
+		index = art % 4
 		columns = 2
 		rows = 2
 		inset = 6
@@ -143,7 +145,7 @@ static func _choice(host: Control, parent: Control, option: Dictionary, index: i
 	button.accessibility_description = "\n".join(notes)
 	return button
 
-static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> void:
+static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, clock: Control = null) -> void:
 	var available := host.get_window().get_visible_rect().size
 	var choices: Array = item.get("options",[])
 	var outcome: bool = item.get("type","") == "jp_outcome"
@@ -162,6 +164,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 			break
 	if item.get("island_art",false): preferred_height = 728 if narrow else 500
 	if item.has("offer_art"): preferred_height = 816 if narrow else 568
+	if clock != null: preferred_height += 62
 	var height := mini(preferred_height,maxi(180,int(available.y)-58))
 	dialog.borderless = true
 	dialog.wrap_controls = false
@@ -180,7 +183,19 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.focus_mode = Control.FOCUS_ALL
-	dialog.add_child(scroll)
+	if clock == null:
+		dialog.add_child(scroll)
+	else:
+		# Keep the time controls accessible even for long, scrollable decisions.
+		var page := VBoxContainer.new()
+		page.add_theme_constant_override("separation", 10)
+		dialog.add_child(page)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page.add_child(scroll)
+		_rule(page)
+		clock.hint.visible = width >= 842
+		clock.status.visible = width >= 488
+		page.add_child(clock)
 	var layout := VBoxContainer.new()
 	layout.name = "EventLayout"
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -211,7 +226,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 		scene.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		top.add_child(scene)
 	else:
-		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)))
+		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)),int(item.get("court_art",-1)))
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)

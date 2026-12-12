@@ -16,7 +16,9 @@ var texture_loads := 0
 
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
-	if _detail_material != null: _detail_material.set_shader_parameter("view_zoom", value)
+	if _detail_material != null:
+		_detail_material.set_shader_parameter("view_zoom", value)
+		_detail_material.set_shader_parameter("close_detail", preload("res://map/japan_closeup.gd").enabled)
 
 func set_map_mode(value: String) -> void:
 	_map_mode = value
@@ -64,6 +66,7 @@ func _configure_detail() -> void:
 	_detail_material = ShaderMaterial.new()
 	_detail_material.shader = load(DETAIL_SHADER) as Shader
 	_detail_material.set_shader_parameter("micro_material", micro)
+	_detail_material.set_shader_parameter("land_noise", load("res://assets/terrain/sea_sky_noise.png"))
 	_detail_material.set_shader_parameter("land_coverage", land)
 	_detail_material.set_shader_parameter("biome_mask", biome)
 	_detail_material.set_shader_parameter("world_size", data.map_size)

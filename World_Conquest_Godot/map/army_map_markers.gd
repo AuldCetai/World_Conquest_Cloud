@@ -1,6 +1,9 @@
 extends RefCounted
 ## Tactical presentation of observer-filtered army.travel records. No movement
 ## timing, combat prediction or hidden-world inference belongs in this renderer.
+const Closeup = preload("res://map/japan_closeup.gd")
+const JapanBadge = preload("res://map/japan_army_badge.gd")
+var _badge: JapanBadge
 var records: Array[Dictionary] = []
 var forecasts: Array[Dictionary] = []
 var _signature: Array = []
@@ -12,12 +15,14 @@ func build(overlay: Control) -> void:
 	if overlay.data == null or overlay.map_view == null:
 		records.clear(); forecasts.clear(); _signature.clear(); return
 	var view: Control = overlay.map_view
+	var closeup: bool = Closeup.enabled and view.zoom >= 7.5 and overlay.marches.enabled()
 	var next: Array = [overlay.data.get_instance_id(), view.zoom, view.offset, overlay.size,
-		overlay.player_tag, overlay.show_armies]
+		overlay.player_tag, overlay.show_armies, closeup]
 	if next == _signature: return
 	_signature = next
 	records.clear(); forecasts.clear()
 	if not overlay.show_armies: return
+	if closeup and _badge == null: _badge = JapanBadge.new()
 	var lanes: Dictionary = {}
 	for army: Dictionary in overlay.armies:
 		var province := str(army.get("province", army.get("location", "")))
@@ -127,10 +132,17 @@ func build(overlay: Control) -> void:
 		record["scale"] = scale
 		var font_size := roundi(15.0 * scale)
 		record["font_size"] = font_size
-		var text_width: float = clampf(overlay.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, 27.0 * scale, 74.0 * scale)
-		var body_size := Vector2(47.0 * scale + text_width, 28.0 * scale)
+		record["closeup"] = closeup
+		var body_size: Vector2
 		var eta_width := 0.0
-		if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
+		if closeup:
+			var widths := _badge.dimensions(caption, record.eta_text)
+			body_size = Vector2(widths.x, JapanBadge.HEIGHT)
+			eta_width = widths.y
+		else:
+			var text_width: float = clampf(overlay.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, 27.0 * scale, 74.0 * scale)
+			body_size = Vector2(47.0 * scale + text_width, 28.0 * scale)
+			if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
 		var footprint := body_size + Vector2(eta_width + (4.0 if eta_width > 0 else 0.0), 0)
 		var rect := _place_card(record.anchor, body_size, footprint, overlay.size, placed)
 		placed.append(rect)
@@ -262,6 +274,9 @@ func _draw_card(overlay: Control, record: Dictionary) -> void:
 		var start: Vector2 = record.anchor + direction.normalized() * minf(12, direction.length())
 		overlay.draw_line(start, closest, Color("#12232c"), 3, true)
 		overlay.draw_line(start, closest, color, 1, true)
+	if record.closeup:
+		_badge.paint(overlay, record, color)
+		return
 	overlay.draw_rect(rect.grow(1.5), Color(.015, .025, .03, .85))
 	overlay.draw_rect(rect, Color("#142a29") if record.friendly else Color("#38252b") if record.hostile else Color("#1c2933"))
 	overlay.draw_rect(rect, color.darkened(.15), false, 1.2)

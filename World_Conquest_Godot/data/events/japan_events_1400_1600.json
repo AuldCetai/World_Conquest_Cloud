@@ -2,7 +2,7 @@
   "schema_version": "1.0",
   "content_type": "event_design_catalog",
   "title_hu": "Japán eseménykatalógus · 1400–1600",
-  "subtitle_hu": "220 történet, 440 döntés, 12 elágazó eseménylánc",
+  "subtitle_hu": "232 történet, 464 döntés, 12 elágazó eseménylánc",
   "language": "hu-HU",
   "campaign_years": [
     1400,
@@ -10,26 +10,27 @@
   ],
   "integration_status": "design_data_requires_game_adapter",
   "stats": {
-    "events": 220,
-    "options": 440,
+    "events": 232,
+    "options": 464,
     "chains": 12,
     "chain_nodes": 60,
-    "pool_events": 172,
+    "pool_events": 184,
     "followup_only_events": 48,
-    "random_outcome_events": 20,
+    "random_outcome_events": 24,
     "probabilistic_followup_options": 17,
-    "once_only_events": 98,
+    "once_only_events": 110,
     "historical_anchors": 7,
     "category_counts": {
       "historical": 30,
       "military": 28,
-      "nobility": 27,
-      "economy": 28,
+      "nobility": 28,
+      "economy": 29,
       "population": 27,
       "religion": 24,
       "technology": 23,
       "disaster": 17,
-      "diplomacy": 16
+      "diplomacy": 16,
+      "politics": 10
     }
   },
   "categories": [
@@ -50,14 +51,14 @@
     {
       "id": "nobility",
       "label_hu": "Daimjók és nemesség",
-      "count": 27,
+      "count": 28,
       "color": "#ad98cc",
       "label_en": "Daimyo and Nobility"
     },
     {
       "id": "economy",
       "label_hu": "Gazdaság és kereskedelem",
-      "count": 28,
+      "count": 29,
       "color": "#d2b16d",
       "label_en": "Trade and Commerce"
     },
@@ -95,6 +96,13 @@
       "count": 16,
       "color": "#83b8af",
       "label_en": "Diplomacy"
+    },
+    {
+      "id": "politics",
+      "label_hu": "Udvari politika",
+      "count": 10,
+      "color": "#c8a479",
+      "label_en": "Court Politics"
     }
   ],
   "selection_rules": {
@@ -26107,6 +26115,1330 @@
       "title_en": "A Gift That Ticks",
       "description_en": "An envoy has brought a lacquered box that ticks softly. Inside is a foreign clock. The court has spent the entire afternoon pretending to know what time it is.",
       "shiba_art": 19
+    },
+    {
+      "id": "JP_EVT_POL_221",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At peace."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-2 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Rotate the seat at every council",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 4,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Let the founding house keep it",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 221,
+      "required_choices": [],
+      "title_en": "The Seat Beside the Lord",
+      "description_en": "Two elders have arrived before dawn to claim the cushion at our right hand. One cites his grandfather’s service. The other has brought the original seating plan, complete with a very recent correction.",
+      "court_art": 0
+    },
+    {
+      "id": "JP_EVT_POL_222",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 2,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At least two provinces."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "technology",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -42,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-42 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "research_points",
+              "value": 160,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+160 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Pay surveyors to mark a permanent boundary",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": -2,
+              "target": "country",
+              "duration_months": 12,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-2 pp trade bonus for 12 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Let the deputies divide the harvest",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 222,
+      "required_choices": [],
+      "title_en": "A River Changes Its Mind",
+      "description_en": "Two provincial deputies have come to collect tax on the same rice fields. Both maps are genuine. Last spring the river moved its bed, and the farmers now keep two sets of receipts.",
+      "court_art": 1
+    },
+    {
+      "id": "JP_EVT_POL_223",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At war."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army",
+        "nobility",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "army_limit_flat",
+              "value": 300,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+300 army limit for 18 months"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Promote the captain for holding the ford",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            },
+            {
+              "kind": "manpower_fixed",
+              "value": -100,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-100 manpower"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Read the order aloud before the captains",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 223,
+      "required_choices": [],
+      "title_en": "The Order That Arrived Too Late",
+      "description_en": "A captain ignored a sealed order to withdraw. His men held the ford until the baggage train passed. The council wants to know whether the courier arrived before the fighting or after it.",
+      "court_art": 2
+    },
+    {
+      "id": "JP_EVT_POL_224",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At peace with at least 50 stability."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "trade",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -48,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-48 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Send a travelling judge instead",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [
+            {
+              "chance_pct": 70,
+              "text_en": "A toll dispute is settled before the first snow.",
+              "effects": [
+                {
+                  "kind": "trade_bonus_pp",
+                  "value": 3,
+                  "target": "country",
+                  "duration_months": 18,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+3 pp trade bonus for 18 months"
+                }
+              ]
+            },
+            {
+              "chance_pct": 30,
+              "text_en": "The steward uses the sheet to forgive his brother’s debts.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -2,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-2 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Trust the steward with a single sheet",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 224,
+      "required_choices": [],
+      "title_en": "A Blank Page Under Seal",
+      "description_en": "Our calligrapher has been asked to stamp six blank sheets before the winter roads close. A distant steward says the papers will let him settle disputes in our name. He has returned only five of last year’s six.",
+      "court_art": 3
+    },
+    {
+      "id": "JP_EVT_POL_225",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "Nobility loyalty of at least 50."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "technology"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "research_points",
+              "value": 320,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+320 research points"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -4,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-4 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Open the appointment to an examination",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": 55,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+55 gold"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": -2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-2 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Confirm the nephew for an annual fee",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 225,
+      "required_choices": [],
+      "title_en": "An Office in a Cedar Box",
+      "description_en": "The keeper of the storehouses has presented his nephew with the keys in a cedar box. No one recalls the office becoming hereditary. Half the council has already sent congratulatory gifts.",
+      "court_art": 4
+    },
+    {
+      "id": "JP_EVT_POL_226",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "Stability at or below 60."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -36,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-36 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-2 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Refund the fees and hear them in person",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [
+            {
+              "chance_pct": 55,
+              "text_en": "The missing fees turn up under a different heading.",
+              "effects": [
+                {
+                  "kind": "gold_fixed",
+                  "value": 24,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+24 gold"
+                },
+                {
+                  "kind": "stability",
+                  "value": 1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+1 stability"
+                }
+              ]
+            },
+            {
+              "chance_pct": 45,
+              "text_en": "The elders charge the petitioners for the investigation.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -2,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-2 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Let the elders investigate one of their own",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 226,
+      "required_choices": [],
+      "title_en": "The Petition at the Gate",
+      "description_en": "Village headmen have tied their appeal to the gate with so many knots that it cannot be opened. They say the magistrate sells the right to speak at hearings. He has offered to hear their complaint for half price.",
+      "court_art": 5
+    },
+    {
+      "id": "JP_EVT_POL_227",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At least one neighboring clan."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "diplomacy",
+        "nobility",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "trade_bonus_pp",
+              "value": 4,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 pp trade bonus for 18 months"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Escort the envoy through the blockade",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -40,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-40 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Compensate the family and take the long road",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 227,
+      "required_choices": [],
+      "title_en": "Safe Conduct for a Rival",
+      "description_en": "A rival’s envoy waits on the far bank. Our seal promises safe passage, but the family of a slain retainer has blocked the landing. Traders on both banks are watching the ferry.",
+      "court_art": 6
+    },
+    {
+      "id": "JP_EVT_POL_228",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At war."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "army",
+        "nobility",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "manpower_fixed",
+              "value": 200,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+200 manpower"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-3 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Give her charge of the wartime council",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": 4,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 nobility loyalty"
+            },
+            {
+              "kind": "manpower_fixed",
+              "value": -100,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-100 manpower"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Recall the stewards from the front",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 228,
+      "required_choices": [],
+      "title_en": "The Lady Holds the Seal",
+      "description_en": "The generals have taken every clerk who can ride. Back at the castle, the lady of the house has cleared three weeks of petitions in two days. The senior stewards demand that she surrender the seal.",
+      "court_art": 7
+    },
+    {
+      "id": "JP_EVT_POL_229",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At peace."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "trade",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "nobility_loyalty",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [
+            {
+              "chance_pct": 65,
+              "text_en": "The elder laughs and asks to pour the tea.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": 3,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+3 stability"
+                },
+                {
+                  "kind": "nobility_loyalty",
+                  "value": 4,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+4 nobility loyalty"
+                }
+              ]
+            },
+            {
+              "chance_pct": 35,
+              "text_en": "The elder’s entire household leaves before the water boils.",
+              "effects": [
+                {
+                  "kind": "nobility_loyalty",
+                  "value": -3,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-3 nobility loyalty"
+                },
+                {
+                  "kind": "stability",
+                  "value": -1,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-1 stability"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Offer the bowl to the younger house",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -28,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-28 gold"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 2,
+              "target": "country",
+              "duration_months": 18,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 pp trade bonus for 18 months"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 nobility loyalty"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Buy a second bowl from the potters’ guild",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 229,
+      "required_choices": [],
+      "title_en": "One Bowl, Two Factions",
+      "description_en": "Two councillors who refuse to sit together have accepted invitations to the same tea room. The host has put out one bowl. Through the thin wall we can hear a very polite argument about who must drink first.",
+      "court_art": 8
+    },
+    {
+      "id": "JP_EVT_POL_230",
+      "category": "politics",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 3,
+      "scope": "country",
+      "selection_weight": 4,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At least three provinces."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "technology",
+        "trade"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -55,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-55 gold"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-3 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": 3,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 stability"
+            },
+            {
+              "kind": "trade_bonus_pp",
+              "value": 3,
+              "target": "country",
+              "duration_months": 24,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+3 pp trade bonus for 24 months"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Give the valleys a rotating delegation",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "research_points",
+              "value": 270,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+270 research points"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": -1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Keep a single court and sponsor a courier school",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 230,
+      "required_choices": [],
+      "title_en": "A Voice for the Outer Valleys",
+      "description_en": "Three messengers have worn through their sandals bringing the same proposal from distant valleys. Each province wants a seat on the council. Our oldest retainers have counted the seats twice and found none to spare.",
+      "court_art": 9
+    },
+    {
+      "id": "JP_EVT_SHI_231",
+      "category": "economy",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "At peace."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "technology",
+        "trade",
+        "war_state"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -32,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-32 gold"
+            },
+            {
+              "kind": "stability",
+              "value": 2,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+2 stability"
+            },
+            {
+              "kind": "research_points",
+              "value": 180,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+180 research points"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Audit the mint. Start with the dog.",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [],
+          "random_outcomes": [
+            {
+              "chance_pct": 60,
+              "text_en": "Merchants queue overnight. Much liquidity. Very trade.",
+              "effects": [
+                {
+                  "kind": "gold_fixed",
+                  "value": 72,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+72 gold"
+                },
+                {
+                  "kind": "trade_bonus_pp",
+                  "value": 4,
+                  "target": "country",
+                  "duration_months": 18,
+                  "reference": "",
+                  "tone": "positive",
+                  "text_en": "+4 pp trade bonus for 18 months"
+                }
+              ]
+            },
+            {
+              "chance_pct": 40,
+              "text_en": "The tide goes out. So does the treasury’s credibility.",
+              "effects": [
+                {
+                  "kind": "stability",
+                  "value": -3,
+                  "target": "country",
+                  "duration_months": 0,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-3 stability"
+                },
+                {
+                  "kind": "trade_bonus_pp",
+                  "value": -3,
+                  "target": "country",
+                  "duration_months": 12,
+                  "reference": "",
+                  "tone": "negative",
+                  "text_en": "-3 pp trade bonus for 12 months"
+                }
+              ]
+            }
+          ],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "To the moon. Put his face on the next issue.",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 231,
+      "required_choices": [],
+      "title_en": "The Dogecoin Conspiracy",
+      "description_en": "The mint inspector has linked every Dogecoin in the treasury to the full moon with red thread. “Such coincidence? Much unlikely. The moon controls the tides. The tides control the ports. Who controls the moon?” He has circled his own face.",
+      "court_art": 10
+    },
+    {
+      "id": "JP_EVT_SHI_232",
+      "category": "nobility",
+      "earliest_year": 1400,
+      "latest_year": 1600,
+      "min_provinces": 1,
+      "scope": "country",
+      "selection_weight": 3,
+      "cooldown_months": 0,
+      "once_only": true,
+      "trigger": "pool",
+      "chain_id": "",
+      "conditions_en": [
+        "Any surviving clan."
+      ],
+      "required_tech_ids": [],
+      "building_keys": [],
+      "requires_systems": [
+        "nobility",
+        "technology"
+      ],
+      "geography_tags": [],
+      "historical_basis": "fictional",
+      "historical_anchor_year": null,
+      "source_urls": [],
+      "options": [
+        {
+          "effects": [
+            {
+              "kind": "research_points",
+              "value": 360,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+360 research points"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": -5,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-5 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": true,
+          "label_en": "Publish the decree. Very reform.",
+          "option_id": "A",
+          "ai_weight": 55
+        },
+        {
+          "effects": [
+            {
+              "kind": "gold_fixed",
+              "value": -24,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "-24 gold"
+            },
+            {
+              "kind": "nobility_loyalty",
+              "value": 4,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+4 nobility loyalty"
+            },
+            {
+              "kind": "stability",
+              "value": 1,
+              "target": "country",
+              "duration_months": 0,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "+1 stability"
+            }
+          ],
+          "random_outcomes": [],
+          "followup": null,
+          "no_immediate_gold_cost": false,
+          "label_en": "Appoint him Keeper of the Cushions",
+          "option_id": "B",
+          "ai_weight": 45
+        }
+      ],
+      "number": 232,
+      "required_choices": [],
+      "title_en": "His Excellency, the Good Boy",
+      "description_en": "A Shiba in full court dress has stamped a paw on a decree abolishing hereditary offices. A dozen lords are on their knees, trying to decide whether he meant it. The clerk insists the paw print is perfectly legal.",
+      "court_art": 11
     }
   ]
 }

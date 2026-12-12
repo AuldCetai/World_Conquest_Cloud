@@ -49,11 +49,12 @@ func _ready() -> void:
 func _get_minimum_size() -> Vector2:
 	return BASE_SIZE
 
-func set_clock(level: int, paused: bool) -> void:
+func set_clock(level: int, paused: bool, action: String = "") -> void:
 	_level = clampi(level, 1, MAX_LEVEL)
 	_paused = paused
 	if is_instance_valid(_pause_button):
-		_pause_button.tooltip_text = "Resume (Space)" if paused else "Pause (Space)"
+		var key := preload("res://ui/keybindings.gd").caption("pause")
+		_pause_button.tooltip_text = action if not action.is_empty() else ("Resume" if paused else "Pause") + " (" + key + ")"
 	queue_redraw()
 
 func _hit_button(tooltip: String) -> Button:

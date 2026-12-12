@@ -228,6 +228,145 @@ class QuarterAtlas:
 		_texture = ImageTexture.create_from_image(surface)
 		return _texture
 
+# Additional homes occupy the free lots beside completed workshops. The
+# baked footprints already clear the street, other buildings and water.
+class ResidentialBatch extends MeshInstance2D:
+	const Preview = preload("res://map/japan_closeup.gd")
+	const BLUE = ["#92a7a5","#304353","#223239","#56717a","#e8ddba"]
+	const REED = ["#efc47c","#8e5c34","#624229","#bc8546","#ffe29b"]
+	const CLAY = ["#da8561","#873b28","#5b2820","#aa5234","#f6d69d"]
+	const TILE = ["#969886","#52483f","#393330","#837262","#f6dfae"]
+	const WELL = '<circle cx="45" cy="45" r="8" fill="#60422e"/><circle cx="44" cy="43" r="6" fill="#447481" stroke="#e0c89b" stroke-width="2"/>'
+	const YARD = '<path d="M7 14L21 6L53 11L58 29L54 53L32 58L9 53L5 38Z" fill="#644833" opacity=".58"/><path d="M8 12L19 6L53 9L55 24L52 50L32 55L10 51L4 33Z" fill="#c6a575" opacity=".88"/>'
+	const DUST = '<path fill="#60422e" opacity=".10" d="M5 19Q1 8 21 5T58 14L62 44Q56 60 41 59L17 61Q3 55 5 19Z"/><path fill="#54341e" opacity=".14" d="M12 14L36 8Q53 6 55 23L52 48L42 56L14 54L8 34Z"/><path fill="#dfb677" opacity=".16" d="M16 17L45 13L52 41L36 52L13 47Z"/>'
+	const WALK = '<path d="M2 32 Q19 21 34 31T62 32" stroke="#63371e" stroke-width="29" opacity=".34" fill="none"/><path d="M2 32 Q19 21 34 31T62 32" stroke="#daba8b" stroke-width="18" opacity=".78" fill="none"/>'
+	static var _sheet: Texture2D
+	var districts: Array[Dictionary] = []
+	var dirty := true
+
+	static func _tree(blossom: bool) -> String:
+		var colors := ["#965851","#cd8681","#f5aba0","#ffdbbf"] if blossom else ["#283623","#415627","#648038","#9baf58"]
+		return '<circle r="11" cx="2" cy="3" fill="#2a271e" opacity=".55"/><circle r="10" fill="%s"/><circle cx="5" cy="-1" r="6" fill="%s"/><circle cx="-4" cy="3" r="6" fill="%s"/><circle cx="-2" cy="-5" r="6" fill="%s"/>' % colors
+
+	static func _tile(i: int) -> String:
+		if i == 15: return WALK
+		if i == 14: return DUST
+		var art := YARD
+		if i < 8:
+			var tones: Array = [BLUE,REED,TILE,BLUE,REED,CLAY,TILE,BLUE][i]
+			art += QuarterAtlas._roof(30,23,49,26,tones)
+			match i % 4:
+				0: art += QuarterAtlas._place(QuarterAtlas.PALLET,10,40) + WELL
+				1: art += QuarterAtlas._roof(20,40,26,19,TILE,87) + QuarterAtlas._place(_tree(false),47,46)
+				2: art += QuarterAtlas._place(_tree(i == 6),16,45) + QuarterAtlas._roof(42,46,26,14,BLUE)
+				3: art += QuarterAtlas._place(QuarterAtlas.STALL,9,38) + QuarterAtlas._place(QuarterAtlas.STALL,32,39)
+		elif i < 11:
+			art += QuarterAtlas._roof(32,32,53,35,[BLUE,REED,TILE][i-8])
+			art += QuarterAtlas._place(_tree(false),11,51)
+		elif i == 11:
+			art += QuarterAtlas._roof(32,22,47,24,BLUE) + QuarterAtlas._roof(32,21,29,14,CLAY)
+			art += '<path d="M32 36V55" stroke="#efdcb9" stroke-width="9"/>'
+			art += QuarterAtlas._place(QuarterAtlas.GATE,32,47) + QuarterAtlas._place(_tree(true),13,42)
+		elif i == 12:
+			art += QuarterAtlas._roof(17,26,40,20,REED,90) + QuarterAtlas._roof(43,38,34,19,BLUE,87)
+		else:
+			art += QuarterAtlas._roof(18,23,31,20,TILE,90) + WELL
+			art += QuarterAtlas._place(_tree(false),17,47) + QuarterAtlas._place(_tree(true),44,17)
+		return art
+
+	static func _atlas() -> Texture2D:
+		if _sheet != null: return _sheet
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 256 256">'
+		for i in 16:
+			svg += QuarterAtlas._place(_tile(i), (i % 4) * 64, floori(i / 4.0) * 64)
+		var surface := Image.new()
+		if surface.load_svg_from_string(svg + "</svg>") != OK:
+			push_error("Cannot draw the Japanese residential atlas")
+			return null
+		surface.generate_mipmaps()
+		_sheet = ImageTexture.create_from_image(surface)
+		return _sheet
+
+	static func _quad(vertices: PackedVector2Array, uv: PackedVector2Array, center: Vector2, axis: Vector2, across: Vector2, tile: int) -> void:
+		vertices.append(center - axis - across)
+		vertices.append(center + axis - across)
+		vertices.append(center - axis + across)
+		vertices.append(center + axis + across)
+		var origin := Vector2(tile % 4, floori(tile / 4.)) * .25
+		uv.append(origin + Vector2(.004,.004))
+		uv.append(origin + Vector2(.246,.004))
+		uv.append(origin + Vector2(.004,.246))
+		uv.append(origin + Vector2(.246,.246))
+
+	static func _lots(district: Dictionary) -> void:
+		var plan: Dictionary = district.plan
+		if plan.get("resident_mask") == district.used: return
+		var vertices := PackedVector2Array()
+		var uv := PackedVector2Array()
+		var walks := PackedVector2Array()
+		var walk_uv := PackedVector2Array()
+		var shrine := false
+		var radius: float = district.radius
+		for i in mini(plan.points.size(), 17 + 3 * int(district.count)):
+			if int(district.used) & (1 << i): continue
+			var address: Vector2 = plan.addresses[i]
+			var lane: int = int(address.x)
+			var last: int = district.ends[lane]
+			if last == 0 or int(address.y) > last + 1: continue
+			var point: Vector2 = plan.points[i]
+			var street: Vector2 = plan.lanes[lane][mini(last,int(address.y))]
+			var towards := street - point
+			if towards.length_squared() > radius * radius * .22: continue
+			var width: float = plan.widths[i]
+			var angle: float = plan.angles[i]
+			# Face the nearest lane without rotating a house out of its plot.
+			angle += roundf((towards.angle() - PI/2. - angle)/(PI/2.)) * (PI/2.)
+			var axis := Vector2.from_angle(angle) * width * .5
+			var tile := posmod(hash(point),13)
+			if not shrine and width > .145 * radius and district.count >= 5:
+				tile = 11
+				shrine = true
+			elif tile >= 11:
+				tile += 1
+			var side := -axis.orthogonal()
+			_quad(walks,walk_uv,point,axis*1.55,side*1.55,14)
+			if width > 1.22 and tile != 11:
+				# Large plains parcels carry a row of smaller roofs around a common yard.
+				_quad(vertices,uv,point - axis*.48 - side*.46,axis*.52,side*.52,tile)
+				_quad(vertices,uv,point + axis*.51 - side*.43,axis*.48,side*.48,(tile+5)%11)
+				_quad(vertices,uv,point - axis*.43 + side*.53,axis*.49,side*.49,(tile+9)%11)
+				if width > 1.86:
+					_quad(vertices,uv,point + axis*.52 + side*.51,axis*.47,side*.47,13)
+			else:
+				_quad(vertices,uv,point,axis,side,tile)
+			if towards.length_squared() < radius * radius * .093:
+				_quad(walks,walk_uv,point + towards*.5,towards*.5,towards.normalized().orthogonal()*radius*.029,15)
+		walks.append_array(vertices)
+		walk_uv.append_array(uv)
+		plan.resident_mask = district.used
+		plan.homes = walks
+		plan.home_uv = walk_uv
+
+	func set_zoom(zoom: float) -> void:
+		var opacity := smoothstep(7.,11.,zoom) if Preview.enabled else 0.
+		visible = opacity > .001
+		if not visible: return
+		self_modulate = Color(.97,.98,.98,opacity*.93)
+		if not dirty: return
+		dirty = false
+		var vertices := PackedVector2Array()
+		var uv := PackedVector2Array()
+		for district: Dictionary in districts:
+			_lots(district)
+			vertices.append_array(district.plan.homes)
+			uv.append_array(district.plan.home_uv)
+		var indices := PackedInt32Array()
+		for start in range(0,vertices.size(),4):
+			indices.append_array(PackedInt32Array([start,start+1,start+2,start+2,start+1,start+3]))
+		if not vertices.is_empty() and texture == null: texture = _atlas()
+		mesh = get_parent()._sprite_mesh(vertices,uv,indices)
+
+var _residential: ResidentialBatch
 var _annexes: MeshInstance2D
 var _academies: AcademyBatch
 var placed_counts: Dictionary = {}
@@ -274,6 +413,10 @@ func configure(value) -> void:
 	_japan = _data.scenario.get("id", "") == "japan_1400"
 	_road_state=null
 	local_lanes.clear()
+	if is_instance_valid(_residential):
+		remove_child(_residential)
+		_residential.queue_free()
+	_residential = null
 	if is_instance_valid(_lane_layer):
 		remove_child(_lane_layer)
 		_lane_layer.queue_free()
@@ -291,6 +434,11 @@ func configure(value) -> void:
 		_annexes.queue_free()
 	_annexes = null
 	if _japan:
+		_residential = ResidentialBatch.new()
+		_residential.name = "ResidentialCourts"
+		_residential.show_behind_parent = true
+		_residential.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_child(_residential)
 		_annexes = MeshInstance2D.new()
 		_annexes.name = "JapaneseDistricts"
 		_annexes.self_modulate = Color(.96,.96,.96,.91)
@@ -581,6 +729,7 @@ func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width:
 
 func set_smoke_zoom(zoom: float) -> void:
 	_smoke_zoom = zoom
+	if is_instance_valid(_residential): _residential.set_zoom(zoom)
 	if not is_instance_valid(_smoke):
 		return
 	var opacity := smoothstep(7.5, 12.5, zoom)
@@ -620,6 +769,9 @@ func _chimneys(sources: Array[Dictionary]) -> void:
 	set_smoke_zoom(_smoke_zoom)
 
 func _rebuild_mesh() -> void:
+	if _residential != null:
+		_residential.districts.clear()
+		_residential.dirty = true
 	var chimneys: Array[Dictionary] = []
 	var schools: Array[Dictionary] = []
 	var annex_vertices := PackedVector2Array()
@@ -641,7 +793,9 @@ func _rebuild_mesh() -> void:
 		var plan := _plan(id)
 		var radius := float(_districts[id][4])
 		var ends := PackedInt32Array([0,0])
+		var occupied := 0
 		for object: Dictionary in objects:
+			occupied |= 1 << int(object.slot)
 			var address: Vector2 = object.address
 			ends[int(address.x)] = maxi(ends[int(address.x)], int(address.y))
 		# On the Japanese road network, the first occupied lot needs its
@@ -660,6 +814,8 @@ func _rebuild_mesh() -> void:
 				else:
 					_add_lane(lane,end,radius*(.014 if i==0 else .010),vertices,uv,indices)
 				local_lane_count += 1
+		if _residential != null:
+			_residential.districts.append({"plan":plan,"used":occupied,"radius":radius,"ends":ends,"count":objects.size()})
 		var fires := 0
 		for object: Dictionary in objects:
 			if object.kind == "Academy":

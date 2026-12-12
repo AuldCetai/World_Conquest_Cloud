@@ -57,6 +57,7 @@ var _hover_after_pan: Timer
 @onready var background_layer: Node2D = $World/Background
 @onready var political_layer: Node2D = $World/PoliticalFills
 @onready var landscape_layer: Node2D = $World/Landscape
+@onready var countryside: Node2D = $World/Countryside
 @onready var road_layer: Node2D = $World/IntercityRoads
 @onready var bridge_layer: Node2D = $World/Bridges
 @onready var harbor_layer: Node2D = $World/Harbors
@@ -210,6 +211,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	building_layer.configure(data)
 	_territory_snapshot.clear()
 	landscape_layer.configure(data)
+	countryside.configure(data)
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
@@ -226,6 +228,7 @@ func _begin_scenario(candidate: MapData) -> void:
 func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
+	countryside.set_camera(zoom, offset, size, mode)
 	road_layer.set_map_mode(mode)
 	bridge_layer.set_map_mode(mode)
 	harbor_layer.set_map_mode(mode)
@@ -468,6 +471,15 @@ func _refresh_overlay_options() -> void:
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 
+func toggle_closeup() -> bool:
+	const Preview = preload("res://map/japan_closeup.gd")
+	if not _japan: return false
+	Preview.enabled = not Preview.enabled
+	_applied_zoom = -1.0
+	overlay_layer.army_markers.invalidate()
+	_apply_camera()
+	return Preview.enabled
+
 func _apply_camera() -> void:
 	world.position = offset
 	if _japan:
@@ -487,6 +499,7 @@ func _apply_camera() -> void:
 		highlight_layer.view_zoom = zoom
 		highlight_layer.queue_redraw()
 	tree_layer.set_camera(zoom, offset, size)
+	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 	view_changed.emit(zoom, offset)

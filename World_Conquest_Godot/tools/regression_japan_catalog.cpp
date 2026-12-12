@@ -68,7 +68,7 @@ struct Campaign {
     }
 };
 
-// Keep all 200 definitions and AI choices intact. Restrict only the player's
+// Keep all definitions and AI choices intact. Restrict only the player's
 // first draw through the normal per-event cooldown field in a fixture save.
 json fixture(json saved, const json& catalog, const string& first) {
     auto& country = saved["state"]["countries"][tag];
@@ -150,11 +150,28 @@ void cooldown(Campaign& game, const json& initial, const json& catalog) {
     check(!wc::jp_events::eligible_date(definitions.get(recurring), h, 1420, 241), "Cooldown exclusive before due month");
     check(wc::jp_events::eligible_date(definitions.get(recurring), h, 1420, 242), "Cooldown expires on exact month");
 }
+
+void court(Campaign& game, const json& initial, const json& catalog) {
+    // Both the political stories and the new Shiba stories use the court sheets.
+    for (int n : {222, 232}) {
+        const auto& event = catalog.at("events").at(n - 1);
+        const string id = event.at("id");
+        auto offered = game.enter_month(fixture(initial, catalog, id), 2);
+        const auto& choice = front(offered, "jp_choice", id);
+        check(choice.at("court_art") == n - 221 && !choice.contains("shiba_art"), "Court painting in monthly draw");
+        check(front(game.restore(game.save()), "jp_choice", id) == choice, "Court preview survives reload");
+        auto resolved = game.answer(choice.at("options").at(0).at("enabled") ? 0 : 1);
+        const auto& outcome = front(resolved, "jp_outcome", id);
+        check(outcome.at("court_art") == choice.at("court_art") && !outcome.contains("shiba_art"), "Same court painting after decision");
+        check(front(game.restore(game.save()), "jp_outcome", id) == outcome, "Court result survives reload");
+        check(game.answer().at("events").empty(), "Dismiss court result");
+    }
+}
 }
 
 int main() try {
     auto catalog = read("data/events/japan_events_1400_1600.json");
-    check(catalog.at("events").size() == 220, "Complete Japanese catalogue");
+    check(catalog.at("events").size() == 232, "Complete Japanese catalogue");
     for (auto& gate : catalog["selection_rules"]["monthly_gate_pct"]) gate = 100;
     Campaign game;
     auto initial = game.start(catalog);
@@ -181,6 +198,7 @@ int main() try {
     check(wc::peace_validate_state(w).at("ok"),"Legal AI records");
     chain(game, initial, catalog);
     cooldown(game, initial, catalog);
+    court(game, initial, catalog);
     std::cout << "Japan event catalogue: " << checks << " checks passed\n";
     return 0;
 } catch (const std::exception& e) {

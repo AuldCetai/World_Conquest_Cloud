@@ -63,6 +63,10 @@ class Catalog {
     json events_=json::array(), rules_;
     std::map<string,std::size_t> ids_;
     std::map<string,string> categories_;
+    static void copy_art(const json& source,json& dest) {
+        for(const auto* key:{"shiba_art","court_art"})
+            if(source.contains(key))dest[key]=source.at(key);
+    }
 public:
     bool enabled()const{return !ids_.empty();}
     void configure(const json& source) {
@@ -113,7 +117,7 @@ public:
         json view={{"id",event.at("id")},{"type","jp_choice"},{"category",category},{"heading",categories_.at(category)},
             {"title",event.at("title_en")},{"description",event.at("description_en")},{"context",target},
             {"chain",str(event,"chain_id")},{"place",place(w,target)},{"income",mean},{"options",json::array()}};
-        if(event.contains("shiba_art"))view["shiba_art"]=event.at("shiba_art");
+        copy_art(event,view);
         for(const auto& original:event.at("options")){
             const bool ok=available(w,tag,original,target,mean);
             int cost=0;
@@ -186,7 +190,7 @@ public:
         auto close=[&](const string& description){
             queue.front()={{"type","jp_outcome"},{"id",id},{"title",item.at("title")},{"heading","Consequences"},
                 {"category",item.at("category")},{"chain",str(item,"chain")},{"place",item.at("place")},{"description",description}};
-            if(item.contains("shiba_art"))queue.front()["shiba_art"]=item.at("shiba_art");
+            copy_art(item,queue.front());
             return json{{"ok",true}};
         };
         if(!ids_.count(id) || !eligible_date(get(id),history,year,month) ||

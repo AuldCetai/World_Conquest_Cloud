@@ -16,7 +16,7 @@ using md::array;
 using md::real;
 using md::number;
 using std::string;
-inline constexpr int last_catalog_number=220;
+inline constexpr int last_catalog_number=232;
 
 template<class List> inline bool indexed(const List& list,const string& id){
     return std::binary_search(list.begin(),list.end(),std::string_view(id));
@@ -328,6 +328,12 @@ struct Context {
         case 216:return peace && between(month,6,9);
         case 217:return std::any_of(neighbors.begin(),neighbors.end(),[&](const auto& neighbor){return enemies.count(neighbor);});
         case 220:return peace && !neighbors.empty();
+        case 221:case 229:case 231:return peace;
+        case 223:case 228:return !peace;
+        case 224:return peace && stability>=50;
+        case 225:return loyalty>=50;
+        case 226:return stability<=60;
+        case 227:return !neighbors.empty();
         default:return n>=1&&n<=last_catalog_number;
         }
     }

@@ -20,6 +20,38 @@ func check(ok: bool, test: String):
 func settle():
 	for frame in 6: await process_frame
 
+func key(code: Key) -> void:
+	for phase in 3:
+		var event := InputEventKey.new()
+		event.keycode = code
+		event.pressed = phase != 2
+		event.echo = phase == 1
+		root.push_input(event,true)
+
+func click(name: String) -> void:
+	var button: Button = app.event_dialog.find_child(name,true,false)
+	var point := button.get_global_rect().get_center() + Vector2(app.event_dialog.position)
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	root.push_input(motion,true)
+	check(app.event_dialog.gui_get_hovered_control()==button,"Pointer reaches "+name)
+	for down in [true,false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+		event.pressed = down
+		root.push_input(event,true)
+
+func frozen(day: int, level: int, resume: bool) -> void:
+	var clock: Control = app.event_dialog.find_child("EventClock",true,false)
+	var scroll: Control = app.event_dialog.find_child("EventScroll",true,false)
+	check(clock.is_visible_in_tree() and app.event_dialog.get_visible_rect().encloses(clock.get_global_rect()) and clock.global_position.y>=scroll.get_global_rect().end.y,"Clock visible below event scroll")
+	check(not app._clock_running() and not app._advancing and app.state.day==day,"Campaign frozen at decision date")
+	check(app._clock_level==level and app._resume_after_event==resume and clock.speed._level==level and clock.speed._paused!=resume,"Pending speed and play state")
+
 func snap(title: String):
 	await settle()
 	if out.is_empty() or DisplayServer.get_name()=="headless": return
@@ -27,6 +59,7 @@ func snap(title: String):
 	check(root.get_texture().get_image().save_png(out.path_join(title+".png"))==OK,title)
 
 func verify():
+	if DisplayServer.get_name()=="headless": root.notify_mouse_entered()
 	root.content_scale_size = Vector2i(1600,900)
 	root.size = root.content_scale_size
 	app = load("res://ui/Main.tscn").instantiate()
@@ -40,10 +73,18 @@ func verify():
 		quit(1)
 		return
 	await settle()
+	var preview := preload("res://map/japan_closeup.gd").enabled
+	var initial_day: int = app.state.day
+	key(KEY_F10)
+	check(preload("res://map/japan_closeup.gd").enabled != preview,"F10 switches the close-up artwork")
+	key(KEY_F10)
+	check(preload("res://map/japan_closeup.gd").enabled == preview and app.state.day == initial_day,"F10 restores preview without advancing time")
 	var result: Dictionary = app.state
+	var before: Dictionary = result
 	for batch in 65:
 		if not result.get("ok",false): break
 		if result.events.is_empty():
+			before = result
 			result=native.invoke("advance",{"days":60})
 		elif result.events[0].type=="jp_choice":
 			break
@@ -53,11 +94,37 @@ func verify():
 		printerr("Missing Japan decision ",result.get("message","")," ",result.get("date",{}))
 		quit(1)
 		return
+	# Deliver the native decision before the queued maximum-speed tick runs.
+	app._render_state(before)
+	key(KEY_5)
+	check(not app._clock_running() and app._clock_level==5,"Paused hotkey selects maximum speed")
+	key(KEY_SPACE)
+	check(app._max_speed_running,"Maximum speed running before event")
 	app._render_state(result)
 	var pending: Dictionary = result.events[0].duplicate(true)
+	var choice := 0 if pending.options[0].enabled else 1
 	print("First choice ",pending.id," at ",result.date)
 	app._show_next_event()
 	await snap("decision")
+	frozen(result.day,5,true)
+	click("Speed1")
+	await snap("slow")
+	frozen(result.day,1,true)
+	check(app._files.autosave(native.invoke_raw("save"))==OK,"Save decision for paused replay")
+	click("Choice"+str(choice))
+	app._show_next_event()
+	await settle()
+	frozen(result.day,1,true)
+	check(app.state.events[0].type=="jp_outcome","Follow-up holds the same pause")
+	click("Understood")
+	check(app._clock_running() and not app._max_speed_running and is_equal_approx(app.timer.wait_time,app.DAY_INTERVALS[0]),"Last event resumes at speed 1")
+	key(KEY_SPACE)
+	key(KEY_KP_3)
+	check(not app._clock_running() and app._clock_level==3,"Paused keypad speed change")
+	app._load_saved(app._files.recent())
+	await settle()
+	app._show_next_event()
+	await settle()
 	check(app.event_dialog.visible and not app._clock_running(),"Decision pauses the campaign")
 	app.event_dialog.find_child("Postpone",true,false).pressed.emit()
 	await settle()
@@ -77,9 +144,16 @@ func verify():
 		printerr("Missing event dialog")
 		quit(1)
 		return
-	var choice := 0 if pending.options[0].enabled else 1
 	var button: Button = app.event_dialog.find_child("Choice"+str(choice),true,false)
 	check(button.visible and not button.disabled, "Valid option")
+	click("PauseResume")
+	key(KEY_2)
+	frozen(result.day,2,true)
+	button.grab_focus()
+	key(KEY_SPACE)
+	await settle()
+	check(app.state.events[0]==pending and button.has_focus(),"Space never answers a focused decision")
+	frozen(result.day,2,false)
 	button.pressed.emit()
 	await settle()
 	check(app.state.events[0].type=="jp_outcome" and app.state.events[0].description.begins_with(pending.options[choice].label),"Decision resolved")
@@ -87,6 +161,7 @@ func verify():
 	await snap("outcome")
 	app.event_dialog.find_child("Understood",true,false).pressed.emit()
 	await settle()
+	check(not app._clock_running() and app._clock_level==2 and app.state.day==result.day,"Stay paused after outcome")
 	var saved: Dictionary = native.invoke("save")
 	var total_in := 0
 	var total_out := 0

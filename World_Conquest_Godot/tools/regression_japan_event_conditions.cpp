@@ -69,11 +69,11 @@ int main(int argc,char** argv)try{
     const fx::Scope scope(economy,catalog);
     const auto data=read("data/events/japan_events_1400_1600.json");
     const auto& events=data.at("events");
-    check(events.size()==220,"catalog size");
+    check(events.size()==jc::last_catalog_number,"catalog size");
     const auto initial=fixture(data.at("building_aliases"),research);
     wc::jp_events::Catalog definitions;
     definitions.configure(data);
-    std::set<int> illustrations;
+    std::set<std::pair<string,int>> illustrations;
     // Construct an eligible world for every event. The scheduler separately
     // enforces years, cooldown, chain order, choices and affordability.
     int matched=0;
@@ -82,12 +82,12 @@ int main(int argc,char** argv)try{
         auto w=initial;
         auto& c=w["countries"]["A"];
         auto in=[&](std::initializer_list<int> values){return std::find(values.begin(),values.end(),n)!=values.end();};
-        if(in({18,19,30,31,32,33,35,39,41,44,45,48,50,53,69,105,121,141,200,211,217}))war(w);
+        if(in({18,19,30,31,32,33,35,39,41,44,45,48,50,53,69,105,121,141,200,211,217,223,228}))war(w);
         if(n==30)for(int i=2;i<=8;++i)w["provinces"]["B"+std::to_string(i)]=w["provinces"]["B1"];
         if(n==11)c["jp_last_peace"]=day-500;
-        if(in({20,21,51,99,148,149,166}))c["stability"]=55;
+        if(in({20,21,51,99,148,149,166,224}))c["stability"]=55;
         if(in({27,80,130}))c["stability"]=65;
-        if(in({65,73,75,78,80}))c["estates"]["nobility"]["loyalty"]=75;
+        if(in({65,73,75,78,80,225}))c["estates"]["nobility"]["loyalty"]=75;
         if(n==179)w["date"]["month"]=7;
         if(n==202)w["date"]["month"]=4;
         json prior;
@@ -105,17 +105,23 @@ int main(int argc,char** argv)try{
         check(ctx.target(event,picked)==picked,"unstable target for "+event.at("id").get<string>());
         if(n>200){
             check(event.at("trigger")=="pool" && event.at("once_only")==true,"normal pool / once only");
-            check(event.at("shiba_art")==n-201 && illustrations.insert(n-201).second,"unique Shiba painting");
+            const auto* key=n<=220?"shiba_art":"court_art";
+            const int art=n-(n<=220?201:221);
+            check(event.at(key)==art && illustrations.emplace(key,art).second,"unique event painting");
+            if(n>=221){
+                check(!event.contains("shiba_art") && event.at("scope")=="country" && picked.empty(),"court event has no local target");
+                check(event.at("category")==(n<=230?"politics":n==231?"economy":"nobility"),"court event category");
+            }
             c["treasury"]=1000.;
             auto view=definitions.preview(w,"A",event,picked,40.);
-            check(view.at("shiba_art")==n-201 && view.at("options").size()==2,"illustrated choice");
+            check(view.at(key)==art && view.at("options").size()==2,"illustrated choice");
             for(int choice:{0,1}){
                 check(view.at("options").at(choice).at("enabled"),"valid effects for "+event.at("id").get<string>());
                 auto play=w;
                 play["events"]={{"rng",235},{"pending",json::array({view})}};
                 auto answer=definitions.answer(play,choice,ctx.index);
                 const auto& outcome=play.at("events").at("pending").front();
-                check(answer.at("ok") && outcome.at("type")=="jp_outcome" && outcome.at("shiba_art")==n-201,"illustrated result");
+                check(answer.at("ok") && outcome.at("type")=="jp_outcome" && outcome.at(key)==art,"illustrated result");
                 const auto& history=play.at("events").at("jp").at("A");
                 check(history.at("choices").at(event.at("id").get<string>())==event.at("options")[choice].at("option_id"),"records decision");
                 check(!wc::jp_events::eligible_date(event,history,1600,ctx.index+12),"one appearance per clan");
@@ -123,11 +129,29 @@ int main(int argc,char** argv)try{
         }
         ++matched;
     }
-    check(matched==220,"not all entries reachable");
+    check(matched==jc::last_catalog_number,"not all entries reachable");
     auto w=initial;
     const auto accepts=[&](int n,const json& prior=json()){
         return !jc::target(w,"A",events.at(n-1),prior).is_null();
     };
+    check(!accepts(223)&&!accepts(228)&&!accepts(224)&&!accepts(225),"court war, stability and loyalty requirements");
+    w["countries"]["A"]["stability"]=50;
+    w["countries"]["A"]["estates"]["nobility"]["loyalty"]=50;
+    check(accepts(224)&&accepts(225),"court thresholds include 50");
+    w["countries"]["A"]["stability"]=60;
+    check(accepts(226),"court unrest includes stability 60");
+    w["countries"]["A"]["stability"]=61;
+    check(!accepts(226),"court unrest excludes stability above 60");
+    war(w);
+    check(!accepts(221)&&!accepts(224)&&!accepts(229)&&!accepts(231)&&accepts(232),"peace-only court stories");
+    w=initial;
+    w["provinces"]={{"X1",initial.at("provinces").at("X1")}};
+    check(!accepts(222)&&!accepts(227)&&!accepts(230)&&accepts(232),"isolated single-province clan");
+    w["provinces"]["X2"]=initial.at("provinces").at("X2");
+    check(accepts(222)&&!accepts(227)&&!accepts(230),"a domestic border is not a foreign neighbor");
+    w["provinces"]["X3"]=initial.at("provinces").at("X3");
+    check(accepts(230),"three-province court story");
+    w=initial;
     check(!accepts(7),"missing original port");
     check(!accepts(7,{{"province",kyoto}}),"inland port");
     w["provinces"][tokai]["controller"]="B";

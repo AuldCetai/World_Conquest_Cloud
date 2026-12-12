@@ -65,6 +65,23 @@ static func caption(action: String) -> String:
 	var value := code(action)
 	return OS.get_keycode_string(value) if value != 0 else "Unbound"
 
+# Alternate number keys are shortcuts only when the user's bindings leave them free.
+static func speed_level(event: InputEventKey) -> int:
+	var key := code_for(event)
+	var level := 0
+	if key >= KEY_1 and key <= KEY_5:
+		level = key - KEY_1 + 1
+	elif key >= KEY_KP_1 and key <= KEY_KP_5:
+		level = key - KEY_KP_1 + 1
+	if level == 0 or is_bound(key):
+		return 0
+	return level
+
+static func is_bound(key: int) -> bool:
+	for action: String in TITLES:
+		if key == code(action): return true
+	return false
+
 static func matches(event: InputEventKey, action: String) -> bool:
 	return event.pressed and not event.echo and code_for(event) == code(action)
 
