@@ -86,7 +86,7 @@ func render() -> void:
 		for col in 2:
 			var enabled := col==1
 			map.set_japan_canopy(enabled)
-			await capture(row,col,"New canopy" if enabled else "Classic")
+			await capture(row,col,"Detailed" if enabled else "Classic")
 			var shader = Forest.SHADER if enabled else Forest.CLASSIC
 			var path_used := Forest.PROFILE if enabled else Forest.ORIGINAL
 			check(map.tree_layer._shader.shader==shader and map.countryside._trees.shader==shader,"Both layers use selected art")

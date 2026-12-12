@@ -83,7 +83,7 @@ func test() -> void:
 	var before := root.size
 	prefs.apply(host, prefs.values)
 	check(host.world_map.japan_closeup, "Japan detail applied before map load")
-	check(host.world_map.japan_canopy, "Canopy preview before map load")
+	check(host.world_map.japan_canopy, "Detailed trees before map load")
 	check(prefs.save_closeup(false)==OK, "First F10 change saves")
 	var hotkey := Preferences.new()
 	hotkey.restore(test_path)

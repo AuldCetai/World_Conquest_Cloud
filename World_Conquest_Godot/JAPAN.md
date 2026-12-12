@@ -1,8 +1,8 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
-## Forest preview and site clearance
+## Forests and site clearance
 
-Use **Options → Display → Trees (Japan)** to compare **New canopy (preview)** and **Classic**. Apply the setting to switch existing forest and riverside batches in place. The preview is selected by default and the setting is local to the device. Both styles use the same positions, scales, rotations, visibility rules and construction clearances. The new artwork has sixteen overhead crown profiles. Their relief and density are stored in one mipmapped texture, lit from the northwest.
+Japan uses **Detailed** trees by default. Change **Options → Display → Trees (Japan)** to **Classic** to restore the earlier artwork. Applying the setting switches existing forest and riverside batches in place. This preference is local to the device. Both styles use the same positions, scales, rotations, visibility rules and construction clearances. The detailed artwork has sixteen overhead crown profiles. Their relief and density are stored in one mipmapped texture, lit from the northwest.
 
 Completing a dam removes scenery intersecting its crest, spillway and reservoir. Each finished rice parcel clears its own banks and canal. Only affected trees, copses, decorative fields, rocks and plants are hidden. The original transforms return on demolition. Unbuilt plans are translucent overlays and do not clear land. Changes only touch the affected instances in loaded batches, and newly visible batches honour the current stage on first upload.
 

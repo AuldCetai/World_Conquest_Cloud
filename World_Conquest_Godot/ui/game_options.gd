@@ -219,7 +219,7 @@ func _build() -> void:
 	if KEY_F10 not in codes.values():
 		detail_hint += "\nPress F10 on the Japan map to switch this setting."
 	_toggle(display,"japan_closeup","Close-up detail (Japan)",detail_hint)
-	_pick(display,"japan_canopy","Trees (Japan)",[true,false],["New canopy (preview)","Classic"])
+	_pick(display,"japan_canopy","Trees (Japan)",[true,false],["Detailed","Classic"])
 	_pick(display,"dark_theme","Campaign interface",[true,false],["Navy, gold and parchment","Light brown and silver"])
 	Ink.label(display,"Fullscreen uses the monitor’s native resolution. Display changes require confirmation.",16,Ink.MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var audio := _page()

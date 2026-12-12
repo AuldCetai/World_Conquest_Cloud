@@ -46,7 +46,7 @@ func verify():
 	var detail: CheckButton = dialog.controls.japan_closeup
 	check(detail.is_visible_in_tree() and "Japan" in detail.tooltip_text and "F10" in detail.tooltip_text,"Japan display option and map shortcut hint")
 	var crowns: OptionButton = dialog.controls.japan_canopy
-	check(crowns.is_visible_in_tree() and crowns.selected==0 and crowns.get_item_text(1)=="Classic","Tree preview picker")
+	check(crowns.is_visible_in_tree() and crowns.selected==0 and crowns.get_item_text(0)=="Detailed" and crowns.get_item_text(1)=="Classic","Detailed trees by default")
 	crowns.item_selected.emit(1)
 	detail.button_pressed = false
 	dialog._select(1)
@@ -60,7 +60,7 @@ func verify():
 	dialog._back()
 	await settle()
 	check(app._preferences.values.master!=25 and app._options==null,"Cancel")
-	check(app._preferences.values.japan_closeup and app._preferences.values.japan_canopy,"Cancel keeps close-up detail and tree preview")
+	check(app._preferences.values.japan_closeup and app._preferences.values.japan_canopy,"Cancel keeps close-up detail and tree style")
 	check(app._title_audio._music.stream!=null and app._title_audio._music.playing,"Menu theme plays")
 	var song: AudioStreamWAV = app._title_audio._music.stream
 	check(song.format==AudioStreamWAV.FORMAT_16_BITS and song.mix_rate==48000, "Uncompressed stereo music")
