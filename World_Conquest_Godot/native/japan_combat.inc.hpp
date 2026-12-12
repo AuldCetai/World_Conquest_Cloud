@@ -43,7 +43,7 @@ inline void deploy(json& side,const std::vector<std::string>& ids,const std::map
             if(number(*u.reg,"men")>0)side["retreated"].push_back(id);
             continue;
         }
-        (u.type=="artillery"?guns:u.type=="cavalry"?horse:foot).push_back(id);
+        (japan_units::battery(u.type)?guns:japan_units::mounted(u.type)?horse:foot).push_back(id);
     }
     auto& front=side["front"];
     auto& back=side["back"];
@@ -149,13 +149,15 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         const auto& tech=array(country,"technologies");
         const bool metallurgy=std::find(tech.begin(),tech.end(),"metallurgy")!=tech.end();
         const bool engineering=std::find(tech.begin(),tech.end(),"military_engineering")!=tech.end();
-        const double discipline=1.+.10*drill+.05*tradition+(metallurgy?.04:0.);
-        const double resolve=.70+.40*funding+.12*tradition;
-        const double tactics=1.+.08*drill+(engineering?.08:0.);
+        const auto& bonuses=object(country,"jp_tech_effects");
+        const double discipline=1.+.10*drill+.05*tradition+(metallurgy?.04:0.)+.01*real(bonuses,"army_attack_pct");
+        const double resolve=.70+.40*funding+.12*tradition+.01*real(bonuses,"army_morale_pct");
+        const double tactics=1.+.08*drill+(engineering?.08:0.)+.01*real(bonuses,"army_defense_pct");
         for(auto& r:a["regiments"]){
             const auto id=str(r,"regiment_id");
             if(number(r,"men")<=0 || !index.count(id))continue;
-            if(units.emplace(id,Soldier{&a,&r,owner,str(r,"unit"),i,discipline,resolve,tactics,0,0.,{},number(r,"men"),real(r,"morale",1.)}).second)
+            const double power=discipline+(japan_units::firearm(str(r,"unit"))?.01*real(bonuses,"firearm_attack_pct"):0.);
+            if(units.emplace(id,Soldier{&a,&r,owner,str(r,"unit"),i,power,resolve,tactics,0,0.,{},number(r,"men"),real(r,"morale",1.)}).second)
                 roster[i].push_back(id);
         }
     }
@@ -185,7 +187,8 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             if(!slot.is_string())continue;
             const auto source=slot.get<std::string>();
             const auto& u=units.at(source);
-            const bool mounted=u.type=="cavalry",gun=u.type=="artillery";
+            const auto* entry=japan_units::find(u.type);
+            const bool mounted=entry && entry->mounted(),gun=entry && entry->battery();
             const int reach=mounted?2:1;
             int opposing=-1,distance=reach+1,target_col=-1;
             std::string target;
@@ -213,7 +216,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             const double quality=std::clamp(1.+.082*(modified-4.5),.30,1.90);
             const double strength=std::clamp(number(*u.reg,"men")/200.,0.,1.);
             const double spirit=std::clamp(real(*u.reg,"morale",1.),0.,1.);
-            const double factor=real(factors,u.type,gun?(fire?1.55:.35):mounted?(fire?.42:1.65):(fire?.78:1.16));
+            const double factor=real(factors,u.type,entry?(fire?entry->fire:entry->shock):1.);
             const bool supported=foe["back"][target_col].is_string();
             const auto attack_kind=fire?"Shooting":mounted?"Charge":"Melee";
             const double attack=formation(*u.army,attack_kind)*real(strategy,"attack",1.)
@@ -223,7 +226,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
                 *(opposing==defender && fort(p)?1.12:1.);
             const double effect=quality*factor*weather*u.discipline*attack/std::max(.10,armour)
                 *(supported?1.-real(cfg,"rear_shield",.12):1.)*(row?.60:gun?.55:1.)
-                *(v.type=="artillery"?1.5:1.)*(distance>0 && mounted?1.1:1.);
+                *(japan_units::battery(v.type)?1.5:1.)*(distance>0 && mounted?1.1:1.);
             const double raw=real(cfg,"casualties",6.8)*effect*strength*(.72+.28*spirit);
             const int damage=std::max(0,static_cast<int>(std::nearbyint(raw)));
             // Morale pressure is not rounded casualty damage. Even a stalemate

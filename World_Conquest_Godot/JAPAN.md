@@ -9,6 +9,59 @@ Az Ashikaga országgal kezdve Kiotóban kipróbálható az útfejlesztés, Kób�
 * A tengerparti tartományban a **Buildings → Harbor** hajóikon építi a következő szintet. A **Goods** fülön követhető a termelés. A megszállás leállítja az építkezést.
 * A csatajelző megnyitja a napi kimutatást. A piros szám az elvesztett katonákat mutatja, a lila érték a morál csökkenését százalékpontban. Az egérrel egy ezredre állva látszik az elszenvedett és a kiosztott sebzés, valamint a célpont.
 
+## Japán fejlesztések 1400–1600
+
+Az országválasztóban és a játékban a maximális nagyítás 16× helyett 24×. A 34 klán színei mindkét nézetben azonosak. A szomszédos területek eltérő árnyalatot kapnak.
+
+### Kutatás
+
+Kattints a bal felső országzászlóra, majd a **Technology** fülre. Ott válassz egy aranyszínű fejlesztést, jelölj ki támogatót, majd kattints a **Start Research** gombra. A saját országod kutatását irányíthatod. A többi klán adatlapját is megnyithatod. A **Switch Research** megtartja a korábbi haladást, az el nem költött pontok megmaradnak. A feltételeket az adott kártyán és a részleteknél is látod.
+
+* A CSV öt ága összesen 40 kutatható technológiát tartalmaz. Ezek ára együtt 501 500 pont. Az év és valamennyi előfeltétel számít. A 80 kapcsolódó innováció esély alapján érkezik, pontot nem kell rájuk költeni. A szárazföldi szomszédoktól is átvehetsz tudást. Az esélyeket a hónap elején rögzíti a játék, a jóváírás a hónap végén történik.
+* A havi alap 175 pont. A nemesség bónusza az ereje és hűsége szorzatának 120-ad része százalékban, legfeljebb 25%. A kezdeti 24-es erő és 50-es hűség +10%-ot jelent.
+* A **Clan Patronage** a hadügyhöz, a **Temple Schools** a mezőgazdasághoz és az iparhoz, a **Court Sponsorship** a gazdasághoz és a közigazgatáshoz ad +10%-ot. A megfelelő támogatóval a kezdő klán 210 pontot kap havonta.
+* A **Buildings → Study** csoportban a Temple School +2, a Library +3, a Printing House +5 pontot ad havonta, szintenként. Ezek a százalékos bónuszok után adódnak hozzá, országonként összesen legfeljebb 30 pontig.
+* Az **Academy** alapára 1 200 arany, az építése 360 nap, a fenntartása havi 5 arany. Minden működő akadémia +10 százalékpontot ad a kutatási sebességhez. Tartományonként egy, országonként öt épülhet, az építés alatt állók is foglalják a helyet. A megszállt kutatóépületek nem adnak pontot.
+
+A békés próbában 34 klán a legelső alkalommal választott kutatást, hozzá illő támogatót kapott, és a kezdő nemesi bónusz maradt érvényben. Az egész fa átlagosan 1599,48-ban készült el külön kutatóépület nélkül, határokon átívelő tudásátadás mellett. A végeredmény 1588,67 és 1602,42 közé esett. Tudásátadás nélkül az átlag 1602,44, egy induló akadémiával és tudásátadással 1587,10 volt. Ezek kutatási próbák, egy tényleges kampányban a háborúk, építkezések és a választott sorrend is számít. Az összes innováció megszerzésére nincs évgarancia.
+
+### Építkezés és helyi toborzás
+
+A **Buildings** menüben az **All** mind a 35 típust mutatja. A többi gomb a 12 gazdasági, 5 kereskedelmi, 10 katonai, 4 kutatási és 4 igazgatási épületet szűri. A bal kattintás épít, a jobb kattintás egy szintet bont. Az egérrel az ikon fölé állva látszik az ár, az idő, a várható havi helyi egyenleg, a bónusz és az akadály. Az országos előnyök külön szerepelnek.
+
+* Minden megépült szint az alapár 5%-ával drágítja a következőt ugyanott. Egy 21-es Farm következő szintje 30 × 2,05 = 61,50 arany, az infláció és a kutatási kedvezmények előtt. A régi gazdaságból a kezdő Farm és Smithy hozama és a meglévő munkaerőszabályok megmaradtak. A katonai épületekhez nem kell külön szabad munkás.
+* A Mine lelőhelyet, a Fishery tengert vagy tópartot, a Lumber Camp erdőt, a Vineyard megfelelő klímát és gyümölcsöt vagy termőföldet igényel. A Harbor továbbra is csak tenger mellett épülhet.
+* Market, Warehouse, Caravan Station, Harbor, Trade Center és Post Station szintenként 1 százalékpontnyi bónuszt ad a pozitív kereskedelmi nyereségre. A közös határ országonként +50%. Az útfejlesztések külön számítanak. A kikötő áruit és helyi bevételét is megtartottuk.
+* Új játékban a fővárosban van egy Barracks. Az induló 600 katona mellett így általában még egy 200 fős ezred elfér. A korábbi mentés épületei változatlanok, az abban már folyamatban lévő kiképzés befejeződhet. Az új rendeléshez a helyi feltételek is kellenek.
+* A **Recruitment → Compare units** két kiválasztott ezred alapadatait veti össze. Az **Attack / gold** értéke (Fire + Shock) / arany, azonos súlyú szakaszokkal. A csata eredményét a létszám, morál, terep, ellátás és egyéb tényezők is befolyásolják.
+* A tartományi kiképzéshez minden előírt épületnek ugyanott kell állnia. A milíciához nincs épületfeltétel. A seregből rendelt ezredekhez a játék külön szabad helyeket keres úgy, hogy együtt a legkevesebbet utazzák a közúton. Ha nincs elég alkalmas hely, az egész kérést elutasítja. A megszállás vagy egy szükséges épület lebontása szünetelteti a kiképzést.
+* A 20 egység ára, képzési ideje, menetideje és két harci szorzója a beküldött táblázatot követi. Az új típusok havi fenntartása és napi ellátási igénye első egyensúlyi beállítás. A Firearm bónusz a Teppō Ashigaru, Nanban Musketeers, Pike and Shot és Mounted Teppō típusokra vonatkozik. A könyv ikonnal jelölt Academy kutatást gyorsít, a Military Academy a Samurai képzéséhez szükséges.
+
+| Egység | Legkorábbi év | Kutatás | Helyi épület |
+| --- | ---: | --- | --- |
+| Ashigaru | 1400 | – | Barracks |
+| Peasant Levy | 1400 | – | – |
+| Light Ashigaru | 1400 | Organized Military Musters | Training Ground |
+| Yari Ashigaru | 1400 | Organized Military Musters | Yari School |
+| Long Yari | 1475 | Organized Yari Formations | Yari School |
+| Armored Retainers | 1450 | Refined Smelting Practices | Armory |
+| Samurai | 1450 | Ashigaru Drill | Military Academy |
+| Yumi Ashigaru | 1400 | – | Archery School |
+| Crossbow Corps | 1430 | Specialized Craft Workshops + Regional Merchant Agreements | Archery School |
+| Teppō Ashigaru | 1543 | Matchlock Adoption | Gunsmith |
+| Nanban Musketeers | 1560 | Matchlock Adoption + Large Artisan Production Districts | Gunsmith |
+| Pike and Shot | 1575 | Coordinated Combined-Arms Formations + Open Market Charters | Gunsmith + Yari School |
+| Mounted Retainers | 1400 | – | Stable |
+| Light Riders | 1400 | Organized Field Provisioning | Stable |
+| Mounted Archers | 1450 | Ashigaru Drill + Regional Merchant Agreements | Stable + Archery School |
+| Mounted Samurai | 1475 | Organized Yari Formations + Refined Smelting Practices | Stable + Armory |
+| Mounted Teppō | 1543 | Matchlock Adoption + Domain Army Organization | Stable + Gunsmith |
+| Artillery | 1500 | Coordinated Ironworking Centers | Cannon Foundry |
+| Light Field Artillery | 1543 | Coordinated Ironworking Centers + Matchlock Adoption | Cannon Foundry |
+| Heavy Siege Artillery | 1567 | Large Artisan Production Districts + Open Market Charters | Cannon Foundry + Armory |
+
+Az év önmagában nem old fel új típust. A ritkább külföldi mintájú egységekhez két ágból kell tudást szerezni. Az új tüzérségi rendelésekhez is kell ipari kutatás és öntöde. A korábban elkészült ezredek a mentésben megmaradnak.
+
 ## Utak, ellátás és kereskedelem
 
 | Út | Alapár | Havi fenntartás | Menetsebesség | Ellátási kapacitás | Maximális útvonalbónusz |
@@ -44,7 +97,7 @@ Az első három nap Fire, a következő három Shock, ezután a ciklus ismétlő
 
 A 9 oszlopos első sor mögött áll a tüzérség. A gyalogság egy, a lovasság két oszlopra képes oldalazni. A fedezett első sor 12%-kal kisebb sebzést kap. A tartalék naponta 0,5 százalékpontot veszít a moráljából. A megroppant szárny egyszeri 10%-ot von le a megmaradt morálból.
 
-A napi találatok egyszerre érkeznek. A veszteség és a morál külön számolódik. Az erő, a harci szakasz, a formáció, a haditerv, az időjárás, a fegyelem és a védelmi érték egyaránt számít. A morálellenállás 0, 75 és 100%-os fenntartásnál 70, 100 és 110%. A hagyomány legfeljebb további 12 százalékpontot ad. Egyidejű összeomláskor az utoljára megtörő sor tarthatja meg a mezőt. Kényszerű megfutáskor a túlélők 4%-a elvész, felfelé kerekítve. A kézi visszavonulás kivonja a sereget a sorból.
+A napi találatok egyszerre érkeznek. A veszteség és a morál külön számolódik. Az erő, a harci szakasz, a formáció, a haditerv, az időjárás, a fegyelem és a védelmi érték egyaránt számít. A morálellenállás 0, 75 és 100%-os fenntartásnál 70, 100 és 110%. A hagyomány legfeljebb további 12 százalékpontot ad, ehhez még a kutatott morálellenállás is hozzáadódik. Egyidejű összeomláskor az utoljára megtörő sor tarthatja meg a mezőt. Kényszerű megfutáskor a túlélők 4%-a elvész, felfelé kerekítve. A kézi visszavonulás kivonja a sereget a sorból.
 
 Az útvonalon haladó jelölők a menetidőt követik. A csata továbbra is a provincia szintjén indul, ekkor az egységek középre kerülnek. Ha két sereg ugyanazon a napon pontosan helyet cserél, a határon nem indul külön csata. Közvetlenül szomszédos 1 119 pár közül 1 089 szárazföldi, 30 vízi átkelést is tartalmaz. Összefüggő út nélküli távoli fővárosi visszatéréskor a jelölő a régi ívet használja.
 

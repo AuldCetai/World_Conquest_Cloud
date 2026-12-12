@@ -75,7 +75,7 @@ func run() -> void:
 		data.provinces["a"].owner = "Blue"
 		await border.rebuild()
 		if packed and DisplayServer.get_name() != "headless":
-			for z: float in [1.0,8.0,16.0]:
+			for z: float in [1.0,8.0,16.0,24.0]:
 				for phase: float in [0.0,.38]:
 					var province := await measure(view,border,z,0.,phase)
 					var nation := await measure(view,border,z,25.,phase)

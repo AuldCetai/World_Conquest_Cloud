@@ -60,7 +60,7 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
     ai_receipt(w,tag,"budget",systems::result(true,"Balanced budget"));
     for(const auto& id:owned){auto& p=w["provinces"][id];p["development_focus"]=num(object(p,"development"),"Infrastructure")<2?"Infrastructure":"Agriculture";}
     ai_receipt(w,tag,"development",systems::result(true,"Development focus"));
-    if(num(c,"treasury")>140)for(const auto& tech:content.at("technologies")){
+    if(!w.contains("jp_research_month") && num(c,"treasury")>140)for(const auto& tech:content.at("technologies")){
         auto answer=country_research(w,content,tag,tech.at("id"));ai_receipt(w,tag,"research",answer);if(answer.value("ok",false))break;
     }
     if(!c.value("nomadic",false)){

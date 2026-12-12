@@ -9,7 +9,39 @@ const GOODS := {
 }
 
 var building: String
+var japan_only := false
+var category := ""
+var units: Array = []
 var get_preview: Callable
+var _source_icon: Texture2D
+var _remembered := false
+
+func set_japan_style(enabled: bool) -> void:
+	if not _remembered:
+		_source_icon = icon
+		_remembered = true
+	visible = enabled or not japan_only
+	if enabled:
+		icon = preload("res://ui/japan_building_icons.gd").texture(building)
+		text = {"Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
+			"Training Ground":"Training","Cannon Foundry":"Foundry","Military Academy":"Mil. Academy",
+			"Archery School":"Archery","Temple School":"Temple","Printing House":"Print Shop",
+			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
+		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		custom_minimum_size = Vector2(86,58)
+		add_theme_font_size_override("font_size",12)
+		add_theme_constant_override("icon_max_width",34)
+		add_theme_constant_override("h_separation",1)
+	else:
+		icon = _source_icon
+		text = building if icon == null else ""
+		icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		vertical_icon_alignment = VERTICAL_ALIGNMENT_CENTER
+		custom_minimum_size = Vector2(94,32)
+		remove_theme_font_size_override("font_size")
+		remove_theme_constant_override("h_separation")
+		add_theme_constant_override("icon_max_width",24)
 
 
 func _make_custom_tooltip(_text: String) -> Object:
@@ -21,21 +53,51 @@ func _make_custom_tooltip(_text: String) -> Object:
 		_line(panel, "Select a province to see construction details.")
 		return panel
 
-	_line(panel, "%s · Level %d" % [building, view.level])
-	if building == "Harbor":
+	var limit := int(view.get("max_level",0))
+	var level_text := "%s · Level %d" % [building,view.level]
+	if limit>0: level_text += " / %d" % limit
+	if limit>0 and view.level>limit:
+		level_text = "%s · Level %d / %d · Maximum" % [building,limit,limit]
+	_line(panel,level_text)
+	if view.get("queued",0)>0:
+		_line(panel,"One level is under construction. Price shown for the following level.")
+	if view.get("base_cost",0)>0 and view.level>1:
+		_line(panel,"Base %.0f gold  ·  Level surcharge +%d%%" % [view.base_cost,5*int(view.level-1)])
+	if building == "Academy":
+		_line(panel, "%.2f gold · %d days" % [view.cost, view.days])
+		_line(panel, "+10% national research speed while controlled", POSITIVE)
+		_line(panel, "One per province · %d / 5 built or queued nationally" % int(view.get("national_reserved",0)))
+	elif building == "Harbor":
 		_line(panel, "%.2f gold · %d days · %d/10" % [view.cost,view.days,mini(10,int(view.level))])
 		_line(panel, "Monthly catch  %.2f fish · %.2f pearls" % [view.goods.fish,view.goods.pearls])
 		_line(panel, "At full authority in normal weather. Crew pay is included in upkeep.")
-	else:
+	elif view.workers > 0:
 		_line(panel, "%.2f gold · %d days · %d %s workers" % [view.cost, view.days, view.workers, view.workforce])
+	else:
+		_line(panel, "%.2f gold · %d days" % [view.cost, view.days])
+	if view.get("trade_bonus_pct",0)>0:
+		var bonus := minf(view.trade_bonus_pct,maxf(0,view.trade_cap_pct-view.trade_total_pct))
+		_line(panel,"National trade income  +%.0f pp  ·  %.0f%% / %.0f%% now" % [bonus,view.trade_total_pct,view.trade_cap_pct],POSITIVE if bonus>0 else NEGATIVE)
+	if view.get("research_points",0)>0:
+		_line(panel,"+%d research points per month · schools share a national cap of 30" % view.research_points,POSITIVE)
+	for unit:Dictionary in units:
+		if building not in unit.get("buildings",[]): continue
+		var other:Array=unit.buildings.duplicate()
+		other.erase(building)
+		_line(panel,"Trains " + str(unit.name) + (" with " + " + ".join(other) if not other.is_empty() else ""),POSITIVE)
+		if not unit.requirement.is_empty():
+			_line(panel,"Needs " + str(unit.requirement))
 	var net := float(view.net)
 	var net_color := POSITIVE if net > 0 else NEGATIVE if net < 0 else Color.WHITE
 	_line(panel, "Local net per month  %+.2f gold" % net, net_color)
 	_line(panel, "Monthly value +%.2f · Upkeep +%.2f" % [view.gross, view.upkeep])
-	if GOODS.has(building):
+	if building=="Mine" and view.has("group"):
+		if view.trade_good in ["iron","copper","silver","gold","gems","salt","clay","stone"]:
+			_line(panel,"Local deposit  " + str(view.trade_good).capitalize())
+	elif GOODS.has(building):
 		_line(panel, "Associated good  " + GOODS[building])
-	if building == "Mine" and view.trade_good not in ["", "none"]:
-		_line(panel, "Province trade good  " + str(view.trade_good).capitalize())
+		if building == "Mine" and view.trade_good not in ["", "none"]:
+			_line(panel, "Province trade good  " + str(view.trade_good).capitalize())
 	if building == "Farm":
 		_line(panel, "+1 daily army provisions")
 	if building == "Fort":

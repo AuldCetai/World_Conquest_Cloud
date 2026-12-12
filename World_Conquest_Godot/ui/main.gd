@@ -14,6 +14,7 @@ const CampaignStyle = preload("res://ui/campaign_style.gd")
 const ProvinceInspector = preload("res://ui/province_inspector.gd")
 const BuildingButton = preload("res://ui/building_button.gd")
 const PopupLayout = preload("res://ui/popup_layout.gd")
+const JapanUnitRoster = preload("res://ui/japan_unit_roster.gd")
 const WarDeclaration = preload("res://ui/war_declaration.gd")
 const WarSummary = preload("res://ui/war_summary.gd")
 const Keybindings = preload("res://ui/keybindings.gd")
@@ -61,6 +62,9 @@ var notice: Label
 var _notice_icon: Label
 var _province_inspector: ProvinceInspector
 var recruitment_text: Label
+var _recruit_buttons := {}
+var _province_roster: JapanUnitRoster
+var _cancel_recruit: Button
 var agent_buttons: Dictionary = {}
 var _army_order_buttons: Array[Button] = []
 var journal: RichTextLabel
@@ -487,14 +491,34 @@ func _build_interface() -> void:
 	goods_page.add_child(focus)
 	for kind in ["Agriculture", "Commerce", "Infrastructure"]:
 		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind}), false).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_label(building_page, "Click to build; right-click to remove")
+	var build_help := _label(building_page, "Click to build · Right-click to remove")
+	build_help.add_theme_font_size_override("font_size",14)
+	var filters := HBoxContainer.new()
+	filters.name = "BuildingFilters"
+	filters.add_theme_constant_override("separation",1)
+	building_page.add_child(filters)
+	filters.hide()
+	var filter_group := ButtonGroup.new()
+	for key: String in ["all","economy","trade","military","research","admin"]:
+		var title: String = {"all":"All","economy":"Income","trade":"Trade","military":"Army","research":"Study","admin":"State"}[key]
+		var tab := _button(filters,title,_filter_buildings.bind(key),false)
+		tab.name = key
+		tab.tooltip_text = {"all":"All buildings","economy":"Economic production","trade":"Trade and export","military":"Army capacity and local training","research":"Education and research","admin":"Administration"}[key]
+		tab.toggle_mode = true
+		tab.button_group = filter_group
+		tab.button_pressed = key == "all"
+		tab.add_theme_font_size_override("font_size",13)
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var buildings := GridContainer.new()
 	buildings.name = "BuildingIcons"
 	buildings.columns = 4
 	building_page.add_child(buildings)
 	var trade_rules := Native.read_json("res://data/content/trade_type_1.json")
-	var building_catalog: Dictionary = trade_rules.get("buildings", {})
-	building_catalog["Harbor"] = trade_rules.japan_harbor
+	var building_catalog: Dictionary = trade_rules.get("buildings", {}).duplicate()
+	var japan_catalog: Dictionary = trade_rules.get("japan_buildings",{})
+	for extra: String in japan_catalog:
+		if not building_catalog.has(extra):
+			building_catalog[extra] = japan_catalog[extra]
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
 		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Wineyard": "wine"}
 	for kind: String in building_catalog:
@@ -502,6 +526,10 @@ func _build_interface() -> void:
 		var button := BuildingButton.new()
 		button.name = "Build_" + kind.replace(" ", "_")
 		button.building = kind
+		button.japan_only = not trade_rules.buildings.has(kind)
+		button.category = japan_catalog.get(kind,{}).get("group","")
+		button.set_meta("stock_index",buildings.get_child_count())
+		button.set_meta("japan_index",japan_catalog.keys().find(kind))
 		button.get_preview = _province_inspector.building_preview
 		button.pressed.connect(func(): _act("build", {"province": selected_province, "building": kind}))
 		buildings.add_child(button)
@@ -510,8 +538,7 @@ func _build_interface() -> void:
 		var path := "res://assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
 		if not ResourceLoader.exists(path): path = "res://assets/ui/goods/" + str(icons.get(kind, "")) + ".png"
 		if definition.has("icon_asset"): path = "res://" + str(definition.icon_asset)
-		if kind == "Harbor":
-			button.icon = preload("res://ui/economy_style.gd")._icon_texture("ship",24)
+		if button.japan_only:
 			button.hide()
 		else:
 			button.icon = _texture(path)
@@ -523,7 +550,7 @@ func _build_interface() -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 				_act("remove_building", {"province": selected_province, "building": kind})
 				button.accept_event())
-	while buildings.get_child_count() < 20:
+	for unused_slot in maxi(0,20-trade_rules.buildings.size()):
 		var slot := Button.new()
 		slot.disabled = true
 		slot.custom_minimum_size = Vector2(94, 32)
@@ -539,9 +566,17 @@ func _build_interface() -> void:
 	var military := _province_inspector.page_body("Recruitment")
 	recruitment_text = _label(military)
 	recruitment_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for kind in ["Infantry", "Cavalry", "Artillery"]:
-		_button(military, "Recruit " + kind, func(): _act("recruit", {"unit": kind, "province": selected_province}), false)
-	_button(military, "Cancel Recruitment", func(): _act("cancel_recruit"))
+	_province_roster = JapanUnitRoster.new()
+	military.add_child(_province_roster)
+	_province_roster.setup(self)
+	_province_inspector._tabs.tab_changed.connect(func(_tab: int):
+		if not state.is_empty() and _province_roster.visible:
+			_update_province_roster(_province_inspector._last_view))
+	for kind in ["Infantry", "Cavalry", "Artillery", "Matchlock"]:
+		var hire := _button(military, "Recruit " + kind, func(): _act("recruit", {"unit": kind, "province": selected_province}), false)
+		_recruit_buttons[kind.to_lower()] = hire
+		hire.visible = kind != "Matchlock"
+	_cancel_recruit = _button(military, "Cancel Recruitment", func(): _act("cancel_recruit"))
 	_button(_province_inspector.page_body("Details"), "Select all local armies", _select_local_armies, false)
 	_army_sidebar=ScrollContainer.new();_army_sidebar.name="ArmySidebar";_army_sidebar.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;map_stage.add_child(_army_sidebar)
 	var army_content:=VBoxContainer.new();army_content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;_army_sidebar.add_child(army_content)
@@ -944,9 +979,22 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
-	var harbor_button := find_child("Build_Harbor",true,false) as Button
-	if harbor_button:
-		harbor_button.visible = map_catalog.get("id","")=="japan_1400"
+	var japan : bool = map_catalog.get("id","")=="japan_1400"
+	var building_grid := find_child("BuildingIcons",true,false)
+	var filter_bar := find_child("BuildingFilters",true,false)
+	filter_bar.visible = japan
+	filter_bar.get_child(0).button_pressed = true
+	var ordered := building_grid.get_children()
+	var order_key := "japan_index" if japan else "stock_index"
+	ordered.sort_custom(func(a:Node,b:Node): return int(a.get_meta(order_key,100)) < int(b.get_meta(order_key,100)))
+	for i in ordered.size():
+		var tile: Node = ordered[i]
+		building_grid.move_child(tile,i)
+		if tile is BuildingButton:
+			tile.set_japan_style(japan)
+			tile.units = response.get("military",{}).get("unit_roster",[]) if japan else []
+		else:
+			tile.visible = not japan
 	selected_province = ""
 	selected_army = ""
 	selected_armies.clear()
@@ -1022,7 +1070,11 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command in ["culture_status","foreign_estate","estate_action","enact_law"]: _nation_panel.invalidate("Finance")
 			if command in ["enact_law","reform","government"]: _nation_panel.invalidate("Society")
 			if command == "enact_law": _nation_panel.invalidate("Country")
-			if command == "research": _nation_panel.invalidate("Technology")
+			if command == "research":
+				if map_catalog.get("id","") == "japan_1400":
+					_nation_panel.invalidate("Finance")
+				else:
+					_nation_panel.invalidate("Technology")
 			if command in ["advisor","decision","agent_task","upgrade_road"]: _nation_panel.invalidate("Finance")
 			if command == "royal_marriage": _nation_panel.invalidate("Diplomacy")
 			if command in ["take_loan","repay_loan","bankruptcy","hire_person","hire_general","developer_option","reform","government","royal_marriage","advisor","decision","agent_task"]: _nation_panel.invalidate("Country")
@@ -1204,8 +1256,26 @@ func _render_state(next: Dictionary) -> void:
 	corruption_label.text = "Corruption\n%.1f%%" % country.get("corruption", 0.)
 	_set_hud_tooltip(corruption_label, "Corruption raises non-money power costs by +%.1f%%.\nAdministrative capacity: %d / %.1f territories.\nProjected monthly corruption: %+.2f points.\nInflation: %.2f%% (higher gold prices).\n%s" % [country.get("corruption", 0), country.get("governed_territories", 0), country.get("administrative_capacity", 0), country.get("corruption_monthly_change", 0), country.get("inflation", 0), "\n".join(_hud_monthly_lines("corruption"))])
 
+	var has_roster := not (state.military.get("unit_roster", []) as Array).is_empty()
+	_province_roster.visible = has_roster
+	_cancel_recruit.visible = not has_roster
+	for kind: String in _recruit_buttons:
+		var hire: Button = _recruit_buttons[kind]
+		hire.visible = not has_roster
+		if has_roster: continue
+		var quote: Dictionary = state.military.get("recruitment_prices",{}).get(kind,{})
+		if kind=="matchlock":
+			hire.visible = state.military.has("matchlocks_unlocked")
+			hire.disabled = not state.military.get("matchlocks_unlocked",false)
+		hire.tooltip_text = "Research Matchlock Adoption first." if hire.disabled and kind=="matchlock" else ("%.2f gold on completion · %d days · 200 manpower" % [quote.gold,quote.days] if not quote.is_empty() else "")
 	var queue: Array = state.military.recruitment_queue
-	recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
+	if has_roster:
+		var slots := mini(state.military.recruitment_queue_slots, state.military.recruitment_army_slots)
+		recruitment_text.text = "Soldiers %d / %d     ·     Open slots %d" % [state.military.men, state.military.army_capacity, slots]
+		recruitment_text.tooltip_text = "One regiment requires 200 manpower and one army slot. Gold and manpower are charged on completion."
+	else:
+		recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
+		recruitment_text.tooltip_text = ""
 	for item: Dictionary in state.armies:
 		item.selected = str(item.id) in selected_armies or str(item.id) == selected_army
 	world_map.overlay_layer.sync_march_clock(timer, int(state.day), state.armies)
@@ -1364,7 +1434,17 @@ func _render_inspection(province: String) -> void:
 		_update_project_actions()
 		return
 	_province_inspector.show_province(view)
+	_update_province_roster(view)
 	_update_project_actions(view)
+
+
+func _update_province_roster(view: Dictionary) -> void:
+	if not _province_roster.visible or not view.has("province"): return
+	var tabs := _province_inspector._tabs
+	var recruiting := tabs.get_current_tab_control() == _province_inspector.page_body("Recruitment").get_parent()
+	_province_inspector._preview.visible = not recruiting
+	if recruiting:
+		_province_roster.show_province(state.military, view.province)
 
 
 func _update_project_actions(view: Dictionary = {}) -> void:
@@ -1696,7 +1776,7 @@ func _open_military(body: VBoxContainer = null) -> void:
 		_open_nation_management("Military")
 		return
 	_label(body, "Army tradition: %.1f" % state.countries[state.player_tag].get("tradition", 0))
-	_label(body, "Soldiers %d / %d · monthly upkeep %.2f" % [state.military.get("men", 0), state.military.get("army_capacity", 0), state.countries[state.player_tag].get("monthly_army_upkeep", 0)])
+	_label(body, "Soldiers %d / %d · base monthly upkeep %.2f" % [state.military.get("men", 0), state.military.get("army_capacity", 0), state.countries[state.player_tag].get("monthly_army_upkeep", 0)])
 	_button(body, "Generals", _open_generals)
 	for army: Dictionary in state.get("armies", []):
 		if army.owner != state.player_tag: continue
@@ -1725,13 +1805,23 @@ func _open_army_commands() -> void:
 	if nearby.size() > 1:
 		_button(body, "Merge armies at this location", func(): _act("merge_armies", {"armies": nearby}))
 	var composition := {}
+	var living := 0
 	for regiment in selected.get("regiments", []):
+		if int(regiment.get("men",0)) <= 0:
+			continue
+		living += 1
 		composition[regiment.unit] = composition.get(regiment.unit, 0) + 1
-	if selected.get("regiments", []).size() > 1:
+	if living > 1:
 		for unit in composition:
-			_button(body, "Split off one " + str(unit), func(): _act("split_army", {"army": str(selected.id), "composition": {unit: 1}}))
+			_button(body, "Split off one " + JapanUnitRoster.display_name(state.military, unit), func(): _act("split_army", {"army": str(selected.id), "composition": {unit: 1}}))
 	PopupLayout.show_body(body)
 
+
+func _filter_buildings(category:String) -> void:
+	var grid := find_child("BuildingIcons",true,false)
+	for child in grid.get_children():
+		if child is BuildingButton:
+			child.visible = category=="all" or child.category==category
 
 func _open_editor() -> void:
 	if is_instance_valid(editor_view):
@@ -2024,6 +2114,11 @@ func _open_technology(body: VBoxContainer = null) -> void:
 		return
 	if body == null:
 		_open_nation_management("Technology")
+		return
+	if map_catalog.get("id","") == "japan_1400":
+		var japan_tree := preload("res://ui/japan_technology.gd").new()
+		body.add_child(japan_tree)
+		japan_tree.configure(self)
 		return
 	var tree:=preload("res://ui/technology_tree.gd").new();body.add_child(tree);tree.configure(self)
 

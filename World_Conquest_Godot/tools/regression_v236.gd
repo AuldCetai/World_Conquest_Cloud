@@ -28,7 +28,7 @@ func verify() -> void:
 	await process_frame
 	var map = app.world_map
 	map.zoom_at(map.size / 2.0, 1000.0)
-	check(is_equal_approx(map.zoom, 16.0), "wheel zoom clamps to 16x")
+	check(is_equal_approx(map.zoom, 24.0), "Japan wheel zoom clamps to 24x")
 	var cap: String = app.state.countries.JASH.capital
 	map.focus_province(cap, 12.0)
 	check(is_equal_approx(map.zoom, 12.0), "focus accepts 12x within the current zoom range")

@@ -34,16 +34,16 @@ func verify() -> void:
 	await process_frame
 	var map = app.world_map
 	var overlay = map.overlay_layer
-	check(map.minimum_zoom == 1 and map.maximum_zoom == 16, "zoom range is 1-16x")
+	check(map.minimum_zoom == 1 and map.maximum_zoom == 24, "Japan zooms up to 24x")
 	map.zoom_at(map.size / 2, 100000)
-	check(map.zoom == 16, "wheel upper clamp")
+	check(map.zoom == 24, "wheel upper clamp")
 	map.zoom_at(map.size / 2, .000001)
-	check(map.zoom == 1, "wheel lower clamp")
+	check(is_equal_approx(map.zoom, map._zoom_floor()), "wheel lower clamp")
 	var cap: String = app.state.countries.JASH.capital
 	map.focus_province(cap, 50)
-	check(map.zoom == 16, "focus upper clamp")
+	check(map.zoom == 24, "focus upper clamp")
 	map.fit_map()
-	check(map.zoom >= 1, "fit respects lower limit")
+	check(map.zoom >= map._zoom_floor(), "fit respects lower limit")
 	check(not app._campaign_tabs.tabs_visible and app._campaign_tabs.get_tab_count() == 1, "separate location button and outer recruitment/log tabs removed")
 	var panel = app._province_inspector
 	check(panel._tabs.get_tab_count() == 5 and panel.page_body("Recruitment").is_ancestor_of(app.army_menu), "Recruitment is a province detail tab")

@@ -55,7 +55,12 @@ public:
             }
         }
         auto it=table.find(dest);
-        return it==table.end()?table.at(""):it->second;
+        auto result=it==table.end()?table.at(""):it->second;
+        if(result.ratio>0.){
+            const auto& country=object(object(w,"countries"),tag);
+            result.ratio*=1.+.01*real(object(country,"jp_tech_effects"),"supply_capacity_pct");
+        }
+        return result;
     }
 };
 inline int japan_missing(const json& a){

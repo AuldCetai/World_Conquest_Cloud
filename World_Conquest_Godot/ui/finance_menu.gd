@@ -393,7 +393,7 @@ func _sort_routes(column: int, mouse_button: int) -> void:
 
 
 func _update_maintenance_tip(slider: HSlider, value: float) -> void:
-	slider.tooltip_text = "Army maintenance at %d%%\nMorale resistance in battle: %.1f%% before tradition.\nHigher resistance reduces morale loss. 75%% maintenance gives 100%% resistance." % [roundi(value),70.0+0.4*value]
+	slider.tooltip_text = "Army maintenance at %d%%\nMorale resistance in battle: %.1f%% before tradition%s.\nHigher resistance reduces morale loss. 75%% maintenance gives 100%% resistance." % [roundi(value),70.0+0.4*value," and research" if japanese_combat else ""]
 
 
 func _on_budget_changed(kind: String, value: float) -> void:

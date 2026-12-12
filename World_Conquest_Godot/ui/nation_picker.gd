@@ -3,7 +3,8 @@ extends VBoxContainer
 signal nation_chosen(tag: String)
 const Native = preload("res://ui/native_campaign.gd")
 const DEFAULT_ZOOM := 4.0
-const MAX_ZOOM := 16.0
+const MapData = preload("res://map/map_data.gd")
+var maximum_zoom := 16.0
 const PROVINCE_ZOOM := 6.0
 const MODES := ["political", "terrain", "religious", "trade"]
 const NEUTRAL_TAGS := ["", "Neutral", "neutral", "NEU", "---"]
@@ -46,6 +47,7 @@ static func playable_tags(data: Dictionary) -> Array[String]:
 
 func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	catalog = data
+	maximum_zoom = MapData.max_zoom_for(str(entry.id))
 	country_tags = playable_tags(data)
 	prefix = "res://assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
@@ -175,7 +177,7 @@ func zoom_at(position: Vector2, factor: float) -> void:
 	var before := map_rect()
 	if not before.has_area(): return
 	var uv := (position - before.position) / before.size
-	zoom = clampf(zoom * factor, 1.0, MAX_ZOOM)
+	zoom = clampf(zoom * factor, 1.0, maximum_zoom)
 	center = uv - (position - map.size / 2) / _extent()
 	_clamp_center()
 	map.queue_redraw()

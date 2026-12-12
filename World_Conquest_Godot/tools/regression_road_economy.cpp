@@ -98,11 +98,16 @@ static void settlement(json world,const json& config) {
         check(near(num(report,"road_local_trade"),economy_money(num(stock,"net")*.1*tier)),
               "Local commerce is 10 or 20 percent of positive production surplus");
     }
-    const auto scenario=world.at("id");
-    world["id"]="north_america";
-    const auto legacy=economy_totals(world,config,player);
-    check(!legacy.contains("road_upkeep") && near(num(legacy,"net"),num(baseline,"net")),"No cross-map upkeep or earnings");
-    world["id"]=scenario;
+    // Compare the same non-Japan economy with and without a stray road level.
+    // Japan now seeds a Barracks in each capital, outside the legacy catalogue.
+    auto other=world;
+    other["id"]="north_america";
+    const auto legacy_rules=read("data/content/trade_type_1.json");
+    for(auto& site:other["provinces"])site["buildings"].erase("Barracks");
+    const auto legacy=economy_totals(other,legacy_rules,player);
+    other["provinces"][capital].erase("road_upgrade");
+    const auto reference=economy_totals(other,legacy_rules,player);
+    check(!legacy.contains("road_upkeep") && near(num(legacy,"net"),num(reference,"net")),"No cross-map upkeep or earnings");
     p["controller"]="JAND";
     const auto occupied=economy_totals(world,config,player);
     check(near(num(occupied,"road_upkeep"),1.8) && num(occupied,"road_local_trade")==0.,
@@ -163,6 +168,7 @@ int main() try {
     check(game.request(input).at("ok"),"Japan starts");
     const auto world=game.request({{"command","save"}}).at("state");
     auto config=input.at("economy_rules");
+    economy_japan_buildings(config);
     config["_trade_roads"]=input.at("trade_roads");
     physical_trade(world,config);
     settlement(world,config);

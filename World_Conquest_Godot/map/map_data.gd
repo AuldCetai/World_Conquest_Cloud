@@ -3,6 +3,8 @@ extends RefCounted
 ## Read-only scenario geometry plus mutable presentation metadata.
 
 const GRID_SIZE := 128.0
+const JAPAN_PALETTE := "res://assets/campaign_previews/japan_1400/country_colors.json"
+var _political_colors: Dictionary = {}
 var scenario: Dictionary = {}
 var provinces: Dictionary = {}
 var countries: Dictionary = {}
@@ -27,11 +29,19 @@ var background: Texture2D
 var flag_cache: Dictionary = {}
 var errors: Array[String] = []
 
+static func max_zoom_for(scenario_id: String, base: float = 16.0) -> float:
+	return base * 1.5 if scenario_id == "japan_1400" else base
+
 func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}) -> bool:
 	scenario = _read_json(map_path) if catalog.is_empty() else catalog
 	if scenario.is_empty():
 		return false
 	provinces = scenario.get("provinces", {}).duplicate(true)
+	_political_colors.clear()
+	if scenario.get("id") == "japan_1400" and FileAccess.file_exists(JAPAN_PALETTE):
+		var palette: Dictionary = _read_json(JAPAN_PALETTE).get("colors", {})
+		for tag: String in palette:
+			_political_colors[tag] = Color(palette[tag])
 	var country_source: Variant = scenario.get("countries", {})
 	if country_source is Array:
 		for country: Dictionary in country_source:
@@ -215,6 +225,7 @@ func controller(id: String) -> String:
 	return str(provinces.get(id, {}).get("controller", owner(id)))
 
 func country_color(tag: String) -> Color:
+	if _political_colors.has(tag): return _political_colors[tag]
 	var value: Variant = countries.get(tag, {}).get("color", "#858585")
 	if value is Array and value.size() >= 3:
 		return Color(float(value[0]), float(value[1]), float(value[2]), 1.0)

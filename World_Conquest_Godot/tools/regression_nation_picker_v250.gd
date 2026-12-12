@@ -79,7 +79,7 @@ func verify() -> void:
 		var after: Rect2 = picker.map_rect()
 		check(((cursor - before.position) / before.size).is_equal_approx((cursor - after.position) / after.size), id + " wheel zoom holds the cursor anchor")
 		picker.zoom_at(picker.map.size / 2.0, 100.0)
-		check(picker.zoom == 16.0, id + " can zoom to 16x")
+		check(picker.zoom == (24.0 if id == "japan_1400" else 16.0), id + " zoom limit")
 		picker.zoom_at(picker.map.size / 2.0, 0.0001)
 		check(picker.zoom == 1.0, id + " can fit the whole map")
 		check(picker.choose_at(Vector2(-1, 10)).is_empty(), id + " rejects out-of-view clicks")

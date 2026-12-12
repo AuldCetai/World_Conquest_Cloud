@@ -2,6 +2,25 @@
   "schema": 1,
   "default_days": 30,
   "buildings": {
+    "Fishery": 45,
+    "Lumber Camp": 60,
+    "Warehouse": 60,
+    "Caravan Station": 75,
+    "Trade Center": 150,
+    "Barracks": 60,
+    "Training Ground": 75,
+    "Stable": 75,
+    "Archery School": 75,
+    "Yari School": 90,
+    "Military Academy": 180,
+    "Gunsmith": 150,
+    "Cannon Foundry": 210,
+    "Temple School": 60,
+    "Library": 90,
+    "Printing House": 120,
+    "Tax Office": 90,
+    "Granary": 60,
+    "Post Station": 75,
     "Farm": 30,
     "Mine": 60,
     "Market": 60,
@@ -16,6 +35,7 @@
     "Armory": 90,
     "Wineyard": 90,
     "Harbor": 90,
+    "Academy": 360,
     "Courthouse": 120
   }
 }

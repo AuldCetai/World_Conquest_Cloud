@@ -21,6 +21,7 @@
 #include "actors.hpp"
 #include "hud_monthly.hpp"
 #include "japan_infrastructure.hpp"
+#include "japan_research.hpp"
 
 namespace wc {
 class Simulation {
@@ -225,13 +226,19 @@ public:
         if (command == "assign_general") return record(nation_assign_general(state, nation_rules, player, in.at("army"), in.at("leader")));
         if (command == "state_religion")return record(country_set_religion(state,player,in.at("religion")));
 
-        if (command == "research") return record(research(player, in.at("technology")));
+        if (command == "japan_research") return japanese_research.info(state,content_rules,in.value("tag",player));
+        if (command == "research") {
+            if(japanese_research.enabled())return record(japanese_research.select(state,player,
+                in.at("technology"),in.value("sponsor",std::string{"court"})));
+            return record(research(player, in.at("technology")));
+        }
         if (command == "government") return record(actors::decision(state,content_rules,player,"government_"+in.at("government").get<std::string>()));
         return fail("Unknown campaign command.");
     }
 
 private:
     json state = json::object();
+    japan_tech::Catalog japanese_research;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
@@ -261,6 +268,14 @@ private:
         economy_rules["_trade_roads"]=in.contains("trade_roads_json")&&!in.at("trade_roads_json").get<std::string>().empty()?json::parse(in.at("trade_roads_json").get<std::string>()):in.value("trade_roads",json::object());
         construction_rules = exact_input(in, "construction_rules");
         content_rules = exact_input(in, "content_rules");
+        if(japan && in.contains("japan_technologies_json")){
+            auto graph=exact_input(in,"japan_technologies");
+            content_rules["japan_technologies"]=std::move(graph.at("entries"));
+            content_rules["japan_land_borders"]=std::move(graph.at("land_borders"));
+        }
+        japanese_research.configure(content_rules,japan);
+        if(japan && economy_rules.contains("japan_academy"))
+            economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
         prices = exact_input(in, "goods_rules").at("prices");
@@ -272,6 +287,7 @@ private:
             economy_rules["buildings"]["Harbor"]=std::move(spec);
             for(const auto& id:economy_rules.at("japan_coast"))economy_rules["_harbor_sites"][id.get<std::string>()]=true;
         }
+        if(japan)economy_japan_buildings(economy_rules);
         if (in.contains("war_rules_json") && in.at("war_rules_json") != "") war_rules = exact_input(in, "war_rules");
     }
 
@@ -338,6 +354,18 @@ private:
         initialize_social_status(incoming);
         initialize_society_identities(incoming);
         military_reconcile_capitals(incoming);
+        // Only a new start receives a training site. Existing saves keep their exact inventory.
+        if(incoming.value("id",std::string{})=="japan_1400" && economy_rules.at("buildings").contains("Barracks")) {
+            for(const auto& [tag,c]:incoming.at("countries").items()) {
+                if(military_detail::neutral(tag))continue;
+                const auto site=military_detail::capital(incoming,tag);
+                if(site.empty())continue;
+                auto& p=incoming["provinces"][site];
+                if(military_detail::level(p,"Barracks")>0)continue;
+                p["buildings"]["Barracks"]=1;
+                p["building_order"].push_back("Barracks");
+            }
+        }
         military_initialize(incoming);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
@@ -350,6 +378,7 @@ private:
         systems::refresh_religion(state);
         campaign_events::initialize(state, event_rules, in.value("seed", 235u));
         hud_monthly::initialize(state, "campaign");
+        japanese_research.initialize(state);
         monthly_maintenance();
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
@@ -412,6 +441,7 @@ private:
         if (!restored.contains("hud_monthly")) hud_monthly::initialize(restored, "load");
         state = std::move(restored);
         set_date();
+        japanese_research.initialize(state);
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
         systems::refresh_religion(state);
         intelligence_update(state);
@@ -460,6 +490,7 @@ private:
         state["day"] = next;
         set_date();
         hud_monthly::begin_day(state);
+        if(japanese_research.enabled() && state.at("date").at("day")==1)japanese_research.begin_month(state);
         const auto jobs = construction_advance(state, economy_rules, next);
         for (const auto& job : jobs) if (job.at("owner") == state.at("player_tag")) {
             log(job.at("building").get<std::string>() + " construction " + job.at("type").get<std::string>() + ".");
@@ -489,6 +520,7 @@ private:
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
+        if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory();
         economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty());
         intelligence_update(state);
@@ -557,7 +589,7 @@ private:
         auto projects=json::array();for(const auto& job:economy_detail::object(economy_detail::object(state,"nation"),"projects"))
             if(job.value("province",std::string{})==id&&job.value("owner",std::string{})==player)projects.push_back(job);
         refresh_social_status(p);
-        json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules)},{"jobs",jobs},{"projects",projects}};
+        json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules,economy_detail::tech_effects(state,economy_detail::owner(p)))},{"jobs",jobs},{"projects",projects}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
         if(state.at("id")=="japan_1400"){
@@ -626,7 +658,7 @@ private:
                 const auto parts = p.at("demographics").value(mode == "Religion" ? "religions" : "cultures", json::object());
                 if (!parts.empty()) result[id] = std::max_element(parts.begin(), parts.end()).key();
             } else if (mode == "Economy") {
-                const double income = province_economy(p, economy_rules).value("gross", 0.0);
+                const double income = province_economy(p, economy_rules,economy_detail::tech_effects(state,economy_detail::owner(p))).value("gross", 0.0);
                 result[id] = income >= 12 ? "#176b45" : income >= 8 ? "#3b9567" : income >= 5 ? "#a8a04b" : "#8a9099";
             }
         }

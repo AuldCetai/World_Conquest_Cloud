@@ -84,17 +84,20 @@ def japan_palette(world):
         if a in adjacent and b in adjacent and a != b:
             adjacent[a].add(b)
             adjacent[b].add(a)
-    alternatives = [tuple(round(c * 255) for c in colorsys.hls_to_rgb(h / 24, l, .52))
-                    for l in (.52, .66, .39) for h in range(24)]
+    # Pick a permanent colour once per country. Neighbours need more separation
+    # because the campaign blends their tints with the same underlying soil.
+    alternatives = [tuple(round(c * 255) for c in colorsys.hls_to_rgb(h / 36, l, .56))
+                    for l in (.51, .63, .39, .70) for h in range(36)]
     palette = {}
     def distance(a, b):
         return sum(w * (x - y) ** 2 for x, y, w in zip(a, b, (1, 1.4, .8)))
-    for tag in sorted(countries, key=lambda t: (-len(adjacent[t]), t)):
+    for tag in sorted(countries, key=lambda t: (t != 'Neutral', -len(adjacent[t]), t)):
         base = ImageColor.getrgb(countries[tag]['color'])
-        neighbors = [palette[t] for t in adjacent[tag] if t in palette]
+        neighbors = [palette[t] for t in adjacent[tag] if t in palette and t != 'Neutral']
         def rank(candidate):
-            contrast = min((distance(candidate, other) for other in neighbors), default=10000)
-            return max(0, 95 ** 2 - contrast), distance(candidate, base)
+            contrast = min((distance(candidate, other) for other in neighbors), default=255**2)
+            distinct = min((distance(candidate, other) for other in palette.values()), default=255**2)
+            return max(0, 112**2 - contrast), max(0, 14**2 - distinct), distance(candidate, base)
         palette[tag] = min([base, *alternatives], key=rank)
     return palette
 
@@ -189,6 +192,11 @@ def prepare(scenario):
                 'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'polygons_sha256': hashlib.sha256(polygons.read_bytes()).hexdigest(), 'locations': rows}
     if japan:
+        # The live renderer reads the same small table without loading this
+        # preview's labels or raster, and without overwriting country records.
+        colors = {tag: '#%02x%02x%02x' % rgb for tag, rgb in palette.items()}
+        (folder / 'country_colors.json').write_text(
+            json.dumps({'colors': colors}, sort_keys=True, indent=2) + '\n', encoding='utf-8')
         manifest['label_sites'] = japan_label_sites(picks, rows, manifest['country_points'], 'owner', 4)
         centers = {p['id']: (p['x'] / world['width'], p['y'] / world['height'])
                    for p in world['provinces'].values() if not is_water(p) and p.get('habitable')}

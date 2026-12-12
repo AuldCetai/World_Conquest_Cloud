@@ -149,9 +149,13 @@
       "kind": "planner",
       "implementation": "ai_country_month"
     },
+    "japan_research": {
+      "kind": "interface",
+      "implementation": "Read-only Japanese research tree, knowledge, modifiers, active projects and diffusion"
+    },
     "research": {
       "kind": "planner",
-      "implementation": "ai_country_month shared country_research validation"
+      "implementation": "Japan monthly planner uses the national research rules, other scenarios use ai_country_month shared country_research validation"
     },
     "retreat": {
       "kind": "planner",

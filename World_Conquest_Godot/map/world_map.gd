@@ -19,7 +19,9 @@ signal scenario_loaded(province_count: int)
 signal load_failed(message: String)
 
 @export var minimum_zoom := 1.0
-@export var maximum_zoom := 16.0
+@export var maximum_zoom := 16.0:
+	get:
+		return MapData.max_zoom_for(str(data.scenario.get("id", "")), maximum_zoom) if data != null else maximum_zoom
 @export var wheel_zoom_factor := 1.18
 @export var keyboard_pan_speed := 650.0
 @export var show_country_names := true

@@ -323,6 +323,12 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 	var path := str(nation.get("flag_texture",""))
 	var flag: Texture2D = app._texture(path) if not path.is_empty() else null
 	var type := str(unit.get("unit",""))
+	var model: Dictionary = {}
+	for candidate: Dictionary in app.state.get("military",{}).get("unit_roster",[]):
+		if candidate.id == type:
+			model = candidate
+			break
+	var code := str(model.get("code",type.left(3).to_upper()))
 	var morale := float(unit.get("morale",0))
 	var men := int(unit.get("men",0))
 	var pos := rect.position
@@ -340,12 +346,12 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 	draw_rect(rect,paper)
 	draw_rect(rect,Color("#b1462c") if target else Color("#b17a25") if hovered else Color("#947342"),false,2 if target or hovered else 1)
 	if pool:
-		_ink(pos+Vector2(0,14),w,type.left(3).to_upper()+"  "+str(men),13,Style.PAPER_INK,true)
+		_ink(pos+Vector2(0,14),w,code+"  "+str(men),13,Style.PAPER_INK,true)
 		_ink(pos+Vector2(0,30),w,"%d%%" % roundi(morale*100),13,Color("#884333") if morale < 0.4 else Color("#386146"),true)
 	else:
 		if flag:
 			draw_texture_rect(flag,Rect2(pos+Vector2(5,5),Vector2(20,13)),false)
-		_ink(pos+Vector2(29,17),32,type.left(3).to_upper(),13,Style.PAPER_INK)
+		_ink(pos+Vector2(29,17),32,code,13,Style.PAPER_INK)
 		if fell > 0:
 			var loss_width := 31 if fell < 100 else 36
 			var x := w-loss_width-3
@@ -361,8 +367,8 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 		_ink(pos+Vector2(1,59),w-2,delta,13,Color("#75446b") if drop >= 0.0005 else Style.PAPER_MUTED,true)
 	var phases: Dictionary = rules.get("japan_phases",{})
 	var details := "%s    ·    %s    ·    %s\n%s / %s    ·    %d men    ·    Morale %.1f%%" % [
-		nation.get("short_name",tag),type.capitalize(),row.capitalize(),unit.get("army",""),id,men,morale*100]
-	details += "\nFire ×%.2f    Shock ×%.2f    Fortitude %.1f" % [phases.get("Fire",{}).get(type,1),phases.get("Shock",{}).get(type,1),unit.get("fortitude",1)]
+		nation.get("short_name",tag),model.get("name",type.capitalize()),row.capitalize(),unit.get("army",""),id,men,morale*100]
+	details += "\nFire ×%.2f    Shock ×%.2f    Fortitude %.1f" % [model.get("fire",phases.get("Fire",{}).get(type,1)),model.get("shock",phases.get("Shock",{}).get(type,1)),unit.get("fortitude",1)]
 	if not daily.is_empty():
 		details += "\nToday    −%d men    ·    Morale −%.1f percentage points" % [fell,drop*100]
 		if daily.get("pursuit",0) > 0:
@@ -371,7 +377,9 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 	if tag == app.state.get("player_tag","") and owner.has("budget") and owner.has("tradition"):
 		var funding := clampf(float(owner.budget.get("army_maintenance",75)),0,100)
 		var tradition := clampf(float(owner.tradition),0,100)
-		details += "\nMorale resistance %.1f%%    ·    Maintenance %.0f%%    ·    Tradition +%.1f pp" % [70.0+funding*0.4+tradition*0.12,funding,tradition*0.12]
+		var research := float(owner.get("jp_tech_effects",{}).get("army_morale_pct",0))
+		details += "\nMorale resistance %.1f%%    ·    Maintenance %.0f%%" % [70.0+funding*0.4+tradition*0.12+research,funding]
+		details += "\nTradition +%.1f pp    ·    Research %+.1f pp" % [tradition*0.12,research]
 	details += "\nMaintenance 0 / 75 / 100% gives 70 / 100 / 110% resistance.\nTradition adds up to 12 points. Resistance reduces morale damage."
 	if attacks.has(id):
 		var hit: Dictionary = attacks[id]

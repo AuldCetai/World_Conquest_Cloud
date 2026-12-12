@@ -9,8 +9,8 @@
     "rear_stress": 0.35,
     "flank_shock": 0.10,
     "rout_loss": 0.04,
-    "Fire":  { "infantry": 0.78, "cavalry": 0.42, "artillery": 1.55 },
-    "Shock": { "infantry": 1.16, "cavalry": 1.65, "artillery": 0.35 }
+    "Fire":  { "infantry": 0.78, "cavalry": 0.42, "artillery": 1.55, "matchlock": 1.52 },
+    "Shock": { "infantry": 1.16, "cavalry": 1.65, "artillery": 0.35, "matchlock": 0.82 }
   },
   "front_widths": [
     2,

@@ -386,6 +386,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
         double stability = 0.;
         double taxes = 0.;
         double estates = 0.;
+        double research = 0.;
         std::map<std::string_view,double> cultures;
     };
     std::map<std::string_view,UnrestInputs> inputs;
@@ -409,6 +410,9 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
                 input.stability = std::max(0.,60.-num(*country,"stability",75.))*.5;
                 input.taxes = std::max(0.,num(object(*country,"budget"),"taxation",50.)-50.)*.25;
                 input.estates = disloyalty(*country,rules);
+                // The Japanese research table uses 0-10, province unrest uses 0-100.
+                if(world.contains("jp_research_month"))
+                    input.research = 10.*num(object(*country,"jp_tech_effects"),"unrest_points");
             }
         }
         if (!input.country) continue;
@@ -419,7 +423,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
                 return effect->second;
             });
         double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
-            input.stability+input.taxes+input.estates+acceptance+
+            input.stability+input.taxes+input.estates+input.research+acceptance+
             (controlled(p)?0.:15.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,it.key(),tag)*3.),0.,100.);
         double current=num(p,"unrest");p["unrest"]=round3(std::clamp(current+(target-current)/60.,0.,100.));
         if(rebellions.contains(it.key()))continue;

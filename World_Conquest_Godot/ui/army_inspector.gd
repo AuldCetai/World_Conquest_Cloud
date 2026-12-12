@@ -1,8 +1,9 @@
 ﻿extends VBoxContainer
 const Native=preload("res://ui/native_campaign.gd")
 const Province=preload("res://ui/province_inspector.gd")
-const RECRUIT_TYPES := ["infantry", "cavalry", "artillery"]
+const RECRUIT_TYPES := ["infantry", "cavalry", "artillery", "matchlock"]
 const RECRUIT_LIMIT := 5
+const JapanUnitRoster = preload("res://ui/japan_unit_roster.gd")
 var app: Control
 var image: TextureRect
 var frame: PanelContainer
@@ -16,6 +17,7 @@ var _replenish: Button
 var _recruit_button: Button
 var _recruit_panel: VBoxContainer
 var _recruit_rows: Dictionary = {}
+var _roster: JapanUnitRoster
 var _recruit_status: Label
 var _recruit_sites: Label
 var _recruit_commit: Button
@@ -46,11 +48,15 @@ func configure(host: Control) -> void:
 	_recruit_button.disabled = true
 	_recruit_button.toggled.connect(func(open: bool):
 		_recruit_panel.visible = open
-		if open: _refresh_recruitment())
+		if open: _refresh_recruitment()
+		frame.visible = not (open and _roster.visible))
 	_recruit_panel = VBoxContainer.new()
 	_recruit_panel.name = "RecruitRegimentList"
 	add_child(_recruit_panel)
 	_recruit_panel.hide()
+	_roster = JapanUnitRoster.new()
+	_recruit_panel.add_child(_roster)
+	_roster.setup(app, _adjust_recruitment)
 	for kind: String in RECRUIT_TYPES:
 		var row := HBoxContainer.new()
 		_recruit_panel.add_child(row)
@@ -92,7 +98,8 @@ func _refresh_recruitment() -> void:
 			var site := str(order.get("province", ""))
 			var province: Dictionary = app.map_catalog.get("provinces", {}).get(site, {})
 			var progress: Dictionary = training.get(site, {})
-			var line := "%s · %s · %d/%d days" % [str(order.get("unit", "")).capitalize(),
+			var display := JapanUnitRoster.display_name(military, order.unit) if military.has("unit_roster") else str(order.unit).capitalize()
+			var line := "%s · %s · %d/%d days" % [display,
 				province.get("name", site), order.get("training_days", 0), progress.get("days", 0)]
 			if progress.has("supply"):
 				line += " · Capital supply %.0f%%" % (100.0*progress.supply)
@@ -103,16 +110,60 @@ func _refresh_recruitment() -> void:
 	var limit_hint := "National queue slots remaining: %d." % queue_slots
 	if army_slots < queue_slots:
 		limit_hint = "Army capacity for %d more regiment(s). Build Armories for more capacity." % army_slots
+	_roster.visible = not (military.get("unit_roster", []) as Array).is_empty()
+	# Keep the queue action above the scroll fold when browsing seven types.
+	var toolbar: Control = _roster.toolbar if _roster.visible else _recruit_panel
+	if _recruit_commit.get_parent() != toolbar:
+		_recruit_commit.reparent(toolbar)
+		if _roster.visible:
+			_recruit_commit.add_theme_font_size_override("font_size", 15)
+			_recruit_commit.size_flags_horizontal = SIZE_EXPAND_FILL
+		else:
+			_recruit_commit.remove_theme_font_size_override("font_size")
+			_recruit_panel.move_child(_recruit_commit, _recruit_status.get_index())
+	var locked := false
+	var cost := 0.0
 	for kind: String in RECRUIT_TYPES:
 		var row: Dictionary = _recruit_rows[kind]
+		row.plus.get_parent().visible = not _roster.visible
+		if _roster.visible: continue
 		var quantity := int(_recruit_draft.get(kind, 0))
 		row.quantity.text = str(quantity)
 		row.minus.disabled = _recruit_submitting or quantity == 0
 		row.plus.disabled = _recruit_submitting or total >= available
 		row.minus.tooltip_text = "No %s selected to remove." % kind if quantity == 0 else "Request one fewer regiment."
 		row.plus.tooltip_text = limit_hint if total >= available else "Request one more regiment."
-	_recruit_commit.disabled = _recruit_submitting or total == 0 or total > available
+		var quote: Dictionary = military.get("recruitment_prices",{}).get(kind,{})
+		if not quote.is_empty():
+			row.plus.tooltip_text += "\n%.2f gold on completion · %d days before supply effects" % [quote.gold,quote.days]
+		if kind=="matchlock":
+			row.plus.get_parent().visible = military.has("matchlocks_unlocked")
+			if not military.get("matchlocks_unlocked",false):
+				row.plus.disabled = true
+				row.plus.tooltip_text = "Research Matchlock Adoption first."
+	_recruit_commit.text = "Queue Reinforcements"
 	_recruit_commit.tooltip_text = "Choose at least one regiment. " + limit_hint if total == 0 else limit_hint
+	if _roster.visible:
+		for unit: Dictionary in military.unit_roster:
+			var count := int(_recruit_draft.get(unit.id, 0))
+			if count == 0: continue
+			cost += count * float(JapanUnitRoster.quoted(unit, military).gold)
+			var site := JapanUnitRoster.local_reason(unit, true)
+			if not unit.available or not site.is_empty():
+				locked = true
+				_recruit_commit.tooltip_text = unit.reason if not unit.available else site
+		if army_slots < queue_slots:
+			limit_hint = "Open slots %d. Expand military buildings for more." % army_slots
+			if not locked: _recruit_commit.tooltip_text = limit_hint
+		var reason := "All open slots selected." if total > 0 and total == available else limit_hint
+		_roster.refresh(military, reason if total >= available else "", _recruit_draft, _recruit_submitting)
+		if total > 0:
+			_recruit_commit.text = "Queue %d  ·  %.2f g  ·  %d men" % [total, cost, total * 200]
+			_recruit_commit.tooltip_text += "\nNearest free provinces train the requested units. Payment uses the price at completion."
+		_recruit_status.visible = not _recruit_status.text.is_empty()
+	else:
+		_recruit_status.show()
+	_recruit_commit.disabled = _recruit_submitting or total == 0 or total > available or locked
 	_recruit_sites.text = "\n".join(assignments)
 	_recruit_sites.visible = not assignments.is_empty()
 
@@ -175,7 +226,15 @@ func show_selection(selected: Array) -> void:
 	var tag: String=str(first.get("owner",""));var capital: String=str(app.state.countries.get(tag,{}).get("capital",""))
 	var region: String=str(app.world_map.data.provinces.get(capital,{}).get("region",""))
 	var path:=art_path(int(app.state.date.year),region)
-	if path!=image_path:image_path=path;image.texture=Province._asset(path) if not path.is_empty() else null
+	var japanese: bool = app.state.military.has("unit_roster")
+	frame.visible = not (japanese and _recruit_panel.visible)
+	if path.is_empty() and japanese: path = "japan_military_woodcut"
+	if path != image_path:
+		image_path = path
+		if path == "japan_military_woodcut":
+			image.texture = preload("res://ui/japan_technology_art.gd").scene("military")
+		else:
+			image.texture = Province._asset(path) if not path.is_empty() else null
 	missing_image.visible=image.texture==null
 	missing_image.text="Missing image:\nassets/ui/armies/"+expected_art(int(app.state.date.year),region)
 	image.tooltip_text="Army of "+tag+" | Capital region: "+region
@@ -243,7 +302,9 @@ func show_selection(selected: Array) -> void:
 				for person: Dictionary in Native.invoke("persons",{"country":army.owner}).get("persons",{}).values():
 					if person.get("leader_id")==leader:general=str(person.name)+" (age %d)" % person.age;break
 			lines.append("General: "+general)
-			for regiment: Dictionary in army.get("regiments",[]):lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [regiment.unit,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
+			for regiment: Dictionary in army.get("regiments", []):
+				var display := JapanUnitRoster.display_name(app.state.military, regiment.unit)
+				lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
 		else:lines.append("Troops: Unknown\nComposition: Unknown\nGeneral: Unknown")
 		rows[id].label.text="\n".join(lines)
 	for id: String in rows.keys():

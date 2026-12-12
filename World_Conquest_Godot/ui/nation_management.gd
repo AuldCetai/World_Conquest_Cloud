@@ -28,10 +28,21 @@ func configure(host: Control, tag: String) -> void:
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(body)
 		bodies[section] = body
+		if section == "Technology" and host.map_catalog.get("id","") == "japan_1400":
+			body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			host.resized.connect(_size_technology)
+			tab_changed.connect(func(_index: int): _size_technology())
 	tab_changed.connect(func(index: int):
 		if SECTIONS[index]=="Diplomacy":
 			app._close_battle();app._close_peace();app._diplomacy_was_at_war=app._at_war_with(target)
 		populate(SECTIONS[index]))
+
+func _size_technology() -> void:
+	if current_tab != SECTIONS.find("Technology"):
+		custom_minimum_size = Vector2(700,420)
+		return
+	var room: Vector2 = app.get_window().get_visible_rect().size - Vector2(84,140)
+	custom_minimum_size = room.clamp(Vector2(930,520),Vector2(1440,940))
 
 func show_section(section: String, tag: String = "") -> void:
 	if not tag.is_empty() and tag != target:

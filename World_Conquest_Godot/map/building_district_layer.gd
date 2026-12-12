@@ -4,6 +4,219 @@ extends MeshInstance2D
 const ATLAS := "res://assets/graphics_lab/building_objects.png"
 const THRESHOLDS := [1, 4, 10, 20]
 const RoadState = preload("res://map/road_development.gd")
+# A single retained batch for completed Japanese schools. Coordinates
+# follow each street's rotation and stay inside its reserved 40 x 40 lot.
+class AcademyBatch extends MeshInstance2D:
+	var vertices := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	var site := Transform2D.IDENTITY
+
+	func _face(points: PackedVector2Array, tint: Color) -> void:
+		var start := vertices.size()
+		for p: Vector2 in points:
+			vertices.append(site * (p - Vector2(20,20)))
+			colors.append(tint)
+		for index in range(2,points.size()):
+			indices.append_array(PackedInt32Array([start,start+index-1,start+index]))
+
+	func _slab(x: float, y: float, w: float, h: float, tint: Color) -> void:
+		_face(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h),Vector2(x,y+h)]),tint)
+
+	func _hall() -> void:
+		_slab(2,3,37,35,Color("#3823198e"))
+		_slab(1,2,37,34,Color("#634b39"))
+		_slab(2,3,35,32,Color("#baa27b"))
+		_slab(17.5,16,6,24,Color("#998565"))
+		for i in 6:
+			_slab(18,22+i*3,5,2.4,Color("#d7c299"))
+		for x: int in [13,26]:
+			_slab(x,23,2,2,Color("#6c543c"))
+			_slab(x,22,2,2,Color("#e2ca84"))
+			_slab(x,29,2,2,Color("#6c543c"))
+			_slab(x,28,2,2,Color("#e2ca84"))
+		# Paired tile-roofed galleries flanking the open courtyard.
+		for x: int in [3,29]:
+			_slab(x,11,9,21,Color("#604132"))
+			_slab(x,11,4,19,Color("#5a726e"))
+			_slab(x+4,11,4,19,Color("#384547"))
+			for y in range(18,30,2):
+				_slab(x,y,8,.5,Color("#293336"))
+			_slab(x+3,11,1.3,20,Color("#aab298"))
+		# Main hall with four pitched planes, gold ridge and dark eaves.
+		_slab(3,4,35,15,Color("#492c26"))
+		_face(PackedVector2Array([Vector2(2,2),Vector2(38,2),Vector2(30,9),Vector2(10,9)]),Color("#799487"))
+		_face(PackedVector2Array([Vector2(2,2),Vector2(10,9),Vector2(2,17)]),Color("#4e726e"))
+		_face(PackedVector2Array([Vector2(38,2),Vector2(38,17),Vector2(30,9)]),Color("#243b3d"))
+		_face(PackedVector2Array([Vector2(2,17),Vector2(10,9),Vector2(30,9),Vector2(38,17)]),Color("#385760"))
+		_slab(1,1,38,1.3,Color("#384847"))
+		for x in range(4,38,2):
+			_slab(x,2,.48,15,Color("#1c2a3355"))
+		_slab(7,8,26,2.5,Color("#5e422c"))
+		_slab(7,8,26,1.5,Color("#edc677"))
+		_slab(7,7,2.2,3,Color("#f8d993"))
+		_slab(30,7,2.2,3,Color("#f8d993"))
+		_slab(14,17,12,3,Color("#8e4328"))
+		_slab(16,19,8,1,Color("#f5d69f"))
+		_slab(16,20.5,8,1,Color("#e6bc8c"))
+		_slab(12,32,16,5,Color("#64291c"))
+		_slab(10,32,20,2,Color("#c56839"))
+		_slab(16,34,8,1,Color("#f6cb75"))
+
+	func rebuild(sites: Array[Dictionary]) -> void:
+		mesh = null
+		vertices.clear()
+		colors.clear()
+		indices.clear()
+		for plot: Dictionary in sites:
+			site = Transform2D(plot.angle,plot.point).scaled_local(Vector2.ONE * float(plot.width) * .79 / 40.0)
+			_hall()
+		if vertices.is_empty(): return
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var batch := ArrayMesh.new()
+		batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		mesh = batch
+
+# New Japanese lots share one mipmapped sheet, rasterized on first use. Each
+# miniature is strictly overhead. Roof planes, yards, gates and work areas are
+# in plot coordinates, so the complete buildings follow the street angle.
+class QuarterAtlas:
+	const TYPES := [
+		"Fishery", "Lumber Camp", "Warehouse", "Caravan Station", "Trade Center",
+		"Barracks", "Training Ground", "Stable", "Archery School", "Yari School",
+		"Military Academy", "Gunsmith", "Cannon Foundry", "Temple School", "Library",
+		"Printing House", "Tax Office", "Granary", "Post Station"
+	]
+	const TILE := ["#898b82","#464e54","#303b44","#6b7376","#bec1af"]
+	const STRAW := ["#cca46e","#997341","#745133","#b98e56","#e7c295"]
+	const JADE := ["#82a099","#456d70","#2d4549","#578080","#eac277"]
+	const RUSSET := ["#bc7152","#934e3a","#6f362e","#96513f","#dfac7a"]
+	const STALL := '<path d="M1 1H19V12H1Z" fill="#392923"/><path d="M0 0H18V10H0Z" fill="#e1c49b"/><path d="M1 0H4V10H1ZM7 0H10V10H7ZM13 0H16V10H13Z" fill="#ab5440"/>'
+	const PALLET := '<path d="M1 1H13V12H1Z" fill="#583c2e"/><path d="M0 0H11V10H0Z" fill="#c49358"/><path d="M2 0V10M8 0V10M0 4H11" stroke="#67472f" stroke-width="1.2"/>'
+	const TUB := '<circle r="5" cx="1" cy="1" fill="#48352a"/><circle r="4.3" stroke="#77482e" fill="#d4ab73"/><circle r="2.7" fill="#865435"/>'
+	const GATE := '<path d="M-10 0H10V5H-10Z" fill="#512b1f"/><path d="M-12 -1H12V2H-12Z" fill="#bc5637"/><path d="M-8 -1H-5V2H-8ZM5 -1H8V2H5Z" fill="#f3c06b"/>'
+	static var _texture: Texture2D
+
+	static func _place(shape: String, x: int, y: int, angle := 0) -> String:
+		return '<g transform="translate(%d %d) rotate(%d)">%s</g>' % [x,y,angle,shape]
+
+	static func _roof(x: int, y: int, width: int, height: int, tones: Array, angle := 0) -> String:
+		# Centred hipped roof, eave shadow and fine parallel tile seams.
+		var planes := '<path d="M-19 -9H22V12H-19Z" fill="#34251d" opacity=".8"/>'
+		planes += '<path d="M-20 -10H20L11 0H-11Z" fill="%s"/><path d="M-20 10H20L11 0H-11Z" fill="%s"/><path d="M20 10L11 0L20 -10Z" fill="%s"/><path d="M-20 10L-11 0L-20 -10Z" fill="%s"/>' % tones.slice(0,4)
+		planes += '<path d="M-20 -10H20V10H-20ZM-20 -10L-11 0L-20 10M20 -10L11 0L20 10" stroke="#382f26" stroke-width="1.3" fill="none"/>'
+		planes += '<path d="M-16 -9V9M-12 -9V9M-8 -9V9M-4 -9V9M0 -9V9M4 -9V9M8 -9V9M12 -9V9M16 -9V9" stroke="#141819" opacity=".32"/>'
+		planes += '<path d="M-13 1H13" stroke="#3b2b1f" stroke-width="3"/><path d="M-13 0H13" stroke="%s" stroke-width="2"/>' % tones[4]
+		return _place('<g transform="scale(%f %f)">%s</g>' % [width/40.,height/20.,planes],x,y,angle)
+
+	static func _model(kind: String) -> String:
+		var s := '<path d="M12 7L53 8L58 21L56 52L46 58L10 56L6 42L7 16Z" fill="#3c2a22" opacity=".26"/>'
+		s += '<path d="M10 6L52 7L56 20L54 50L44 56L9 54L5 41L6 15Z" fill="#aa936d" opacity=".82"/>'
+		s += '<path d="M10 10L49 11L52 48L42 53L12 50L8 16Z" fill="#b59d76" opacity=".74"/>'
+		match kind:
+			"Fishery":
+				s += _roof(29,15,43,17,STRAW,-4)
+				s += '<path fill="#465954" stroke="#75553c" stroke-width="2" d="M9 29H28V50H9ZM34 27H49V47H34Z"/><path stroke="#bce0c7" stroke-width="1.2" fill="none" d="M11 32L25 46M11 44L24 31M37 33H47M37 39H47M13 38H24"/>'
+				s += _place(TUB,50,51)
+			"Lumber Camp":
+				s += _roof(18,23,35,17,STRAW,83)
+				s += '<path d="M30 13H52L51 44H30Z" fill="#62432d"/><path stroke="#d4a266" stroke-width="4" d="M32 10V42M38 14V45M44 11V40M50 16V44"/><path stroke="#745438" stroke-width="2" d="M30 18H52M30 36H52"/>'
+				s += _place(TUB,15,48) + _place(TUB,25,48)
+			"Warehouse":
+				s += _roof(29,16,45,19,TILE)
+				s += _roof(18,39,23,18,TILE,90)
+				for x in [30,43]:
+					for y in [29,41]: s += _place(PALLET,x,y)
+			"Caravan Station":
+				s += _roof(31,13,44,13,STRAW)
+				s += _roof(13,36,31,11,RUSSET,90)
+				s += '<path d="M28 22V54M44 22V54" stroke="#907452" stroke-width="2"/><path d="M29 25H43V46H29Z" fill="#68513a"/><path d="M31 25H41V43H31Z" fill="#ede0bb"/><path stroke="#ac8b5a" stroke-width="2" d="M30 30H42M30 38H42"/>'
+				s += _place(TUB,50,47)
+			"Trade Center":
+				s += _roof(33,16,47,19,JADE)
+				s += _roof(46,39,22,14,TILE,90)
+				s += _place(STALL,11,30) + _place(STALL,10,43) + _place(TUB,34,41)
+			"Barracks":
+				for y in [14,29,44]: s += _roof(30,y,42,12,TILE)
+				s += _place(GATE,30,53)
+			"Training Ground":
+				s += _roof(17,21,30,14,STRAW,90)
+				s += '<path fill="none" stroke="#997a50" stroke-width="3" d="M29 14L47 13L48 46L17 48"/><path stroke="#934530" stroke-width="4" d="M31 19V24M42 19V24M31 34V39M42 34V39"/>'
+				s += _place(GATE,30,53)
+			"Stable":
+				s += _roof(30,15,45,17,STRAW)
+				s += '<path fill="#90774d" stroke="#674929" stroke-width="2" d="M11 26H51V49H11Z"/><path stroke="#efcb94" stroke-width="2" d="M21 25V50M31 25V50M41 25V50M11 31H51"/><path stroke="#543527" stroke-width="5" stroke-linecap="round" d="M16 37V43M26 33V40M46 35V42"/>'
+			"Archery School":
+				s += _roof(16,30,44,16,JADE,90)
+				for y in [14,30,46]:
+					s += _place('<circle r="5.7" stroke="#70402d" fill="#f3ddb5"/><circle r="3" fill="#a44032"/>',46,y)
+				s += _place(GATE,31,54)
+			"Yari School":
+				s += _roof(32,16,44,18,TILE)
+				s += '<path stroke="#725438" stroke-width="2" d="M10 28H50M10 46H50"/><path stroke="#d7bb79" stroke-width="3" d="M15 26V50M21 26V50M27 26V50M37 26V50M43 26V50M49 26V50"/>'
+				s += _place(GATE,31,53)
+			"Military Academy":
+				for x in [14,48]: s += _roof(x,34,32,12,TILE,90)
+				s += _roof(31,16,46,19,RUSSET)
+				s += '<path fill="#a04430" d="M31 26L39 35L31 44L23 35Z"/><circle cx="31" cy="35" r="4" fill="#eac67e"/>'
+				s += _place(GATE,31,52)
+			"Gunsmith":
+				s += _roof(18,29,42,16,TILE,90)
+				s += _roof(39,16,26,16,RUSSET)
+				s += _place(TUB,36,32) + _place(TUB,47,33) + _place(PALLET,32,42)
+				s += '<path fill="#312e2b" stroke="#8b6444" stroke-width="2" d="M33 11H43V21H33Z"/>'
+			"Cannon Foundry":
+				s += _roof(27,14,39,14,RUSSET)
+				s += '<circle cx="35" cy="36" r="16" fill="#746254" stroke="#543526" stroke-width="2"/><circle cx="35" cy="36" r="11" fill="#3e342c"/><circle cx="35" cy="36" r="7" fill="#ba5129"/><circle cx="35" cy="36" r="4" fill="#f5a647"/>'
+				s += _place(TUB,13,29) + _place(TUB,13,42)
+			"Temple School":
+				s += _roof(31,21,46,24,JADE)
+				s += _roof(31,21,27,15,RUSSET)
+				s += '<path stroke="#f1d8ac" stroke-width="3" d="M24 37H38M24 42H38M24 47H38"/>'
+				s += _place(GATE,31,52)
+			"Library":
+				s += _roof(17,29,40,17,JADE,90)
+				s += _roof(42,29,40,17,JADE,90)
+				s += _roof(30,27,22,15,TILE)
+			"Printing House":
+				s += _roof(29,16,44,17,TILE)
+				s += _roof(44,40,25,14,STRAW,90)
+				s += '<path fill="#704b34" d="M10 28H33V50H10Z"/><path fill="#f3e5c4" d="M12 30H20V38H12ZM23 30H31V38H23ZM12 41H20V48H12ZM23 41H31V48H23Z"/>'
+			"Tax Office":
+				s += _roof(31,17,42,18,RUSSET)
+				s += _roof(19,38,19,16,TILE)
+				s += _place(PALLET,36,30) + _place(PALLET,40,42) + _place(GATE,30,52)
+			"Granary":
+				for x in [18,43]:
+					for y in [19,42]:
+						s += _place('<circle cx="1" cy="2" r="11" fill="#805737"/><circle r="10" stroke="#8f623b" fill="#cd9b52"/><path d="M-10 0H10M0 -10V10M-7 -7L7 7M7 -7L-7 7" stroke="#f0c77c" stroke-width="1.5"/><circle r="3" fill="#8f623b"/>',x,y)
+			"Post Station":
+				s += _roof(20,25,33,18,RUSSET,90)
+				s += _roof(42,39,22,16,STRAW)
+				s += _place(GATE,31,52) + _place(PALLET,37,13)
+		return '<g transform="translate(2 2) scale(.93)">' + s + '</g>'
+
+	static func sheet() -> Texture2D:
+		if _texture != null: return _texture
+		# Identical dimensions to the shared atlas. Empty margins keep paint
+		# clear of adjacent plots under filtering and oblique street rotation.
+		var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="384" height="768" viewBox="0 0 256 512">'
+		for i in TYPES.size():
+			svg += _place(_model(TYPES[i]), (i % 4) * 64, floori(i / 4.0) * 64)
+		var surface := Image.new()
+		if surface.load_svg_from_string(svg + "</svg>") != OK:
+			push_error("Cannot draw the Japanese district atlas")
+			return null
+		surface.generate_mipmaps()
+		_texture = ImageTexture.create_from_image(surface)
+		return _texture
+
+var _annexes: MeshInstance2D
+var _academies: AcademyBatch
 var placed_counts: Dictionary = {}
 var mesh_builds := 0
 var placements: Dictionary:
@@ -29,7 +242,7 @@ var _atlas_texel := Vector2.ZERO
 var _lane_layer: MeshInstance2D
 var _smoke: MeshInstance2D
 var _smoke_zoom := 1.0
-const FIRES := ["Smithy", "Porcelain Kiln", "Glassworks"]
+const FIRES := ["Smithy", "Porcelain Kiln", "Glassworks", "Gunsmith", "Cannon Foundry"]
 var local_lanes: Array[Dictionary] = []
 
 func configure(value) -> void:
@@ -56,7 +269,24 @@ func configure(value) -> void:
 		remove_child(_smoke)
 		_smoke.queue_free()
 	_smoke = null
+	if is_instance_valid(_academies):
+		remove_child(_academies)
+		_academies.queue_free()
+	_academies = null
+	if is_instance_valid(_annexes):
+		remove_child(_annexes)
+		_annexes.queue_free()
+	_annexes = null
 	if _japan:
+		_annexes = MeshInstance2D.new()
+		_annexes.name = "JapaneseDistricts"
+		_annexes.self_modulate = Color(.96,.96,.96,.91)
+		_annexes.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		add_child(_annexes)
+		_academies = AcademyBatch.new()
+		_academies.name = "Academies"
+		_academies.self_modulate = Color(1,1,1,.88)
+		add_child(_academies)
 		_road_state=RoadState.new()
 		_road_state.configure(_data,_data.province_ids)
 		_lane_layer=MeshInstance2D.new()
@@ -99,7 +329,10 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		if int(_data.visibility.get(id, 0)) != 2: continue
 		var province := {}
 		for kind: String in levels[id]:
-			if kind not in _kinds: continue
+			if _japan and kind == "Academy" and int(levels[id][kind]) > 0:
+				province[kind] = 1
+				continue
+			if kind not in _kinds and not (_japan and kind in QuarterAtlas.TYPES): continue
 			var level := int(levels[id][kind])
 			var count := 0
 			for threshold: int in THRESHOLDS:
@@ -185,6 +418,29 @@ func _plan(id: String) -> Dictionary:
 	var plan := {"points":plots, "angles":angles, "widths":widths, "addresses":addresses,
 			"lanes":lanes, "junction":junction, "junction_station":junction_station,
 			"cottages":cottages, "first":rng.randi_range(0, _kinds.size()-1)}
+	if _japan:
+		# Keep earlier streets intact. Choose a broad lot for the academy,
+		# then reserve one fixed primary plot for every other new structure.
+		var slots: Array[int] = []
+		for kind: String in ["Fort","Courthouse"]:
+			var column := _kinds.find(kind)
+			for tier in range(1,THRESHOLDS.size()):
+				var slot := tier*_kinds.size()+posmod(column+int(plan.first)+tier*5,_kinds.size())
+				if slot < widths.size(): slots.append(slot)
+		slots.sort_custom(func(a: int,b: int): return widths[a] > widths[b])
+		# Interleave both sides of the town, keeping early farms and
+		# smithies on their original streets even at maximum expansion.
+		for column in _kinds.size():
+			if _kinds[column] in ["Fort","Courthouse","Farm","Smithy"]: continue
+			for tier in range(THRESHOLDS.size()-1,0,-1):
+				var i := tier*_kinds.size()+posmod(column+int(plan.first)+tier*5,_kinds.size())
+				if i < widths.size(): slots.append(i)
+		plan.sites = {}
+		if not slots.is_empty(): plan.sites.Academy = slots.pop_front()
+		for i in QuarterAtlas.TYPES.size():
+			if i >= slots.size(): break
+			var index := posmod(i + int(plan.first), mini(slots.size(),QuarterAtlas.TYPES.size()))
+			plan.sites[QuarterAtlas.TYPES[i]] = slots[index]
 	_plans[id] = plan
 	return plan
 
@@ -228,14 +484,29 @@ func _objects(id: String, counts: Dictionary) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var plan := _plan(id)
 	if plan.is_empty(): return result
-	for kind: String in counts:
-		var column := _kinds.find(kind)
-		for tier in int(counts[kind]):
-			# Offset each successive street while keeping a unique lot per type.
-			var slot: int = tier * _kinds.size() + posmod(column + int(plan.first) + tier * 5, _kinds.size())
+	# All 34 inland types have unique first addresses. Later levels add
+	# secondary lots up to the original 56-plot limit. A new type takes
+	# precedence over overflow annexes, never over another type's main lot.
+	var kinds: Array = counts.keys()
+	kinds.sort()
+	var used := {}
+	for tier in THRESHOLDS.size():
+		for kind: String in kinds:
+			if int(counts[kind]) <= tier: continue
+			if result.size() == plan.points.size(): return result
+			var column := _kinds.find(kind)
+			var slot: int
+			if column < 0:
+				if not _japan or not plan.sites.has(kind): continue
+				slot = posmod(int(plan.sites[kind]) + tier*17,plan.points.size())
+			else:
+				slot = tier*_kinds.size()+posmod(column+int(plan.first)+tier*5,_kinds.size())
 			if slot >= plan.points.size(): continue
+			while used.has(slot): slot = (slot+1) % plan.points.size()
+			used[slot] = true
 			result.append({"kind":kind, "tile":column, "point":plan.points[slot],
-				"angle":plan.angles[slot], "width":plan.widths[slot], "address":plan.addresses[slot], "slot":slot})
+				"angle":plan.angles[slot], "width":plan.widths[slot], "address":plan.addresses[slot], "slot":slot,
+				"primary":tier == 0})
 	return result
 
 func _add_lane(lane: PackedVector2Array, last: int, half_width: float, vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> void:
@@ -334,6 +605,10 @@ func _chimneys(sources: Array[Dictionary]) -> void:
 
 func _rebuild_mesh() -> void:
 	var chimneys: Array[Dictionary] = []
+	var schools: Array[Dictionary] = []
+	var annex_vertices := PackedVector2Array()
+	var annex_uv := PackedVector2Array()
+	var annex_indices := PackedInt32Array()
 	cottage_count = 0
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
@@ -371,13 +646,20 @@ func _rebuild_mesh() -> void:
 				local_lane_count += 1
 		var fires := 0
 		for object: Dictionary in objects:
+			if object.kind == "Academy":
+				schools.append(object)
+				continue
 			# One chimney per trade, at most two per visible town.
-			if _japan and fires < 2 and object.kind in FIRES and int(object.slot) < _kinds.size():
+			if _japan and fires < 2 and object.kind in FIRES and object.primary:
 				chimneys.append(object)
 				fires += 1
 			var tile: int = object.tile
-			var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
-			_add_sprite(object, cell, vertices, uv, indices)
+			if tile < 0:
+				var index := QuarterAtlas.TYPES.find(object.kind)
+				_add_sprite(object,Vector2(index % 4,floori(index / 4.0)),annex_vertices,annex_uv,annex_indices)
+			else:
+				var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
+				_add_sprite(object, cell, vertices, uv, indices)
 			if not _japan or objects.size() < 3: continue
 			var limit := 1 if objects.size() < 10 or object.kind in ["Farm","Wineyard","Mine"] else 3
 			var neighbours: Array = plan.cottages[object.slot]
@@ -385,6 +667,11 @@ func _rebuild_mesh() -> void:
 				var home: Dictionary = neighbours[i]
 				_add_sprite(home, home.cell, vertices, uv, indices)
 				cottage_count += 1
+	if _academies != null: _academies.rebuild(schools)
+	if _annexes != null:
+		if not annex_vertices.is_empty() and _annexes.texture == null:
+			_annexes.texture = QuarterAtlas.sheet()
+		_annexes.mesh = _sprite_mesh(annex_vertices,annex_uv,annex_indices)
 	_chimneys(chimneys)
 	mesh_builds += 1
 	if is_instance_valid(_lane_layer):
@@ -399,9 +686,10 @@ func _rebuild_mesh() -> void:
 			var lane_mesh:=ArrayMesh.new()
 			lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,lanes,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 			_lane_layer.mesh=lane_mesh
-	if vertices.is_empty():
-		mesh = null
-		return
+	mesh = _sprite_mesh(vertices,uv,indices)
+
+func _sprite_mesh(vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> ArrayMesh:
+	if vertices.is_empty(): return null
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -409,4 +697,4 @@ func _rebuild_mesh() -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var batch := ArrayMesh.new()
 	batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	mesh = batch
+	return batch

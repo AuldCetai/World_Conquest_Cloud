@@ -50,7 +50,7 @@ inline void battle_fill(json& w,json& b){
         json reserve=json::array();for(const auto& id:side["reserve"])if(ready(id.get<std::string>()))reserve.push_back(id);else if(index.count(id.get<std::string>())&&number(armies[index.at(id.get<std::string>()).army]["regiments"][index.at(id.get<std::string>()).index],"men")>0)side["retreated"].push_back(id);side["reserve"]=reserve;
         // Cavalry prefers flanks; other front units prefer the five centre slots.
         for(const auto& id:reserve){const auto& unit=index.at(id.get<std::string>());const auto type=str(armies[unit.army]["regiments"][unit.index],"unit");
-            const std::string row=type=="artillery"?"back":"front";const std::vector<int> order=type=="cavalry"?std::vector<int>{0,8,1,7,4,3,5,2,6}:std::vector<int>{4,3,5,2,6,1,7,0,8};
+            const std::string row=japan_units::battery(type)?"back":"front";const std::vector<int> order=japan_units::mounted(type)?std::vector<int>{0,8,1,7,4,3,5,2,6}:std::vector<int>{4,3,5,2,6,1,7,0,8};
             for(int col:order)if(side[row][col].is_null()){side[row][col]=id;for(auto it=side["reserve"].begin();it!=side["reserve"].end();++it)if(*it==id){side["reserve"].erase(it);break;}break;}
         }
     }

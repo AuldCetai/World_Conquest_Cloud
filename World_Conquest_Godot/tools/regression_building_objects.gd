@@ -131,6 +131,78 @@ func validate_japanese_approaches(map, base: Dictionary, districts: Dictionary) 
 			"each town's first occupied lot connects to its intercity road terminal")
 	check(branch_count > 0, "side streets serve occupied addresses even before the twelfth plot")
 	check(textured and cursor == uv.size(), "road texture distance runs continuously through every lane and fork")
+	var existing: Dictionary = layer.placements
+	var campuses := snapshot.duplicate(true)
+	for id: String in districts:
+		campuses.settlement_buildings[id].Academy = 1
+		campuses.settlement_buildings[id].Fort = 1
+		campuses.settlement_buildings[id].Courthouse = 1
+	map.apply_state(campuses)
+	var plots: Dictionary = layer.placements
+	var all_valid := layer._academies.mesh != null
+	for id: String in districts:
+		var rows: Array = plots.get(id,[])
+		all_valid = all_valid and rows.size() == 4 and rows.has(existing[id][0])
+		var slots := {}
+		for row: Dictionary in rows:
+			all_valid = all_valid and not slots.has(row.slot)
+			slots[row.slot] = true
+			if row.kind == "Academy":
+				for corner: Vector2 in corners(row):
+					all_valid = all_valid and map.data.pick(corner) == id
+	check(all_valid, "Academies fit every district without moving existing buildings")
+	map.apply_state(snapshot)
+	check(layer._academies.mesh == null and layer.placements == existing, "removing academies restores earlier lots")
+	map.apply_state(base)
+
+
+func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: String) -> void:
+	var icons = preload("res://ui/japan_building_icons.gd")
+	var layer = map.building_layer
+	var all_kinds: Array = icons.SHAPES.keys()
+	var unique := {}
+	for kind: String in all_kinds:
+		var texture: Texture2D = icons.texture(kind)
+		if texture == null: continue
+		var art := texture.get_image()
+		if art != null and art.get_used_rect().has_area():
+			unique[hash(art.get_data())] = true
+	check(all_kinds.size() == 35 and unique.size() == 35, "35 distinct construction icons rasterize")
+	all_kinds.erase("Harbor") # Harbors have their own coastal geometry.
+	var trial := fixture_snapshot(base,id,all_kinds,1)
+	map.apply_state(trial)
+	var first: Array = layer.placements.get(id,[])
+	check(first.size() == 34, "all 34 inland buildings get a primary plot")
+	validate_plots(map,id,first,"all Japanese buildings")
+	check(layer._annexes.mesh != null and layer._annexes.mesh.surface_get_array_len(0) == 19*4,
+			"new district models draw as one quad per site in a single batch")
+	var atlas: Image = layer._annexes.texture.get_image()
+	var tiles := {}
+	for i in 19:
+		var art := atlas.get_region(Rect2i(i%4*96,floori(i/4.)*96,96,96))
+		if art.get_used_rect().has_area(): tiles[hash(art.get_data())] = true
+	check(tiles.size() == 19,"all new buildings have distinct nonempty overhead models")
+	var complete := true
+	# All precomputed layouts fit every primary, even at full saturation.
+	var levels: Dictionary = {}
+	for kind: String in all_kinds: levels[kind] = 4 if kind != "Academy" else 1
+	for district: String in districts:
+		var plots: Array = layer._objects(district,levels)
+		var primary := {}
+		var occupied := {}
+		for plot: Dictionary in plots:
+			if plot.primary: primary[plot.kind] = true
+			occupied[plot.slot] = true
+		complete = complete and primary.size() == 34 and occupied.size() == 56 and plots.size() == 56
+	check(complete, "all 494 Japanese districts have unique main sites and cap expansions at 56")
+	map.apply_state(fixture_snapshot(base,id,all_kinds,20))
+	var full: Array = layer.placements.get(id,[])
+	for plot: Dictionary in first: check(full.has(plot),"stable primary plot for " + plot.kind)
+	validate_plots(map,id,full,"saturated Japanese district")
+	trial.visibility[id] = 1
+	map.apply_state(trial)
+	check(layer._annexes.mesh == null and layer._academies.mesh == null,
+			"the fog clears both extra building batches")
 	map.apply_state(base)
 
 
@@ -198,6 +270,7 @@ func run() -> void:
 		var original: Dictionary = app.state.duplicate(true)
 		if scenario == "japan_1400":
 			validate_japanese_approaches(map, original, districts)
+			validate_new_districts(map,original,districts,id)
 		var previous: Array = []
 		for tier: int in range(4):
 			var demo := fixture_snapshot(original, id, kinds, [1,4,10,20][tier])

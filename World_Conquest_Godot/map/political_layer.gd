@@ -113,7 +113,7 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 		var natural := natural_background != null and str(data.scenario.get("id", "")) == "japan_1400" and not thematic
 		var color := _color_for_mode(id) if thematic else data.country_color(data.owner(id))
 		color.a = 0.20 if data.owner(id).to_lower() == "neutral" else 0.62
-		if natural: color.a = .11 if data.owner(id).to_lower() == "neutral" else .28
+		if natural: color.a = .11 if data.owner(id).to_lower() == "neutral" else .38
 		if thematic:
 			color.a = 1.0
 		item.modulate = color
