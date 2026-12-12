@@ -8,6 +8,7 @@ const PRELOAD_CHECK_EDGES := 2048
 const PROVINCE_WIDTH := 0.80
 const COUNTRY_WIDTH := 1.95
 var _physical_coast := false
+var _land_coverage: Texture2D
 var _coast_batch: MeshInstance2D
 var data: MapData
 var edges: Array = []
@@ -34,6 +35,7 @@ var view_zoom := 1.0:
 
 func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
+	_land_coverage = data.load_texture("res://assets/terrain/japan_1400_land_coverage.png") if data.scenario.get("id") == "japan_1400" else null
 	edges.clear()
 	packed_edges = data.border_rows
 	_owner_signature.clear()
@@ -268,7 +270,12 @@ func _upload_strokes(budget: LoadBudget) -> void:
 		_rebuild_country_chunk(chunk)
 
 func set_physical_coast(enabled: bool) -> void:
+	if _physical_coast == enabled:
+		return
 	_physical_coast = enabled
+	for item in stroke_batches:
+		if item.has_meta("clip_inland_water"):
+			(item.material as ShaderMaterial).set_shader_parameter("clip_inland_water", enabled)
 	if is_instance_valid(_coast_batch):
 		_coast_batch.visible = not enabled
 
@@ -350,6 +357,11 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	material.set_shader_parameter("view_zoom", view_zoom)
 	var item := MeshInstance2D.new()
 	item.name = label
+	if _land_coverage != null and (label == "Provinces" or label.begins_with("Countries_")):
+		item.set_meta("clip_inland_water", true)
+		material.set_shader_parameter("land_coverage", _land_coverage)
+		material.set_shader_parameter("world_size", data.map_size)
+		material.set_shader_parameter("clip_inland_water", _physical_coast)
 	item.mesh = mesh
 	item.material = material
 	add_child(item)

@@ -54,6 +54,8 @@ def spans(roads, rivers):
     banks = [line.buffer(float(row["width_map_units"])*.5+BANK_PADDING, quad_segs=12)
         for row, line in zip(rivers, river_lines)]
     river_tree, bank_tree = shapely.STRtree(river_lines), shapely.STRtree(banks)
+    full_width_starts = {row["parent_id"] for row in rivers if row.get("parent_id")}
+    full_width_starts.update(row["id"] for row in rivers if row.get("start_lake"))
     wet = []
     for road in roads:
         line = LineString(road["points"])
@@ -70,7 +72,7 @@ def spans(roads, rivers):
             # A zero-width spring tip is tapered away by the river renderer.
             # Reaches beginning at a confluence keep their full bank width.
             points = [point for point in points if any(point.distance(river_lines[index]) < .00001 and
-                (river_lines[index].project(point) > .015 or any(row.get("parent_id") == rivers[index]["id"] for row in rivers)) for index in hit_ids)]
+                (river_lines[index].project(point) > .015 or rivers[index]["id"] in full_width_starts) for index in hit_ids)]
             deck = substring(line, max(0., lo-ABUTMENT), min(line.length, hi+ABUTMENT))
             wet.append({"wet": part, "deck": deck, "hits": points,
                 "river_ids": {rivers[i]["id"] for i in hit_ids}, "road": road,
@@ -128,9 +130,8 @@ def bake(folder):
         provinces.append(shapely.union_all([Polygon(r) for r in rings])); ids.append(pid)
     tree = shapely.STRtree(provinces)
     land = shapely.union_all(provinces).buffer(.002).buffer(-.002)
-    lake_file = folder/"source_geography/natural_earth_lakes.geojson"
-    if lake_file.exists():
-        land = land.difference(shapely.union_all([shape(f["geometry"]) for f in read(lake_file)["features"]]))
+    from japan_lake_water import lake_geometry, lake_sources
+    land = land.difference(lake_geometry(folder))
     bridges = []
     for group in spans(roads, rivers):
         hits = sorted({(round(point.x, 6), round(point.y, 6)) for row in group for point in row["hits"]})
@@ -166,6 +167,7 @@ def bake(folder):
     for index, bridge in enumerate(bridges):
         bridge["id"] = "bridge:%04d" % index
     sources = {name: digest(folder/name) for name in ("map.json", "polygons.json", "roads.json", "rivers.json", "settlement_sites.json", "building_districts.json", "district_approaches.json")}
+    sources.update({path.name: digest(path) for path in lake_sources(folder)})
     result = {"schema": 1, "map_id": "japan_1400", "world_rect": [0,0,3000,2400], "bridges": bridges,
         "development_rule": {"fields": ["Agriculture", "Commerce", "Infrastructure"], "timber_minimum": 3, "mixed_minimum": 6, "stone_minimum": 10,
             "live_source": "settlement_development", "hidden_observed_province": "wood", "preview": "authored_development"},
@@ -202,7 +204,7 @@ if __name__ == "__main__":
     if args.vendor:
         sys.path.insert(0, str(args.vendor))
     import shapely
-    from shapely.geometry import LineString, Point, Polygon, shape
+    from shapely.geometry import LineString, Point, Polygon
     from shapely.ops import substring
     count = regression()
     result, qa = bake(args.scenario)

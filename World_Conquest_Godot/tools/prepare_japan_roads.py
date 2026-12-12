@@ -3,7 +3,7 @@
 These are deterministic geographic reconstructions, not surveyed historical
 roads. All rendered town anchors are terminals. Weighted multi-source Dijkstra
 and a sparse minimum spanning network favour low passes/valleys, share trunks,
-and keep each occupied landmass independent. Natural Earth lake polygons are
+and keep each occupied landmass independent. Mapped lake polygons are
 explicit obstacles. The shipped JSON is sufficient for the retained renderer.
 
 Requires numpy, Pillow, Shapely >= 2. First lake extraction also uses PyShp.
@@ -40,7 +40,7 @@ def parts(shape):
     return [p for p in shapely.get_parts(shape) if p.geom_type == "Polygon" and p.area > 0]
 
 
-def lake_source(folder, archive):
+def prepare_lake_source(folder, archive):
     path = folder / "source_geography/natural_earth_lakes.geojson"
     if archive:
         import shapefile
@@ -63,9 +63,7 @@ def lake_source(folder, archive):
             "license": "Natural Earth public domain", "features": features})
     if not path.exists():
         raise ValueError("Offline Natural Earth Japanese lakes excerpt required; use --lakes-zip on first run")
-    data = json.loads(path.read_text(encoding="utf-8"))
-    lakes = shapely.union_all([shapely.geometry.shape(f["geometry"]) for f in data["features"]])
-    return path, lakes
+
 
 
 class Dem:
@@ -380,7 +378,9 @@ def main(args):
     original = shapely.union_all([Polygon(r) for pid, rings in geometry.items()
         if not world["provinces"][pid].get("water") for r in rings if len(r) >= 3])
     land = original.buffer(.002).buffer(-.002)
-    lake_path, lakes = lake_source(folder, args.lakes_zip)
+    from japan_lake_water import lake_geometry, lake_sources
+    prepare_lake_source(folder, args.lakes_zip)
+    lakes = lake_geometry(folder)
     dry = land.difference(lakes)
     masses = sorted(parts(dry), key=lambda p: (-p.area, p.centroid.x, p.centroid.y))
     dem_path = folder/"source_geography/japan_dem_z8.png"
@@ -414,7 +414,7 @@ def main(args):
     all_nodes, all_edges = weld_crossings(all_nodes, all_edges)
     source = {name: digest(folder/name) for name in ("map.json", "polygons.json", "settlement_sites.json")}
     source["japan_dem_z8.png"] = digest(dem_path)
-    source[lake_path.name] = digest(lake_path)
+    source.update({path.name: digest(path) for path in lake_sources(folder)})
     result = {"schema": 1, "map_id": "japan_1400", "width": WIDTH, "height": HEIGHT, "world_rect": [0,0,WIDTH,HEIGHT],
         "nodes": all_nodes, "edges": all_edges, "ports": ports, "landmasses": network,
         "provenance": {"method": "deterministic DEM-weighted sparse reconstruction, not surveyed historical roads",

@@ -19,6 +19,7 @@ import shapely
 from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 from generate_japan_ground import terrain_fields, value_noise
+from japan_lake_water import lake_geometry, lake_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "data/scenarios/japan_1400"
@@ -236,11 +237,7 @@ def main():
     # Remove inherited microscopic polygon-seam holes before erosion, without
     # inventing dry land: the separately buffered true water is always excluded.
     clean_land = shapely.union_all([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area >= .01]) for p in pieces(raw_land)])
-    lake_path = args.scenario / "source_geography/natural_earth_lakes.geojson"
-    if lake_path.exists():
-        from shapely.geometry import shape
-        lakes = [shape(f["geometry"]) for f in load(lake_path)["features"]]
-        water = shapely.union_all([water, *lakes])
+    water = water.union(lake_geometry(args.scenario))
     legal = clean_land.buffer(-COAST_GUARD).difference(water.buffer(COAST_GUARD))
     river_buffers = []
     rivers = load(rivers_path) if rivers_path.exists() else {"rivers": []}
@@ -283,7 +280,7 @@ def main():
     sources = {p.name: digest(p) for p in (world_path, geometry_path, sites_path, *material_paths) + ((rivers_path,) if rivers_path.exists() else ())}
     dem_path = args.scenario/"source_geography/japan_dem_z8.png"
     sources[dem_path.name] = digest(dem_path)
-    if lake_path.exists(): sources[lake_path.name] = digest(lake_path)
+    sources.update({path.name: digest(path) for path in lake_sources(args.scenario)})
     manifest = {"schema": 1, "map_id": "japan_1400", "world_rect": [0, 0, *world_size], "pixel_size": list(size),
                 "mask_texture": "res://assets/terrain/japan_1400_landscape_mask.png",
                 "forest_texture": "res://assets/terrain/forest_topdown_tile.png",

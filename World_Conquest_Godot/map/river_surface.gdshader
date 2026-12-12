@@ -12,8 +12,8 @@ void vertex() {
 }
 
 void fragment() {
-	// UV.x is cross-stream position. UV.y is cumulative distance measured
-	// from upstream, including through bends and both rounded end caps.
+	// UV.x is cross-stream position. UV.y increases toward the receiving
+	// waterbody, with the same station on both sides of each river junction.
 	float edge = length(vec2(UV.x,cap_offset));
 	float footprint = max(length(dFdx(map_point)),length(dFdy(map_point)));
 	float detail = 1.0 - smoothstep(0.15,0.66,footprint);

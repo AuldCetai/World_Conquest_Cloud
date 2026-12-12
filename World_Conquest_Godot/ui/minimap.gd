@@ -5,6 +5,8 @@ extends Control
 var map_view: Control
 var _data: RefCounted
 var _paths: Dictionary = {}
+var _lake_paths: Dictionary = {}
+var _map_to_raster := 1.0
 var _raster_size := Vector2i(384, 192)
 var _texture: ImageTexture
 var _pending := false
@@ -70,27 +72,20 @@ func _rebuild() -> void:
 		_data = data
 		_paths.clear()
 		geometry_builds += 1
-		var scale_value: float = minf(384.0 / data.map_size.x, 192.0 / data.map_size.y)
-		_raster_size = Vector2i((data.map_size * scale_value).ceil()).max(Vector2i.ONE)
+		_map_to_raster = minf(384.0 / data.map_size.x, 192.0 / data.map_size.y)
+		_raster_size = Vector2i((data.map_size * _map_to_raster).ceil()).max(Vector2i.ONE)
+		_lake_paths = {}
+		if data.scenario.get("id") == "japan_1400":
+			_lake_paths = data._read_json("res://data/scenarios/japan_1400/lake_beds.json").get("minimap_paths", {})
 		for id: String in data.province_ids:
 			var parts := PackedStringArray()
 			var precise: bool = data.precise_outlines.has(id)
 			for ring: Variant in data.precise_outlines.get(id, []) if precise else data.outlines.get(id, []):
-				parts.append(_path(ring, scale_value, precise))
+				parts.append(_path(ring, _map_to_raster, precise))
 			_paths[id] = "".join(parts)
 	if new_geometry: geometry_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
-	var svg := PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><rect width="100%%" height="100%%" fill="#08131a"/>' % [_raster_size.x, _raster_size.y]])
-	for id: String in data.province_ids:
-		var visibility := int(data.visibility.get(id, 0))
-		if visibility == 0 or _paths[id].is_empty(): continue
-		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))
-		if visibility == 1: color = color.darkened(.45)
-		svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_paths[id], color.to_html(false)])
-	svg.append("</svg>")
-	var image := Image.new()
-	if image.load_svg_from_string("".join(svg)) != OK:
-		push_error("Could not rasterize minimap overview.")
-		return
+	var image := _rasterize_overview(data)
+	if image.is_empty(): return
 	if _texture != null and _texture.get_size() == Vector2(image.get_size()): _texture.update(image)
 	else: _texture = ImageTexture.create_from_image(image)
 	raster_builds += 1
@@ -98,6 +93,29 @@ func _rebuild() -> void:
 	last_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	if new_geometry: first_build_ms = last_build_ms
 	queue_redraw()
+
+func _rasterize_overview(data) -> Image:
+	var svg := PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><rect width="100%%" height="100%%" fill="#08131a"/>' % [_raster_size.x, _raster_size.y]])
+	for id: String in data.province_ids:
+		var visibility := int(data.visibility.get(id, 0))
+		if visibility == 0 or _paths[id].is_empty(): continue
+		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))
+		if visibility == 1: color = color.darkened(.45)
+		svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_paths[id], color.to_html(false)])
+	if not _lake_paths.is_empty():
+		svg.append('<g transform="scale(%.8f)">' % _map_to_raster)
+		for id: String in _lake_paths:
+			var visibility := int(data.visibility.get(id, 0))
+			if visibility == 0: continue
+			var water := Color("#245066")
+			if visibility == 1: water = water.darkened(.45)
+			svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_lake_paths[id], water.to_html(false)])
+		svg.append("</g>")
+	svg.append("</svg>")
+	var image := Image.new()
+	if image.load_svg_from_string("".join(svg)) != OK:
+		push_error("Could not rasterize minimap overview.")
+	return image
 
 func overview_rect() -> Rect2:
 	if _data == null: return Rect2()

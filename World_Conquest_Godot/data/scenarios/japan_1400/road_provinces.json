@@ -2,7 +2,7 @@
   "schema": 1,
   "map_id": "japan_1400",
   "binary": "res://data/scenarios/japan_1400/road_provinces.bin",
-  "binary_sha256": "166d79b0c8b32c017eba582a024ee57ad4eeec550b673db40df8d3d0c797596e",
+  "binary_sha256": "d69c7eaa8a890bd8686340a623624cfe4c02cf96a63baa367188c4f31d49ab93",
   "province_ids": [
     "JPN-000158",
     "JPN-000159",
@@ -514,29 +514,29 @@
     {
       "name": "shoulders",
       "offset": 8,
-      "vertices": 42205,
-      "indices": 115191,
-      "clipped_source_triangles": 1325,
-      "outside_province_area": 0.0011755896584593958,
-      "source_triangles": 34718
+      "vertices": 42100,
+      "indices": 114888,
+      "clipped_source_triangles": 1324,
+      "outside_province_area": 0.0011857184044353417,
+      "source_triangles": 34630
     },
     {
       "name": "surface",
-      "offset": 1473700,
-      "vertices": 41966,
-      "indices": 114495,
-      "clipped_source_triangles": 1268,
-      "outside_province_area": 0.0008342962769096401,
-      "source_triangles": 34718
+      "offset": 1469968,
+      "vertices": 41865,
+      "indices": 114198,
+      "clipped_source_triangles": 1267,
+      "outside_province_area": 0.0008412717514498788,
+      "source_triangles": 34630
     }
   ],
   "paved_threshold": 6,
   "source_sha256": {
-    "roads.json": "83653035d388c4d720e70ecf8b8011810a037fb1f3975bb2af2d7a38b47793ad",
+    "roads.json": "bfa543ea4464792b6cb5412af3fa0aaf20a860cef3dbdb7bfbb961115207ddc2",
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
     "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1"
   },
   "method": "Original bounded curved strip/cap triangles clipped to raw province polygons; interpolated original UV; stable ID overlap tie break.",
-  "road_count": 670,
-  "point_count": 15429
+  "road_count": 667,
+  "point_count": 15386
 }

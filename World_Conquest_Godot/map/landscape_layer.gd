@@ -132,6 +132,7 @@ func _draw() -> void:
 func _configure_rivers(source: Dictionary) -> void:
 	if int(source.get("schema", 0)) != 1: return
 	var channels: Array = []
+	var by_id: Dictionary = {}
 	for row: Dictionary in source.get("rivers", []):
 		var points := PackedVector2Array()
 		var valid := true
@@ -143,17 +144,27 @@ func _configure_rivers(source: Dictionary) -> void:
 				valid = false; break
 			if points.is_empty() or point.distance_squared_to(points[-1]) > .000001: points.append(point)
 		if not valid or points.size() < 2: continue
-		channels.append({"id": str(row.get("id", "")), "parent_id": str(row.get("parent_id", "")), "points": points, "width": clampf(float(row.get("width_map_units", .8)), .12, 8.0), "taper_source": true})
+		var id := str(row.get("id", ""))
+		# Older source-only maps have no precomputed station. They still flow in
+		# point order. Production data places sea level at station zero.
+		var start_station := float(row.get("flow_station_at_source", float(posmod(id.hash(), 4096)) / 32.0))
+		var channel := {"id": id, "parent_id": row.get("parent_id"), "points": points,
+				"width": clampf(float(row.get("width_map_units", .8)), .12, 8.0),
+				"start_station": start_station, "taper_source": not row.get("start_lake")}
+		channels.append(channel)
+		by_id[id] = channel
 		river_count += 1
 		river_points += points.size()
 	if channels.is_empty(): return
+	# River continuations at confluences and lake outlets have a full-width
+	# head. Resolve direct joins once, even when many rivers share a basin.
+	for incoming: Dictionary in channels:
+		if incoming.parent_id and by_id.has(incoming.parent_id):
+			var receiving: Dictionary = by_id[incoming.parent_id]
+			if incoming.points[-1].distance_squared_to(receiving.points[0]) < .0001:
+				receiving.taper_source = false
 	for channel: Dictionary in channels:
 		var points: PackedVector2Array = channel.points
-		# Only true headwaters taper. A reach starting at a confluence keeps
-		# full width; exact upstream/downstream joins never acquire a gap.
-		for incoming: Dictionary in channels:
-			if incoming.parent_id == channel.id and incoming.points[-1].distance_squared_to(points[0]) < .0001:
-				channel.taper_source = false; break
 		var length := 0.0
 		for index in range(1, points.size()): length += points[index - 1].distance_to(points[index])
 		channel["taper_length"] = minf(8.0, maxf(1.0, length * .18))
@@ -181,7 +192,7 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 		var radius: float = float(channel.width) * width_scale * .5 + padding
 		var first := vertices.size()
 		var distance := 0.0
-		var phase := float(posmod(str(channel.id).hash(), 4096)) / 32.0
+		var start_station: float = channel.start_station
 		for index in points.size():
 			if index > 0: distance += points[index - 1].distance_to(points[index])
 			var local_radius: float = radius * smoothstep(0.0, float(channel.taper_length), distance) if channel.taper_source else radius
@@ -193,9 +204,9 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			if normal.length_squared() < .001: normal = after.orthogonal()
 			var offset: Vector2 = normal * minf(local_radius * 2.0, local_radius / maxf(.25, absf(normal.dot(after.orthogonal()))))
 			vertices.append(points[index] - offset)
-			uvs.append(Vector2(-1, distance+phase))
+			uvs.append(Vector2(-1, start_station+distance))
 			vertices.append(points[index] + offset)
-			uvs.append(Vector2(1, distance+phase))
+			uvs.append(Vector2(1, start_station+distance))
 			cap_axis.append(Color(.5,1,1))
 			cap_axis.append(Color(.5,1,1))
 			if index > 0:
@@ -205,7 +216,7 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			if channel.taper_source and end == 0: continue
 			var endpoint: Vector2 = points[end]
 			var tangent := (points[1]-points[0]).normalized() if end == 0 else (points[-1]-points[-2]).normalized()
-			var station := phase if end == 0 else phase+distance
+			var station := start_station if end == 0 else start_station+distance
 			var center := vertices.size()
 			vertices.append(endpoint)
 			uvs.append(Vector2(0,station))

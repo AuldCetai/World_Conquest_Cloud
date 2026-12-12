@@ -14,7 +14,8 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import shapely
-from shapely.geometry import LineString, Point, Polygon, shape
+from shapely.geometry import LineString, Point, Polygon
+from japan_lake_water import lake_geometry, lake_sources
 
 from generate_japan_ground import value_noise
 
@@ -105,9 +106,7 @@ def bake(allow_no_roads=False, preview=None):
             xy=np.asarray(ring.coords)
             obstacles.extend(shapely.linestrings(np.stack((xy[:-1],xy[1:]),axis=1)))
     obstacles += [Point(v[2],v[3]).buffer(2.2, quad_segs=10) for v in sites.values()]
-    lakes_path=SCENARIO/"source_geography/natural_earth_lakes.geojson"
-    if lakes_path.exists():
-        obstacles += [shape(f["geometry"]).buffer(.4,quad_segs=4) for f in load(lakes_path)["features"]]
+    obstacles.extend(part.buffer(.4, quad_segs=4) for part in shapely.get_parts(lake_geometry(SCENARIO)))
     rivers = load(SCENARIO / "rivers.json")["rivers"]
     obstacles += [LineString(r["points"]).buffer(r["width_map_units"]*.5+.4, quad_segs=4) for r in rivers]
     roads = load(roads_path).get("edges",[]) if roads_path.exists() else []
@@ -160,7 +159,7 @@ def bake(allow_no_roads=False, preview=None):
     atlas=ROOT/"assets/terrain/japan_tree_crowns.png";crown_atlas(atlas,preview)
     sources=[SCENARIO/"map.json",SCENARIO/"polygons.json",SCENARIO/"rivers.json",SCENARIO/"building_districts.json",SCENARIO/"settlement_sites.json",SCENARIO/"source_geography/japan_dem_z8.png",ROOT/"assets/terrain/japan_1400_landscape_mask.png",ROOT/"assets/terrain/forest_topdown_tile.png"]
     if roads_path.exists():sources.append(roads_path)
-    if lakes_path.exists():sources.append(lakes_path)
+    sources.extend(lake_sources(SCENARIO))
     if approaches_path.exists():sources.append(approaches_path)
     manifest={"schema":1,"map_id":"japan_1400","world_rect":[0,0,3000,2400],"atlas":"res://assets/terrain/japan_tree_crowns.png","atlas_grid":[4,4],"atlas_cell":CELL,"instances":"res://data/scenarios/japan_1400/trees.bin","record_floats":8,"record_fields":["x","y","radius","rotation","atlas_index","tint_r","tint_g","tint_b"],"count":total,"chunk_size":CHUNK,"chunks":chunks,"seed":SEED,"lod_zoom":[5.5,8.0],"diameter_quantiles":np.quantile(records[:,2]*2,[.25,.5,.75,.99]).tolist() if total else [],"max_diameter":float(records[:,2].max()*2) if total else 0,"source_sha256":{p.name:sha(p) for p in sources},"binary_sha256":sha(binary),"atlas_sha256":sha(atlas),"provisional_without_roads":not roads_path.exists(),"protection":{"district_radius_factor":.97,"town_core":2.2,"river_extra":.4,"road_extra":.46,"crown_radius_included":True},"placement":"jittered candidates with multiscale coherent cluster thinning; actual forest mask and elevation; explicit crown-distance corridors"}
     manifest["protection"]["district_radius_factor"]=1.0

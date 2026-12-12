@@ -30,9 +30,9 @@ func sample_map(packed: bool) -> RefCounted:
 		map.edges = rows
 	return map
 
-func measure(view: SubViewport, border: Node2D, zoom: float, y: float, phase: float) -> float:
+func measure(view: SubViewport, border: Node2D, zoom: float, y: float, phase: float, x: float = 0.0) -> float:
 	border.scale = Vector2.ONE * zoom
-	border.position = Vector2(30, 48.0 + phase - y*zoom)
+	border.position = Vector2(30.0 - x*zoom, 48.0 + phase - y*zoom)
 	border.view_zoom = zoom
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -83,6 +83,18 @@ func run() -> void:
 					check(province > .21 and province < .50, "internal province line remains a readable hairline")
 					check(nation > province*2.7 and nation < 1.9, "national line remains distinct and at most two pixels of ink")
 		border.free()
+	if DisplayServer.get_name() != "headless":
+		var lake_map := sample_map(true)
+		lake_map.border_rows = PackedFloat32Array([1200,1573,1330,1573,0,1])
+		var lake_border := Border.new()
+		view.add_child(lake_border)
+		await lake_border.configure(lake_map)
+		lake_border.set_physical_coast(true)
+		check(await measure(view,lake_border,8.,1573.,0.,1240.) > .2, "province border is visible on the dry approach to Lake Biwa")
+		check(await measure(view,lake_border,8.,1573.,0.,1278.) < .02, "the same province border is masked under Lake Biwa")
+		lake_border.set_physical_coast(false)
+		check(await measure(view,lake_border,8.,1573.,0.,1278.) > .2, "analytical maps retain the complete province edge")
+		lake_border.free()
 	print("Border profiles ",stats)
 	print("%s %d border checks" % ["PASS" if failures.is_empty() else "FAIL",checks])
 	quit(0 if failures.is_empty() else 1)

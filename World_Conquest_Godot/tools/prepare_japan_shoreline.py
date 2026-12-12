@@ -4,7 +4,7 @@ python tools/prepare_japan_shoreline.py
 python tools/prepare_japan_shoreline.py --check
 
 Requires numpy, Pillow, Shapely. Sea shore comes from the current land polygon
-union; lake shore comes from the same clipped NE lake geometry as lake_beds.
+union; lake shore comes from the same historical lake geometry as lake_beds.
 Only decorative centreline rounding is bounded to 0.22 map units. Width and
 rockiness use the real project-aligned DEM. Polygon IDs, shared edges, picking,
 trees, roads, islands and province meshes are untouched.
@@ -20,7 +20,8 @@ import struct
 import numpy as np
 from PIL import Image
 import shapely
-from shapely.geometry import LineString, Polygon, shape
+from shapely.geometry import LineString, Polygon
+from japan_lake_water import lake_geometry, lake_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 STEP = 1.0
@@ -107,9 +108,9 @@ def bake(scenario):
     land = shapely.union_all([Polygon(r) for pid, rings in raw.items()
                               if not source["provinces"][pid].get("water") for r in rings])
     land = shapely.orient_polygons(land)
-    lake_file = scenario / "source_geography/natural_earth_lakes.geojson"
-    lakes = shapely.union_all([shape(f["geometry"]) for f in json.loads(lake_file.read_text())["features"]]).intersection(land)
-    lakes = shapely.orient_polygons(lakes)
+    # All selected lakes are inland. Clipping them against province seams would
+    # split Chuzenji in two and draw false banks along a shared border.
+    lakes = shapely.orient_polygons(lake_geometry(scenario))
     # Fill only inherited microscopic union cracks for the query domain. The
     # actual playable polygons/cache are never changed by this visual bake.
     dry=shapely.union_all([Polygon(p.exterior) for p in parts(land)]).difference(lakes)
@@ -124,7 +125,7 @@ def bake(scenario):
     extent = (source["width"], source["height"])
     rings = []
     # Every old internal union hole is <0.007 px²: precision seams, not shores.
-    # Real water is represented explicitly by sea provinces / NE lake shapes.
+    # Real water is represented explicitly by sea provinces and historical lake outlines.
     for polygon in parts(land):
         rings.append((polygon.exterior.coords, False, False))
     for polygon in parts(lakes):
@@ -177,7 +178,7 @@ def bake(scenario):
     body = struct.pack("<4sIII",b"WCSH",1,len(values),len(elements)) + values.tobytes() + elements.tobytes()
     metadata = {"schema":1,"mesh":"res://data/scenarios/japan_1400/shoreline_mesh.bin",
                 "world_size":list(extent),"mesh_sha256":hashlib.sha256(body).hexdigest(),
-                "source_sha256":{p.name:sha(p) for p in [scenario/"polygons.json",lake_file,dem_file]},
+                "source_sha256":{p.name:sha(p) for p in [scenario/"polygons.json",*lake_sources(scenario),dem_file]},
                 "vertices":len(values),"triangles":len(elements)//3,"rings":reports,
                 "max_decorative_rounding":maximum_rounding,"rounding_rollbacks":rollbacks,
                 "opposite_bank_width_limits":width_limits,

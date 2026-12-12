@@ -13,20 +13,19 @@ def bake(folder):
     world = json.loads((folder / "map.json").read_text(encoding="utf-8"))
     polygons = json.loads((folder / "polygons.json").read_text(encoding="utf-8"))["polygons"]
     sites_path = folder / "settlement_sites.json"
-    towns = json.loads(sites_path.read_text()) if sites_path.exists() else {}
+    towns = json.loads(sites_path.read_text(encoding="utf-8")) if sites_path.exists() else {}
     river_file = folder / "rivers.json"
     banks = [LineString(r["points"]).buffer(r["width_map_units"] * .5 + .35)
-             for r in json.loads(river_file.read_text())["rivers"]] if river_file.exists() else []
-    lake_path = folder / "source_geography/natural_earth_lakes.geojson"
-    if lake_path.exists():
-        from shapely.geometry import shape
-        banks.extend(shape(f["geometry"]) for f in json.loads(lake_path.read_text())["features"])
+             for r in json.loads(river_file.read_text(encoding="utf-8"))["rivers"]] if river_file.exists() else []
+    if folder.name == "japan_1400":
+        from japan_lake_water import lake_geometry
+        banks.extend(shapely.get_parts(lake_geometry(folder)))
     rivers = shapely.STRtree(banks)
     roads_path = folder / "roads.json"
     road_shapes = []
     if roads_path.exists():
         road_shapes = [LineString(edge["points"]).buffer(edge["width_map_units"] * .5 + .09)
-                       for edge in json.loads(roads_path.read_text())["edges"]]
+                       for edge in json.loads(roads_path.read_text(encoding="utf-8"))["edges"]]
     roads = shapely.STRtree(road_shapes)
     districts = {}
     approaches = {}

@@ -4,7 +4,7 @@ const Native = preload("res://ui/native_campaign.gd")
 const SaveFixture = preload("res://tools/native_save_fixture.gd")
 const SCENARIO := "res://data/scenarios/japan_1400/"
 const PROVINCE := "JPN-000519"
-const CROSSING := Vector2(1248.592711,1615.470962)
+var crossing := Vector2.ZERO
 var map
 var rules: Dictionary
 var failures: Array[String] = []
@@ -37,7 +37,7 @@ func expect_style(snapshot: Dictionary, level: int, description: String) -> void
 func capture(label: String) -> void:
 	if DisplayServer.get_name() == "headless": return
 	map.focus_province(PROVINCE,16.0)
-	map.offset = map.size*.5 - map.zoom*CROSSING
+	map.offset = map.size*.5 - map.zoom*crossing
 	map._apply_camera()
 	await process_frame
 	await RenderingServer.frame_post_draw
@@ -75,6 +75,11 @@ func run() -> void:
 		quit(1)
 		return
 	map.apply_state(started)
+	for bridge: Dictionary in map.bridge_layer.records:
+		if bridge.province == PROVINCE and "outlet-biwa" in bridge.river_ids and bridge.bank_span > 0:
+			crossing = Vector2(bridge.point[0], bridge.point[1])
+			break
+	check(crossing != Vector2.ZERO, "the province contains a measured road/river crossing")
 	map.set_display_options({"show_armies":false,"show_country_names":false})
 	var initial: Dictionary = Native.invoke("save").state
 	for level: int in [2,5,9]:

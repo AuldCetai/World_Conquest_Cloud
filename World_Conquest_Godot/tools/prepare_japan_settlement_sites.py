@@ -10,8 +10,10 @@ metadata, picking geometry and neighbouring provinces are never modified.
 
 An already-safe city stays exactly in place. Otherwise the closest point of
 its own connected polygon's inward offset is used. If a seven-unit disk is
-impossible within eight units of the city, a bounded binary search maximises
-the available clearance instead. Polygon offsets only propose candidates:
+impossible within the normal eight-unit shift, a bounded binary search
+maximises clearance. For coordinates submerged by a mapped lake the shift
+also includes the distance to the nearest dry point in that province.
+Polygon offsets only propose candidates:
 their true boundary distance and the rounded output are checked separately.
 """
 from __future__ import annotations
@@ -23,7 +25,8 @@ import math
 from pathlib import Path
 
 from shapely import union_all
-from shapely.geometry import Point, Polygon, shape
+from shapely.geometry import Point, Polygon
+from japan_lake_water import lake_geometry
 from shapely.ops import nearest_points
 
 
@@ -105,30 +108,29 @@ def safe_radius(actual: float) -> float:
 def prepare(directory: Path, desired: float, limit: float):
     world = read(directory / "map.json")
     geometry = read(directory / "polygons.json")["polygons"]
-    # Authored province polygons do not cut out every real inland lake. Retain
-    # all already-dry anchors, but repair a rendered anchor inside the shipped
-    # world-XY Natural Earth lake excerpt without moving historical map data.
-    lake_path = directory / "source_geography/natural_earth_lakes.geojson"
-    lakes = union_all([shape(f["geometry"]) for f in read(lake_path)["features"]]) if lake_path.exists() else None
+    lakes = lake_geometry(directory)
     sites, audit = {}, []
     for pid, province in sorted(world["provinces"].items()):
         if not province.get("habitable", False) or province.get("water", False) or province.get("terrain") in ("Ocean", "Sea Zone"):
             continue
         city = Point(float(province["x"]), float(province["y"]))
         component = city_component(geometry[pid], city)
-        original_radius = component.boundary.distance(city)
-        anchor, full_radius = choose_anchor(component, city, desired, limit)
-        if lakes is not None and lakes.covers(anchor):
+        if component.intersects(lakes):
             component = component.difference(lakes)
-            original_radius = component.boundary.distance(city) if component.contains(city) else 0.0
-            anchor, full_radius = choose_anchor(component, city, desired, limit)
+        if component.is_empty:
+            raise ValueError(f"No dry town site in province: {pid}")
+        original_radius = component.boundary.distance(city) if component.contains(city) else 0.0
+        # A historical coordinate submerged in the source map first relocates
+        # to its nearest dry shore. Keep the usual placement allowance there.
+        max_shift = limit + component.distance(city)
+        anchor, full_radius = choose_anchor(component, city, desired, max_shift)
         actual = component.boundary.distance(anchor)
         radius = safe_radius(actual)
         shift = city.distance(anchor)
         values = [city.x, city.y, anchor.x, anchor.y, radius]
         if not all(math.isfinite(value) for value in values):
             raise ValueError(f"Non-finite site: {pid}")
-        if not component.contains(anchor) or actual <= 0 or radius > actual or shift > limit:
+        if not component.contains(anchor) or actual <= 0 or radius > actual or shift > max_shift:
             raise ValueError(f"Unsafe output site: {pid}")
         if original_radius >= desired and (anchor.x != city.x or anchor.y != city.y):
             raise ValueError(f"Already-safe historical city moved: {pid}")

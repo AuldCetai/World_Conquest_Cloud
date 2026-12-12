@@ -5,14 +5,15 @@
     3000,
     2400
   ],
-  "mesh_sha256": "4cb4c4ad87c20de9a8c1dc19a8f475a1d8e03558be2046f0de635e6c5d5f8730",
+  "mesh_sha256": "cf967b99dd6988fe73e68c52286c47c9314e6fff4fe1a83c1e8214b60243c7a0",
   "source_sha256": {
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
     "natural_earth_lakes.geojson": "6f32cf22d1c0bc0db490ca3488f1d0957548d2b0664b95e965c85f7b190edb7d",
+    "historical_lakes.geojson": "7cba2a8907331b624c81f88a121bc2fbe33a4df2139577d7a17345fe6e633be4",
     "japan_dem_z8.png": "c23c3cd00f98f5efcca6258c0ae8f8ffa1907f33979199f92dfc1af9f445153b"
   },
-  "vertices": 50018,
-  "triangles": 49882,
+  "vertices": 51250,
+  "triangles": 51100,
   "rings": [
     {
       "kind": "sea",
@@ -887,6 +888,97 @@
     },
     {
       "kind": "lake",
+      "points": 122,
+      "rounding": 0.22000000000000003,
+      "width_land": [
+        0.16,
+        0.58
+      ],
+      "width_water": [
+        0.025,
+        2.264638309850218
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 31,
+      "rounding": 0.1011830184249944,
+      "width_land": [
+        0.16,
+        0.58
+      ],
+      "width_water": [
+        0.08282258048294716,
+        1.926289491581377
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 10,
+      "rounding": 0.03500000000000001,
+      "width_land": [
+        0.31808309020300096,
+        0.58
+      ],
+      "width_water": [
+        0.07105199445272688,
+        2.3
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 178,
+      "rounding": 0.22000000000000006,
+      "width_land": [
+        0.16,
+        0.58
+      ],
+      "width_water": [
+        0.025,
+        2.3
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 171,
+      "rounding": 0.22000000000000006,
+      "width_land": [
+        0.16,
+        0.58
+      ],
+      "width_water": [
+        0.025,
+        2.3
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 6,
+      "rounding": 0.035,
+      "width_land": [
+        0.2479140854573851,
+        0.58
+      ],
+      "width_water": [
+        0.06579757333333333,
+        2.3
+      ]
+    },
+    {
+      "kind": "lake",
+      "points": 91,
+      "rounding": 0.15169820496518927,
+      "width_land": [
+        0.16,
+        0.58
+      ],
+      "width_water": [
+        0.025,
+        2.3
+      ]
+    },
+    {
+      "kind": "lake",
       "points": 292,
       "rounding": 0.22,
       "width_land": [
@@ -901,7 +993,7 @@
   ],
   "max_decorative_rounding": 0.22000000000000006,
   "rounding_rollbacks": 0,
-  "opposite_bank_width_limits": 957,
+  "opposite_bank_width_limits": 1012,
   "visual_waterline_jitter_limit": 0.08,
   "gameplay_geometry_modified": false,
   "notes": "Only a decorative narrow vector ribbon. Same exact land/sea and lake sources as the game; no province, picking, island, road or tree changes. No animated land."

@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 import shapely
 from shapely.geometry import LineString, Point, Polygon, shape
+from japan_lake_water import lake_sources
 
 ROOT=Path(__file__).resolve().parents[1]
 SCENARIO=ROOT/"data/scenarios/japan_1400"
@@ -71,7 +72,7 @@ def run(report=None):
         "town cores":[Point(v[2],v[3]).buffer(2.2,quad_segs=10) for v in load(SCENARIO/"settlement_sites.json").values()],
         "river banks":[LineString(v["points"]).buffer(v["width_map_units"]*.5+.1,quad_segs=16) for v in load(SCENARIO/"rivers.json")["rivers"]],
         "road carriageways and margins":[LineString(v["points"]).buffer(v["width_map_units"]*.5+.10,quad_segs=16) for v in load(SCENARIO/"roads.json")["edges"]],
-        "actual lake water":[shape(f["geometry"]) for f in load(SCENARIO/"source_geography/natural_earth_lakes.geojson")["features"]],
+        "actual lake water":[shape(f["geometry"]) for path in lake_sources(SCENARIO) for f in load(path)["features"]],
     }
     approaches_path=SCENARIO/"district_approaches.json"
     if approaches_path.exists():

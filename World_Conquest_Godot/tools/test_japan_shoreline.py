@@ -5,6 +5,10 @@ from pathlib import Path
 import struct
 import unittest
 import numpy as np
+import shapely
+from PIL import Image
+from shapely.geometry import Point, Polygon
+from japan_lake_water import lake_records, lake_sources
 
 ROOT=Path(__file__).resolve().parents[1]
 SCENARIO=ROOT/"data/scenarios/japan_1400"
@@ -42,11 +46,34 @@ class Shoreline(unittest.TestCase):
 
     def test_both_water_types_and_bounded_decoration(self):
         self.assertEqual(sum(r["kind"]=="sea" for r in self.meta["rings"]),67)
-        self.assertEqual(sum(r["kind"]=="lake" for r in self.meta["rings"]),1)
+        lakes=lake_records(SCENARIO)
+        expected_rings=sum(1+len(lake["geometry"].interiors) for lake in lakes)
+        self.assertEqual(sum(r["kind"]=="lake" for r in self.meta["rings"]),expected_rings)
         self.assertLessEqual(self.meta["max_decorative_rounding"],.220001)
         self.assertLessEqual(self.meta["visual_waterline_jitter_limit"],.08)
         self.assertGreater(self.meta["opposite_bank_width_limits"],0)
         self.assertLess(len(self.body),3*1024*1024)
+
+    def test_historical_lakes_and_islands_match_bed_and_water_mask(self):
+        lakes=lake_records(SCENARIO)
+        self.assertEqual({r["id"] for r in lakes},{"biwa","toya","towada","inawashiro","chuzenji"})
+        for path in lake_sources(SCENARIO):
+            self.assertEqual(hashlib.sha256(path.read_bytes()).hexdigest(),self.meta["source_sha256"][path.name])
+        triangles=json.loads((SCENARIO/"lake_beds.json").read_text())["triangles"]
+        bed=shapely.union_all([Polygon(triangles[i:i+3]) for i in range(0,len(triangles),3)])
+        water=shapely.union_all([r["geometry"] for r in lakes])
+        self.assertLess(bed.symmetric_difference(water).area,.01)
+        image=Image.open(ROOT/"assets/terrain/japan_1400_land_coverage.png")
+        def land_value(point):
+            return image.getpixel((int(point.x*image.width/3000),int(point.y*image.height/2400)))
+        for lake in lakes:
+            geom=lake["geometry"]
+            self.assertTrue(geom.is_valid,lake["id"])
+            self.assertLess(geom.exterior.distance(Point(lake["outlet"])),1e-8)
+            self.assertLessEqual(land_value(geom.representative_point()),16,lake["id"])
+        toya=next(r["geometry"] for r in lakes if r["id"]=="toya")
+        island=max((Polygon(h) for h in toya.interiors),key=lambda p:p.area)
+        self.assertGreaterEqual(land_value(island.representative_point()),240)
 
     def test_static_shader_and_no_runtime_generation(self):
         shader=(ROOT/"map/japan_shoreline.gdshader").read_text()

@@ -400,22 +400,39 @@ def crossing_conflicts(rivers, shapes):
     return result
 
 
-def validate(rivers, land, original_land):
+def validate(rivers, land, original_land, lakes, lake_outlets):
     from shapely.geometry import LineString, Point
+    from japan_river_hydrology import sea_shore
     shapes = {river["id"]: LineString(river["points"]) for river in rivers}
     outside = sum(line.difference(land.buffer(.003)).length for line in shapes.values())
+    coast = sea_shore(land)
+    if set(lake_outlets) != {lake["id"] for lake in lakes}:
+        raise ValueError("Every mapped historical lake must have a natural outlet")
+    bank = {lake["id"]: lake["geometry"].boundary for lake in lakes}
+    water = {lake["id"]: lake["geometry"].buffer(-.0001) for lake in lakes}
+    submerged = sum(line.intersection(wet).length for line in shapes.values() for wet in water.values())
     joins = []
     dangling = []
     mouths = []
+    lake_gaps = []
     for river in rivers:
         parent = river["parent_id"]
+        end = Point(river["points"][-1])
+        if river.get("start_lake"):
+            lake = river["start_lake"]
+            if lake_outlets[lake] != river["id"]:
+                raise ValueError(f"{lake} has multiple surface outlets")
+            anchor = next(row["outlet"] for row in lakes if row["id"] == lake)
+            lake_gaps.append(Point(river["points"][0]).distance(Point(anchor)))
         if parent:
             if parent not in shapes:
                 dangling.append(river["id"])
             else:
-                joins.append(Point(river["points"][-1]).distance(shapes[parent]))
+                joins.append(end.distance(shapes[parent]))
+        elif river.get("end_lake"):
+            lake_gaps.append(end.distance(bank[river["end_lake"]]))
         else:
-            mouths.append(Point(river["points"][-1]).distance(land.boundary))
+            mouths.append(end.distance(coast))
     cycles = []
     lookup = {river["id"]: river for river in rivers}
     for key in lookup:
@@ -425,13 +442,18 @@ def validate(rivers, land, original_land):
                 cycles.append(key)
                 break
             visited.add(current)
-            current = lookup.get(current, {}).get("parent_id")
+            row = lookup.get(current, {})
+            current = row.get("parent_id") or lake_outlets.get(row.get("end_lake"))
+    if any(key not in lookup or lookup[key].get("start_lake") != lake for lake, key in lake_outlets.items()):
+        raise ValueError("Natural lake outlet missing from the downstream network")
     crossings = crossing_conflicts(rivers, shapes)
     result = {"off_land_centerline_length": outside, "max_confluence_gap": max(joins, default=0.),
         "dangling_parent_ids": dangling, "cycles": cycles, "confluences": len(joins),
         "maximum_mouth_distance_from_coast": max(mouths, default=0.), "unconnected_crossings": crossings,
+        "reaches_draining_to_sea": len(rivers) - len(cycles) - len(dangling), "ocean_mouths": len(mouths),
+        "max_lake_shore_gap": max(lake_gaps, default=0.), "river_length_inside_open_lakes": submerged,
         "microscopic_seam_repair_area": original_land.symmetric_difference(land).area}
-    if outside > .01 or max(joins, default=0.) > .02 or max(mouths, default=0.) > .02 or dangling or cycles or crossings:
+    if outside > .01 or max(joins + mouths + lake_gaps, default=0.) > .02 or submerged > .001 or dangling or cycles or crossings:
         raise ValueError("River validation failed: " + json.dumps(result))
     return result
 
@@ -473,7 +495,10 @@ def main():
     # with no downstream reach must not terminate in the middle of dry land.
     # Keep whole connected catchments draining to an actual coastal outlet.
     from shapely.geometry import Point
-    coast = land.boundary
+    from japan_lake_water import lake_records, lake_sources
+    from japan_river_hydrology import connect_lakes, sea_shore
+    from river_flow_stations import assign_flow_stations
+    coast = sea_shore(land)
     outlets = {r["id"] for r in rivers if not r["parent_id"] and Point(r["points"][-1]).distance(coast) <= .02}
     complete = outlets.copy()
     while True:
@@ -484,7 +509,10 @@ def main():
     drainage["clipped_inland_fragments_omitted"] = sum(r["id"] not in complete for r in rivers)
     rivers = [r for r in rivers if r["id"] in complete]
     drainage.update(naturalize_generated(rivers, land))
-    validation = validate(rivers, land, original_land)
+    lakes = lake_records(args.scenario)
+    rivers, lake_outlets = connect_lakes(rivers, land, sources, lakes, project)
+    assign_flow_stations(rivers, lake_outlets)
+    validation = validate(rivers, land, original_land, lakes, lake_outlets)
     controls = []
     for tag, country in world["countries"].items():
         coordinates = country.get("capital_coordinates")
@@ -495,10 +523,16 @@ def main():
             actual = world["provinces"][cap]
             controls.append({"tag": tag, "error_map_units": math.dist(projected, (actual["x"], actual["y"]))})
     output = {"schema": 1, "width": WIDTH, "height": HEIGHT, "world_rect": [0, 0, WIDTH, HEIGHT], "rivers": rivers,
+        "lake_outlets": lake_outlets,
         "provenance": {"reference_dataset": manifest["rivers"], "elevation_raster_sha256": sha(sources / "japan_dem_z8.png"),
             "projection": manifest["projection"], "geometry_sha256": sha(args.scenario / "polygons.json"),
             "widths": "Cartographic display widths in map units, not measured river widths.",
-            "generated_method": "Deterministic priority-flood routing on the game's Mapzen DEM, anchored to reference valleys. Inferred reaches are illustrative.",
+            "lake_geometry_sha256": {path.name: sha(path) for path in lake_sources(args.scenario)},
+            "outlet_survey": {"source": "National Land Numerical Information River Dataset (NII, based on MLIT data)",
+                "url": "https://geoshape.ex.nii.ac.jp/river/", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
+                "changes": "Selected, connected and simplified surveyed channels, fitted to game shorelines.",
+                "excerpt_sha256": sha(sources / "lake_river_corridors.geojson")},
+            "generated_method": "Priority-flood drainage on the DEM. Historical lake outlets use modern surveyed corridors and the pre-diversion receiving basins. The legacy Natural Earth Tone follows its modern course upstream of the separately named lower Hitachi estuary. Historical banks are approximate. Lake travel distance is measured directly from inlet to outlet.",
             "controls": controls, "drainage": drainage, "validation": validation}}
     write_json(args.scenario / "rivers.json", output)
     summary = {"rivers": len(rivers), "source_counts": dict(Counter(river["source"] for river in rivers)),

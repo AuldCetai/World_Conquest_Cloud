@@ -3,11 +3,12 @@ import json
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageChops
 import shapely
-from shapely.geometry import Polygon, shape
+from shapely.geometry import Polygon
 
-from prepare_japan_landscape import raster
+from prepare_japan_landscape import pieces, raster
+from japan_lake_water import lake_geometry, lake_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "data/scenarios/japan_1400"
@@ -23,21 +24,43 @@ def seamless_noise(random, size, features):
     return (field - field.mean()) / field.std()
 
 
+def minimap_lake_paths(land_provinces, lakes):
+    """Keep province clips separate so the political minimap can respect discovery."""
+    paths = {}
+    for pid, polygon in land_provinces.items():
+        if not polygon.intersects(lakes):
+            continue
+        parts = []
+        for region in pieces(polygon.intersection(lakes).simplify(.32)):
+            for ring in [region.exterior, *region.interiors]:
+                points = (f"{x:.2f},{y:.2f}" for x, y in list(ring.coords)[:-1])
+                parts.append("M" + "L".join(points) + "Z")
+        if parts:
+            paths[pid] = "".join(parts)
+    return paths
+
+
 def main():
     source = json.loads((SCENARIO / 'map.json').read_text(encoding="utf-8"))
     rings = json.loads((SCENARIO / 'polygons.json').read_text())['polygons']
-    land = shapely.union_all([Polygon(r) for pid, region in rings.items()
-                              if not source['provinces'][pid].get('water') for r in region])
-    lake_source = json.loads((SCENARIO / 'source_geography/natural_earth_lakes.geojson').read_text())
-    lakes = shapely.union_all([shape(feature["geometry"]) for feature in lake_source["features"]]).intersection(land)
+    land_provinces = {pid: shapely.union_all([Polygon(r) for r in region]) for pid, region in rings.items()
+                      if not source['provinces'][pid].get('water')}
+    land = shapely.union_all(list(land_provinces.values()))
+    lakes = lake_geometry(SCENARIO)
     size, extent = (4096, 3277), (source['width'], source['height'])
-    dry = raster(land.difference(lakes), size, extent, antialias=2)
+    # Subtract water once so foreground islands survive regardless of polygon draw order.
+    dry = ImageChops.subtract(raster(land, size, extent, antialias=2),
+                              raster(lakes, size, extent, antialias=2))
     dry.save(OUT / 'japan_1400_land_coverage.png', optimize=True)
     # Exact triangles preserve small islands and the lake's shoreline at 16x.
     mesh = shapely.constrained_delaunay_triangles(lakes)
     triangles = [[round(x, 5), round(y, 5)] for tri in mesh.geoms
                  for x,y in list(tri.exterior.coords)[:3]]
-    (SCENARIO / 'lake_beds.json').write_text(json.dumps({"triangles":triangles}, separators=(",",":")))
+    credit = json.loads(lake_sources(SCENARIO)[1].read_text(encoding="utf-8"))
+    beds = {"triangles": triangles, "minimap_paths": minimap_lake_paths(land_provinces, lakes),
+            "attribution": credit["attribution"] + " Lake Biwa: Natural Earth.",
+            "source": credit["source_url"], "terms": credit["terms"]}
+    (SCENARIO / 'lake_beds.json').write_text(json.dumps(beds, separators=(",",":")))
     rng = np.random.default_rng(14001212)
     planes = []
     for features in [(3, 10, 28, 73), (6, 18, 42, 100)]:

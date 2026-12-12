@@ -43,12 +43,14 @@ func run() -> void:
 	var base := Native.invoke("snapshot")
 	map.apply_state(base)
 	var layer = map.bridge_layer
-	check(layer.bridge_count == 275 and layer.data_loads == 1, "all275 deduplicated bridges load once")
+	var baked_bridges: Array = Native.read_json(folder+"bridges.json").bridges
+	check(not baked_bridges.is_empty() and layer.bridge_count == baked_bridges.size() and layer.data_loads == 1, "every baked crossing loads once")
 	var crossing: Dictionary = {}
 	for row: Dictionary in layer.records:
-		if row.province == PID and Vector2(row.point[0],row.point[1]).distance_to(Vector2(1248.592711,1615.470962)) < .01:
+		if row.province == PID and "outlet-biwa" in row.river_ids and row.bank_span > 0 and not row.deck_paths.is_empty():
 			crossing = row
-	check(not crossing.is_empty(), "actual Otsu crossing has measured span metadata")
+			break
+	check(not crossing.is_empty(), "the road across Biwa's natural outlet at Otsu has a measured deck")
 	if crossing.is_empty():
 		map.free()
 		quit(1)
