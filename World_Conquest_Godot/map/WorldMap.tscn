@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -21,6 +21,10 @@
 [ext_resource type="Script" path="res://map/japan_carts.gd" id="16_carts"]
 [ext_resource type="Script" path="res://map/japan_waterworks.gd" id="17_waterworks"]
 
+[ext_resource type="Script" path="res://map/japan_mountains.gd" id="18_mountains"]
+
+[ext_resource type="Script" path="res://map/japan_mines.gd" id="19_mines"]
+
 [node name="WorldMap" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -42,6 +46,10 @@ script = ExtResource("2_background")
 texture_filter = 2
 script = ExtResource("3_political")
 
+[node name="Mountains" type="Node2D" parent="World"]
+visible = false
+script = ExtResource("18_mountains")
+
 [node name="Landscape" type="Node2D" parent="World"]
 script = ExtResource("8_landscape")
 
@@ -51,6 +59,9 @@ script = ExtResource("12_sky")
 
 [node name="Countryside" type="Node2D" parent="World"]
 script = ExtResource("15_countryside")
+
+[node name="MineRoads" type="Node2D" parent="World"]
+visible = false
 
 [node name="IntercityRoads" type="Node2D" parent="World"]
 script = ExtResource("11_roads")
@@ -68,6 +79,10 @@ script = ExtResource("10_trees")
 [node name="Waterworks" type="Node2D" parent="World"]
 visible = false
 script = ExtResource("17_waterworks")
+
+[node name="Mines" type="Node2D" parent="World"]
+visible = false
+script = ExtResource("19_mines")
 
 [node name="BuildingDistricts" type="MeshInstance2D" parent="World"]
 script = ExtResource("9_buildings")

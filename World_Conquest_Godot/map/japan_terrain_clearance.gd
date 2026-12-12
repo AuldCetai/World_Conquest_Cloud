@@ -5,6 +5,9 @@ const PATH := "res://data/scenarios/japan_1400/irrigation_clearance.json"
 const HIDDEN := Transform2D(Vector2.ZERO,Vector2.ZERO,Vector2.ZERO)
 static var _sites: Dictionary
 static var _indices: Dictionary
+static var mine_sites: Dictionary
+const MINE_PLANS := "res://data/scenarios/japan_1400/mine_sites.json"
+const MINE_KEY := "mine:"
 
 class Binding:
 	var batch: MultiMesh
@@ -22,6 +25,17 @@ func _init() -> void:
 		push_error("Missing or invalid Japanese irrigation clearance data.")
 		return
 	_sites = catalog.sites
+	# A mine and a dam can shade the same crown. Share the original
+	# transforms and reference counts while retaining independent stages.
+	var mines = JSON.parse_string(FileAccess.get_file_as_string(MINE_PLANS))
+	if mines is Dictionary and mines.get("schema")==1:
+		for id: String in mines.sites:
+			var stages: Array = mines.clearance.get(id,[])
+			if stages.size()!=1: continue
+			mine_sites[id] = mines.sites[id]
+			_sites[MINE_KEY+id] = stages
+	else:
+		push_error("Missing or invalid Japanese mine survey.")
 	var by_group := {}
 	for stages: Array in _sites.values():
 		for delta: Dictionary in stages:

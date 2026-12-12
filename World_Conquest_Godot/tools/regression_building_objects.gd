@@ -167,13 +167,14 @@ func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: St
 		var art := texture.get_image()
 		if art != null and art.get_used_rect().has_area():
 			unique[hash(art.get_data())] = true
-	check(all_kinds.size() == 36 and unique.size() == 36, "36 distinct construction icons rasterize")
-	all_kinds.erase("Harbor") # Coastal projects have their own geometry.
-	all_kinds.erase("Artificial Island")
+	check(all_kinds.size() == 38 and unique.size() == 38, "38 distinct construction icons rasterize")
+	# Coastal projects, mines and irrigation have separate, site-specific geometry.
+	for kind: String in ["Harbor","Artificial Island","River Dam","Irrigated Rice","Mine"]:
+		all_kinds.erase(kind)
 	var trial := fixture_snapshot(base,id,all_kinds,1)
 	map.apply_state(trial)
 	var first: Array = layer.placements.get(id,[])
-	check(first.size() == 34, "all 34 inland buildings get a primary plot")
+	check(first.size() == 33, "all 33 district buildings get a primary plot")
 	validate_plots(map,id,first,"all Japanese buildings")
 	check(layer._annexes.mesh != null and layer._annexes.mesh.surface_get_array_len(0) == 19*4,
 			"new district models draw as one quad per site in a single batch")
@@ -194,7 +195,7 @@ func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: St
 		for plot: Dictionary in plots:
 			if plot.primary: primary[plot.kind] = true
 			occupied[plot.slot] = true
-		complete = complete and primary.size() == 34 and occupied.size() == 56 and plots.size() == 56
+		complete = complete and primary.size() == 33 and occupied.size() == 56 and plots.size() == 56
 	check(complete, "all 494 Japanese districts have unique main sites and cap expansions at 56")
 	map.apply_state(fixture_snapshot(base,id,all_kinds,20))
 	var full: Array = layer.placements.get(id,[])
@@ -248,9 +249,11 @@ func run() -> void:
 	for kind: String in durations.buildings:
 		durations.buildings[kind] = 2
 	app.rule_data.construction_rules_json = JSON.stringify(durations)
-	var kinds: Array = Native.read_json("res://data/content/trade_type_1.json").buildings.keys()
-	kinds.sort()
+	var base_kinds: Array = Native.read_json("res://data/content/trade_type_1.json").buildings.keys()
+	base_kinds.sort()
 	for scenario: String in ["japan_1400", "world_1400", "north_america"]:
+		var kinds := base_kinds.duplicate()
+		if scenario=="japan_1400": kinds.erase("Mine")
 		var entry: Dictionary = app.scenarios.filter(func(row): return row.id == scenario)[0]
 		var source := Native.read_json(entry.map)
 		check(app.start_campaign(entry, "JASH" if scenario == "japan_1400" else preferred_country(source)), scenario + " real campaign/map starts")
@@ -358,7 +361,7 @@ func run() -> void:
 				world.provinces[id].buildings[kind] = 1 if kind in ["Fort", "Courthouse"] else 20
 			world.provinces[id].development.Infrastructure = 10
 			if await restore(world, entry):
-				check(layer.placements.get(id, []).size() == 50, "native-valid developed Japan district renders50 objects with Fort/Courthouse caps")
+				check(layer.placements.get(id, []).size() == (kinds.size()-2)*4+2, "District counts exclude the hillside mine and respect Fort/Courthouse caps")
 				validate_plots(map, id, layer.placements.get(id, []), "native-valid developed Japan district")
 				await capture_map(map, id, districts[id])
 		reports.append({"scenario": scenario, "tested_province": id, "mesh_builds": layer.mesh_builds,

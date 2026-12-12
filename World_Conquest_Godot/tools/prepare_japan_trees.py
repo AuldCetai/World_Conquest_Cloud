@@ -83,13 +83,31 @@ def sample(array, x, y):
                  np.minimum(width-1, (x*width/3000).astype(np.int32))]
 
 
-def bake(allow_no_roads=False, preview=None):
-    started = time.perf_counter()
+def timberline(records, dem):
+    """Keep the original seeded placement stream intact below the alpine zone.
+
+    Sample at the packed position. Reuse the crown angle as a stable thinning
+    key, so tapering one stand never rerolls the next chunk or costs a frame.
+    """
+    x, y = records[:, :2].astype(float).T
+    heights = sample(dem, x, y)
+    high = heights > 1850
+    if not high.any():
+        return records
+    t = np.clip((heights[high].astype(float) - 1850.) / 520., 0., 1.)
+    density = 1. - t*t*(3.-2.*t)
+    records[high, 2] *= .43 + .57*density
+    keep = ~high
+    keep[high] = np.abs(np.sin(records[high, 3].astype(float)*521.7)) < density
+    return records[keep]
+
+
+def woodland_chunks(dem, allow_no_roads=False):
+    """Reserve sites before thinning, shared by the forest and rural bakes."""
     roads_path = SCENARIO / "roads.json"
     if not roads_path.exists() and not allow_no_roads:
         raise SystemExit("roads.json is required for production placement; --draft-no-roads is preview only")
     mask = np.asarray(Image.open(ROOT / "assets/terrain/japan_1400_landscape_mask.png").convert("RGBA"))
-    dem = np.asarray(Image.open(SCENARIO / "source_geography/japan_dem_z8.png"), dtype=np.float32)-12000.
     districts = load(SCENARIO / "building_districts.json")
     sites = load(SCENARIO / "settlement_sites.json")
     world=load(SCENARIO/"map.json")
@@ -116,9 +134,7 @@ def bake(allow_no_roads=False, preview=None):
         obstacles += [LineString([sites[pid][2:4],endpoint]).buffer(.014*districts[pid][4]+.46,quad_segs=4)
                       for pid,endpoint in load(approaches_path).items() if pid in sites and pid in districts]
     tree = shapely.STRtree(obstacles)
-    arrays, chunks = [], []
     rng = np.random.default_rng(SEED)
-    total = 0
     for cy in np.arange(0,2400,CHUNK):
         for cx in np.arange(0,3000,CHUNK):
             # Empty water chunks never allocate the candidate cloud.
@@ -152,8 +168,23 @@ def bake(allow_no_roads=False, preview=None):
             tint=np.clip(rng.normal(1.,.055,(len(x),3)),.84,1.12)
             tint[:,1]*=rng.uniform(.97,1.03,len(x))
             records=np.column_stack((x,y,d*.5,rng.uniform(-math.pi,math.pi,len(x)),species*4+variants,tint)).astype("<f4")
-            chunks.append({"rect":[float(cx),float(cy),CHUNK,CHUNK],"offset":total,"count":len(records)})
-            arrays.append(records);total+=len(records)
+            yield [float(cx),float(cy),CHUNK,CHUNK], records
+
+
+def bake(allow_no_roads=False, preview=None):
+    started = time.perf_counter()
+    roads_path = SCENARIO / "roads.json"
+    approaches_path = SCENARIO / "district_approaches.json"
+    dem = np.asarray(Image.open(SCENARIO / "source_geography/japan_dem_z8.png"), dtype=np.float32)-12000.
+    arrays, chunks = [], []
+    total = 0
+    for rect, rows in woodland_chunks(dem, allow_no_roads):
+        records = timberline(rows, dem)
+        if not len(records):
+            continue
+        chunks.append({"rect":rect, "offset":total, "count":len(records)})
+        arrays.append(records)
+        total += len(records)
     records=np.concatenate(arrays) if arrays else np.empty((0,8),dtype="<f4")
     binary=SCENARIO/"trees.bin";binary.write_bytes(records.tobytes())
     atlas=ROOT/"assets/terrain/japan_tree_crowns.png";crown_atlas(atlas,preview)
@@ -165,6 +196,7 @@ def bake(allow_no_roads=False, preview=None):
     manifest["protection"]["district_radius_factor"]=1.0
     manifest["protection"]["local_approach_extra"]=.46
     manifest["crown_scale"]=CROWN_SCALE
+    manifest["timberline_m"]=[1850,2370]
     manifest["record_radius_note"]="Conservative reserved radius; rendered radius multiplies crown_scale."
     # Distinguish transparent padding from actual opaque crown size for QA.
     alpha=np.asarray(Image.open(atlas))[...,3]

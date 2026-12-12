@@ -342,6 +342,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             }
         }
         result["settlement_development"] = json::object();
+        result["mine_limits"] = json::object();
         result["road_upgrades"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
     }
@@ -358,6 +359,10 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         visibility.emplace_hint(visibility.end(),id,in_sight?2:known.count(id)?1:0);
         if (render_japanese_settlements && in_sight && flag(p,"habitable")) {
             if(japan_roads::level(p))result["road_upgrades"][id]=japan_roads::level(p);
+            // The map and "Next mine" share the construction rule. This is
+            // public only in current sight, just like completed levels.
+            const auto site=jp_land_use::survey(id,str(p,"terrain",""),false,0,str(p,"resource",""));
+            if(site.mines>0) result["mine_limits"][id]=site.mines;
             const auto& development = object(p,"development");
             result["settlement_development"][id] = static_cast<int>(
                 num(development,"Agriculture") + num(development,"Commerce") + num(development,"Infrastructure"));

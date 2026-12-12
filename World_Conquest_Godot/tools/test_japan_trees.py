@@ -86,8 +86,23 @@ def run(report=None):
     sampled=mask[np.minimum(mask.shape[0]-1,(records[:,1]*mask.shape[0]/2400).astype(int)),np.minimum(mask.shape[1]-1,(records[:,0]*mask.shape[1]/3000).astype(int))]
     check(np.all((sampled[:,0]>30)&(sampled[:,1]<46)&(sampled[:,3]>253)),"all trees follow forest cover, spare rice parcels, respect legal mask")
     dem=np.asarray(Image.open(SCENARIO/"source_geography/japan_dem_z8.png"),dtype=np.float32)-12000.
-    elevation=dem[np.minimum(dem.shape[0]-1,(records[:,1]*dem.shape[0]/2400).astype(int)),np.minimum(dem.shape[1]-1,(records[:,0]*dem.shape[1]/3000).astype(int))]
-    check(np.all(elevation<3200),"actual DEM alpine summits remain tree-free")
+    def altitude(x,y):
+        return dem[(y.astype(float)*dem.shape[0]/2400).astype(int),
+                   (x.astype(float)*dem.shape[1]/3000).astype(int)]
+    elevation=altitude(records[:,0],records[:,1])
+    check(manifest.get("timberline_m")==[1850,2370] and np.all(elevation<2370),"alpine summits remain tree-free")
+    t=np.clip((elevation.astype(float)-1850.)/520.,0,1)
+    retention=1.-t*t*(3.-2.*t)
+    check(np.all(radius>0) and np.all(radius<=.6*(.43+.57*retention)+1e-6),"high crowns taper with altitude")
+    check(np.all(np.abs(np.sin(records[:,3].astype(float)*521.7))<=retention),"alpine stands are thinned")
+    from prepare_japan_clearances import batches
+    clear=True
+    for kind,_,xy,_,tiles in batches():
+        if kind=="trees" or kind.startswith("0:"): continue
+        if tiles is not None:
+            xy=xy[(tiles<8)|(tiles==14)]
+        if np.any(altitude(xy[:,0],xy[:,1])>1840): clear=False
+    check(clear,"alpine rock faces stay clear of boulders, scrub and roadside trees")
     check(np.all(np.isin((records[elevation>1600,4]/4).astype(int),[1,3])),"high-altitude stands use conifer crown species")
     q=manifest["crown_opaque_diameter_quantiles"]
     check(.45<=q[1]<=.60 and .55<=q[2]<=.80 and q[3]<=1.07,"visible crown diameter median/Q3/rare size agrees with roof scale")

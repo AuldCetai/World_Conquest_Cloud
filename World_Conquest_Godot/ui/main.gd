@@ -63,6 +63,7 @@ var notice: Label
 var _notice_icon: Label
 var _province_inspector: ProvinceInspector
 var _irrigation := preload("res://ui/japan_irrigation.gd").new()
+var _mine_sites := preload("res://ui/japan_mine_sites.gd").new()
 var recruitment_text: Label
 var _recruit_buttons := {}
 var _province_roster: JapanUnitRoster
@@ -611,6 +612,8 @@ func _build_interface() -> void:
 	build_help.add_theme_font_size_override("font_size",14)
 	building_page.add_child(_irrigation)
 	_irrigation.setup(self)
+	building_page.add_child(_mine_sites)
+	_mine_sites.setup(self)
 	var filters := HBoxContainer.new()
 	filters.name = "BuildingFilters"
 	filters.add_theme_constant_override("separation",1)
@@ -1697,6 +1700,7 @@ func _render_inspection(province: String) -> void:
 		return
 	_province_inspector.show_province(view)
 	_irrigation.sync()
+	_mine_sites.sync()
 	_update_province_roster(view)
 	_update_project_actions(view)
 

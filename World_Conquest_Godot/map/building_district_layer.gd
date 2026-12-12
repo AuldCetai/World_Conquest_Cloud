@@ -4,6 +4,10 @@ extends MeshInstance2D
 const ATLAS := "res://assets/graphics_lab/building_objects.png"
 const THRESHOLDS := [1, 4, 10, 20]
 const RoadState = preload("res://map/road_development.gd")
+# Summit and projected snow apron in Japan's world coordinates.
+const FUJI := Vector2(1724.0,1555.91)
+const FUJI_RADII := Vector2(10.0,10.0/1.24)
+const ENTRY_OFFSET := .975
 # A single retained batch for completed Japanese schools. Coordinates
 # follow each street's rotation and stay inside its reserved 40 x 40 lot.
 class AcademyBatch extends MeshInstance2D:
@@ -493,6 +497,8 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		if int(_data.visibility.get(id, 0)) != 2: continue
 		var province := {}
 		for kind: String in levels[id]:
+			if _japan and kind=="Mine" and preload("res://map/japan_terrain_clearance.gd").mine_sites.has(id):
+				continue
 			if _japan and kind == "Academy" and int(levels[id][kind]) > 0:
 				province[kind] = 1
 				continue
@@ -527,6 +533,17 @@ func _plan(id: String) -> Dictionary:
 	var town := Vector2(site[0], site[1])
 	var center := Vector2(site[2], site[3])
 	var radius := float(site[4])
+	if _japan and _approaches.has(id) and center.distance_to(FUJI) < radius + FUJI_RADII.x:
+		# Fit the whole quarter on the town side of a tangent to the snow line.
+		# Scaling about the entrance keeps the intercity road attached and the
+		# new footprint inside the disk already reserved against trees and dams.
+		var inward := town.direction_to(center) * ENTRY_OFFSET
+		var entry := center - inward * radius
+		var normal := FUJI.direction_to(entry)
+		var space := (entry - FUJI).dot(normal) - (normal * FUJI_RADII).length()
+		if space <= 0.: return {}
+		radius = minf(radius, space / (1.0 - inward.dot(normal)))
+		center = entry + inward * radius
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([id, _seed, "building plots"])
 	if _layouts.is_empty(): return {}
@@ -579,7 +596,7 @@ func _plan(id: String) -> Dictionary:
 						"cell":Vector2(2+int(unit[4]),7)})
 		cottages.append(additions)
 		if plots.size() == _kinds.size() * THRESHOLDS.size(): break
-	var plan := {"points":plots, "angles":angles, "widths":widths, "addresses":addresses,
+	var plan := {"points":plots, "angles":angles, "widths":widths, "addresses":addresses, "radius":radius,
 			"lanes":lanes, "junction":junction, "junction_station":junction_station,
 			"cottages":cottages, "first":rng.randi_range(0, _kinds.size()-1)}
 	if _japan:
@@ -791,7 +808,7 @@ func _rebuild_mesh() -> void:
 		var objects := _objects(id, placed_counts[id])
 		if objects.is_empty(): continue
 		var plan := _plan(id)
-		var radius := float(_districts[id][4])
+		var radius := float(plan.radius)
 		var ends := PackedInt32Array([0,0])
 		var occupied := 0
 		for object: Dictionary in objects:

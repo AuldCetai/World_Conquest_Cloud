@@ -58,12 +58,14 @@ var _hover_after_pan: Timer
 @onready var world: Node2D = $World
 @onready var background_layer: Node2D = $World/Background
 @onready var political_layer: Node2D = $World/PoliticalFills
+@onready var mountains: Node2D = $World/Mountains
 @onready var landscape_layer: Node2D = $World/Landscape
 @onready var countryside: Node2D = $World/Countryside
 @onready var carts: MultiMeshInstance2D = $World/Carts
 @onready var road_layer: Node2D = $World/IntercityRoads
 @onready var bridge_layer: Node2D = $World/Bridges
 @onready var harbor_layer: Node2D = $World/Harbors
+@onready var mines: Node2D = $World/Mines
 @onready var waterworks: Node2D = $World/Waterworks
 @onready var tree_layer: Node2D = $World/Trees
 @onready var atmosphere_layer: Node2D = $World/Atmosphere
@@ -226,8 +228,10 @@ func _begin_scenario(candidate: MapData) -> void:
 		add_child(_hover_after_pan)
 	building_layer.configure(data)
 	_territory_snapshot.clear()
+	mountains.configure(data)
 	landscape_layer.configure(data)
 	waterworks.configure(data)
+	mines.configure(data,waterworks.clearance)
 	countryside.configure(data,waterworks.clearance)
 	carts.configure(_japan)
 	road_layer.configure(data)
@@ -246,6 +250,8 @@ func _begin_scenario(candidate: MapData) -> void:
 func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
+	mines.set_camera(zoom, offset, size, mode)
+	mountains.set_camera(zoom, offset, size, mode)
 	countryside.set_camera(zoom, offset, size, mode)
 	carts.set_view(_japan, zoom, mode)
 	road_layer.set_map_mode(mode)
@@ -319,11 +325,23 @@ func show_waterworks(id: String) -> void:
 	offset = area.get_center() - bounds.get_center() * zoom
 	_fitted = false
 	_apply_camera()
+	mines.preview("")
 	waterworks.preview(id)
 
 
+func show_mine(id: String) -> void:
+	if not _japan or not mines.has_site(id) or data.owner(id)!=player_tag: return
+	waterworks.preview("")
+	zoom = maximum_zoom
+	offset = visible_map_rect().get_center() - mines.center(id) * zoom
+	_fitted = false
+	_apply_camera()
+	mines.preview(id)
+
 func set_selected_province(id: String) -> void:
-	if _japan and selected_province != id: waterworks.preview("")
+	if _japan and selected_province != id:
+		waterworks.preview("")
+		mines.preview("")
 	selected_province = id if data != null and data.provinces.has(id) else ""
 	highlight_layer.selected_id = selected_province
 	highlight_layer.queue_redraw()
@@ -451,6 +469,7 @@ func apply_state(state: Dictionary) -> void:
 	bridge_layer.apply_snapshot(state, visibility_changed)
 	harbor_layer.apply_snapshot(state, visibility_changed)
 	waterworks.apply_snapshot(state, visibility_changed)
+	mines.apply_snapshot(state, visibility_changed or owners_changed)
 	building_layer.apply_snapshot(state, visibility_changed)
 	if _japan and _preview.visible:
 		if visibility_changed or not changed.is_empty() or training_changed or projects_changed:
@@ -549,6 +568,8 @@ func _apply_camera() -> void:
 		border_layer.view_zoom = zoom
 		highlight_layer.view_zoom = zoom
 		highlight_layer.queue_redraw()
+	mines.set_camera(zoom, offset, size, landscape_layer.mode)
+	mountains.set_camera(zoom, offset, size, landscape_layer.mode)
 	tree_layer.set_camera(zoom, offset, size)
 	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
 	overlay_layer.update_camera()

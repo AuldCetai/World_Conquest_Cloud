@@ -11,7 +11,7 @@ from PIL import Image
 import shapely
 from shapely.geometry import LineString, Point, Polygon
 from japan_lake_water import lake_geometry
-from prepare_japan_trees import ROOT, SCENARIO, load
+from prepare_japan_trees import ROOT, SCENARIO, load, sample, woodland_chunks
 
 CHUNK = 100
 SEED = 14001215
@@ -172,10 +172,12 @@ def bake():
                  for pid, point in approaches.items() if pid in towns]
     blockers += [part.buffer(.45, quad_segs=4) for part in shapely.get_parts(lake_geometry(SCENARIO))]
     obstacles = shapely.STRtree(blockers)
-    existing = np.fromfile(SCENARIO / 'trees.bin', dtype='<f4').reshape(-1, 8)
-    woodland_index = shapely.STRtree(shapely.points(existing[:, :2]))
     mask = np.array(Image.open(ROOT / 'assets/terrain/japan_1400_landscape_mask.png'))
     z = np.asarray(Image.open(SCENARIO / 'source_geography/japan_dem_z8.png'), dtype=float) - 12000
+    # Keep the original woodland reservations even above the tree line. A
+    # thinned alpine stand must never open a new lot or move a roadside inn.
+    reserved = np.concatenate([r[:, :2] for _, r in woodland_chunks(z.astype(np.float32))])
+    woodland_index = shapely.STRtree(shapely.points(reserved))
     chunks = defaultdict(list)
     plots = defaultdict(list)
     copses = []
@@ -274,12 +276,29 @@ def bake():
     rural_lots(chunks,land,z,mask,woodland_index,plots,blockers,roads,edges,xy[keep,:2])
     relief_heights(z)
     wagon_routes(edges,roads)
+    # Keep painted alpine rock faces clear of oversized boulders and thickets.
+    # Apply only after all seeded draws. Preserve surveyed roadside structures
+    # and their approach paths, which the irrigation planner treats as fixed.
+    for key in list(chunks):
+        kind = key[0]
+        if kind == 0:
+            continue
+        rows = np.asarray(chunks[key], dtype='<f4')
+        height = sample(z, rows[:,3].astype(float), rows[:,7].astype(float))
+        keep = height <= 1840
+        if kind == 2:
+            keep |= (rows[:,12] >= 8) & (rows[:,12] != 14)
+        if keep.any():
+            chunks[key] = rows[keep]
+        else:
+            del chunks[key]
     with (SCENARIO / 'countryside.bin').open('wb') as out:
         out.write(struct.pack('<II', 2, len(chunks)))
         for (kind,cx,cy), records in sorted(chunks.items()):
             out.write(struct.pack('<IIII', kind,cx,cy,len(records)))
             out.write(np.asarray(records, dtype='<f4').tobytes())
-    print(sum(map(len, plots.values())), 'plots,', int(keep.sum()), 'trees,', len(chunks), 'batches')
+    print(sum(map(len, plots.values())), 'plots,',
+          sum(len(r) for key,r in chunks.items() if key[0]==1), 'trees,', len(chunks), 'batches')
 
 
 if __name__ == '__main__':

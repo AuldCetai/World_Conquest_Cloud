@@ -79,7 +79,18 @@ func _make_custom_tooltip(_text: String) -> Object:
 	if limit>0: level_text += " / %d" % limit
 	if limit>0 and view.level>limit:
 		level_text = "%s · Level %d / %d · Maximum" % [building,limit,limit]
-	_line(panel,level_text)
+	if view.has("landform"):
+		var built := int(view.built)
+		var queue := int(view.queued)
+		var amount := str(built) + (" + 1 queued" if queue else "")
+		_line(panel, "%s  ·  %s / %d" % [text, amount, limit])
+		_line(panel, "%s  ·  %d free %s workers" % [view.landform, view.free_workers, view.workforce])
+		if built > limit:
+			_line(panel,"Existing levels stay active above the local limit.",Color("#f8ce78"))
+		elif building == "Farm" and view.get("farm_expansion",0) > 0:
+			_line(panel,"Agriculture adds 1 farm slot per level, up to %d more." % view.farm_expansion)
+	else:
+		_line(panel,level_text)
 	if view.get("queued",0)>0:
 		_line(panel,"One level is under construction. Price shown for the following level.")
 	if view.get("base_cost",0)>0 and view.level>1:
@@ -129,7 +140,12 @@ func _make_custom_tooltip(_text: String) -> Object:
 	_line(panel, "Local net per month  %+.2f gold" % net, net_color)
 	_line(panel, "Monthly value %+.2f · Upkeep %+.2f" % [view.gross, view.upkeep])
 	if building=="Mine" and view.has("group"):
-		if view.trade_good in ["iron","copper","silver","gold","gems","salt","clay","stone"]:
+		if view.get("max_level",0)>0 and view.has("landform"):
+			_line(panel,"Show mine locates the surveyed site. All levels share it.")
+		if view.has("secondary_deposit"):
+			_line(panel,"Exposed stone  ·  Local quarry",Color("#f8ce78"))
+			_line(panel,"Province trade good stays " + str(view.trade_good).capitalize() + ".")
+		elif view.trade_good in ["iron","copper","silver","gold","gems","salt","clay","stone"]:
 			_line(panel,"Local deposit  " + str(view.trade_good).capitalize())
 	elif GOODS.has(building):
 		_line(panel, "Associated good  " + GOODS[building])

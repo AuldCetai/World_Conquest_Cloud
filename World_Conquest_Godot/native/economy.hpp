@@ -2,6 +2,7 @@
 #include "value_requirements.hpp"
 #include "japan_units.hpp"
 #include "japan_irrigation.hpp"
+#include "japan_land_use.hpp"
 #include "japan_shogunate.hpp"
 #include "world_systems.hpp"
 #include "province_index.hpp"
@@ -538,11 +539,18 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
     return {{"regions",std::move(regions)},{"routes",std::move(rows)},{"income",std::move(income)},{"merchant_usage",std::move(usage)},{"merchant_potential",std::move(potential)}};
 }
 
-inline void seed_economy(json& world,const json& config) {
+inline jp_land_use::Site japan_land_site(const json& p,const std::string& id) {
+    using namespace economy_detail;
+    return jp_land_use::survey(id,str(p,"terrain",""),str(p,"vegetation","")=="Farmlands",
+                               integer(object(p,"development"),"Agriculture"),str(p,"resource",""));
+}
+
+inline void seed_economy(json& world,const json& config,bool fresh_campaign=false) {
     using namespace economy_detail;
     if(!world.contains("provinces")||!world["provinces"].is_object()) world["provinces"]=json::object();
     if(!world.contains("countries")||!world["countries"].is_object()) world["countries"]=json::object();
-    for(auto& p:world["provinces"]) {
+    const bool survey_start=fresh_campaign && str(world,"id","")=="japan_1400";
+    for(auto& [id,p]:world["provinces"].items()) {
         bool inhabited=habitable(p);
         bool already_populated=p.contains("urban")&&p.contains("rural");
         const auto& old=object(p,"trade_type_1");
@@ -551,7 +559,21 @@ inline void seed_economy(json& world,const json& config) {
         if(!p.contains("economy_seeded")) {
             json b=object(p,"buildings");
             if(old.contains("levels")) b=object(old,"levels");
-            else if(inhabited&&!already_populated) { b["Farm"]=integer(p,"rural")/1000;b["Smithy"]=integer(p,"urban")/200; }
+            else if(inhabited&&!already_populated && (!survey_start || b.empty())) {
+                int farms=integer(p,"rural")/1000;
+                if(survey_start) {
+                    const auto site=japan_land_site(p,id);
+                    if(site.opening_mines>0) {
+                        // Both buildings employ 1,000. Leave one rural crew
+                        // available for the player's first construction order.
+                        const int mines=std::min(farms,site.opening_mines);
+                        if(mines>0) b["Mine"]=mines;
+                        farms=std::max(0,farms-mines-1);
+                    }
+                }
+                b["Farm"]=farms;
+                b["Smithy"]=integer(p,"urban")/200;
+            }
             p["buildings"]=b;p["economy_seeded"]=true;
         }
         if(!p.contains("building_order")||!p["building_order"].is_array()) {
@@ -1065,9 +1087,14 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
     }
     if(building=="Lumber Camp" && str(p,"vegetation","")!="Forest")
         return "Requires forest vegetation.";
-    if(building=="Mine") {
-        static const std::set<std::string> deposits={"iron","copper","silver","gold","gems","salt","clay","stone"};
-        if(!deposits.count(str(p,"resource","")))return "Requires a deposit of iron, copper, silver, gold, gems, salt, clay or stone.";
+    if(jp_land_use::applies(building)) {
+        const auto site=japan_land_site(p,id);
+        if(building=="Mine" && site.no_space)
+            return "No space for a mining camp between the settlement and the shore.";
+        if(building=="Mine" && !site.quarry && !jp_land_use::has_deposit(str(p,"resource","")))
+            return "Requires a mineral deposit or exposed stone in uplands or high mountains.";
+        if(site.name && integer(levels(p),building)>=site.cap(building))
+            return std::string(site.name)+" limit reached ("+std::to_string(site.cap(building))+").";
     }
     if(building=="Wineyard"){
         const auto climate=str(p,"climate","Temperate");
@@ -1187,6 +1214,18 @@ inline json construction_previews(const json& world,const json& config,const jso
             auto& view=previews[building];
             view["group"]=spec.at("group");
             view["max_level"]=integer(spec,"max_level");
+            if(jp_land_use::applies(building)) {
+                const auto site=japan_land_site(province,id);
+                if(site.name) {
+                    view["landform"]=site.name;
+                    view["max_level"]=site.cap(building);
+                    view["built"]=level;
+                    view["free_workers"]=free_workers(world,config,id,str(spec,"workforce","urban"));
+                    if(building=="Mine" && site.quarry)view["secondary_deposit"]="stone";
+                    if(building=="Farm")view["farm_expansion"]=std::max(0,std::min(40-site.farms,
+                        5-integer(object(province,"development"),"Agriculture")));
+                }
+            }
             view["base_cost"]=num(spec,"cost");
             view["queued"]=queued;
             view["trade_bonus_pct"]=integer(spec,"trade_bonus_pct");

@@ -1,5 +1,37 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Mountains and mining
+
+Zoom into Japan in Political, Terrain or Provinces mode to see snow, shaded ridges and Fuji's crater. Close-up detail follows the F10 display preference. The map opens a single indexed relief pack on demand, keeps nearby terrain in a cache and draws it beneath roads and rivers. The terrain itself has no daily simulation cost. The two districts beside Fuji expand away from the summit.
+
+**Buildings → Income → Show mine** centres the surveyed site. The gold outline indicates the selected camp and a translucent addition previews the next level. **Next mine** cycles through the player's deposits by capacity. Build or remove a level using the regular Mine tile. The first completed level clears the camp and its dirt lane. The final demolition restores the underlying scenery. Mine and irrigation masks share reference counts. Neither a plan nor an unfinished first order removes trees. The lane is cosmetic and does not change trade, army routing or road upkeep.
+
+Opening sites and construction limits use the mean height, fraction above 1,000 metres, local relief and terrain category. These limits apply to ordinary new projects, AI orders and event grants. Existing campaigns keep completed levels and paid jobs. New campaigns reserve 1,000 free rural workers at each opening mine. Starting agriculture adds one worker crew and one ordinary farm.
+
+| Landform | Base farms | Vineyards | Mines with a deposit | Local stone without a deposit | Opening mines |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Lowlands | 35 | 5 | 5 | 0 | 0 |
+| Foothills | 29 | 4 | 7 | 0 | 0 |
+| Uplands | 23 | 3 | 10 | 8 | 1 |
+| High mountains | 17 | 2 | 14 | 12 | 3 |
+
+Farmlands add two farm slots. The first five levels of Agriculture each add one slot up to forty. Vineyard climate and resource requirements still apply. Reservoir capacity still follows the physical rice plan. A local stone quarry earns the ordinary Mine return while keeping the provincial trade good. Two small islets south of Miyake and Hachijo have no safe mining site. Access to the 266 buildable deposits does not depend on the camera or the detail setting.
+
+### Rebuilding Japanese terrain
+
+Runtime assets ship with the game. Use the existing import dependencies for the offline surveys. Run `python tools/prepare_japan_landforms.py` before rebuilding the native DLL if the DEM or province boundaries change. After editing trees or roads, regenerate the countryside, irrigation clearance and then `python tools/prepare_japan_mines.py`. Check the mine sites with `python tools/test_japan_mines.py` and `python tools/prepare_japan_mines.py --check`.
+
+To rebuild mountain colours, use a Visual Studio x64 developer prompt at the game root with about 4 GB of free scratch space. Replace the sample scratch path with an empty local folder. The source is the bundled Mapzen DEM with attribution in `data/scenarios/japan_1400/source_geography`.
+
+```bat
+python tools/prepare_japan_landforms.py --check --elevations "C:\Temp\terrain\elevation.i16"
+cl /nologo /std:c++20 /utf-8 /EHsc /O2 /fp:fast /openmp /MT /D_CRT_SECURE_NO_WARNINGS tools\prepare_japan_mountains.cpp /Fo"C:\Temp\terrain\relief.obj" /Fe"C:\Temp\terrain\relief.exe"
+"C:\Temp\terrain\relief.exe" "C:\Temp\terrain\elevation.i16" "C:\Temp\terrain\ranges.raw"
+engine\Godot.exe --path . --script res://tools/bake_japan_mountains.gd -- "C:\Temp\terrain\ranges.raw"
+```
+
+The second pass needs a graphical rendering device. Each terrain tile has an eight-texel overlap on all sides and its own mipmaps. Only the resulting `mountains.bin` belongs in the runtime package. Regression tests include `regression_japan_land_use.cpp`, `regression_japan_mountains.gd`, `regression_japan_fuji_districts.gd` and `regression_japan_mines.gd`. Run the Godot scripts with `-- --smoke`.
+
 ## Forests and site clearance
 
 Japan uses **Detailed** trees by default. Change **Options → Display → Trees (Japan)** to **Classic** to restore the earlier artwork. Applying the setting switches existing forest and riverside batches in place. This preference is local to the device. Both styles use the same positions, scales, rotations, visibility rules and construction clearances. The detailed artwork has sixteen overhead crown profiles. Their relief and density are stored in one mipmapped texture, lit from the northwest.

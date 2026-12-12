@@ -403,7 +403,7 @@ private:
             for(const auto& government:content_rules.at("governments"))if(government.at("id")=="tribal_council")country["government"]=government;
             country["technologies"] = json::array();
         }
-        seed_economy(incoming, economy_rules);
+        seed_economy(incoming, economy_rules, true);
         validate_social_status(incoming);
         initialize_social_status(incoming);
         initialize_society_identities(incoming);

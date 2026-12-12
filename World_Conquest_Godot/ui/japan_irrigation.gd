@@ -56,6 +56,7 @@ func _visit(id: String) -> void:
 	var tab: Button = _app.find_child("BuildingFilters",true,false).get_node("economy")
 	tab.button_pressed = true
 	_app._filter_buildings("economy")
+	_app._mine_sites.sync()
 	sync()
 
 func _toggle() -> void:
