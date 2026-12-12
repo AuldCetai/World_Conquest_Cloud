@@ -64,6 +64,9 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	# The original overlay sprite builder uses the Windows Arial system font.
 	var system_font := SystemFont.new()
 	system_font.font_names = PackedStringArray(["Arial"])
+	if data.scenario.get("id","")=="japan_1400":
+		system_font.subpixel_positioning=TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
+		system_font.hinting=TextServer.HINTING_LIGHT
 	font = system_font
 	var font_path := str(data.scenario.get("font_path", ""))
 	if not font_path.is_empty() and ResourceLoader.exists(font_path):

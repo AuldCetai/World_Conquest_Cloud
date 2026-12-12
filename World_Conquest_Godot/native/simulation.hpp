@@ -23,6 +23,7 @@
 #include "japan_infrastructure.hpp"
 #include "japan_research.hpp"
 #include "japan_events.hpp"
+#include "japan_maritime.hpp"
 
 namespace wc {
 class Simulation {
@@ -31,6 +32,15 @@ public:
         const auto command = in.at("command").get<std::string>();
         if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
+        if(command=="clan_origins"){
+            json entries=json::object();
+            for(const auto& tag:in.at("tags")){
+                const auto& id=tag.get_ref<const std::string&>();
+                const auto origin=people::house::origin(id);
+                entries[id]={{"origin",origin},{"benefit",people::house::origin_effect(origin)}};
+            }
+            return {{"ok",true},{"entries",entries}};
+        }
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if (state.empty()) return fail("Start or load a campaign first.");
@@ -118,9 +128,14 @@ public:
         if(command=="advisor")return record(actors::advisor(state,player,in.value("action",std::string{}),in.value("person",std::string{})));
         if(command=="agent_task")return record(in.value("action",std::string("start"))=="cancel"?actors::cancel(state,player,in.value("task",std::string{})):actors::start(state,player,in.value("type",std::string{}),in.value("target",id)));
         if(command=="decision")return record(actors::decision(state,content_rules,player,in.value("decision",std::string{})));
+        if(command=="clan")return people::house::view(state,player);
+        if(command=="clan_order")return record(people::house::order(state,player,in),true);
+        if(command=="maritime")return jp_maritime::view(state,player,economy_rules,construction_rules);
+        if(command=="maritime_order")return record(jp_maritime::order(state,player,economy_rules,in));
+        if(command=="hire_person" && state.at("id")=="japan_1400" && in.value("role",std::string{})=="admiral")return record(jp_maritime::hire(state,player,economy_rules));
         if(command=="persons")return people::court_view(state,in.value("country",player));
         if(command=="dynasty")return people::dynasty_view(state,in.value("dynasty",economy_detail::str(state["countries"][player],"dynasty","")));
-        if(command=="royal_marriage")return record(people::royal_marriage(state,player,in.value("country",std::string{})));
+        if(command=="royal_marriage")return record(people::royal_marriage(state,player,in.value("country",std::string{})),people::house::japan(state));
         if(command=="reform")return record(country_reform(state,player,in.value("tier",0),in.value("reform",std::string{})));
         if(command=="reform_options"){json options=json::object();const auto type=systems::text(state["countries"][player],"government_type");for(const auto& tier:systems::obj(systems::obj(country_rules,"government_reforms"),type).items())for(const auto& item:tier.value().items())options[item.key()]={{"tier",std::stoi(tier.key())},{"reason",country_reform_block(state,player,std::stoi(tier.key()),item.key())}};return {{"ok",true},{"options",options}};}
         if(command=="marriage_options")return {{"ok",true},{"reason",people::royal_marriage_block(state,player,in.value("country",std::string{}))}};
@@ -262,7 +277,10 @@ private:
 
     json record(json change,bool trade_dirty=false) {
         if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty);}}
-        if (change.contains("message")) log(change["message"]);
+        if (change.contains("message")) {
+            const auto& history=state.at("log");
+            if(!people::house::japan(state)||history.empty()||history.back()!=change["message"])log(change["message"]);
+        }
         else if (change.contains("reason")) log(change["reason"]);
         return change;
     }
@@ -444,7 +462,7 @@ private:
         if(restored["military"].value("combat_model_version",0)>2)return fail("Unsupported battle formation version.");
         if(restored["military"].value("combat_model_version",0)!=2)restored["log"].push_back("Combat upgraded to formation v2; active battles deploy surviving regiments on next contact.");
         if(restored["military"].contains("daily_battle_model")&&restored["military"]["daily_battle_model"]!=1)return fail("Unsupported daily battle schedule model.");
-        if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back(restored.at("id")=="japan_1400"?"Japanese battles use three days of Fire followed by three days of Shock. Previous history retained.":"Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
+        if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back(restored.at("id")=="japan_1400"?"Japanese battles use three days of Fire followed by three days of Shock. Previous history retained.":"Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);jp_maritime::reconcile(restored,economy_rules);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
         if(systems_upgrade)restored["log"].push_back("World systems upgraded to v1: prestige, infamy, estate accounts, climate, weather and religion initialized.");
         if (!restored.contains("events")) campaign_events::initialize(restored, event_rules, 235u);
         // Older Japan saves could name a rebel occupation as a peace partner.
@@ -485,6 +503,7 @@ private:
         const int month = month_index();
         if(calendar_day==1)jp_population::advance(state,economy_rules,month);
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
+        if(calendar_day==1)jp_maritime::month(state,month,economy_rules);
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
         const auto& provinces=state.at("provinces");
         const bool japan=state.at("id")=="japan_1400";

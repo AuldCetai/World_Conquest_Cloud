@@ -20,8 +20,8 @@ void fragment() {
 	float bank_grain = texture(pattern,map_point/21.0).g;
 	float fine_grain = texture(pattern,map_point/6.4).r;
 	float fringe = (bank_grain-.5)*.24 + (fine_grain-.5)*.12;
-	float aa = clamp(fwidth(edge)*.5,.015,.32);
-	float outline = 1.0-smoothstep(1.0-aa,1.0,edge);
+	float aa = clamp(fwidth(edge)*.62,.015,.42);
+	float outline = 1.0-smoothstep(1.0-1.42*aa,1.0+.58*aa,edge);
 	float opacity = COLOR.a;
 	if (bank_pass) {
 		// Irregular, stationary damp earth and gravel fade to transparent land.
@@ -41,8 +41,9 @@ void fragment() {
 		// field breaks them into occasional highlights instead of bars.
 		float turns = UV.y*.44 + UV.x*(UV.x+.38)*.17 + .29*bank_grain - 772.0*hour;
 		float dist = abs(fract(turns)-.5);
-		float smoothing = clamp(fwidth(turns)*.4,.009,.12);
-		float crest = 1.0-smoothstep(.024,.043+smoothing,dist);
+		// Subpixel ripples retain their coverage as the channel recedes.
+		float span = max(.034,fwidth(turns));
+		float crest = clamp(min(.5+(.04-dist)/span,.08/span),.0,1.0);
 		float glimmer = crest*smoothstep(.42,.71,eddies)*(.33+.67*core);
 		water += (vec3(.22,.25,.23)*glint*(.24+.76*core) + vec3(.19,.22,.20)*glimmer)*detail;
 		water *= 1.0 + detail*((current-.5)*.14+(fine_grain-.5)*.04);

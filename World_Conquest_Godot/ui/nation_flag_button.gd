@@ -23,6 +23,22 @@ func _make_custom_tooltip(_text: String) -> Object:
 	var space := PanelContainer.new(); space.custom_minimum_size = Vector2(340, 70)
 	var border := StyleBoxFlat.new(); border.bg_color = Color("#17212b"); border.border_color = Color("#78634c"); border.set_border_width_all(1)
 	space.add_theme_stylebox_override("panel", border); box.add_child(space)
-	var placeholder := Label.new(); placeholder.text = str(data.get("unique_content", "Unique content (TODO)")); placeholder.modulate = Color.WHITE; space.add_child(placeholder)
+	var feature := Label.new()
+	if catalog.get("id","")=="japan_1400":
+		var roles: Dictionary=preload("res://ui/native_campaign.gd").invoke("clan_origins",{"tags":[nation.tag]}).get("entries",{})
+		var profile: Dictionary=roles.get(nation.tag,{})
+		var art:=TextureRect.new()
+		art.texture=preload("res://ui/japan_house_art.gd").scene({"Stewards":1,"Mariners":7,"Wardens":4,"Scholars":3}.get(profile.get("origin",""),0))
+		art.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		art.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.custom_minimum_size=Vector2(340,105)
+		box.add_child(art)
+		box.move_child(art,1)
+		feature.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		feature.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		feature.text=str(profile.get("origin","Household"))+"\n"+str(profile.get("benefit","Review the household with F9."))
+	else:
+		feature.text=str(data.get("unique_content", "Unique content (TODO)"))
+	space.add_child(feature)
 	preload("res://ui/campaign_style.gd").white_tooltip(box)
 	return box

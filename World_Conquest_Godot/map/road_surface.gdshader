@@ -31,7 +31,10 @@ void vertex() {
 void fragment() {
 	vec3 status = texture(province_state, vec2((province_index + .5) / province_count, .5)).rgb;
 	float edge = mix(abs(UV.x), length(UV), round_cap);
-	float grain = soil_grain(world_point * 3.1);
+	// Subpixel grit and mortar should converge on their average coverage
+	// rather than alternate between a dark and a light sample as we pan.
+	float grit_lod = 1.0 - smoothstep(.32,.82,3.1*fwidth(world_point.x));
+	float grain = mix(.5,soil_grain(world_point * 3.1),grit_lod);
 	float soil = soil_grain(world_point * .65);
 	float pixel = max(.001, length(vec2(dFdx(UV.x), dFdy(UV.x))));
 	float detail = 1.0 - smoothstep(.36, .86, pixel);
@@ -51,7 +54,7 @@ void fragment() {
 	vec2 footprint = max(fwidth(blocks), vec2(.001));
 	blocks.y += floor(blocks.x) * .5;
 	vec2 joint = abs(fract(blocks) - .5);
-	vec2 mortar = smoothstep(vec2(.46) - .45 * footprint, vec2(.46) + .45 * footprint, joint);
+	vec2 mortar = clamp(min(.5+(joint-.46)/footprint,vec2(.08)/footprint),vec2(0.),vec2(1.));
 	float paving_lod = (1.0 - smoothstep(.32, .78, max(footprint.x, footprint.y))) * linear;
 	float tint = (random_value(floor(blocks)) - .5) * .13;
 	vec3 stone = vec3(.655,.645,.59) * (.95 + .10 * grain);
@@ -59,7 +62,8 @@ void fragment() {
 	stone *= 1.0 - .13 * edge_tone;
 	float paved = shoulder ? 0.0 : status.r;
 	float start = mix(.58 + .14 * grain, .78, paved);
-	float coverage = 1.0 - smoothstep(start, 1.0, edge);
+	float fringe = max(0.0,.62*pixel-.5*(1.0-start));
+	float coverage = 1.0 - smoothstep(start-fringe, 1.0+fringe, edge);
 	float opacity = mix(base_color.a * (.88 + .12 * soil), .98, paved);
 	if (shoulder) {
 		earth = vec3(.31,.245,.155) * (.95 + .10 * grain);
@@ -76,10 +80,11 @@ void fragment() {
 		vec3 courses = mix(vec3(.86,.836,.745), vec3(.94,.893,.743), imperial);
 		float cut = max(mortar.x, mortar.y);
 		courses *= .98 + grain*.045 + (tint*.76 - cut*.38) * paving_lod;
-		float aa = max(.01, pixel*.43);
+		float aa = max(.01, pixel*.60);
 		if (shoulder) {
 			float phase = abs(fract(UV.y/3.6) - .5) * 3.6;
-			float post = (1.0 - smoothstep(.055,.15,phase)) * linear;
+			float post_aa = max(.05,footprint.y * (.58/3.85));
+			float post = (1.0 - smoothstep(.103-post_aa,.103+post_aa,phase)) * linear;
 			vec3 post_cap = mix(vec3(.99,.88,.57),vec3(.69,.17,.08),imperial);
 			kerb = mix(kerb,post_cap,post) * (.93 + grain*.12);
 			coverage = 1.0 - smoothstep(.92 - aa, .99 + aa, edge);

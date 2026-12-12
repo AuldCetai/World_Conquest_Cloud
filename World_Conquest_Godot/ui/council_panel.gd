@@ -8,7 +8,10 @@ func configure(app: Control) -> void:
 	host=app;last_day=int(app.state.day)
 	var data:=Native.invoke("actors");stamp=_signature(data)
 	app._label(self,"Council - up to three employed advisors")
-	app._label(self,"Steward: +1% income per ADM+1. Negotiator: extra 0.05 Infamy decay per DIP+1/month. Quartermaster: -1% army upkeep per MIL+1. Bonuses apply while employed, including during assignments.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if app.map_catalog.get("id","")=="japan_1400":
+		app._label(self,"Stewards raise revenue, negotiators reduce infamy and quartermasters lower army upkeep. Open Council for each person’s contribution. A regent temporarily sets aside specialist duties.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	else:
+		app._label(self,"Steward: +1% income per ADM+1. Negotiator: extra 0.05 Infamy decay per DIP+1/month. Quartermaster: -1% army upkeep per MIL+1. Bonuses apply while employed, including during assignments.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var hire: Button=app._button(self,"Hire advisor",func():await app._act("advisor",{"action":"hire"}))
 	hire.disabled=data.employed.size()>=3
 	hire.tooltip_text="Council is full (3/3 advisors)." if hire.disabled else "Hire and employ a new council advisor."

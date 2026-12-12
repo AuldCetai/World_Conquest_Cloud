@@ -5,6 +5,7 @@
 #include "province_index.hpp"
 #include "trade_merchants.hpp"
 #include "trade_road_bonus.hpp"
+#include "japan_maritime_trade.hpp"
 // Native C++17 port of v235 core/trade_type1. No Python runtime is used.
 // Monetary arithmetic, simultaneous offers, labor reservations and monthly
 // receipts follow the original value-economy-1 model. Public state is JSON.
@@ -84,7 +85,8 @@ inline constexpr int japan_trade_cap_pct=50;
 inline double trade_rate(const json& model,const std::string& tag) {
     if(str(model,"map_id","")!="japan_1400") return 0.;
     const auto& nation=object(object(model,"nations"),tag);
-    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+
+    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+num(nation,"jp_court_trade_pp")+
+        std::clamp(num(nation,"maritime_trade_pp"),0.,double(jp_maritime::trade_limit))+
         std::clamp(num(nation,"building_trade_pct"),0.,double(japan_trade_cap_pct)));
 }
 inline bool habitable(const json& p) {
@@ -388,6 +390,18 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         // pool, merchant share or export capacity a second time.
         income[tag]=num(income,tag)+num(row,"net")+local_trade;
     }
+    // Port receipts are local commerce. Keep them out of export supply and
+    // freeze dues and operating costs together for staggered national paydays.
+    if(japan)for(const auto& [tag,nation]:model["nations"].items()){
+        if(!nation.contains("maritime_dues"))continue;
+        const double dues=num(nation,"maritime_dues");
+        income[tag]=num(income,tag)+dues;
+        if(owner_totals){
+            auto& row=(*owner_totals)[tag];
+            row["trade_exact"]=num(row,"trade_exact")+dues;
+            for(const auto key:{"maritime_dues","maritime_upkeep","maritime_trade_pp"})row[key]=num(nation,key);
+        }
+    }
     for(auto& region:regions) {
         for(const auto& key:{"gross","upkeep","net"}) region[key]=economy_money(num(region,key));
         double pool=0.;
@@ -561,8 +575,19 @@ inline json economy_model(const json& world,const json& config,const std::string
         data["nations"][it.key()]={{"name",str(it.value(),"name",it.key())},{"treasury",0.}};
         if(japan && it->contains("jp_tech_effects"))
             data["nations"][it.key()]["jp_tech_effects"]=object(it.value(),"jp_tech_effects");
+        if(japan && it->contains("jp_court_trade_pp"))
+            data["nations"][it.key()]["jp_court_trade_pp"]=num(*it,"jp_court_trade_pp");
         if(japan && it->contains("jp_event_trade_pp"))
             data["nations"][it.key()]["jp_event_trade_pp"]=num(*it,"jp_event_trade_pp");
+        if(japan && it->contains("jp_maritime")){
+            const auto orders=jp_maritime::totals(world,config,it.key());
+            if(orders.upkeep>0.){
+                auto& n=data["nations"][it.key()];
+                n["maritime_dues"]=orders.dues;
+                n["maritime_upkeep"]=orders.upkeep;
+                n["maritime_trade_pp"]=orders.trade;
+            }
+        }
     }
     std::map<std::string,std::string> centres;
     const auto& definitions=object(world,"market_centres");
@@ -849,7 +874,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     // Published road upkeep is fixed gold, independent of inflation,
     // military funding or how many trade routes cross a province.
     const bool japan=str(world,"id","")=="japan_1400";
-    if(japan)cost+=num(base,"road_upkeep");
+    if(japan)cost+=num(base,"road_upkeep")+num(base,"maritime_upkeep");
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
     const double estate_diversion=economy_money(income*std::clamp(num(country,"estate_diversion_rate"),0.,1.));
     income=economy_money(income-estate_diversion);cost=economy_money(cost);
@@ -858,6 +883,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     if(japan){
         result["road_upkeep"]=num(base,"road_upkeep");
         result["road_local_trade"]=num(base,"road_local_trade");
+        if(base.contains("maritime_dues"))for(const auto key:{"maritime_dues","maritime_upkeep","maritime_trade_pp"})result[key]=num(base,key);
     }
     return result;
 }
@@ -896,6 +922,8 @@ inline json collect_economy_country_ready(json& world,const json& config,const s
     country["last_economy_report"]={{"income",totals["income"]},{"upkeep",totals["upkeep"]},{"net",totals["net"]},{"trade",totals["trade"]}};
     if(totals.contains("road_upkeep"))
         for(const auto key:{"road_upkeep","road_local_trade"})country["last_economy_report"][key]=totals.at(key);
+    if(totals.contains("maritime_dues"))
+        for(const auto key:{"maritime_dues","maritime_upkeep","maritime_trade_pp"})country["last_economy_report"][key]=totals.at(key);
     if(!country.contains("finance_history")||!country["finance_history"].is_array()) country["finance_history"]=json::array();
     auto& history=country["finance_history"];
     history.push_back({{"month",month},{"income",totals["income"]},{"deficit",std::max(0.,num(totals,"upkeep")-num(totals,"income"))},{"total",country["treasury"]}});
@@ -1395,11 +1423,18 @@ inline void validate_economy_state(const json& world,const json& config) {
     for(auto it=state["frozen"].begin();it!=state["frozen"].end();++it) {
         const auto& row=it.value();
         const bool roads=str(world,"id","")=="japan_1400" && row.contains("road_upkeep");
-        const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u);
+        const bool maritime=str(world,"id","")=="japan_1400" && row.contains("maritime_dues");
+        const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u)+(maritime?3u:0u);
         if(!countries.contains(it.key())||!row.is_object()||row.size()!=expected) throw std::invalid_argument("Invalid frozen settlement owner");
         if(roads) {
             require_number(row,"road_upkeep");
             require_number(row,"road_local_trade");
+        }
+        if(maritime){
+            for(const auto key:{"maritime_dues","maritime_upkeep","maritime_trade_pp"})require_number(row,key);
+            if(num(row,"maritime_upkeep")>1.35 || num(row,"maritime_dues")>10. ||
+               num(row,"maritime_trade_pp")>jp_maritime::trade_limit)
+                throw std::invalid_argument("Invalid frozen port settlement");
         }
         if(row.contains("trade_exact")) require_number(row,"trade_exact",-1.e15);
         for(const auto& field:{"gross","upkeep","trade","income","cost","net"}) require_number(it.value(),field,-1.e15);

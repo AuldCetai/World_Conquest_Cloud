@@ -101,6 +101,7 @@ inline void battle_rout(json& w,json& b,const std::set<std::string>* present=nul
         a["routed_from"]=str(b,"id");
     }
 }
+#include "japan_command.inc.hpp"
 #include "japan_combat.inc.hpp"
 
 inline void fight(json& w,const std::string& province,const std::vector<std::string>& keys){

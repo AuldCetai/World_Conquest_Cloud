@@ -143,6 +143,8 @@ inline void nation_initialize(json& world,const json& rules) {
     if(!state.contains("last_day"))state["last_day"]=0;
     if(!state.contains("next_leader"))state["next_leader"]=1;
     state["schema"]=1;
+    if(str(world,"id","")=="japan_1400")for(const auto& g:state["leaders"].items())
+        if(!g.value().contains("jp_command"))military_detail::japan_command::init(world,g.key());
     for(auto& c:world["countries"]) {
         if(!c.contains("estates"))c["estates"]=object(rules,"estates");
         if(!c.contains("foreign_estates"))c["foreign_estates"]=json::object();
@@ -468,6 +470,7 @@ inline json nation_hire_general(json& world,const json& rules,const std::string&
     c["treasury"]=economy_money(num(c,"treasury")-cost);
     n["leaders"][id]={{"owner",tag},{"name","General "+digits},{"skills",skills},{"hired_day",day},{"until_day",day+integer(rules,"general_service_days",7300)},{"retired",false}};
     people::link_general(world,id);
+    military_detail::japan_command::init(world,id);
     auto out=result(true,"General hired.");out["general"]=id;out["leader"]=n["leaders"][id];return out;
 }
 inline json nation_assign_general(json& world,const json& rules,const std::string& tag,const std::string& army,const std::string& leader) {

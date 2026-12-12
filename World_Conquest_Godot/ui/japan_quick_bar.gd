@@ -9,6 +9,7 @@ const ITEMS := {
 	"recruit": ["Recruit", "manpower", "Show available units in your selected province, or in your capital."],
 	"finance": ["Finance", "income", "Open the budget and trade routes."],
 	"tech": ["Tech", "culture", "Open technology and choose research."],
+	"clan": ["Clan", "stability", "Manage succession, family education, marriages and legacy."],
 }
 var app: Control
 
@@ -53,7 +54,7 @@ func refresh_hints() -> void:
 		var key := row.get_node("Key") as Label
 		var hint := Keys.caption(action)
 		key.text = hint
-		key.visible = app.size.x >= 1250 and hint.length() <= 3
+		key.visible = app.size.x >= 1370 and hint.length() <= 3
 		row.get_node("Title").visible = app.size.x >= 1110
 		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x + 14, 34)
 		button.tooltip_text = "%s  ·  %s\n%s" % [Keys.TITLES[action], hint, ITEMS[action][2]]
@@ -85,6 +86,12 @@ func _execute(action: String, generation: int) -> void:
 	if generation != app._campaign_generation or not _available(): return
 	match action:
 		"finance", "tech": app._open_nation_management(Keys.TITLES[action])
+		"clan":
+			app._open_nation_management("Country")
+			var panel = app._nation_panel.bodies.Country.get_child(0)
+			panel.current_tab = 0
+			panel.household_tabs.current_tab = 2
+			app.PopupLayout.fit(app._nation_dialog)
 		"army": _next_army()
 		_: _province_page("Details" if action == "capital" else Keys.TITLES[action])
 

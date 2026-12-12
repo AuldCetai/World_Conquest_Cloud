@@ -28,7 +28,7 @@ inline std::string create_agent(json& w, const std::string& tag, const std::stri
  people::add(country["court_people"],id);
  return id;
 }
-inline void refresh(json& w,const std::string& only=""){
+inline void refresh(json& w,const std::string& only="",bool agents_only=false){
  auto& records=w["people"]["records"];
  auto& jobs=w["actors"]["tasks"];
  // Preserve the oldest ongoing assignments if a loss of population reduces the corps.
@@ -63,7 +63,10 @@ inline void refresh(json& w,const std::string& only=""){
   auto& v=c.value();if(!only.empty()&&c.key()!=only)continue;if(c.key()=="Neutral"||num(v,"governed_territories")==0)continue;
   if(!v.contains("employed_advisors")){v["employed_advisors"]=json::array();for(const auto& id:array(v,"court_people"))if(living_record(records,id.get_ref<const std::string&>())&&has(records[id.get<std::string>()]["roles"],"advisor")&&v["employed_advisors"].size()<3)people::add(v["employed_advisors"],id);}
   auto& employed = v["employed_advisors"];
+  // Tasks change daily. Household offices change on orders or at the monthly review.
+  if(!agents_only||!v.contains("jp_court_trade_pp")||!people::house::japan(w)){
   double income=1,upkeep=1,decay=0;
+  const bool clan_government=people::house::japan(w)&&!people::house::clan(w,c.key()).empty();
   for(auto it=employed.begin(); it!=employed.end();){
    const auto& id=it->get_ref<const std::string&>();
    auto record = records.find(id);
@@ -74,10 +77,17 @@ inline void refresh(json& w,const std::string& only=""){
    }
    auto& p=*record;
    if(!p.contains("advisor_trait")){const auto office=text(p,"office");p["advisor_trait"]=office=="administrative"?"steward":office=="military"?"quartermaster":office=="diplomatic"?"negotiator":num(obj(p,"skills"),"diplomatic")>std::max(num(obj(p,"skills"),"administrative"),num(obj(p,"skills"),"military"))?"negotiator":num(obj(p,"skills"),"administrative")>=num(obj(p,"skills"),"military")?"steward":"quartermaster";}
+   if(clan_government){++it;continue;}
    const auto trait=text(p,"advisor_trait");if(trait=="steward")income+=.01*(1+num(p["skills"],"administrative"));else if(trait=="quartermaster")upkeep-=.01*(1+num(p["skills"],"military"));else decay+=.05*(1+num(p["skills"],"diplomatic"));
    ++it;
   }
+  if(clan_government){
+   const auto effects=people::house::council(w,c.key());
+   income+=effects.income*.01;upkeep+=effects.upkeep*.01;decay=effects.decay;
+   v["jp_court_trade_pp"]=effects.trade;
+  }
   v["advisor_income_multiplier"]=income;v["advisor_army_upkeep_multiplier"]=upkeep;v["advisor_infamy_decay"]=decay;
+  }
   if(!v.contains("agent_capacity"))v["agent_capacity"]={{"adventurer",1},{"merchant",1},{"priest",1}};
   if(!v.contains("agent_pool"))v["agent_pool"]=json::object();
   auto& summary = v["agent_summary"];
@@ -182,7 +192,7 @@ inline void daily(json& w){
    if(type=="infrastructure")p["development"]["Infrastructure"]=std::min(20,static_cast<int>(num(obj(p,"development"),"Infrastructure"))+1);
    if(type=="convert"){auto& shares=p["demographics"]["religions"];const auto faith=text(c,"primary_religion");double old=num(shares,faith);double fresh=std::min(100.,old+20.);for(auto& part:shares.items())if(part.key()!=faith)part.value()=part.value().get<double>()*(100-fresh)/std::max(.0001,100-old);shares[faith]=fresh;c["religious_dirty"]=true;}
   }state_finance::log(w,tag,"Completed: "+text(rules(w)["tasks"][type],"name")+" at "+target+".");it=tasks.erase(it);
- }refresh(w);
+ }refresh(w,"",true);
 }
 inline std::string decision_block(const json& w,const std::string& tag,const std::string& id){
  const auto& all=obj(obj(w,"country_rules"),"decisions");if(!all.contains(id))return "Unknown decision.";const auto& spec=all[id];const auto& c=w["countries"][tag];

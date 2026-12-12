@@ -11,9 +11,12 @@ class AcademyBatch extends MeshInstance2D:
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	var site := Transform2D.IDENTITY
+	var coverage_uv := PackedVector2Array()
 
-	func _face(points: PackedVector2Array, tint: Color) -> void:
+	func _face(points: PackedVector2Array, tint: Color, coverage:=PackedVector2Array()) -> void:
 		var start := vertices.size()
+		if coverage.is_empty(): coverage.resize(points.size())
+		coverage_uv.append_array(coverage)
 		for p: Vector2 in points:
 			vertices.append(site * (p - Vector2(20,20)))
 			colors.append(tint)
@@ -21,7 +24,15 @@ class AcademyBatch extends MeshInstance2D:
 			indices.append_array(PackedInt32Array([start,start+index-1,start+index]))
 
 	func _slab(x: float, y: float, w: float, h: float, tint: Color) -> void:
-		_face(PackedVector2Array([Vector2(x,y),Vector2(x+w,y),Vector2(x+w,y+h),Vector2(x,y+h)]),tint)
+		# Filter the little roof ridges and posts in screen space, using the
+		# same retained coverage pass as the Japanese harbors and bridges.
+		var half_size:=Vector2(w,h)*.5
+		var center:=Vector2(x,y)+half_size
+		var span:=half_size+Vector2.ONE*(.045/site.x.length())
+		var mask:=span/half_size
+		var flip:=Vector2(1,-1)
+		_face(PackedVector2Array([center-span,center+span*flip,center+span,center-span*flip]),tint,
+			PackedVector2Array([-mask,mask*flip,mask,-mask*flip]))
 
 	func _hall() -> void:
 		_slab(2,3,37,35,Color("#3823198e"))
@@ -67,6 +78,7 @@ class AcademyBatch extends MeshInstance2D:
 		mesh = null
 		vertices.clear()
 		colors.clear()
+		coverage_uv.clear()
 		indices.clear()
 		for plot: Dictionary in sites:
 			site = Transform2D(plot.angle,plot.point).scaled_local(Vector2.ONE * float(plot.width) * .79 / 40.0)
@@ -76,6 +88,7 @@ class AcademyBatch extends MeshInstance2D:
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
 		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_TEX_UV] = coverage_uv
 		arrays[Mesh.ARRAY_INDEX] = indices
 		var batch := ArrayMesh.new()
 		batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
@@ -285,6 +298,9 @@ func configure(value) -> void:
 		add_child(_annexes)
 		_academies = AcademyBatch.new()
 		_academies.name = "Academies"
+		var edge_shader:=ShaderMaterial.new()
+		edge_shader.shader=preload("res://map/japan_plan_coverage.gdshader")
+		_academies.material=edge_shader
 		_academies.self_modulate = Color(1,1,1,.88)
 		add_child(_academies)
 		_road_state=RoadState.new()

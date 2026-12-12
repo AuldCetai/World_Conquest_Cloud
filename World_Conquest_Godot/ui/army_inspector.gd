@@ -4,6 +4,7 @@ const Province=preload("res://ui/province_inspector.gd")
 const RECRUIT_TYPES := ["infantry", "cavalry", "artillery", "matchlock"]
 const RECRUIT_LIMIT := 5
 const JapanUnitRoster = preload("res://ui/japan_unit_roster.gd")
+const Command = preload("res://ui/battle_command.gd")
 var app: Control
 var image: TextureRect
 var frame: PanelContainer
@@ -247,8 +248,17 @@ func show_selection(selected: Array) -> void:
 		if not rows.has(id):
 			var panel:=PanelContainer.new();cards.add_child(panel)
 			var outline:=StyleBoxFlat.new();outline.bg_color=Color("#e5ddcd");outline.border_color=Color("#b69c70");outline.set_border_width_all(1);outline.content_margin_left=8;outline.content_margin_right=8;outline.content_margin_top=6;outline.content_margin_bottom=6;panel.add_theme_stylebox_override("panel",outline)
-			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;panel.add_child(label);rows[id]={"panel":panel,"label":label}
+			var content := VBoxContainer.new()
+			panel.add_child(content)
+			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;content.add_child(label)
+			rows[id]={"panel":panel,"label":label,"content":content}
 		var known: bool=bool(army.get("known_strength",false)) or army.get("owner")==app.state.player_tag
+		var career: Dictionary = army.get("jp_command", {}) if known else {}
+		if rows[id].has("command"):
+			Command.refresh(rows[id].command, career)
+		elif not career.is_empty():
+			rows[id].command = Command.add_card(rows[id].content, career)
+			rows[id].content.move_child(rows[id].command, 0)
 		var lines: PackedStringArray=[str(army.get("name",id))+" - "+str(army.owner),"Status: "+str(army.get("status",""))]
 		if army.has("supply_line"):
 			var supply: Dictionary=army.supply_line

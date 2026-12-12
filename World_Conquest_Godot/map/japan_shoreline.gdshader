@@ -48,18 +48,18 @@ void fragment() {
 		float water_width = max(.016,shore_parameters.g*8.0);
 		land_width *= 0.78+0.44*noise2(world_point/5.3+vec2(12.1,83.5));
 		water_width *= 0.75+0.5*coarse;
-		if (d >= 0.0) {
-			vec3 sand = mix(base,vec3(0.61,0.59,0.45),0.50)*(1.0+grain);
-			vec3 stones = mix(base,vec3(0.36,0.39,0.34),0.55)*(0.94+0.16*detail.a);
-			vec3 bank = mix(mix(sand,stones,rock),mix(base,vec3(0.35,0.42,0.30),0.32),0.58);
-			alpha = (1.0-smoothstep(0.0,land_width,d))*(0.48-0.10*rock);
-			float damp = 1.0-smoothstep(0.0,max(0.09,land_width*0.35),d);
-			pigment = bank*(1.0-0.13*damp);
-		} else {
-			float reach = 1.0-smoothstep(0.0,water_width,-d);
-			alpha = reach*reach*(0.28-0.08*rock);
-			pigment = vec3(0.31,0.49,0.45);
-		}
+		// Continuous coverage across the waterline avoids a hard color
+		// jump on lake pixels as the camera moves by a fraction of a tile.
+		float aa = clamp(.68*footprint,.018,.28);
+		float land = smoothstep(-aa,aa,d);
+		vec3 sand = mix(base,vec3(0.61,0.59,0.45),0.50)*(1.0+grain);
+		vec3 stones = mix(base,vec3(0.36,0.39,0.34),0.55)*(0.94+0.16*detail.a);
+		vec3 bank = mix(mix(sand,stones,rock),mix(base,vec3(0.35,0.42,0.30),0.32),0.58);
+		float damp = 1.0-smoothstep(0.0,max(0.09,land_width*0.35),d);
+		float reach = 1.0-smoothstep(0.0,water_width,-d);
+		float dry_alpha = (1.0-smoothstep(0.0,land_width,d))*(0.48-0.10*rock);
+		alpha = mix(reach*reach*(0.28-0.08*rock),dry_alpha,land);
+		pigment = mix(vec3(0.31,0.49,0.45),bank*(1.0-0.13*damp),land);
 		float edge = smoothstep(-water_width,-water_width+max(footprint,0.02),d);
 		alpha *= edge*(0.40+0.60*smoothstep(0.6,3.0,view_zoom));
 	} else {

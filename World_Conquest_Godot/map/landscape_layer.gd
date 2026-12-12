@@ -129,6 +129,44 @@ func _draw() -> void:
 	if _landscape != null:
 		draw_texture_rect(_landscape, _world_rect, false)
 
+# Add a short, tangent-continuous bend between original samples. Never move a
+# measured vertex, mouth or fork. Segments under bridges and joining branches
+# keep their straight centreline so crossings and outlets stay registered.
+func _round_channel(channel: Dictionary, anchors: Array) -> void:
+	var src: PackedVector2Array=channel.points
+	var smooth:=PackedVector2Array([src[0]])
+	var stations:=PackedFloat32Array([0.0])
+	var distance:=0.0
+	for i in range(1,src.size()):
+		var a:=src[i-1]
+		var b:=src[i]
+		var length:=a.distance_to(b)
+		var width:=float(channel.width)
+		var fixed:bool=channel.surveyed_lake or length<maxf(.95,width*1.95)
+		if not fixed:
+			for mark:Vector2 in anchors:
+				if Geometry2D.get_closest_point_to_segment(mark,a,b).distance_squared_to(mark)<.0025:
+					fixed=true
+					break
+		if not fixed:
+			var dir:=a.direction_to(b)
+			var left:=src[i-2].direction_to(a) if i>=2 else dir
+			var right:=b.direction_to(src[i+1]) if i+1<src.size() else dir
+			var bend:=maxf(1.0-dir.dot(left),1.0-dir.dot(right))
+			if bend>.006 and bend<1.6:
+				# At most a fraction of a river width away from the mapped bed.
+				var span:=minf(length*.33,width*.68)
+				var u:=a+(left+dir).normalized()*span
+				var v:=b-(dir+right).normalized()*span
+				for f:float in [.28,.72]:
+					smooth.append(a.bezier_interpolate(u,v,b,f))
+					stations.append(distance+length*f)
+		distance+=length
+		smooth.append(b)
+		stations.append(distance)
+	channel.points=smooth
+	channel.stations=stations
+
 func _configure_rivers(source: Dictionary) -> void:
 	if int(source.get("schema", 0)) != 1: return
 	var channels: Array = []
@@ -150,7 +188,7 @@ func _configure_rivers(source: Dictionary) -> void:
 		var start_station := float(row.get("flow_station_at_source", float(posmod(id.hash(), 4096)) / 32.0))
 		var channel := {"id": id, "parent_id": row.get("parent_id"), "points": points,
 				"width": clampf(float(row.get("width_map_units", .8)), .12, 8.0),
-				"start_station": start_station, "taper_source": not row.get("start_lake")}
+				"start_station": start_station, "surveyed_lake": not not row.get("start_lake"), "taper_source": not row.get("start_lake")}
 		channels.append(channel)
 		by_id[id] = channel
 		river_count += 1
@@ -158,9 +196,16 @@ func _configure_rivers(source: Dictionary) -> void:
 	if channels.is_empty(): return
 	# River continuations at confluences and lake outlets have a full-width
 	# head. Resolve direct joins once, even when many rivers share a basin.
+	var pinned: Dictionary={}
+	for row: Dictionary in data._read_json("res://data/scenarios/japan_1400/bridges.json").get("bridges",[]):
+		for river: String in row.get("river_ids",[]):
+			if not pinned.has(river): pinned[river]=[]
+			for xy: Array in row.get("crossings",[]): pinned[river].append(Vector2(xy[0],xy[1]))
 	for incoming: Dictionary in channels:
 		if incoming.parent_id and by_id.has(incoming.parent_id):
 			var receiving: Dictionary = by_id[incoming.parent_id]
+			if not pinned.has(incoming.parent_id): pinned[incoming.parent_id]=[]
+			pinned[incoming.parent_id].append(incoming.points[-1])
 			if incoming.points[-1].distance_squared_to(receiving.points[0]) < .0001:
 				receiving.taper_source = false
 	for channel: Dictionary in channels:
@@ -171,6 +216,7 @@ func _configure_rivers(source: Dictionary) -> void:
 		if channel.taper_source and points[0].distance_to(points[1]) > channel.taper_length:
 			points.insert(1, points[0].move_toward(points[1], channel.taper_length))
 			channel.points = points
+		_round_channel(channel,pinned.get(channel.id,[]))
 	var water := ShaderMaterial.new()
 	water.shader = load(RIVER_SURFACE) as Shader
 	water.set_shader_parameter("pattern", data.load_texture("res://assets/terrain/sea_sky_noise.png"))
@@ -194,7 +240,7 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 		var distance := 0.0
 		var start_station: float = channel.start_station
 		for index in points.size():
-			if index > 0: distance += points[index - 1].distance_to(points[index])
+			distance = channel.stations[index]
 			var local_radius: float = radius * smoothstep(0.0, float(channel.taper_length), distance) if channel.taper_source else radius
 			var before: Vector2 = (points[index] - points[maxi(0, index - 1)]).normalized()
 			var after: Vector2 = (points[mini(points.size() - 1, index + 1)] - points[index]).normalized()

@@ -38,6 +38,10 @@ func configure(host: Control, tag: String) -> void:
 		populate(SECTIONS[index]))
 
 func _size_technology() -> void:
+	if current_tab==SECTIONS.find("Country") and app.map_catalog.get("id","")=="japan_1400":
+		var space: Vector2 = app.get_window().get_visible_rect().size - Vector2(90,148)
+		custom_minimum_size = space.clamp(Vector2(720,440),Vector2(1120,707))
+		return
 	if current_tab != SECTIONS.find("Technology"):
 		custom_minimum_size = Vector2(700,420)
 		return
@@ -51,6 +55,8 @@ func show_section(section: String, tag: String = "") -> void:
 	elif section == "Diplomacy" and built.has("Diplomacy"):
 		invalidate("Diplomacy")
 	current_tab = SECTIONS.find(section)
+	# On first opening Country the tab is already selected, so no change signal fires.
+	if app.map_catalog.get("id","")=="japan_1400": _size_technology()
 	populate(section)
 
 func invalidate(section: String) -> void:

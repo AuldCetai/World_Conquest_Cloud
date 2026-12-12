@@ -58,6 +58,28 @@ func configure(host: Control) -> void:
 	var court := preload("res://ui/court_panel.gd").new()
 	court_page.add_child(court)
 	court.configure(app)
+	if app.map_catalog.get("id","")=="japan_1400":
+		var effects_page := _page(household_tabs,"Council")
+		var effects:=preload("res://ui/japan_council_effects.gd").new()
+		effects.name="CouncilEffects"
+		effects_page.add_child(effects)
+		effects.configure(host)
+		var ledger:=preload("res://ui/japan_clan.gd").new()
+		dynasties.add_child(ledger)
+		ledger.configure(app)
+		var bar:=HBoxContainer.new()
+		overview.add_child(bar)
+		overview.move_child(bar,0)
+		app._button(bar,"Manage dynasty",func(): household_tabs.current_tab=2)
+		app._button(bar,"Court and ports",func(): household_tabs.current_tab=1)
+		app._button(bar,"National modifiers",func(): household_tabs.current_tab=3)
+		app._label(bar, "House of "+str(persons.get("dynasty","")))
+	else:
+		_legacy_tree(dynasties, persons, country)
+	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";reforms.add_child(government);government.configure(app)
+	var decisions:=preload("res://ui/decisions_panel.gd").new();decisions_page.add_child(decisions);decisions.configure(app)
+
+func _legacy_tree(dynasties: VBoxContainer, persons: Dictionary, country: Dictionary) -> void:
 	app._label(dynasties,"Dynasties and family connections")
 	var picker:=OptionButton.new();dynasties.add_child(picker)
 	var houses: Array=[]
@@ -71,10 +93,6 @@ func configure(host: Control) -> void:
 	app._button(dynasties,"Open dynasty",func():
 		if picker.selected>=0: preload("res://ui/dynasty_window.gd").open(app,picker.get_item_text(picker.selected)))
 	app._label(dynasties,"Includes parents, children and cross-household spouses. Imported scenario rulers and generated families are marked.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-
-	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";reforms.add_child(government);government.configure(app)
-
-	var decisions:=preload("res://ui/decisions_panel.gd").new();decisions_page.add_child(decisions);decisions.configure(app)
 
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or current_tab!=0 or household_tabs.current_tab!=0 or household_pending: return

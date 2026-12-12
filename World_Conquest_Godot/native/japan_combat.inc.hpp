@@ -76,6 +76,12 @@ inline void phase_roll(json& w,json& side,const json& catalog,bool first){
     for(const auto& id:array(side,"stratagem_pool"))
         if(id.is_string() && catalog.contains(id.get<std::string>()))options.push_back(id);
     if(options.empty())for(const auto& item:catalog.items())options.push_back(item.key());
+    const auto& career=object(side,"jp_command");
+    const auto preferred=str(career,"preferred");
+    if(!preferred.empty()&&std::find(options.begin(),options.end(),preferred)!=options.end()){
+        const int weight=std::clamp(number(career,"preference_weight",2),2,3);
+        for(int i=1;i<weight;++i)options.push_back(preferred);
+    }
     side["stratagem"]=options.empty()?"hold":options[random_bits(w)%options.size()];
 }
 inline void merge_losses(json& wars,const json& changes){
@@ -121,6 +127,8 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     std::vector<std::vector<std::string>> roster(count);
     std::vector<int> leadership(count,-1);
     std::vector<Totals> before(count);
+    std::vector<japan_command::Bonus> command(count);
+    std::map<std::string,int> officers;
     const auto& leaders=object(object(w,"nation"),"leaders");
     for(const auto& entry:array(b,"participants")){
         const auto key=entry.get<std::string>();
@@ -133,12 +141,20 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         // At the start of each phase choose a single present commander, never
         // stack several generals. Reinforcements do not reroll the current die.
         const auto& stats=object(a,"leader_skills");
-        const int rating=8*number(stats,skill)+number(stats,"maneuver");
+        const auto leader=str(a,"general_id");
+        if(!leader.empty()&&japan_command::serving(w,leader,owner)&&men(a)>0){
+            japan_command::init(w,leader);
+            officers[leader]=i;
+        }
+        // A veteran breaks a tie in skill, never displacing a stronger
+        // commander in the phase specialty.
+        const auto& career=object(object(leaders,leader),"jp_command");
+        const int rating=8*(8*number(stats,skill)+number(stats,"maneuver"))+number(career,"rank");
         if((elapsed%3==0 || !side.contains("die")) && rating>leadership[i]){
             leadership[i]=rating;
-            const auto leader=str(a,"general_id");
             side["general"]=leader;
             side["general_name"]=str(object(leaders,leader),"name",leader);
+            side.erase("command_lost");
             side["skills"]=stats;
             side["stratagem_pool"]=array(a,"stratagem_pool");
         }
@@ -167,13 +183,24 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     const double reserve_loss=real(cfg,"reserve_loss",.005);
     for(int i=0;i<count;++i){
         auto& side=sides[i];
+        const auto leader=str(side,"general");
+        if(!leader.empty()&&officers.count(leader)&&officers.at(leader)==i)
+            side["jp_command"]=object(object(leaders,leader),"jp_command");
+        else if(!leader.empty() && leaders.contains(leader)){
+            // A withdrawn or retired commander cannot keep lending bonuses
+            // until the next phase. Keep the existing roll and stratagem.
+            japan_command::clear(side);
+            side["command_lost"]=true;
+        }else side.erase("jp_command");
         deploy(side,roster[i],units);
         before[i]=totals(roster[i],units);
         phase_roll(w,side,catalog,elapsed%3==0);
         rolls.push_back(side["die"]);
         strategies.push_back(side["stratagem"]);
-        side["reserve_loss"]=reserve_loss;
-        for(const auto& id:side["reserve"])units.at(id.get<std::string>()).stress+=reserve_loss;
+        command[i]=japan_command::modifiers(side,fire,i==defender);
+        const auto fatigue=reserve_loss*command[i].reserve;
+        side["reserve_loss"]=fatigue;
+        for(const auto& id:side["reserve"])units.at(id.get<std::string>()).stress+=fatigue;
     }
     const double weather=std::clamp(systems::effect(p,"battle"),.25,2.);
     const auto& factors=object(cfg,phase);
@@ -219,9 +246,9 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             const double factor=real(factors,u.type,entry?(fire?entry->fire:entry->shock):1.);
             const bool supported=foe["back"][target_col].is_string();
             const auto attack_kind=fire?"Shooting":mounted?"Charge":"Melee";
-            const double attack=formation(*u.army,attack_kind)*real(strategy,"attack",1.)
+            const double attack=command[i].attack*formation(*u.army,attack_kind)*real(strategy,"attack",1.)
                 *(str(strategy,"counters")==str(foe,"stratagem")?1.10:1.);
-            const double armour=std::max(.1,real(*v.reg,"fortitude",1.))*v.tactics*formation(*v.army,"defense")
+            const double armour=command[opposing].defense*std::max(.1,real(*v.reg,"fortitude",1.))*v.tactics*formation(*v.army,"defense")
                 *real(counter,"defense",1.)*(str(counter,"counters")==str(side,"stratagem")?1.08:1.)
                 *(opposing==defender && fort(p)?1.12:1.);
             const double effect=quality*factor*weather*u.discipline*attack/std::max(.10,armour)
@@ -233,7 +260,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             // wears down a line. Exhausted remnants exert less pressure.
             const double stress=(real(cfg,"daily_pressure",.018)*(row?.35:1.)
                 +real(cfg,"morale_damage",.059)*effect*std::sqrt(strength)*(.80+.20*spirit))
-                *(fire?.90:1.10)/v.resolve;
+                *(fire?.90:1.10)/v.resolve*command[i].pressure*command[opposing].morale_loss;
             v.damage+=damage;
             if(damage)v.credit[u.owner]+=damage;
             v.stress+=stress;
@@ -345,6 +372,8 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             {"morale_change",side["morale_change"]}});
     }
     auto& history=b["history"];
+    if(!dice.empty())for(const auto& [id,side]:officers)
+        japan_command::learn(w,id,str(b,"id"),str(sides.at(side),"general")==id);
     history.push_back({{"day",day(w)},{"round",phase},{"phase_day",b["phase_day"]},{"side_dice",rolls},
         {"side_summaries",std::move(summaries)},{"rolls",dice.size()},{"dice",std::move(dice)},{"losses",losses},{"wars",wars},{"stratagems",strategies}});
     if(history.size()>18)history[history.size()-19].erase("dice");

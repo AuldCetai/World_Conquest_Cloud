@@ -271,6 +271,28 @@ inline void event(json& w,const std::string& text) {
     auto& es=w["military"]["events"];if(!es.is_array())es=json::array();es.push_back({{"day",day(w)},{"text",text}});
     if(es.size()>200)es.erase(es.begin(),es.begin()+static_cast<json::difference_type>(es.size()-200));
 }
+// Resolve this at declaration, including allies, even if peace follows before the next month.
+inline void break_clan_pact(json& w,json& relation,const std::string& a,const std::string& b){
+    if(!relation.contains("jp_ties_until")||str(w,"id")!="japan_1400")return;
+    const auto& d=w.at("date");
+    const int month=(int(number(d,"year"))-1400)*12+int(number(d,"month"));
+    const bool live=number(relation,"jp_ties_until")>month;
+    relation.erase("jp_ties_until");
+    if(!live||!w.contains("people")||!w["people"].contains("clans"))return;
+    const auto message="War broke the marriage pact between "+str(w["countries"][a],"short_name",a)+" and "+str(w["countries"][b],"short_name",b)+". Legitimacy −5.";
+    auto& clans=w["people"]["clans"];
+    for(const auto& tag:{a,b})if(clans.contains(tag)){
+        auto& h=clans.at(tag);
+        h["legitimacy"]=std::max(0.,number(h,"legitimacy")-5.);
+        auto& j=h.at("journal");
+        j.push_back({{"month",month},{"art",7},{"text",message}});
+        if(j.size()>48)j.erase(j.begin());
+        if(tag==str(w,"player_tag")){
+            w["log"].push_back(message);
+            if(w["log"].size()>150)w["log"].erase(w["log"].begin());
+        }
+    }
+}
 inline std::string create(json& w,const std::string& tag,const std::string& p,const std::string& type,int count=1) {
     auto& m=w["military"];const int id=number(m,"next_army_id",1);m["next_army_id"]=id+1;const std::string key="army-"+std::to_string(id);
     json a={{"army_id",key},{"name","Army "+std::to_string(id)},{"owner",tag},{"province",p},{"status","stationed"},{"formation","line"},{"regiments",json::array()}};
@@ -432,6 +454,7 @@ inline void japan_remember_battle(json& w,const json& battle,const std::vector<s
         victor=&side;
     }
     if(!victor || sides.size()<2)return;
+    japan_command::victory(w,battle,keys,*victor);
     for(const auto& side:sides)for(const auto& value:array(side,"tags"))if(value.is_string()){
         const auto& tag=value.get_ref<const std::string&>();
         if(!neutral(tag)&&w.at("countries").contains(tag))
@@ -1153,6 +1176,7 @@ inline json military_declare_war(json& w,const std::string& a,const std::string&
     auto& m=w["military"];const auto id=std::to_string(day(w))+":"+a+":"+b;m["declarations"][id]={{"id",id},{"attacker",a},{"defender",plan["defender"]},{"target",b},{"attackers",plan["attackers"]},{"defenders",plan["defenders"]},{"cb",plan["cb"]},{"goal",plan["goal"]}};
     for(const auto& xv:plan["attackers"])for(const auto& yv:plan["defenders"]) {
         const auto x=xv.get<std::string>(),y=yv.get<std::string>();if(war(w,x,y))continue;auto& rel=m["relations"][pair(x,y)];rel["status"]="war";rel["non_aggression_until"]=0;
+        break_clan_pact(w,rel,x,y);
         m["wars"][pair(x,y)]={{"a",std::min(x,y)},{"b",std::max(x,y)},{"attacker",x},{"defender",y},{"casus_belli",plan["cb"]},{"objective",plan["goal"][1]},{"objective_kind",plan["goal"][0]},{"declaration_id",id},{"active",true},{"start_day",day(w)},{"battle_score",0.},{"siege_score",0.},{"objective_score",0.},{"score",0.},{"last_month",day(w)/30},{"casualties",{{x,0},{y,0}}}};
     }
     const auto human=str(w,"player_tag");bool joined=false;

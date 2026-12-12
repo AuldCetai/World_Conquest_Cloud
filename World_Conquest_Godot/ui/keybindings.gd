@@ -5,10 +5,10 @@ const DEFAULTS := {"pause": KEY_SPACE, "menu": KEY_F1, "mapmodes": KEY_F2,
 	"fit": KEY_R, "stop": KEY_S | KEY_MASK_SHIFT, "deselect": KEY_ESCAPE,
 	"pan_left": KEY_A, "pan_right": KEY_D, "pan_up": KEY_W, "pan_down": KEY_S}
 const JAPAN_DEFAULTS := {"capital": KEY_F3, "army": KEY_F4, "build": KEY_F5,
-	"recruit": KEY_F6, "finance": KEY_F7, "tech": KEY_F8}
+	"recruit": KEY_F6, "finance": KEY_F7, "tech": KEY_F8, "clan": KEY_F9}
 const TITLES := {"pause": "Pause / resume", "menu": "Game menu", "mapmodes": "Mapmodes menu",
 	"capital": "Capital", "army": "Next army", "build": "Buildings",
-	"recruit": "Recruitment", "finance": "Finance", "tech": "Technology",
+	"recruit": "Recruitment", "finance": "Finance", "tech": "Technology", "clan": "Dynasties",
 	"fit": "Fit map", "stop": "Stop movement", "deselect": "Clear selection",
 	"pan_left": "Pan left", "pan_right": "Pan right", "pan_up": "Pan up", "pan_down": "Pan down"}
 

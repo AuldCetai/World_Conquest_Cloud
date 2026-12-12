@@ -2,6 +2,7 @@ extends Node2D
 ## Retained, strictly overhead harbor plans. The offline baker reserves the
 ## largest sea and land footprints and supplies a road-aligned driveway.
 const DATA := "res://data/scenarios/japan_1400/harbors.json"
+const FEATHER := 0.065
 const MODES := ["Political", "Provinces", "Ownership (polygons)", "Terrain", "Connections"]
 var records: Array[Dictionary] = []
 var levels := {}
@@ -16,6 +17,7 @@ var _data
 var _plans := {}
 var _batch: MeshInstance2D
 var _vertices := PackedVector2Array()
+var _uv := PackedVector2Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 var _frame := Transform2D.IDENTITY
@@ -80,6 +82,7 @@ func _update_visibility() -> void:
 
 func _rebuild() -> void:
 	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	for row: Dictionary in records:
@@ -101,10 +104,14 @@ func _rebuild() -> void:
 			plan.base = vertices.size()
 		indices.append_array(plan.indices)
 		vertices.append_array(plan.vertices)
+		uvs.append_array(plan.uv)
 		colors.append_array(plan.colors)
 	if not is_instance_valid(_batch):
 		_batch = MeshInstance2D.new()
 		_batch.name = "CoastalHarbors"
+		var coverage := ShaderMaterial.new()
+		coverage.shader = preload("res://map/japan_plan_coverage.gdshader")
+		_batch.material = coverage
 		add_child(_batch)
 	if vertices.is_empty():
 		_batch.mesh = null
@@ -112,6 +119,7 @@ func _rebuild() -> void:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = indices
 		var mesh := ArrayMesh.new()
@@ -120,9 +128,13 @@ func _rebuild() -> void:
 	mesh_builds += 1
 
 # Small convex pieces use one fan. Colors are baked into the retained mesh.
-func _face(points: PackedVector2Array, tint: Color) -> void:
+func _face(points: PackedVector2Array, tint: Color, mask := PackedVector2Array()) -> void:
 	var base := _vertices.size()
 	_vertices.append_array(_frame * points)
+	# Leave shared roof facets opaque. Feathering an internal seam
+	# would show the surface below it.
+	if mask.is_empty(): mask.resize(points.size())
+	_uv.append_array(mask)
 	for i in points.size():
 		_colors.append(tint)
 		if i >= 2:
@@ -131,22 +143,29 @@ func _face(points: PackedVector2Array, tint: Color) -> void:
 			_indices.append(base+i)
 
 func _rect(x: float, y: float, w: float, h: float, tint: Color) -> void:
-	var left := x-w*.5
-	var top := y-h*.5
-	_face(PackedVector2Array([Vector2(left,top), Vector2(left+w,top),
-		Vector2(left+w,top+h), Vector2(left,top+h)]),tint)
+	var pad := FEATHER / _frame.x.length()
+	var half := Vector2(w,h)*.5
+	var span := half + Vector2.ONE*pad
+	var mask := span / half
+	var center := Vector2(x,y)
+	var flip := Vector2(1,-1)
+	_face(PackedVector2Array([center-span,center+span*flip,center+span,center-span*flip]),tint,
+		PackedVector2Array([-mask,mask*flip,mask,-mask*flip]))
 
 func _strip(path: Array, width: float, tint: Color, inset := 0) -> void:
 	var last := path.size()-1-inset
+	var half_width := width*.5 + FEATHER
+	var side_uv := Vector2(half_width*2.0/width,0)
+	var mask := PackedVector2Array([-side_uv,side_uv,side_uv,-side_uv])
 	var a := Vector2.ZERO
 	var b := Vector2.ZERO
 	for i in range(inset,last+1):
 		var p := Vector2(path[i][0],path[i][1])
 		var prev := Vector2(path[maxi(i-1,0)][0],path[maxi(i-1,0)][1])
 		var next := Vector2(path[mini(i+1,path.size()-1)][0],path[mini(i+1,path.size()-1)][1])
-		var side := prev.direction_to(next).orthogonal() * width * .5
+		var side := prev.direction_to(next).orthogonal() * half_width
 		if i > inset:
-			_face(PackedVector2Array([a,b,p+side,p-side]),tint)
+			_face(PackedVector2Array([a,b,p+side,p-side]),tint,mask)
 		a = p-side
 		b = p+side
 
@@ -190,14 +209,24 @@ func _warehouse(x: float, y: float, w: float, h: float, red: bool) -> void:
 	for s in [-1,1]:
 		_rect(x+s*w*.34,y,.105,.15,Color("#e4bf70") if _tier>=9 else Color("#383b3b"))
 
+func _hull(shape: PackedVector2Array, color: Color) -> void:
+	# An interior fan lets a single interpolant measure distance to each
+	# hull facet, including the tapered bow, without another draw call.
+	var points := PackedVector2Array([Vector2.ZERO])
+	var mask := PackedVector2Array([Vector2.ZERO])
+	for i in range(-1,shape.size()):
+		points.append(shape[i]*1.35)
+		mask.append(Vector2(1.35,0))
+	_face(points,color,mask)
+
 func _ship(x: float, y: float, size: float, angle: float, sail: bool) -> void:
 	var saved := _frame
 	_frame = saved * Transform2D(angle,Vector2.ONE*size,0.,Vector2(x,y))
 	var hull := PackedVector2Array([Vector2(-.18,-.78),Vector2(.18,-.78),Vector2(.27,-.32),
 		Vector2(.27,.29),Vector2(.16,.59),Vector2(0,.84),Vector2(-.16,.59),Vector2(-.27,.29),Vector2(-.27,-.32)])
-	_face(Transform2D(0.,Vector2(1.21,1.08),0.,Vector2(.055,.04))*hull,Color("#164245bf"))
-	_face(hull,Color("#502f1c"))
-	_face(Transform2D(0.,Vector2(.74,.87),0.,Vector2.ZERO)*hull,Color("#c1884a"))
+	_hull(Transform2D(0.,Vector2(1.21,1.08),0.,Vector2(.055,.04))*hull,Color("#164245bf"))
+	_hull(hull,Color("#502f1c"))
+	_hull(Transform2D(0.,Vector2(.74,.87),0.,Vector2.ZERO)*hull,Color("#c1884a"))
 	_rect(0,-.45,.32,.27,Color("#60381f"))
 	for row in 4:
 		_rect(0,-.21+.18*row,.37,.075,Color("#e5bf7c"))
@@ -211,6 +240,7 @@ func _ship(x: float, y: float, size: float, angle: float, sail: bool) -> void:
 
 func _plan(row: Dictionary, level: int) -> Dictionary:
 	_vertices = PackedVector2Array()
+	_uv = PackedVector2Array()
 	_colors = PackedColorArray()
 	_indices = PackedInt32Array()
 	_tier = level
@@ -271,4 +301,4 @@ func _plan(row: Dictionary, level: int) -> Dictionary:
 	if level>=10:
 		_warehouse(0,reach-.17,.78,.62,true)
 	plan_builds += 1
-	return {"level":level, "vertices":_vertices, "colors":_colors, "indices":_indices, "base":0}
+	return {"level":level, "vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}

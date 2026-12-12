@@ -5,6 +5,14 @@ uniform vec2 world_size;
 uniform float view_zoom = 1.0;
 uniform bool natural_shoreline = false;
 
+// Filter each bright band around its original sine maximum. Match its
+// integrated brightness even when the peak is narrower than one pixel.
+float glint_band(float phase, float width, float footprint) {
+	float d = abs(fract(phase + .25) - .5);
+	float span = max(width,footprint);
+	return clamp(min(.5 + (width-d)/span,2.0*width/span),0.0,1.0);
+}
+
 // The low-frequency field moves with the wind, independent of the camera.
 // Integer-period velocities meet again at Godot's hourly TIME rollover.
 float vapour(vec2 p, float hour) {
@@ -31,12 +39,14 @@ void fragment() {
 		vec2 shoals = texture(pattern, p / 148.0 - vec2(4.0, 1.0) * hour).rg;
 		vec2 swell = texture(pattern, wind / vec2(86.0, 34.0) - vec2(1.0, 21.0) * hour).rg;
 		float turns = wind.y * 0.26 + shoals.g * 1.18 + swell.r * 0.23 - 267.0 * hour;
-		float fine = 1.0 - smoothstep(0.16, 0.46, fwidth(turns));
-		float crest = smoothstep(0.66, 0.99, sin(6.2831853 * turns));
+		float swell_span = fwidth(turns);
+		float fine = 1.0 - smoothstep(0.16, 0.46, swell_span);
+		float crest = glint_band(turns, .093, swell_span);
 		float glint = crest * smoothstep(0.43, 0.79, swell.g) * fine;
 		float ripple = wind.y * 0.62 + wind.x * 0.16 + shoals.r * 1.7 - 477.0 * hour;
-		float close_view = 1.0 - smoothstep(0.15, 0.39, fwidth(ripple));
-		float flecks = smoothstep(0.78, 0.99, sin(6.2831853 * ripple)) * close_view;
+		float ripple_span = fwidth(ripple);
+		float close_view = 1.0 - smoothstep(0.15, 0.39, ripple_span);
+		float flecks = glint_band(ripple, .075, ripple_span) * close_view;
 		glint += 0.24 * flecks * smoothstep(0.51, 0.79, swell.r);
 		alpha = sea * (0.014 + 0.032 * swell.g + 0.105 * glint + shore * (0.045 + 0.11 * glint));
 	}

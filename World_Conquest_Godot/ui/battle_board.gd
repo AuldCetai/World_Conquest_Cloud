@@ -8,6 +8,7 @@ var page_count := 1
 var attacks := {}
 var rules: Dictionary = preload("res://ui/native_campaign.gd").read_json("res://data/content/battle_rules.json")
 const Style = preload("res://ui/campaign_style.gd")
+const Command = preload("res://ui/battle_command.gd")
 const PAGE_SIZE := 12
 const SIDE_BAND := 62.0
 const ROW := 66.0
@@ -78,7 +79,7 @@ func _draw() -> void:
 		var y: float = index*265.0
 		if side.get("unknown",false):
 			draw_string(font,Vector2(4,y+20),", ".join(side.get("tags",[])),HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color("#292316"))
-			draw_string(font,Vector2(4,y+70),"Unknown deployment, general and stratagem (espionage TODO)",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("#665334"))
+			draw_string(font,Vector2(4,y+70),"Only participants can see the full deployment and command.",HORIZONTAL_ALIGNMENT_LEFT,-1,16,Color("#665334"))
 			continue
 		var strategy: Dictionary = rules.stratagems.get(str(side.get("stratagem","hold")),{})
 		var names := PackedStringArray()
@@ -143,7 +144,10 @@ func _phase_strip() -> void:
 	var b: Dictionary = report.battle
 	var phase := str(b.get("phase",""))
 	if phase.is_empty():
-		_ink(Vector2(0,29),size.x,"Battle in progress",20,Style.PAPER_INK,true)
+		var title := "Battle in progress"
+		if report.get("public_only", false):
+			title += "    ·    " + str(b.get("intel_source", "Distant banners"))
+		_ink(Vector2(0,29),size.x,title,20,Style.PAPER_INK,true)
 		return
 	var current := int(b.get("phase_day",1))
 	var length := int(b.get("phase_length",3))
@@ -207,8 +211,18 @@ func _draw_side(index: int, side: Dictionary, y: float) -> void:
 		draw_rect(Rect2(9,header+15,46,32),Color("#99845c"),false,1)
 		draw_texture_rect(flag,Rect2(11,header+17,42,28),false)
 	if unknown:
-		_ink(Vector2(66,header+24),size.x-70,name_list,19,Style.INK)
-		_ink(Vector2(66,header+45),size.x-70,"Deployment and command details are hidden.",14,Style.GOLD)
+		var contact: Dictionary = side.get("observation", {})
+		var source := str(contact.get("source", "Distant banners"))
+		var details := "Exact deployment is hidden. A nearby commander can send scouts."
+		if not contact.is_empty():
+			details = "Estimated %d–%d men" % [int(contact.low), int(contact.high)]
+			if contact.has("morale"): details += "    ·    " + str(contact.morale)
+			if not str(contact.get("commander", "")).is_empty(): details += "    ·    " + str(contact.commander)
+			var plan: Dictionary = rules.stratagems.get(str(contact.get("stratagem", "")), {})
+			if plan.has("name"): details += "    ·    " + str(plan.name)
+		_ink(Vector2(66,header+24),size.x-70,name_list + "    ·    " + source,19,Style.INK)
+		_ink(Vector2(66,header+45),size.x-70,details,14,Style.GOLD)
+		_hint(0, size.x, header, "A fort you control here or a stationary army in a neighboring province\nwith a general of Maneuver 2 or higher reports estimated strength and morale.\nAllies and subjects also share their commander and stratagem.\nOnly participants see the full deployment and daily losses.")
 		return
 	_draw_summary(index,side,name_list,header)
 	var top := y + (SIDE_BAND if upper else 0.0) + 4
@@ -251,11 +265,12 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 	var defender := int(b.get("defender_side",-1))
 	var role := "" if defender < 0 else ("Defender" if index == defender else "Attacker")
 	var strategy: Dictionary = rules.stratagems.get(str(side.get("stratagem","hold")),{})
+	var career: Dictionary = side.get("jp_command", {})
 	var general := str(side.get("general_name",""))
 	if general.is_empty():
 		general = str(side.get("general",""))
 	if general.is_empty():
-		general = "No general"
+		general = "Command lost" if side.get("command_lost", false) else "No general"
 	var skill: Dictionary = side.get("skills",{})
 	var count := int(side.get("men",0))
 	var loss := int(side.get("losses_today",0))
@@ -277,11 +292,15 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 	for x in [army,spirit,roll,effects,artillery]:
 		draw_line(Vector2(x,y+9),Vector2(x,y+49),Color("#75603d"))
 	_ink(Vector2(61,y+23),army-70,names + ("  ·  "+role if not role.is_empty() else ""),20,Style.INK)
-	_ink(Vector2(61,y+45),army-70,"%s  ·  %s" % [general,strategy.get("name","Hold")],13,Style.GOLD)
+	var tactic := str(strategy.get("name","Hold"))
+	var favored: bool = not career.is_empty() and career.get("preferred","") == side.get("stratagem","")
+	_ink(Vector2(61,y+45),army-70,"%s  ·  %s" % [general,tactic],13,Color("#aee7a1") if favored else Style.GOLD)
 	var counter: Dictionary = rules.stratagems.get(str(strategy.get("counters","")),{})
 	var command_tip := "%s    %s\n%s    Fire %d / Shock %d / Maneuver %d\n%s    Attack ×%.2f    Defense ×%.2f\nAgainst %s: +10%% attack and +8%% defense.\nOne commander is chosen at the start of each phase." % [
 		names, role, general, skill.get("fire",0),skill.get("shock",0),skill.get("maneuver",0),
 		strategy.get("name","Hold"),strategy.get("attack",1.0),strategy.get("defense",1.0),counter.get("name","")]
+	if favored: command_tip += "\nThe commander is using the preferred stratagem."
+	if side.get("command_lost", false): command_tip += "\nCommand is vacant until the next phase. The current die stands."
 	_hint(0,army,y,command_tip)
 	_ink(Vector2(army,y+23),108,"%d men" % count,16,Style.INK,true)
 	_ink(Vector2(army,y+45),108,"−%d today" % loss if loss else "No losses",14,Color("#ffac91") if loss > 0 else Style.GOLD,true)
@@ -296,12 +315,24 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 	_ink(Vector2(roll,y+19),80,"Die",13,Style.GOLD,true)
 	_ink(Vector2(roll,y+48),80,str(die) if die >= 0 else "–",26,Style.INK,true)
 	_hint(roll,effects,y,"One roll per side, from 0 to 9. The die is held throughout %s." % phase)
-	_ink(Vector2(effects,y+22),140,("General %+d" if duel else phase+" %d") % diff,15,Style.INK,true)
-	_ink(Vector2(effects,y+44),140,"Terrain %d" % -penalty,14,Color("#ffac91") if penalty > 0 else Style.GOLD,true)
+	var inset := 0.0
+	if not career.is_empty():
+		var icon := Command.emblem(int(career.trait_index))
+		if icon:
+			inset = 51.0
+			var badge := Rect2(effects+7, y+7, 42, 42)
+			draw_texture_rect(icon, badge, false)
+			draw_rect(badge, Style.GOLD, false, 1)
+			draw_rect(Rect2(effects+7,y+39,42,17), Style.NAVY)
+			_ink(Vector2(effects+7,y+52),42,"R%d" % int(career.rank),13,Style.GOLD,true)
+	_ink(Vector2(effects+inset,y+22),140-inset,("General %+d" if duel else phase+" %d") % diff,14,Style.INK,true)
+	_ink(Vector2(effects+inset,y+44),140-inset,"Terrain %d" % -penalty,14,Color("#ffac91") if penalty > 0 else Style.GOLD,true)
 	var terrain := str(app.map_catalog.provinces.get(str(b.get("province","")),{}).get("terrain","Terrain"))
 	var effect_tip := "Opposing commanders’ %s skills adjust the roll by up to 6 in either direction.\n%s: −%d when attacking the defending side." % [phase,terrain,int(b.get("terrain_penalty",0))]
 	if duel and die >= 0:
 		effect_tip += "\nAdjusted roll: %d %+d − %d = %d" % [die,diff,penalty,die+diff-penalty]
+	if not career.is_empty():
+		effect_tip = general + "    ·    " + Command.info(career) + "\n\n" + effect_tip
 	_hint(effects,artillery,y,effect_tip)
 	_ink(Vector2(artillery,y+22),size.x-artillery,"Artillery",15,Style.GOLD,true)
 	_ink(Vector2(artillery,y+44),size.x-artillery,"%d covered" % support,14,Style.INK,true)

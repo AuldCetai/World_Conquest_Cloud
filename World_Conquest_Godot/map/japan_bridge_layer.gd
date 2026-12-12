@@ -3,6 +3,7 @@ extends Node2D
 ## decks, or paved stone with parapets and projecting pier/wing-wall plans.
 ## Geometry is retained; only a style/visibility threshold change rebuilds it.
 const DATA := "res://data/scenarios/japan_1400/bridges.json"
+const FEATHER := 0.065
 const MODES := ["Political", "Provinces", "Ownership (polygons)", "Terrain", "Connections"]
 var records: Array[Dictionary] = []
 var styles: Dictionary = {}
@@ -24,6 +25,7 @@ var _buildings: Dictionary = {}
 var _has_local_lanes := false
 var _signature := ""
 var _vertices := PackedVector2Array()
+var _uv := PackedVector2Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 var _batch: MeshInstance2D
@@ -159,8 +161,11 @@ func _update_visibility() -> void:
 
 func _quad(center: Vector2, dimensions: Vector2, angle: float, color: Color) -> void:
 	var first := _vertices.size()
+	var padded := dimensions + Vector2.ONE * (FEATHER * 2.0)
+	var mask := padded * 2.0 / dimensions
 	for corner: Vector2 in [Vector2(-.5,-.5), Vector2(.5,-.5), Vector2(-.5,.5), Vector2(.5,.5)]:
-		_vertices.append(center + (corner * dimensions).rotated(angle))
+		_vertices.append(center + (corner * padded).rotated(angle))
+		_uv.append(corner * mask)
 		_colors.append(color)
 	for index: int in [0,1,2,2,1,3]:
 		_indices.append(first + index)
@@ -183,10 +188,13 @@ func _lateral(points: PackedVector2Array, index: int) -> Vector2:
 
 func _strip(points: PackedVector2Array, width: float, color: Color) -> void:
 	var first := _vertices.size()
+	var half_width := width * .5 + FEATHER
+	var mask := half_width * 2.0 / width
 	for index in points.size():
 		var normal := _lateral(points, index)
 		for sign_value: float in [-1.0, 1.0]:
-			_vertices.append(points[index] + normal * width * .5 * sign_value)
+			_vertices.append(points[index] + normal * half_width * sign_value)
+			_uv.append(Vector2(mask * sign_value,0.0))
 			_colors.append(color)
 		if index > 0:
 			var corner := first + index * 2
@@ -220,7 +228,8 @@ func _apron(point: Vector2, outward: Vector2, width: float, paved: bool) -> void
 		var half_width := width * (.48 if end == 0 else .24)
 		color.a = .84 if end == 0 else .0
 		for side in [-1, 1]:
-			_vertices.append(point + outward * (.29 * end) + across * half_width * side)
+			_vertices.append(point + outward * (.29 * end) + across * (half_width + FEATHER) * side)
+			_uv.append(Vector2(side * (1.0 + FEATHER / half_width),0.0))
 			_colors.append(color)
 	for index: int in [0,1,2,2,1,3]:
 		_indices.append(first + index)
@@ -343,6 +352,7 @@ func _deck(points: PackedVector2Array, width: float, kind: String, joints: Dicti
 
 func _build_plan(row: Dictionary, kind: String) -> Dictionary:
 	_vertices = PackedVector2Array()
+	_uv = PackedVector2Array()
 	_colors = PackedColorArray()
 	_indices = PackedInt32Array()
 	var joints := {}
@@ -374,13 +384,14 @@ func _build_plan(row: Dictionary, kind: String) -> Dictionary:
 			floor_color = Color("#e8d9af") if kind == "imperial" else Color("#d3d0be")
 		_quad(joint, Vector2.ONE * size, float(row.angle), floor_color)
 	deck_builds += 1
-	return {"kind":kind, "vertices":_vertices, "colors":_colors, "indices":_indices, "base":0}
+	return {"kind":kind, "vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}
 
 
 func _rebuild() -> void:
 	# Keep one plan per bridge. A local development tier change should not
 	# re-cut the planks and parapets of every other visible crossing.
 	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 	displayed_bridges = 0
@@ -401,12 +412,16 @@ func _rebuild() -> void:
 			plan.indices = shifted
 			plan.base = vertices.size()
 		vertices.append_array(plan.vertices)
+		uvs.append_array(plan.uv)
 		colors.append_array(plan.colors)
 		indices.append_array(plan.indices)
 		displayed_bridges += 1
 	if not is_instance_valid(_batch):
 		_batch = MeshInstance2D.new()
 		_batch.name = "BridgePlans"
+		var coverage := ShaderMaterial.new()
+		coverage.shader = preload("res://map/japan_plan_coverage.gdshader")
+		_batch.material = coverage
 		add_child(_batch)
 	_vertex_count = vertices.size()
 	if vertices.is_empty():
@@ -415,6 +430,7 @@ func _rebuild() -> void:
 		var arrays: Array = []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
 		arrays[Mesh.ARRAY_COLOR] = colors
 		arrays[Mesh.ARRAY_INDEX] = indices
 		var mesh := ArrayMesh.new()

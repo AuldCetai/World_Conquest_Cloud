@@ -41,7 +41,7 @@ func verify():
 	var bar = app._quick_bar
 	var tabs = app._province_inspector._tabs
 	var capital: String = app.state.countries.JASH.capital
-	check(bar.is_visible_in_tree() and bar.get_child_count() == 6, "Six Japan shortcuts")
+	check(bar.is_visible_in_tree() and bar.get_child_count() == 7, "Seven Japan shortcuts")
 	check(app.world_map.get_meta("inspector") == app.sidebar, "Map can avoid sidebar")
 	check(bar.get_global_rect().end.x <= app.size.x, "Quick actions fit at 720p")
 	print("Window ",root.size," app ",app.size," bar ",bar.get_global_rect())

@@ -12,9 +12,9 @@ void vertex() {
 	instance_tint = COLOR;
 }
 void fragment() {
-	// Keep small lobes distinct in the lower mip levels. The soft contact
-	// shade stays inside the same quad and needs no additional texture read.
-	vec4 leaves = texture(TEXTURE, UV, -0.25);
+	// Use the full pixel footprint at distance. A negative mip bias made
+	// tiny leaf clusters sparkle as the camera panned past the trees.
+	vec4 leaves = texture(TEXTURE, UV);
 	vec2 sun = vec2(-0.60, -0.80);
 	float light = dot(canopy, sun);
 	leaves.rgb *= 1.04 + 0.21 * light;

@@ -9,6 +9,7 @@ const PROVINCE_ZOOM := 6.0
 const MODES := ["political", "terrain", "religious", "trade"]
 const NEUTRAL_TAGS := ["", "Neutral", "neutral", "NEU", "---"]
 var catalog: Dictionary
+var household_traditions: Dictionary = {}
 var preview: Dictionary
 var selected := ""
 var map: Control
@@ -49,6 +50,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	catalog = data
 	maximum_zoom = MapData.max_zoom_for(str(entry.id))
 	country_tags = playable_tags(data)
+	if entry.id=="japan_1400": household_traditions=Native.invoke("clan_origins",{"tags":country_tags}).get("entries",{})
 	prefix = "res://assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
 	custom_minimum_size = Vector2(900, 460)
@@ -73,6 +75,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	map.custom_minimum_size = Vector2(880, 360)
 	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
+	if atlas_labels: map.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	map.clip_contents = true
 	map.tooltip_text = "Scroll to zoom. Drag to pan. Click land or use the complete country list below."
 	if atlas_labels: map.tooltip_text = "Click a country or its name. Scroll to zoom, drag to pan, or use Fit for all Japan."
@@ -139,12 +142,18 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 		center = point
 		_clamp_center()
 	caption.text = "%s (%s)" % [catalog.countries[tag].get("name", tag), tag]
+	_show_tradition(tag)
 	play.text = "Play as " + str(catalog.countries[tag].get("short_name", tag))
 	play.disabled = false
 	for index in country_list.item_count:
 		if country_list.get_item_metadata(index) == tag: country_list.select(index); break
 	map.queue_redraw()
 	return true
+
+func _show_tradition(tag:String) -> void:
+	if household_traditions.has(tag):
+		var info: Dictionary=household_traditions[tag]
+		caption.text+="   ·   "+str(info.origin)+"   ·   "+str(info.benefit)
 
 func _mode(value: String) -> void:
 	if value not in MODES: return
@@ -153,7 +162,9 @@ func _mode(value: String) -> void:
 	if not preview.is_empty():
 		# Read current source PNGs, not an older imported cache after rebaking.
 		var image := Image.load_from_file(ProjectSettings.globalize_path(prefix + mode + ".png"))
-		if image != null and not image.is_empty(): texture = ImageTexture.create_from_image(image)
+		if image != null and not image.is_empty():
+			if atlas_labels: image.generate_mipmaps()
+			texture = ImageTexture.create_from_image(image)
 	if is_instance_valid(map): map.queue_redraw()
 
 func _extent() -> Vector2:
@@ -191,11 +202,13 @@ func _draw_map() -> void:
 			var path := prefix + "province_borders.png"
 			if FileAccess.file_exists(path):
 				var lines := Image.load_from_file(ProjectSettings.globalize_path(path))
-				if lines != null and not lines.is_empty(): province_borders = ImageTexture.create_from_image(lines)
+				if lines != null and not lines.is_empty():
+					lines.generate_mipmaps()
+					province_borders = ImageTexture.create_from_image(lines)
 		if province_borders != null: map.draw_texture_rect(province_borders, map_rect(), false)
 	if point.x >= 0 and texture != null:
 		var position := map_rect().position + point * map_rect().size
-		map.draw_circle(position, 5, Color("#f2d472"))
+		map.draw_circle(position, 5, Color("#f2d472"),true,-1.0,atlas_labels!=null)
 		map.draw_arc(position, 7, 0, TAU, 24, Color.WHITE, 2, true)
 	if atlas_labels:
 		_layout_labels()
@@ -234,6 +247,7 @@ func choose_at(position: Vector2) -> String:
 	var tag := str(province.get("owner", "Neutral"))
 	if not select_nation(tag, uv, false): return ""
 	caption.text = "%s — %s (%s)" % [catalog.countries[tag].get("name", tag), province.get("name", row.province), tag]
+	_show_tradition(tag)
 	return tag
 
 func _pick(event: InputEvent) -> void:

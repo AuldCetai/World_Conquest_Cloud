@@ -1236,8 +1236,8 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 					_nation_panel.invalidate("Finance")
 				else:
 					_nation_panel.invalidate("Technology")
-			if command in ["advisor","decision","agent_task","upgrade_road"]: _nation_panel.invalidate("Finance")
-			if command == "royal_marriage": _nation_panel.invalidate("Diplomacy")
+			if command in ["advisor","decision","agent_task","upgrade_road","maritime_order","clan_order"]: _nation_panel.invalidate("Finance")
+			if command in ["royal_marriage","clan_order"]: _nation_panel.invalidate("Diplomacy")
 			if command in ["take_loan","repay_loan","bankruptcy","hire_person","hire_general","developer_option","reform","government","royal_marriage","advisor","decision","agent_task"]: _nation_panel.invalidate("Country")
 		_render_state(Native.invoke("snapshot"))
 		if is_instance_valid(_nation_panel):
@@ -1834,9 +1834,9 @@ func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
 			var agreement: Button = _button(body, treaty[0], func(): _act("treaty", {"country": tag, "action": treaty[1]}))
 			agreement.tooltip_text = "Prestige cost: %s. Infamy reduces acceptance." % Native.read_json("res://data/content/world_systems.json").get("diplomacy_costs", {}).get(treaty[1], 0)
 		var marriage_state:=Native.invoke("marriage_options",{"country":tag})
-		var marriage: Button=_button(body,"Royal Marriage",func(): _act("royal_marriage",{"country":tag}))
+		var marriage: Button=_button(body,"Clan Marriage" if map_catalog.get("id","")=="japan_1400" else "Royal Marriage",func(): _act("royal_marriage",{"country":tag}))
 		marriage.disabled=not str(marriage_state.get("reason","")).is_empty()
-		marriage.tooltip_text=str(marriage_state.get("reason","")) if marriage.disabled else "A marriage with the ruling dynasty. Costs5 base prestige. An eligible distant dynastic spouse is simulated if no suitable courtier exists."
+		marriage.tooltip_text=str(marriage_state.get("reason","")) if marriage.disabled else ("35 gold for a marriage between clans. +20 opinion, +3 legitimacy and ten years of ties." if map_catalog.get("id","")=="japan_1400" else "A royal marriage costs 5 base prestige.")
 		_button(body, "Offer Vassalage", func(): _act("subject", {"country": tag, "kind": "vassal"}))
 		_button(body, "Offer Tributary Status", func(): _act("subject", {"country": tag, "kind": "tributary"}))
 		_button(body, "Prepare Declaration of War", func(): _open_declaration(tag))
@@ -1944,6 +1944,7 @@ func _open_generals() -> void:
 	for key in summary.get("leaders", {}):
 		var leader: Dictionary = summary.leaders[key]
 		if leader.get("owner") != state.player_tag or leader.get("retired", false): continue
+		if leader.has("jp_command"): preload("res://ui/battle_command.gd").add_card(body,leader.jp_command)
 		_label(body, "%s - skills %s - service until day %s" % [leader.get("name", key), leader.get("skills", {}), leader.get("until_day", "Unknown")])
 		_button(body, "Assign " + leader.get("name", str(key)), func():
 			_act("assign_general", {"leader": key, "army": selected_army}), false)

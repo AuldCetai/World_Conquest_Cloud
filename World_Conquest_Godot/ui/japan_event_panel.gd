@@ -180,7 +180,16 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary) -> v
 	var top: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	top.add_theme_constant_override("separation",14 if narrow else 22)
 	layout.add_child(top)
-	_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")))
+	if item.has("house_art"):
+		var scene := TextureRect.new()
+		scene.texture = preload("res://ui/japan_house_art.gd").scene(int(item.house_art))
+		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		scene.custom_minimum_size=Vector2(0 if narrow else 380,152)
+		scene.size_flags_vertical=Control.SIZE_SHRINK_CENTER
+		top.add_child(scene)
+	else:
+		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")))
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)

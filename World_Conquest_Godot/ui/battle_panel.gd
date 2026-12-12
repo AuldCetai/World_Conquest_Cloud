@@ -77,7 +77,7 @@ func _apply(data: Dictionary) -> void:
 	if not rounds.is_empty():
 		var dice: Array=rounds[-1].get("dice",[])
 		for roll: Dictionary in dice.slice(0,12): history.tooltip_text+="\n%s: D10 %d -> %d potential damage" % [roll.get("unit",""),int(roll.get("die",0)),int(roll.get("damage",0))]
-	history.text=text+"Stratagems counter one another. Only founding generals contribute.\nTODO: general levels, new abilities, preferred stratagems and death effects."
+	history.text=text+"Stratagems counter one another. Each side keeps its founding general."
 
 func _turn_page(step: int) -> void:
 	board.page = maxi(0, board.page + step)

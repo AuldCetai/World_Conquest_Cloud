@@ -52,7 +52,7 @@ func run() -> void:
 	check(layer.active and layer.texture_loads == 4 and layer.base_texture != null, "actual continuous ground plus masked landscape materials loaded once")
 	check(map.data.background==layer.base_texture and map.background_layer.landscape==layer.base_texture,"continuous base replaces the old Japanese background resource")
 	var political_item: MeshInstance2D=map.political_layer.province_meshes[app.state.countries.JASH.capital]
-	check(is_equal_approx(political_item.modulate.a,.28) and political_item.material.get_shader_parameter("natural_political"),"actual player political layer reveals the continuous ground through28percent paint")
+	check(is_equal_approx(political_item.modulate.a,.38) and political_item.material.get_shader_parameter("natural_political"),"actual player political layer reveals the continuous ground through 38 percent paint")
 	check(layer.river_mesh_builds == 1 and layer.river_count > 0, "actual vector rivers loaded once")
 	check(map.political_layer.get_index() < layer.get_index() and layer.get_index() < map.border_layer.get_index() and layer.get_index() < map.fog_layer.get_index(), "correct fill landscape border highlight fog draw order")
 	var cap: String = app.state.countries.JASH.capital

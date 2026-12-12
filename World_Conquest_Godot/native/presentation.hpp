@@ -57,6 +57,46 @@ inline json war_report(const json& world,const std::string& viewer,const std::st
         if(!history.empty())out["battles"].push_back({{"province",battle.key()},{"status",str(battle.value(),"status")},{"history",history}});
     }return out;
 }
+// A spectator receives a deliberately small, reconstructed report. Never
+// copy a deployment or live unit record into a public observation.
+inline void japan_battle_intel(const json& w,const std::string& viewer,const json& battle,json& out){
+    using namespace military_detail;
+    const auto province=str(battle,"province");
+    const auto& p=object(object(w,"provinces"),province);
+    std::string source;
+    if(controller(p)==viewer&&fort(p))source="Castle watch";
+    if(source.empty())for(const auto& a:object(object(w,"military"),"armies")){
+        if(str(a,"owner")!=viewer||!live(a)||men(a)<=0||a.contains("movement")||
+           str(a,"general_id").empty()||number(object(a,"leader_skills"),"maneuver")<2)continue;
+        const auto& edges=array(p,"neighbors");
+        if(std::find(edges.begin(),edges.end(),physical(a))!=edges.end()){
+            source="Field scouts";
+            break;
+        }
+    }
+    const auto contracts=intelligence_detail::subjects(w);
+    bool shared=false;
+    for(std::size_t n=0;n<out["sides"].size();++n){
+        const auto& side=battle["sides"][n];
+        bool ally=false;
+        for(const auto& tag:array(side,"tags"))if(tag.is_string()&&
+            intelligence_detail::related(w,tag.get_ref<const std::string&>(),viewer,contracts))ally=true;
+        if((!ally&&source.empty())||!side.contains("men"))continue;
+        shared|=ally;
+        // Use the frozen daily snapshot. A neighbouring scout cannot see
+        // commanders' names, exact morale, army IDs, dice or the damage log.
+        const int group=ally?200:500;
+        const int base=number(side,"men")/group*group;
+        auto& contacts=out["sides"][n]["observation"];
+        contacts={{"source",ally?"Allied dispatch":source},{"low",base},{"high",base+group-1}};
+        if(side.contains("morale"))contacts["morale"]=real(side,"morale")>.65?"Steady":real(side,"morale")>.35?"Shaken":"Wavering";
+        if(ally){
+            contacts["commander"]=str(side,"general_name");
+            contacts["stratagem"]=str(side,"stratagem");
+        }
+    }
+    out["intel_source"]=source.empty()?(shared?"Allied dispatches":"Distant banners"):source;
+}
 inline json battle_report(const json& w,const std::string& viewer,const std::string& province){
     using namespace military_detail;const auto& battles=object(object(w,"military"),"battles");if(!battles.contains(province))return result(false,"No battle recorded here.");const auto& b=battles[province];bool own=false;
     for(const auto& key:array(b,"participants"))if(str(object(object(object(w,"military"),"armies"),key.get<std::string>()),"owner")==viewer)own=true;
@@ -67,6 +107,7 @@ inline json battle_report(const json& w,const std::string& viewer,const std::str
     if(!own){json public_battle={{"province",province},{"status",str(b,"status")},{"sides",json::array()},{"history",json::array()}};
         if(str(b,"combat_mode")=="japan_phases")public_battle["combat_mode"]="japan_phases";
         for(const auto& side:array(b,"sides"))public_battle["sides"].push_back({{"tags",array(side,"tags")},{"unknown",true},{"front",json::array()},{"back",json::array()},{"reserve",json::array()},{"retreated",json::array()}});
+        if(str(w,"id")=="japan_1400"&&str(b,"combat_mode")=="japan_phases")japan_battle_intel(w,viewer,b,public_battle);
         return {{"ok",true},{"public_only",true},{"battle",public_battle},{"units",json::object()}};}
     return {{"ok",true},{"battle",b},{"units",object(b,"unit_snapshot")}};
 }

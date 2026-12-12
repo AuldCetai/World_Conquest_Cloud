@@ -1,5 +1,9 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Japan Dynasties
+
+Press **F9** to manage the clan. See the [household and character guide](JAPAN_DYNASTIES.md) and [port commands](JAPAN_MARITIME.md) for the full rules.
+
 ## Japan Chronicles
 
 Start World Conquest and select New Campaign. Japan is selected by default. Continue resumes the open campaign or loads the most recent save. Use Menu → Main Menu to return to the title with the current campaign paused. Options includes display, frame rate, sound, controls, map visibility and difficulty. Display changes revert after 15 seconds without confirmation. Autosave starts off. Choose 1, 3, 6 or 12 months to rotate three separate automatic saves.
@@ -25,7 +29,7 @@ The Japanese campaign uses 200 English events, 400 choices and 12 branching stor
 
 ## Gyorsgombok és térkép
 
-A japán hadjáratban a felső sáv hat új gombja a billentyűkiosztásban átköthető. Ha egy gombot már használsz, a korábbi beállításod marad érvényben.
+A japán hadjáratban a felső sáv hét gombja a billentyűkiosztásban átköthető. Ha egy gombot már használsz, a korábbi beállításod marad érvényben.
 
 | Alapgomb | Megnyitott nézet |
 | --- | --- |
@@ -35,6 +39,7 @@ A japán hadjáratban a felső sáv hat új gombja a billentyűkiosztásban átk
 | F6 | Toborzás ugyanitt |
 | F7 | Pénzügyek és kereskedelem |
 | F8 | Kutatás |
+| F9 | Klán és öröklés |
 
 A görgő az egér alatti pontra nagyít. A WASD mozgatja a térképet, az R visszaállítja a teljes nézetet. A Shift + S leállítja a kijelölt sereg mozgását.
 

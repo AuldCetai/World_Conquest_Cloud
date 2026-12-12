@@ -21,6 +21,9 @@ func build(overlay: Control, budget = null) -> void:
 	if font == null:
 		var serif := SystemFont.new()
 		serif.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
+		if overlay.data.scenario.get("id","")=="japan_1400":
+			serif.subpixel_positioning=TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
+			serif.hinting=TextServer.HINTING_LIGHT
 		font = serif
 	var groups: Dictionary = {}
 	var height: float = font.get_height(BASE_PIXELS)

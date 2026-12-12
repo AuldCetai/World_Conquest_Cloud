@@ -386,6 +386,10 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
         view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly||(tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_information"));
         if(view["known_strength"].get<bool>())view["morale"]=military_detail::morale(a);
+        if(render_japanese_settlements&&view["known_strength"].get<bool>()&&a.contains("general_id")){
+            const auto& leader=object(object(object(world,"nation"),"leaders"),str(a,"general_id",""));
+            if(leader.contains("jp_command"))view["jp_command"]=leader.at("jp_command");
+        }
         if(!view["known_strength"].get<bool>()) {
             for(const auto key:{"men","regiments","morale","fortitude","leader_skills","general_id","composition","label"})view.erase(key);
         }

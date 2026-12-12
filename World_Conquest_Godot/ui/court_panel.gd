@@ -1,5 +1,7 @@
 extends VBoxContainer
 const Native = preload("res://ui/native_campaign.gd")
+const Art = preload("res://ui/japan_house_art.gd")
+const Maritime = preload("res://ui/maritime_panel.gd")
 var app: Control
 var roster: Tree
 var stamp := ""
@@ -7,13 +9,20 @@ var queued := false
 var root_item: TreeItem
 var items: Dictionary = {}
 var hire_advisor: Button
+var japan := false
 
 func configure(host: Control) -> void:
 	app = host
 	var actions := HFlowContainer.new(); add_child(actions)
 	hire_advisor = app._button(actions, "Hire advisor", func(): await app._act("advisor", {"action":"hire"}))
-	var admiral: Button = app._button(actions, "Hire admiral", func(): await app._act("hire_person", {"role":"admiral"}))
-	admiral.tooltip_text = "Hire an admiral for your court. Naval commands are not implemented yet."
+	japan = app.map_catalog.get("id","")=="japan_1400"
+	if japan:
+		var ports: Button = app._button(actions,"Maritime Command",_open_ports)
+		ports.name = "MaritimeCommandButton"
+		ports.tooltip_text = "Build harbors, hire admirals and assign coastal patrols, trade escorts or fishing duties."
+	else:
+		var admiral: Button = app._button(actions,"Hire admiral",func(): await app._act("hire_person",{"role":"admiral"}))
+		admiral.tooltip_text = "Hire an admiral for your court. Maritime commands are available in Japan."
 	app._button(actions, "Hire general", func(): await app._act("hire_general"))
 	roster = Tree.new(); roster.name = "CourtRoster"; roster.custom_minimum_size = Vector2(660,310)
 	roster.columns = 7; roster.column_titles_visible = true; roster.hide_root = true
@@ -45,6 +54,9 @@ func refresh() -> void:
 		var person: Dictionary=result.persons[id]
 		if not items.has(id): items[id]=roster.create_item(root_item)
 		var row: TreeItem=items[id]
+		if japan:
+			row.set_icon(0,Art.portrait(person))
+			row.set_icon_max_width(0,32)
 		var roles: Array=person.get("roles",[]).duplicate()
 		for role: String in result.get("household",{}):
 			if result.household[role]==id and not role in roles: roles.append(role)
@@ -56,6 +68,13 @@ func refresh() -> void:
 		row.set_metadata(0,str(person.get("dynasty","")))
 		var tooltip: String=str(person.get("provenance",""))+"\nBirth: "+str(person.birth_year)+"\n"+str(person.get("source","Simulated person; skills are generated."))
 		for i in 7: row.set_tooltip_text(i,tooltip)
+
+func _open_ports() -> void:
+	var current := app.get_node_or_null("MaritimeCommand") as Window
+	if current and not current.is_queued_for_deletion():
+		current.grab_focus()
+		return
+	Maritime.new().open(app)
 
 func _open_selected_family() -> void:
 	var row:=roster.get_selected()
