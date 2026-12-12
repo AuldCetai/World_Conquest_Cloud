@@ -84,7 +84,7 @@ inline constexpr int japan_trade_cap_pct=50;
 inline double trade_rate(const json& model,const std::string& tag) {
     if(str(model,"map_id","")!="japan_1400") return 0.;
     const auto& nation=object(object(model,"nations"),tag);
-    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+
+    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+
         std::clamp(num(nation,"building_trade_pct"),0.,double(japan_trade_cap_pct)));
 }
 inline bool habitable(const json& p) {
@@ -218,22 +218,55 @@ inline json labor_used(const json& province,const json& config) {
     return result;
 }
 
+// In Japan a disaster or migration may leave a previously legal job vacant.
+// Only jobs that already existed (including reservations) can be short-staffed.
+// Normal construction still checks the real local population.
+inline void japan_record_vacancies(json& world,const json& config,const std::string& id) {
+    using namespace economy_detail;
+    auto& p=world.at("provinces").at(id);
+    auto needed=labor_used(p,config);
+    for(const auto& [key,job]:object(object(world,"building_projects"),id).items()){
+        const auto& spec=object(object(config,"buildings"),key);
+        const auto kind=str(spec,"workforce","urban");
+        needed[kind]=integer(needed,kind)+integer(spec,"workers");
+    }
+    p.erase("jp_vacancies");
+    for(const auto& kind:{"urban","rural"})if(integer(needed,kind)>integer(p,kind))
+        p["jp_vacancies"][kind]=integer(needed,kind)-integer(p,kind);
+}
+
+inline bool valid_labor(const json& p,const json& labor,const std::string& kind,bool japan){
+    using namespace economy_detail;
+    const auto gap=num(labor,kind)-num(p,kind);
+    if(gap<=0.)return true;
+    const auto& vacancies=object(p,"jp_vacancies");
+    return japan && vacancies.contains(kind) && vacancies.at(kind).is_number_integer() && gap<=num(vacancies,kind);
+}
+
 // Local result deliberately honors an explicit `active` flag, as in Economy;
 // a normal world province queried without it shows its pre-occupation output.
 inline json province_economy(const json& province,const json& config,const json& technology=json()) {
     using namespace economy_detail;
     double gross=0,operating=0,academy_upkeep=0,capacity=0,exports=0,crafts=0;
+    const auto labor=labor_used(province,config);
+    const bool vacancies=province.contains("jp_vacancies");
     const auto& catalog=object(config,"buildings");
     for(const auto& key:building_keys(province)) {
         auto spec=catalog.find(key);
         if(spec==catalog.end()) continue;
         double n=num(levels(province).at(key));
-        gross+=n*num(*spec,"output")*production_factor(technology,province,key,*spec);
+        double staffed=n;
+        if(vacancies && num(*spec,"workers")>0){
+            const auto group=str(*spec,"workforce","urban");
+            const auto required=num(labor,group);
+            if(required>0)staffed*=std::min(1.,num(province,group)/required);
+        }
+        gross+=staffed*num(*spec,"output")*production_factor(technology,province,key,*spec);
         // A flat academy fee must not change how other buildings round half-cents.
         if(key=="Academy")academy_upkeep=n*num(*spec,"upkeep");
         else operating+=n*num(*spec,"upkeep");
-        capacity+=n*num(*spec,"army_capacity"); exports+=n*num(*spec,"export_capacity");
-        crafts+=n*num(*spec,"craft_levels");
+        capacity+=staffed*num(*spec,"army_capacity"); exports+=staffed*num(*spec,"export_capacity");
+        crafts+=staffed*num(*spec,"craft_levels");
     }
     const auto& population=province.contains("urban")?province:object(province,"trade_type_1");
     double households=(num(population,"urban")+num(population,"rural"))/1000.*num(object(config,"rules"),"household_upkeep_per_1000");
@@ -241,7 +274,7 @@ inline json province_economy(const json& province,const json& config,const json&
     gross=economy_money(gross*systems::effect(province,"production")*std::clamp(num(province,"authority",100.)/100.,0.,1.)); operating=economy_money(operating)+academy_upkeep; households=economy_money(households);
     return {{"gross",gross},{"operating",operating},{"households",households},
         {"upkeep",economy_money(operating+households)},{"net",economy_money(gross-operating-households)},
-        {"army_capacity",capacity},{"exports",exports},{"crafts",crafts},{"labor",labor_used(province,config)}};
+        {"army_capacity",capacity},{"exports",exports},{"crafts",crafts},{"labor",labor}};
 }
 
 inline void validate_economy_model(const json& model) {
@@ -272,7 +305,7 @@ inline void validate_economy_model(const json& model) {
         for(auto it=object(p,"buildings").begin();it!=object(p,"buildings").end();++it)
             if(!model["buildings"].contains(it.key())||!it.value().is_number_integer()||num(it.value())<0) throw std::invalid_argument("Invalid building level");
         json labor=labor_used(p,model);
-        for(const auto& key:{"urban","rural"}) if(num(labor,key)>num(p,key)) throw std::invalid_argument("Insufficient province workforce");
+        for(const auto& key:{"urban","rural"}) if(!valid_labor(p,labor,key,str(model,"map_id","")=="japan_1400")) throw std::invalid_argument("Insufficient province workforce");
     }
     std::map<std::string,double> shares;
     for(const auto& route:model["routes"]) {
@@ -528,6 +561,8 @@ inline json economy_model(const json& world,const json& config,const std::string
         data["nations"][it.key()]={{"name",str(it.value(),"name",it.key())},{"treasury",0.}};
         if(japan && it->contains("jp_tech_effects"))
             data["nations"][it.key()]["jp_tech_effects"]=object(it.value(),"jp_tech_effects");
+        if(japan && it->contains("jp_event_trade_pp"))
+            data["nations"][it.key()]["jp_event_trade_pp"]=num(*it,"jp_event_trade_pp");
     }
     std::map<std::string,std::string> centres;
     const auto& definitions=object(world,"market_centres");
@@ -557,6 +592,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         json v={{"name",str(p,"name",it.key())},{"owner",tag},{"region",hub},
             {"urban",integer(p,"urban")},{"rural",integer(p,"rural")},{"buildings",levels(p)},{"active",controlled(p)}};
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
+        if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
         if(p.contains("weather_effects"))v["weather_effects"]=p["weather_effects"];
@@ -948,7 +984,7 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
     }
     return "";
 }
-inline json construction_check(const json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,const json& construction_rules) {
+inline json construction_check(const json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,const json& construction_rules,bool event_grant=false) {
     using namespace economy_detail;
     auto fail=[](const std::string& s){return json{{"ok",false},{"message",s}};};
     const auto& provinces=object(world,"provinces");
@@ -980,6 +1016,8 @@ inline json construction_check(const json& world,const json& config,const std::s
     const auto minimum=integer(*spec,"minimum_development");
     if(state_finance::development(*p)<minimum)return fail("Requires "+std::to_string(minimum)+" total development.");
     if(num(*spec,"max_level",1.e9)<=num(levels(*p),building))return fail("Building maximum level reached.");
+    // The event option, not the normal construction price, funds a free level.
+    if(event_grant && str(world,"id","")=="japan_1400")return {{"ok",true}};
     const double cost=construction_cost(world,tag,building,*spec,integer(levels(*p),building));
     if(num(countries.at(tag),"treasury")<cost)
         return fail("Insufficient treasury. Available gold: "+json(economy_money(num(countries.at(tag),"treasury"))).dump()+".");
@@ -1108,6 +1146,7 @@ inline json construction_remove_level(json& world,const std::string& id,const st
 inline double economy_army_capacity(const json& world,const json& config,const std::string& tag,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     double result=num(config,"base_army_capacity",600.);
+    if(str(world,"id","")=="japan_1400")result+=num(object(object(world,"countries"),tag),"jp_event_army_limit");
     const auto& provinces = object(world,"provinces");
     const auto& catalog = object(config,"buildings");
     auto add_capacity = [&](const json& province) {
@@ -1121,7 +1160,7 @@ inline double economy_army_capacity(const json& world,const json& config,const s
     } else {
         for (const auto& p : provinces) if (owner(p)==tag) add_capacity(p);
     }
-    return result;
+    return std::max(0.,result);
 }
 inline double economy_military_men(const json& world,const std::string& tag) {
     using namespace economy_detail;
@@ -1393,7 +1432,7 @@ inline void validate_economy_state(const json& world,const json& config) {
                 if(!j.contains(field)||!j[field].is_number_integer()||num(j,field)<0) throw std::invalid_argument("Invalid construction clock");
             if(num(j,"days")<1||num(j,"progress")>=num(j,"days")||num(j,"start_day")<1||num(j,"last_day")<num(j,"start_day")) throw std::invalid_argument("Invalid construction progress");
         }
-        for(const auto& kind:{"urban","rural"}) if(num(labor,kind)>num(p,kind)) throw std::invalid_argument("Overbooked economic workforce");
+        for(const auto& kind:{"urban","rural"}) if(!valid_labor(p,labor,kind,str(world,"id","")=="japan_1400")) throw std::invalid_argument("Overbooked economic workforce");
     }
     for(auto it=object(world,"building_projects").begin();it!=object(world,"building_projects").end();++it)
         if(!provinces.contains(it.key())) throw std::invalid_argument("Unknown construction province");

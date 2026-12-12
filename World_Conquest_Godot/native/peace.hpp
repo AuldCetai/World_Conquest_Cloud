@@ -154,6 +154,18 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         for(const auto& item:w["provinces"].items()){const auto prior=str(item.value(),"owner"),host=controller(item.value());if((prior==a||prior==b)&&(host==a||host==b))staged["provinces"][item.key()]["controller"]=str(staged["provinces"][item.key()],"owner");}
         for(auto& p:staged["provinces"].items())if(ended.count(pair(str(p.value(),"owner"),controller(p.value()))))p.value()["controller"]=str(p.value(),"owner");
         const double result_score=war_score(w,a,b);
+        if(str(staged,"id")=="japan_1400"){
+            const int today=day(staged);
+            for(const auto& nation:parties)if(staged["countries"].contains(nation))
+                staged["countries"][nation]["jp_last_peace"]=today;
+            if(std::abs(result_score)>=10)
+                staged["countries"][result_score>0?a:b]["jp_last_war_won"]=today;
+            for(const auto& payer:{a,b})for(const auto& id:offer["concessions"][payer]["provinces"]){
+                auto& p=staged["provinces"][id.get_ref<const std::string&>()];
+                p["jp_last_cession"]=today;
+                p["jp_cession_recipient"]=str(p,"owner");
+            }
+        }
         if(std::abs(result_score)>=10){systems::reputation(staged,result_score>0?a:b,5,0);systems::reputation(staged,result_score>0?b:a,-5,0);}
         if(staged.contains("world_systems"))systems::refresh_religion(staged);
         military_reconcile_capitals(staged);
@@ -217,7 +229,9 @@ inline json peace_ai_step(json& w,const std::string& human,int month_index){
         if(personnel[owner]>0){ai["defeated_since"].erase(owner);continue;}
         const auto cap=capital(w,owner);
         const auto captor=cap.empty()?"":controller(object(object(w,"provinces"),cap));
-        if(cap.empty()||captor.empty()||captor==owner||!war(w,owner,captor)){ai["defeated_since"].erase(owner);continue;}auto& record=ai["defeated_since"][owner];if(!record.is_object()||str(record,"victor")!=captor)record={{"victor",captor},{"since",today}};
+        // Rebel control counts as hostile for movement, but Neutral cannot
+        // negotiate peace or appear as the victor of a surrender.
+        if(cap.empty()||captor.empty()||(japan&&!known(w,captor))||captor==owner||!war(w,owner,captor)){ai["defeated_since"].erase(owner);continue;}auto& record=ai["defeated_since"][owner];if(!record.is_object()||str(record,"victor")!=captor)record={{"victor",captor},{"since",today}};
         if(today-number(record,"since")>=3){ai["surrenders"][owner]={{"victor",captor},{"day",today}};w["countries"][owner]["unconditional_surrender"]=true;w["countries"][owner]["surrender_to"]=captor;json notice={{"victor",captor},{"loser",owner},{"day",today},{"requires_player_terms",captor==human}};out["new_surrenders"].push_back(notice);event(w,owner+" unconditionally surrendered to "+captor+" after 3 days without armies while its capital was occupied.");}
     }}
     for(const auto& key:wars){if(!w["military"]["wars"].contains(key)||!w["military"]["wars"][key].value("active",false))continue;const auto wi=w["military"]["wars"][key];auto a=str(wi,"a"),b=str(wi,"b");if(a==human||b==human||is_military_subject(str(object(subjects(w),a),"kind"))||is_military_subject(str(object(subjects(w),b),"kind")))continue;const bool forced=peace_unconditional(w,a,b)||peace_unconditional(w,b,a);const int first=number(object(object(w,"countries"),a),"index",military_ai_pay_day(a)),second=number(object(object(w,"countries"),b),"index",military_ai_pay_day(b));if(!forced&&(today-number(wi,"start_day")<30||(today+first+second)%7))continue;double score=war_score(w,a,b);if(peace_unconditional(w,b,a)||(!forced&&score<0.)){std::swap(a,b);score=-score;}if(!forced&&std::abs(score)<15.&&std::max(real(object(object(w,"countries"),a),"war_exhaustion"),real(object(object(w,"countries"),b),"war_exhaustion"))<25.)continue;

@@ -507,6 +507,7 @@ inline json nation_resolve_rebellions_ready(json& world,const json& rules,int da
             events.push_back({{"type","rebellion_defeated"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
         }
         if(occupied&&day-integer(r,"occupation_since")>=integer(rules,"rebellion_secession_days",360)) {
+            if(str(world,"id","")=="japan_1400")p["jp_seceded_from"]=tag;
             p["owner"]="Neutral";p["controller"]="Neutral";p["unrest"]=0.;world["nation"]["rebel_progress"].erase(id);refresh_social_status(p);auto& a=world["military"]["armies"][army];a["status"]="disbanded";a["men"]=0;a["regiments"]=json::array();
             events.push_back({{"type","secession"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
         }

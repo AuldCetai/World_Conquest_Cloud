@@ -1,5 +1,28 @@
 # Japán 1400 – játékmenet és mérési jegyzetek
 
+## Japan Chronicles
+
+Start World Conquest and select New Campaign. Japan is selected by default. Continue resumes the open campaign or loads the most recent save. Use Menu → Main Menu to return to the title with the current campaign paused. Options includes display, frame rate, sound, controls, map visibility and difficulty. Display changes revert after 15 seconds without confirmation. Autosave starts off. Choose 1, 3, 6 or 12 months to rotate three separate automatic saves.
+
+### Population and migration
+
+Open a Japanese land province and select Society. From February 1400 onward, hover over Growth & migration for the monthly figures. Natural change counts births minus deaths. Net migration counts arrivals minus departures. Decisions are listed separately. A move between town and countryside changes neither the head count nor the migration balance.
+
+- Development now raises the number of people the province can support. It no longer creates a thousand residents each time Agriculture or Commerce levels up. Farms, fisheries, trade buildings, terrain, roads and agricultural research also affect settlement conditions.
+- Each month, the game estimates a yearly natural rate between −3.6% and +1.25%, then applies one twelfth of it. It carries fractions into the next month. Poor harvests, unrest, heavy taxes, war exhaustion and occupation can turn growth into decline.
+- Each origin can send people to one adjacent, unoccupied province of the same country. Regular migration is capped at 0.06% of the origin per month, rising to 0.4% under occupation before whole-person rounding. Roads improve access and towns attract workers. A second limit protects the receiving town from overcrowding. Everyone moves at most one step per census and keeps their cultural and religious affiliation.
+- A shrinking workforce reduces the output of labor-dependent buildings. Standing structures and existing projects remain in place. New work still requires enough available workers. Changes to social groups, trade and recruitment continue to use actual residents.
+- On loading an earlier save, the first census takes place at the next month boundary. Past migrations, battles and income records are not reconstructed.
+
+### Events and illustrations
+
+The Japanese campaign uses 200 English events, 400 choices and 12 branching stories from 1400 through 1600. Original Hungarian design fields remain in the data for reference. Each chain has a dedicated painting. Other events use nine subject paintings. Each of the 40 main technologies has its own illustration. The 80 related innovations share their parent painting.
+
+- Each eligible clan rolls once per month. The highest applicable chance wins, 8% in peace, 12% below 40 stability and 16% at war. At least three month numbers separate decisions. Due continuations take priority. Unseen eligible stories are preferred, then relative weights determine the result. The ordinary national event pool is replaced for Japan. Global events, secret objectives, peace and diplomatic messages remain.
+- Check both options for exact prices, chances and later consequences. Income-based prices use up to 12 past monthly receipts and range from 5 to 150 gold. Disabled options explain what is missing. Esc or × leaves the decision pending. Reopen it from the bottom bar or with the pause key. Time waits for the decision.
+- Campaign saves retain choices, targets, pending stories, expiry dates and the random state. A later scene can lapse if the province, partner or war no longer meets its original requirements. Historical regions use the map's corresponding settlements.
+- Each numbered condition has a C++ adapter in `native/japan_event_conditions.hpp`. The catalog is `data/events/japan_events_1400_1600.json`. Keep the English labels in sync when changing any design text or numerical effect. The regional and coastal index can be regenerated with `tools/prepare_japan_event_geography.py`.
+
 ## Gyorsgombok és térkép
 
 A japán hadjáratban a felső sáv hat új gombja a billentyűkiosztásban átköthető. Ha egy gombot már használsz, a korábbi beállításod marad érvényben.

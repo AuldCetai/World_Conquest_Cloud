@@ -1,0 +1,130 @@
+extends SceneTree
+var app: Control
+var out := ""
+var errors := 0
+var checks := 0
+
+func _initialize():
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--qa-output="): out = arg.trim_prefix("--qa-output=")
+	if not "--smoke" in OS.get_cmdline_user_args(): quit(2); return
+	if not out.is_empty(): DirAccess.make_dir_recursive_absolute(out)
+	verify.call_deferred()
+
+func check(ok: bool, test: String):
+	checks += 1
+	if not ok:
+		printerr("FAIL ",test)
+		errors += 1
+
+func settle():
+	for frame in 6: await process_frame
+
+func snap(title: String):
+	await settle()
+	if out.is_empty() or DisplayServer.get_name()=="headless": return
+	await RenderingServer.frame_post_draw
+	check(root.get_texture().get_image().save_png(out.path_join(title+".png"))==OK,title)
+
+func verify():
+	root.content_scale_size = Vector2i(1600,900)
+	root.size = root.content_scale_size
+	app = load("res://ui/Main.tscn").instantiate()
+	root.add_child(app)
+	if not app.has_method("_show_title"): quit(1);return
+	app._files.folder = "user://menu-smoke-" + str(Time.get_ticks_usec())
+	app._preferences.restore("user://qa-options.cfg")
+	app._show_title()
+	await snap("title")
+	var menu = app._title
+	check(menu.art.texture != null and menu.buttons.size()==5 and menu.buttons.Continue.disabled,"Fresh launch")
+	check(not app.campaign_interface.visible and not is_instance_valid(app.setup_window),"No gameplay underneath")
+	menu.buttons.Options.pressed.emit()
+	await snap("display")
+	var dialog = app._options
+	if not is_instance_valid(dialog): quit(1);return
+	dialog._select(1)
+	await snap("sound")
+	dialog.controls.master.value = 25
+	check(is_equal_approx(app._title_audio._effects_level,.25*float(dialog.draft.effects)/100.),"Live volume")
+	dialog._select(2)
+	await snap("gameplay")
+	dialog._select(3)
+	await snap("keys")
+	dialog._back()
+	await settle()
+	check(app._preferences.values.master!=25 and app._options==null,"Cancel")
+	check(app._title_audio._music.stream!=null and app._title_audio._music.playing,"Menu theme plays")
+	var song: AudioStreamWAV = app._title_audio._music.stream
+	check(song.format==AudioStreamWAV.FORMAT_16_BITS and song.mix_rate==48000, "Uncompressed stereo music")
+	check(song.stereo and song.loop_mode==AudioStreamWAV.LOOP_FORWARD and song.loop_begin==0 and song.loop_end==64*48000, "Complete 64 s loop")
+	menu.buttons.Options.pressed.emit()
+	await settle()
+	dialog = app._options
+	dialog._select(2)
+	dialog.controls.pan.value = 810
+	dialog.controls.show_preview.button_pressed = false
+	dialog._commit()
+	await settle()
+	check(is_equal_approx(app.world_map.keyboard_pan_speed,810.) and not app.world_map.show_preview, "Camera settings")
+	var settings=preload("res://ui/game_preferences.gd").new()
+	settings.restore("user://qa-options.cfg")
+	check(settings.values.pan==810 and not settings.values.show_preview,"Settings persisted")
+	root.content_scale_size = Vector2i(1280,720)
+	root.size=root.content_scale_size
+	await snap("small")
+	menu.buttons.NewCampaign.pressed.emit()
+	await snap("setup")
+	check(app.setup_window.visible and app.scenario_menu.get_item_metadata(app.scenario_menu.selected).id=="japan_1400","New campaign defaults to Japan")
+	app.setup_window.hide()
+	app.setup_window.canceled.emit()
+	await settle()
+	check(app._title_visible() and not app._quitting,"Cancelling setup returns to title")
+	menu.buttons.LoadCampaign.pressed.emit()
+	await settle()
+	var chooser = app.find_children("*","FileDialog",true,false).back()
+	check(chooser.visible,"Load campaign dialog")
+	chooser.hide()
+	chooser.canceled.emit()
+	await settle()
+	menu.buttons.NewCampaign.pressed.emit()
+	await settle()
+	app._choose_setup_tag("JASH")
+	await app._start_from_setup()
+	await settle()
+	check(not menu.visible and app.campaign_interface.visible and app.state.player_tag=="JASH","Menu starts actual Japan game")
+	var native=preload("res://ui/native_campaign.gd")
+	for i in 12:
+		if app.state.events.is_empty(): break
+		app._render_state(native.invoke("event",{"option":0}))
+	app._preferences.values.autosave=1
+	app._maybe_autosave({"month":1,"year":1400},{"month":2,"year":1400})
+	var path: String = app._files.recent()
+	check(not path.is_empty() and FileAccess.file_exists(path),"Rotating autosave")
+	app._show_title()
+	await snap("resume")
+	check(not menu.buttons.Continue.disabled,"Continue live")
+	menu.buttons.Continue.pressed.emit()
+	await settle()
+	check(not app._title_visible() and not app._clock_running(),"Return to paused game")
+	app._show_title()
+	menu.buttons.NewCampaign.pressed.emit()
+	await settle()
+	var prompt: ConfirmationDialog = app.find_children("*","ConfirmationDialog",true,false).back()
+	check(prompt.visible,"Protect current campaign")
+	prompt.hide()
+	prompt.canceled.emit()
+	await settle()
+	check(app.state.player_tag=="JASH" and app._title_visible(),"Cancelled replacement")
+	app.state={}
+	app._show_title()
+	await settle()
+	menu.buttons.Continue.pressed.emit()
+	for frame in 20: await process_frame
+	check(not app._title_visible() and app.state.get("player_tag")=="JASH","Load last save")
+	app._show_title()
+	menu.buttons.ExitGame.pressed.emit()
+	await settle()
+	check(app.find_children("*","ConfirmationDialog",true,false).any(func(d):return d.visible),"Warn before losing live game")
+	print("Menu checks ",checks," errors ",errors)
+	quit(1 if errors else 0)

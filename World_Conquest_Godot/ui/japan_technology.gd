@@ -214,6 +214,7 @@ func _footer(layout: VBoxContainer) -> void:
 	var panel := _row(content,10)
 	panel.size_flags_vertical = SIZE_EXPAND_FILL
 	art = TextureRect.new()
+	art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	art.clip_contents = true
@@ -429,8 +430,20 @@ func _training_unlocks(id: String) -> PackedStringArray:
 		lines.append(text)
 	return lines
 
+func _effect_value(key: String, amount: float) -> String:
+	if key.begins_with("unlock_"): return "Unlocked"
+	return ("+" if amount > 0 else "") + String.num(amount,2) + ("%" if key.ends_with("_pct") else "")
+
+func _summary(e: Dictionary) -> PackedStringArray:
+	var lines := PackedStringArray([e.name_en,e.description_en])
+	for j in [1,2]:
+		var key := str(e.get("effect_%d_key"%j,""))
+		if key.is_empty(): continue
+		lines.append("%s    %s" % [EFFECTS.get(key,key.capitalize()),_effect_value(key,float(e["effect_%d_value"%j]))])
+	return lines
+
 func _describe(e: Dictionary) -> String:
-	var lines := PackedStringArray([e.name_en + "  ·  " + e.name_hu,e.description_hu,e.effects_hu])
+	var lines := _summary(e)
 	lines.append("Available from %d  ·  %s" % [e.available_from_year,("Automatic innovation" if e.type == "innovation" else "%d research points" % e.research_cost_points)])
 	for id: String in _requirements(e):
 		lines.append(("Known    " if id in info.known else "Needs    ") + entries[id].name_en)
@@ -536,8 +549,9 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 			if item is Button: item.add_theme_stylebox_override("normal",_skin("header" if item.name == id else "alternate",3))
 	heading.text = e.name_en
 	heading.tooltip_text = _describe(e)
-	art.texture = Art.scene(e.category)
-	art.tooltip_text = "%s\n%s\n%s" % [e.name_hu,e.description_hu,e.effects_hu]
+	art.texture = Art.research(e)
+	art.accessibility_name = e.name_en
+	art.tooltip_text = "\n".join(_summary(e))
 	_clear(details)
 	detail_scroll.scroll_vertical = 0
 	var known: bool = id in info.known
@@ -551,10 +565,9 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 		var key := str(e.get("effect_%d_key"%j,""))
 		if key.is_empty(): continue
 		var amount := float(e["effect_%d_value"%j])
-		var display := ("+" if amount>0 else "")+String.num(amount,2)+("%" if key.ends_with("_pct") else "")
 		var row := _row(details)
 		_flex(_text(row,EFFECTS.get(key,key.capitalize()),14))
-		_text(row,"Unlocked" if key.begins_with("unlock_") else display,14,S.POSITIVE,true)
+		_text(row,_effect_value(key,amount),14,S.POSITIVE,true)
 	for unlock in _training_unlocks(id):
 		var benefit := _text(details,unlock,13,S.GOLD)
 		benefit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -576,7 +589,7 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 		var chance := _text(details,"%s   %s%% / month" % [message,str(_chance(e))],13,S.INK)
 		chance.tooltip_text = _describe(e)
 		chance.mouse_filter = MOUSE_FILTER_STOP
-	var description := _text(details,e.description_hu,13,Color("#d2c8ab"))
+	var description := _text(details,e.description_en,13,Color("#d2c8ab"))
 	description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	description.mouse_filter = MOUSE_FILTER_STOP
 	description.tooltip_text = _describe(e)

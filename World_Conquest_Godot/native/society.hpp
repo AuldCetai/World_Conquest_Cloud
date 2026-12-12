@@ -152,6 +152,9 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
             if (advance < 1.0) continue;
             level = level.get<int>() + 1;
             track = advance - 1.0;
+            // Japanese development raises local carrying capacity. Actual
+            // residents enter through the monthly census or an event.
+            if (world.value("id","")=="japan_1400") continue;
             if (std::string(kind) == "Agriculture") p["rural"] = p.value("rural", 0) + 1000;
             if (std::string(kind) == "Commerce") p["urban"] = p.value("urban", 0) + 1000;
         }

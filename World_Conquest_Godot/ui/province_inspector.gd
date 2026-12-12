@@ -9,6 +9,7 @@ const INK := Color("#292316")
 const MUTED := Color("#685b41")
 const PREVIEW_HEIGHT := 136
 const ART_DIRECTORY := "res://assets/ui/terrain/"
+const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 static var _texture_cache: Dictionary = {}
 static var _art_cache: Dictionary = {}
@@ -55,6 +56,11 @@ var _image_dark := true
 static var _art_catalog: Dictionary = {}
 var _social_rows: Dictionary = {}
 var _social: VBoxContainer
+var _population_panel: PanelContainer
+var _population_heading: Label
+var _population_month: Label
+var _population_breakdown: HBoxContainer
+var _population_events: HBoxContainer
 
 func show_army(army: Dictionary, own: bool) -> void:
 	_ensure_ui()
@@ -108,6 +114,7 @@ func show_province(view: Dictionary) -> void:
 	_project_status.visible = not projects.is_empty()
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
+	_sync_population(province if inhabited else {})
 	_harbor_goods.visible = inhabited and view.has("harbor_goods")
 	if _harbor_goods.visible:
 		_harbor_goods.text = "Harbor  ·  Level %d/10\nFish %.3f  ·  Pearls %.3f  ·  Net %+.2f gold/month" % [province.buildings.Harbor,view.harbor_goods.fish,view.harbor_goods.pearls,view.harbor_net]
@@ -271,6 +278,7 @@ func _ensure_ui() -> void:
 	var rural := HBoxContainer.new()
 	split.add_child(rural)
 	_cell(rural, "Rural", "rural", true)
+	_build_population_panel()
 	_pair(_pages.Goods, "Agriculture", "Agriculture", "Commerce", "Commerce", true)
 	_inhabited_rows.append(_pages.Goods.get_child(-1))
 	_pair(_pages.Buildings, "Infrastructure", "Infrastructure", "Focus", "focus")
@@ -377,7 +385,7 @@ func _cell(parent: HBoxContainer, title: String, key: String, numeric: bool) -> 
 	_fields[key] = value
 
 
-func _group(title: String, symbol: String = "", section: String = "Details") -> VBoxContainer:
+func _group(title: String, symbol: String = "", section: String = "Details", auto_visibility: bool = true) -> VBoxContainer:
 	var group := VBoxContainer.new()
 	group.add_theme_constant_override("separation", 1)
 	if section == "Society":
@@ -387,7 +395,8 @@ func _group(title: String, symbol: String = "", section: String = "Details") -> 
 		style.border_color = Color("#8b744b"); style.set_border_width_all(1); style.set_content_margin_all(7)
 		frame.add_theme_stylebox_override("panel", style)
 		_pages[section].add_child(frame); frame.add_child(group)
-		group.visibility_changed.connect(func(): frame.visible = group.visible)
+		if auto_visibility:
+			group.visibility_changed.connect(func(): frame.visible = group.visible)
 	else: _pages[section].add_child(group)
 	var heading := HBoxContainer.new()
 	heading.add_theme_constant_override("separation", 6)
@@ -399,6 +408,95 @@ func _group(title: String, symbol: String = "", section: String = "Details") -> 
 	var name := _label(title, 16, true)
 	heading.add_child(name)
 	return group
+
+
+func _build_population_panel() -> void:
+	var group := _group("Growth & migration", "", "Society", false)
+	_population_panel = group.get_parent() as PanelContainer
+	_population_panel.name = "MonthlyPopulation"
+	_population_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+	_population_panel.hide()
+	var heading := group.get_child(0) as HBoxContainer
+	_population_heading = heading.get_child(0) as Label
+	_population_month = _label("", 14)
+	_population_month.add_theme_color_override("font_color", MUTED)
+	_population_month.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_population_month.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_child(_population_month)
+	_fields.growth = _label("", 17, true)
+	heading.add_child(_fields.growth)
+	_pair(group, "Natural", "natural", "Net migration", "migration", true)
+	_population_breakdown = group.get_child(-1) as HBoxContainer
+	_population_events = HBoxContainer.new()
+	group.add_child(_population_events)
+	_cell(_population_events, "Events this month", "event_delta", true)
+	# Any point in the panel opens the same details. The scroll wheel still
+	# passes to the Society tab, even on a short sidebar.
+	for control: Node in _population_panel.find_children("*", "Control", true, false):
+		(control as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+static func _signed_count(amount: int) -> String:
+	return ("+" if amount > 0 else "−" if amount < 0 else "") + _number(absi(amount))
+
+
+func _sync_population(province: Dictionary) -> void:
+	# Japanese land may receive an event before the first monthly census.
+	var report: Dictionary = province.get("jp_population", {})
+	var month := int(report.get("month", 0)) - 1
+	var events := int(report.get("event_delta", 0))
+	var census := report.has("natural")
+	_population_panel.visible = month >= 0 and (census or events != 0)
+	if not _population_panel.visible:
+		_population_panel.tooltip_text = ""
+		return
+	_population_month.text = "%s %d" % [MONTHS[month % 12], 1400 + floori(month / 12.0)]
+	_population_heading.text = "Growth & migration" if census else "Population events"
+	_population_breakdown.visible = census
+	_population_events.visible = census and events != 0
+	var natural := int(report.get("natural", 0))
+	var arrivals := int(report.get("incoming", 0))
+	var departures := int(report.get("outgoing", 0))
+	var migration := arrivals - departures
+	var changes := {"growth": natural + migration if census else events, "natural": natural, "migration": migration, "event_delta": events}
+	for key: String in changes:
+		var delta: int = changes[key]
+		_put(key, _signed_count(delta))
+		_fields[key].add_theme_color_override("font_color", Color("#25613a") if delta > 0 else Color("#923528") if delta < 0 else MUTED)
+	if not census:
+		_population_panel.tooltip_text = "Population change from events in %s    %s\nGrowth and migration have yet to be recorded." % [_population_month.text, _signed_count(events)]
+		return
+	var lines := PackedStringArray([
+		"Growth and migration in %s    %s" % [_population_month.text, _signed_count(natural + migration)],
+		"Births minus deaths    %s  (%+.2f%% per year)" % [_signed_count(natural), float(report.get("annual_rate", 0))],
+		"Net migration    %s  (%s in, %s out)" % [_signed_count(migration), _number(arrivals), _number(departures)]
+	])
+	var destination := str(report.get("destination", ""))
+	if departures > 0 and not destination.is_empty():
+		lines.append("Destination    " + destination)
+	if events != 0:
+		lines.append("Events this month    %s  (counted separately)" % _signed_count(events))
+	lines.append("")
+	var urbanized := int(report.get("urbanized", 0))
+	if urbanized != 0:
+		lines.append("Within the province    %s moved %s" % [_number(absi(urbanized)), "to town" if urbanized > 0 else "to the countryside"])
+	lines.append("Sustainable population    " + _number(report.get("capacity")))
+	var vacancies: Dictionary = province.get("jp_vacancies", {})
+	if not vacancies.is_empty():
+		lines.append("Open jobs    %s urban, %s rural" % [_number(vacancies.get("urban", 0)), _number(vacancies.get("rural", 0))])
+		lines.append("Includes jobs from construction already ordered.")
+	var pressures := str(report.get("pressures", "")).strip_edges()
+	if not pressures.is_empty():
+		lines.append("")
+		lines.append("Local factors")
+		var line := ""
+		for factor: String in pressures.split(", ", false):
+			if not line.is_empty() and line.length() + factor.length() > 44:
+				lines.append(line)
+				line = ""
+			line += ("  ·  " if not line.is_empty() else "") + factor
+		lines.append(line)
+	_population_panel.tooltip_text = "\n".join(lines)
 
 
 func _put(key: String, value: String) -> void:

@@ -1,6 +1,51 @@
 extends RefCounted
-## Compact, cached woodcut vignettes for research. Drawn once per branch.
+## Two lazily loaded sheets serve all 40 paintings and 80 related innovations.
+## The original branch woodcuts also serve the army inspector and fallback art.
 const Style = preload("res://ui/economy_style.gd")
+const COLUMNS := ["MIL","AGR","IND","ECO","ADM"]
+const SHEETS := ["res://assets/backgrounds/japan_research_1.png","res://assets/backgrounds/japan_research_2.png"]
+const X_EDGES := [[0,308,615,922,1229,1536],[0,307,615,922,1229,1536]]
+const INSET := 4
+static var _sheets: Dictionary = {}
+static var _paintings: Dictionary = {}
+
+static func _sheet(index: int) -> Texture2D:
+	if _sheets.has(index): return _sheets[index]
+	var path: String = SHEETS[index]
+	var texture: Texture2D
+	if ResourceLoader.exists(path):
+		texture = load(path) as Texture2D
+	if texture == null and FileAccess.file_exists(path):
+		# Direct source launches can precede the editor's import pass.
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if image != null and not image.is_empty(): texture = ImageTexture.create_from_image(image)
+	_sheets[index] = texture
+	return texture
+
+static func research(entry: Dictionary) -> Texture2D:
+	var key := str(entry.get("parent_technology_id","") if entry.get("type") == "innovation" else entry.get("id",""))
+	if _paintings.has(key): return _paintings[key]
+	var category := str(entry.get("category",""))
+	var parts := key.split("_")
+	if parts.size() != 3 or parts[0] != "JP" or parts[2].length() != 2 or not parts[2].is_valid_int():
+		return scene(category)
+	var col := COLUMNS.find(parts[1])
+	# IDs run 01 through 08 in each branch. Tiers and unlock years repeat.
+	var slot := int(parts[2]) - 1
+	if col < 0 or slot < 0 or slot >= 8: return scene(category)
+	var index := slot >> 2
+	var atlas := _sheet(index)
+	if atlas == null: return scene(category)
+	var left := int(X_EDGES[index][col])
+	var width := int(X_EDGES[index][col+1]) - left
+	var cut := Rect2(left, (slot % 4) * 256, width, 256).grow(-INSET)
+	var scale := atlas.get_size() / Vector2(1536,1024)
+	var painting := AtlasTexture.new()
+	painting.atlas = atlas
+	painting.region = Rect2(cut.position * scale, cut.size * scale)
+	painting.filter_clip = true
+	_paintings[key] = painting
+	return painting
 
 static func symbol(key: String, px: int) -> Texture2D:
 	if key not in ["wheat","anvil"]: return Style._icon_texture(key,px)

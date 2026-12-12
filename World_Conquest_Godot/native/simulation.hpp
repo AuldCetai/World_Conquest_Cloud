@@ -22,6 +22,7 @@
 #include "hud_monthly.hpp"
 #include "japan_infrastructure.hpp"
 #include "japan_research.hpp"
+#include "japan_events.hpp"
 
 namespace wc {
 class Simulation {
@@ -29,6 +30,7 @@ public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
         if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
+        const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if (state.empty()) return fail("Start or load a campaign first.");
@@ -60,6 +62,14 @@ public:
         if (command == "event" && !state["events"]["pending"].empty() && state["events"]["pending"][0].value("type",std::string{})=="ai_diplomacy") {
             auto outcome=ai_diplomatic_answer(state,in.value("option",0));
             if(outcome.value("ok",false)){record(outcome);intelligence_update(state);return snapshot();}return outcome;
+        }
+        if (command=="event" && !state.at("events").at("pending").empty() &&
+            state.at("events").at("pending").front().value("type","")=="jp_choice") {
+            auto result=japanese_events.answer(state,in.value("option",-1),month_index());
+            if(!result.value("ok",false))return result;
+            systems::refresh_if_needed(state);
+            record(result,true);
+            return snapshot();
         }
         if (command == "event") {
             auto result = campaign_events::acknowledge(state, in.value("option", -1), prices);
@@ -239,6 +249,7 @@ public:
 private:
     json state = json::object();
     japan_tech::Catalog japanese_research;
+    jp_events::Catalog japanese_events;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
@@ -278,6 +289,8 @@ private:
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
+        japanese_events.configure(japan && in.contains("japan_events_json") ? exact_input(in,"japan_events") : json());
+        if(japanese_events.enabled())event_rules["japan_catalog_active"]=true;
         prices = exact_input(in, "goods_rules").at("prices");
         if(japan && economy_rules.contains("japan_harbor")){
             auto spec=economy_rules.at("japan_harbor");
@@ -434,6 +447,20 @@ private:
         if(!restored["military"].contains("daily_battle_model"))restored["log"].push_back(restored.at("id")=="japan_1400"?"Japanese battles use three days of Fire followed by three days of Shock. Previous history retained.":"Battles now resolve once/day with a random time-of-day modifier; old history is retained.");restored["military"]["daily_battle_model"]=1;restored["military"]["combat_model_version"]=2;restored["battle_rules"]=battle_rules;military_detail::validate_battle_formations(restored);country_initialize(restored,country_rules);const bool finance_upgrade=!restored.contains("governance_finance");state_finance::initialize(restored);restored["governance_finance"].erase("authority_signature");state_finance::refresh_if_needed(restored);people::initialize(restored);actors::initialize(restored);if(finance_upgrade)restored["log"].push_back("Governance/finance v1 initialized: Authority, capacity, corruption, inflation and debt; estate equilibrium base 50.");
         if(systems_upgrade)restored["log"].push_back("World systems upgraded to v1: prestige, infamy, estate accounts, climate, weather and religion initialized.");
         if (!restored.contains("events")) campaign_events::initialize(restored, event_rules, 235u);
+        // Older Japan saves could name a rebel occupation as a peace partner.
+        // Discard only that transient AI timer. Validate all other data normally.
+        if(restored.at("id")=="japan_1400" && restored.contains("peace") &&
+           restored.at("peace").contains("ai")){
+            auto& ai=restored.at("peace").at("ai");
+            for(const auto* field:{"defeated_since","surrenders"})if(ai.contains(field)&&ai.at(field).is_object()){
+                auto& records=ai.at(field);
+                for(auto it=records.begin();it!=records.end();){
+                    if(military_detail::str(it.value(),"victor")=="Neutral" && peace_detail::known(restored,it.key()))
+                        it=records.erase(it);
+                    else ++it;
+                }
+            }
+        }
         const auto peace_validation = peace_validate_state(restored);
         if (!peace_validation.value("ok", false)) return peace_validation;
         peace_initialize(restored);
@@ -442,6 +469,7 @@ private:
         state = std::move(restored);
         set_date();
         japanese_research.initialize(state);
+        if(japanese_events.enabled())jp_effects::expire(state,month_index());
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
         systems::refresh_religion(state);
         intelligence_update(state);
@@ -455,6 +483,7 @@ private:
         bool society_changed=false;
         const auto player = state.at("player_tag").get<std::string>();
         const int month = month_index();
+        if(calendar_day==1)jp_population::advance(state,economy_rules,month);
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
         const auto& provinces=state.at("provinces");
@@ -487,7 +516,10 @@ private:
                 country["monthly_army_upkeep"]=amount==upkeep.end()?0.0:std::ceil(amount->second-1e-9);
             } else country["monthly_army_upkeep"] = military_monthly_upkeep(state, tag);
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month, &owned);
-            if(finances.value("ok",false))systems::settle_estates(state,tag,finances);
+            if(finances.value("ok",false)){
+                systems::settle_estates(state,tag,finances);
+                japanese_events.income(state,tag,month,finances.value("income",0.));
+            }
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
             state_finance::settle(state,tag);
             if (tag == player && finances.value("ok", false)) log("Monthly economy settled.");
@@ -507,6 +539,7 @@ private:
         state["day"] = next;
         set_date();
         hud_monthly::begin_day(state);
+        if(japanese_events.enabled() && state.at("date").at("day")==1)jp_effects::expire(state,month_index());
         if(japanese_research.enabled() && state.at("date").at("day")==1)japanese_research.begin_month(state);
         const auto jobs = construction_advance(state, economy_rules, next);
         for (const auto& job : jobs) if (job.at("owner") == state.at("player_tag")) {
@@ -538,11 +571,12 @@ private:
             }
         }
         campaign_events::advance(state, event_rules, prices);
+        const bool changed_by_events=japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory();
-        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty());
+        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty() || changed_by_events);
         intelligence_update(state,{},state.at("id")=="japan_1400");
     }
 

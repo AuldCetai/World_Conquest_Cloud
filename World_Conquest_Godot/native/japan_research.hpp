@@ -185,6 +185,20 @@ class Catalog {
 
 public:
     bool enabled() const {return !rows.empty();}
+
+    // Events use the same parent, prerequisites, year and derived effects as
+    // normal research. One-off grants never advance the monthly RNG ledger.
+    bool can_innovate(const json& country,const string& id,int year) const {
+        const auto* row=lookup(id);
+        if(!row || !row->innovation || !country.contains("jp_research"))return false;
+        const auto known=known_by(country);
+        return !known[index.at(id)] && row->available(year,known);
+    }
+    bool grant_innovation(json& country,const string& id,int year) const {
+        if(!can_innovate(country,id,year))return false;
+        award(country,*lookup(id));
+        return true;
+    }
     void configure(const json& content,bool japan) {
         rows.clear();index.clear();edges.clear();
         if(!japan || !content.contains("japan_technologies"))return;

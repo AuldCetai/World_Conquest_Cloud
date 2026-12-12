@@ -28,6 +28,10 @@ signal load_failed(message: String)
 @export var show_locations := true
 @export var show_capitals := true
 @export var show_armies := true
+@export var show_preview := true:
+	set(enabled):
+		show_preview = enabled
+		if not enabled and _preview != null: _preview.cancel()
 
 var data: MapData
 var zoom := 1.0
@@ -135,7 +139,7 @@ func _track_pointer(point: Vector2) -> void:
 		highlight_layer.hovered_id = id
 		highlight_layer.queue_redraw()
 		province_hovered.emit(id)
-	if _japan:
+	if _japan and show_preview:
 		_preview.track(id,point)
 
 func _keyboard_pan_allowed() -> bool:

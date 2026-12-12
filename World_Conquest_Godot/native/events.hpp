@@ -172,7 +172,7 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 events["pending"].push_back(event);
             }
         }
-        if (elapsed % 2 == 0) for (auto& [tag, country] : world["countries"].items()) {
+        if (elapsed % 2 == 0 && !rules.value("japan_catalog_active",false)) for (auto& [tag, country] : world["countries"].items()) {
             if (tag == "Neutral" || facts(geography, tag).territories == 0) continue;
             auto& seen = events["national_seen"][tag];
             if (!seen.is_array()) seen = json::array();

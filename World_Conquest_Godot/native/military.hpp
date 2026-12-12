@@ -242,10 +242,14 @@ public:
     const CapitalIndex& view()const{return *scoped_capitals;}
 };
 inline int force_capacity(const json& w,const std::string& tag) {
-    if(scoped_capitals&&scoped_capitals->world==&w){auto it=scoped_capitals->force_extra.find(tag);return 600+(it==scoped_capitals->force_extra.end()?0:it->second);}
-    int cap=600;const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=str(w,"id")=="japan_1400";
+    int cap=600+(japan ? number(object(object(w,"countries"),tag),"jp_event_army_limit") : 0);
+    if(scoped_capitals&&scoped_capitals->world==&w){
+        auto it=scoped_capitals->force_extra.find(tag);
+        return std::max(0,cap+(it==scoped_capitals->force_extra.end()?0:it->second));
+    }
     for(const auto& p:object(w,"provinces").items())if(str(p.value(),"owner")==tag&&controller(p.value())==tag)cap+=military_buildings(p.value(),japan);
-    return cap;
+    return std::max(0,cap);
 }
 inline std::map<std::string,double> upkeep_by_owner(const json& w) {
     std::map<std::string,double> totals;
@@ -409,6 +413,31 @@ inline json record_casualties(json& w,const std::string& victim,const std::map<s
     }return recorded;
 }
 #include "battle_formation.inc.hpp"
+
+// Hold the last resolved result independently of the battle panel, which
+// is replaced when another battle starts at the same location.
+inline void japan_remember_battle(json& w,const json& battle,const std::vector<std::string>& keys) {
+    if(str(battle,"status")!="resolved" || array(battle,"history").empty())return;
+    std::set<std::string> present;
+    const auto& armies=object(object(w,"military"),"armies");
+    for(const auto& key:keys){
+        const auto& army=object(armies,key);
+        if(live(army)&&men(army)>0&&!routed(army))present.insert(str(army,"owner"));
+    }
+    const auto& sides=array(battle,"sides");
+    const json* victor=nullptr;
+    for(const auto& side:sides)for(const auto& tag:array(side,"tags")){
+        if(!tag.is_string()||!present.count(tag.get_ref<const std::string&>()))continue;
+        if(victor && victor!=&side)return; // unresolved or inconclusive
+        victor=&side;
+    }
+    if(!victor || sides.size()<2)return;
+    for(const auto& side:sides)for(const auto& value:array(side,"tags"))if(value.is_string()){
+        const auto& tag=value.get_ref<const std::string&>();
+        if(!neutral(tag)&&w.at("countries").contains(tag))
+            w["countries"][tag][&side==victor?"jp_last_battle_won":"jp_last_battle_lost"]=day(w);
+    }
+}
 #include "japan_supply.inc.hpp"
 inline void land_army(json& w,json& a,const std::string& province) {
     a["province"]=province;a["status"]=controller(w["provinces"][province])==str(a,"owner")?"stationed":"visiting";a.erase("movement");
@@ -1593,12 +1622,16 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     // One map pass supplies all national reserve/force-limit aggregates.
     std::map<std::string,std::pair<int,int>> reserve_limits;
     std::map<std::string,int> force_limits;
-    for(const auto& item:w["countries"].items()){reserve_limits[item.key()]={0,government_manpower(item.value())};force_limits[item.key()]=600;}
+    for(const auto& item:w["countries"].items()){
+        reserve_limits[item.key()]={0,government_manpower(item.value())};
+        force_limits[item.key()]=600+(japan ? number(item.value(),"jp_event_army_limit") : 0);
+    }
     for(const auto& item:w["provinces"].items()) {
         const auto& p=item.value();const auto tag=str(p,"owner");if(controller(p)!=tag)continue;
         force_limits[tag]+=military_buildings(p,japan_sites);
         if(land(p)&&str(p,"resource")!="none"){const int infrastructure=std::max(0,number(object(p,"development"),"Infrastructure"));reserve_limits[tag].first+=600+200*infrastructure;reserve_limits[tag].second+=5+5*infrastructure;}
     }
+    if(japan)for(auto& [tag,limit]:force_limits)limit=std::max(0,limit);
     // Province recruitment remains serial. Orders bound to an army can train
     // concurrently at distinct sites while sharing the national queue and resources.
     const bool uses_value_economy = value_economy(w);
@@ -1682,11 +1715,14 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     for(const auto& entry:as.items())if(live(entry.value())&&men(entry.value())>0&&!routed(entry.value()))groups[physical(entry.value())].push_back(entry.key());
     for(const auto& group:groups) {
         const auto& province=group.first;const auto& keys=group.second;if(!w["provinces"].contains(province))continue;
-        if(opposed(w,keys)) {
+        const bool combat=opposed(w,keys);
+        const bool resolving=japan && (combat || str(object(m["battles"],province),"status")=="active");
+        if(combat) {
             for(const auto& key:keys)if(str(as[key],"status")=="moving")land_army(w,as[key],province);
             fight(w,province,keys);for(const auto& key:keys)if(live(as[key])&&men(as[key])>0&&str(as[key],"status")!="returning")as[key]["status"]="engaged";
         }
         else if(m["battles"].contains(province))m["battles"][province]["status"]="resolved";
+        if(resolving)japan_remember_battle(w,object(m["battles"],province),keys);
         occupations(w,province,keys);
         if(!opposed(w,keys))for(const auto& key:keys)if(live(as[key])&&str(as[key],"status")=="engaged") {
             const auto tag=str(as[key],"owner");if(neutral(str(w["provinces"][province],"owner"))||!war(w,tag,controller(w["provinces"][province]))) {if(as[key].contains("movement"))arrive_or_continue(w,as[key]);else land_army(w,as[key],province);}

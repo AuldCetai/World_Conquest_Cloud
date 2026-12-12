@@ -46,7 +46,7 @@ func verify():
 	check(b.picker.item_count>=34,"Japan roster")
 	if b.cards.is_empty():quit(1);return
 	print("Dialog size ",app._nation_dialog.size," content ",b.size," viewport ",app._nation_dialog.get_visible_rect())
-	for id in b.cards:check(b.cards[id].tooltip_text.contains(b.entries[id].name_hu),"Hungarian "+id)
+	for id in b.cards:check(b.cards[id].tooltip_text.contains(b.entries[id].name_en) and b.cards[id].tooltip_text.contains(b.entries[id].description_en),"English "+id)
 	check(b.points.tooltip_text.contains("Nobility") and b.points.tooltip_text.contains("Academy"),"breakdown")
 	await snap("01-tech")
 	b.cards.JP_MIL_08.pressed.emit()

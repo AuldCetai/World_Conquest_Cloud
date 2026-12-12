@@ -79,7 +79,9 @@ var recommended_flags: HFlowContainer
 var setup_flag: TextureRect
 var target_dialog: AcceptDialog
 var target_country := ""
+const JP_EVENTS_PATH := "res://data/events/japan_events_1400_1600.json"
 var event_dialog: AcceptDialog
+var _pending_button: Button
 var editor_view: Control
 var _clock_level := 1
 var _max_speed_running := false
@@ -122,14 +124,24 @@ var _setup_map_text := ""
 var _setup_map_path := ""
 var _setup_map_modified := 0
 var _setup_revision := 0
+var _title: Control
+var _options: Control
+var _options_running := false
+var _title_audio := preload("res://ui/title_audio.gd").new()
+var _preferences := preload("res://ui/game_preferences.gd").new()
+var _files := preload("res://ui/campaign_files.gd").new()
 
 
 func _ready() -> void:
+	TranslationServer.set_locale("en")
 	Keybindings.install()
 	set_process(false)
 	get_tree().auto_accept_quit = false
 	get_tree().root.close_requested.connect(_request_exit)
 	_build_interface()
+	add_child(_title_audio)
+	_preferences.restore()
+	_preferences.apply(self,_preferences.values)
 	resized.connect(_resize_economy_window)
 	rule_data = Native.rules()
 	scenarios = Native.read_json("res://data/scenarios/index.json").get("scenarios", [])
@@ -137,8 +149,98 @@ func _ready() -> void:
 		_message("The C++ library could not be loaded. Rebuild it with tools/build_native.cmd.")
 		return
 	if "--smoke" not in OS.get_cmdline_user_args():
-		_show_setup()
+		_show_title()
 
+
+func _title_visible() -> bool:
+	return is_instance_valid(_title) and _title.visible
+
+
+func _title_available() -> bool:
+	if _quitting or is_instance_valid(_options): return false
+	for popup: Window in get_viewport().get_embedded_subwindows():
+		if popup.visible: return false
+	return _title_visible()
+
+
+func _show_title() -> void:
+	_pause_clock()
+	_resume_after_event = false
+	if is_instance_valid(event_dialog):
+		event_dialog.hide()
+		event_dialog.queue_free()
+		event_dialog = null
+	if not is_instance_valid(_title):
+		_title = preload("res://ui/title_menu.gd").new()
+		add_child(_title)
+		_title.setup(self)
+	_close_economy_window()
+	for popup: Window in get_viewport().get_embedded_subwindows():
+		if popup.visible: popup.hide()
+	campaign_interface.hide()
+	_title.present()
+
+
+func _resume_from_title() -> void:
+	if _title_visible():
+		_title.hide()
+		_title_audio.set_menu_active(false)
+	campaign_interface.show()
+	if not state.is_empty() and not state.get("events",[]).is_empty(): _defer_next_event()
+
+
+func _exit_from_title() -> void:
+	if state.is_empty():
+		_request_exit()
+		return
+	var prompt := ConfirmationDialog.new()
+	prompt.title = "Exit World Conquest?"
+	prompt.dialog_text = "The current campaign is still open. Unsaved progress will be lost."
+	prompt.ok_button_text = "Exit Game"
+	_theme_dialog(prompt)
+	add_child(prompt)
+	prompt.confirmed.connect(_request_exit)
+	prompt.canceled.connect(prompt.queue_free)
+	prompt.popup_centered()
+
+
+func _open_options() -> void:
+	if is_instance_valid(_options) or _quitting: return
+	_options_running = _clock_running()
+	_pause_clock()
+	world_map.set_process(false)
+	campaign_interface.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
+	if _title_visible(): _title.set_options_open(true)
+	_preferences.values.dark_theme = dark_theme
+	_preferences.values.difficulty = _difficulty
+	for key: String in _preferences.MAP_FLAGS: _preferences.values[key] = world_map.get(key)
+	_preferences.values.show_borders = world_map.border_layer.visible
+	_options = preload("res://ui/game_options.gd").new()
+	add_child(_options)
+	_options.setup(self)
+
+
+func _options_closed() -> void:
+	world_map.set_process(true)
+	campaign_interface.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
+	if _title_visible():
+		_title.set_options_open(false)
+		_title.buttons.Options.grab_focus()
+	elif not state.get("events",[]).is_empty():
+		_defer_next_event()
+	elif _options_running:
+		_run_clock()
+	_options_running = false
+
+
+func _maybe_autosave(before: Dictionary, after: Dictionary) -> void:
+	var interval := int(_preferences.values.autosave)
+	if interval == 0 or before.is_empty() or after.is_empty(): return
+	var old := int(before.year)*12+int(before.month)-1
+	var current := int(after.year)*12+int(after.month)-1
+	if current <= old or floori(float(current)/interval)==floori(float(old)/interval): return
+	var err: Error = _files.autosave(Native.invoke_raw("save"))
+	_message("Campaign autosaved." if err == OK else "Autosave failed. " + error_string(err))
 
 
 func _style(color: String, border: String, padding: int = 5) -> StyleBoxFlat:
@@ -348,8 +450,8 @@ func _build_interface() -> void:
 	toolbar.add_theme_constant_override("separation", 7)
 	add_child(toolbar)
 	toolbar.hide()
-	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Logs", "Advance One Day", "Interface Theme", "Keybindings", "Developer Options", "Exit"],
-		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, _request_exit])
+	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Logs", "Advance One Day", "Interface Theme", "Keybindings", "Developer Options", "Options", "Main Menu", "Exit"],
+		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, _open_options, _show_title, _request_exit])
 	var mode_names := ["Political", "Provinces", "Terrain", "Vegetation", "Trade goods", "Areas", "Regions",
 		"Markets", "Local Culture", "Primary Culture", "Religion", "Development", "Claims", "Authority", "Unrest",
 		"Relations", "Economy"]
@@ -597,6 +699,8 @@ func _build_interface() -> void:
 	status_row.custom_minimum_size.y = 24
 	status_bar.add_child(status_row)
 	status_row.add_child(mapmode_menu)
+	_pending_button = _button(status_row, "Pending event", _reopen_event, false)
+	_pending_button.hide()
 	_notice_icon = _label(status_row, "ⓘ")
 	_notice_icon.add_theme_color_override("font_color", CampaignStyle.GOLD)
 	_notice_icon.hide()
@@ -651,6 +755,7 @@ func world_fit() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _title_visible() or is_instance_valid(_options): return
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if not _binding_action.is_empty() and is_instance_valid(_bindings_dialog) and _bindings_dialog.visible:
@@ -672,6 +777,12 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
+	if is_instance_valid(_options): return
+	if _title_visible():
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_ESCAPE and _title_available() and not state.is_empty():
+			get_viewport().set_input_as_handled()
+			_resume_from_title()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and not is_instance_valid(editor_view):
 		if Keybindings.matches(event, "menu"): _open_action_menu(_game_actions)
 		elif Keybindings.matches(event, "mapmodes"): _open_action_menu(_map_actions)
@@ -789,11 +900,10 @@ func _show_setup(preferred_map: String = "") -> void:
 	dialog.canceled.connect(func():
 		if setup_window == dialog:
 			_close_nation_picker()
-			if state.is_empty() and not is_instance_valid(editor_view):
-				_request_exit()
-				return
 			_setup_revision += 1
-			_discard_world_preload())
+			_discard_world_preload()
+			if _title_visible() or (state.is_empty() and not is_instance_valid(editor_view)):
+				_show_title())
 	var body := VBoxContainer.new()
 	body.custom_minimum_size = Vector2(620, 135)
 	add_child(setup_window)
@@ -987,6 +1097,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	payload.country = country
 	payload.difficulty = _difficulty
 	payload.seed = 235 if "--smoke" in OS.get_cmdline_user_args() else int(randi())
+	if entry.id == "japan_1400": payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)
 	var response := Native.invoke("start", payload)
 	if not response.ok:
 		_message(response.get("message", "Could not start campaign."))
@@ -1005,6 +1116,10 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 		var catalog := _setup_catalog if _setup_catalog_matches(entry) else {}
 		if not world_map.load_scenario(entry.map, entry.polygons, catalog):
 			return false
+	if _title_visible():
+		_title.hide()
+		_title_audio.set_menu_active(false)
+		campaign_interface.show()
 	_resume_after_event = false
 	_pause_clock()
 	_campaign_generation += 1
@@ -1014,6 +1129,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 			child.hide()
 			child.queue_free()
 	event_dialog = null
+	_pending_button.hide()
 	_close_economy_window()
 	_selected_market = ""
 	current_scenario = entry
@@ -1082,6 +1198,7 @@ func _use_prepared_map(prepared: WCWorldMap) -> void:
 	prepared.set_process(true)
 	previous.queue_free()
 	world_map = prepared
+	_preferences.apply(self,_preferences.values,false)
 	world_map.set_meta("minimap", minimap)
 	world_map.set_meta("inspector", sidebar)
 	world_map.set_meta("army_inspector", _army_sidebar)
@@ -1097,6 +1214,7 @@ func _discard_world_preload() -> void:
 func _message(message: String) -> void:
 	notice.text = message
 	_notice_icon.visible = not message.is_empty()
+	if _title_visible(): _title.status(message)
 
 
 func _act(command: String, payload: Dictionary = {}) -> void:
@@ -1189,7 +1307,9 @@ func _finish_advance(response: Dictionary) -> void:
 		_pause_clock()
 		_message(response.get("message", "Could not advance."))
 		return
+	var before: Dictionary = state.get("date",{})
 	_render_state(response)
+	_maybe_autosave(before,state.get("date",{}))
 
 
 func _set_clock_level(level: int) -> void:
@@ -1210,7 +1330,7 @@ func _toggle_clock() -> void:
 	elif state.get("events", []).is_empty():
 		_run_clock()
 	else:
-		_defer_next_event()
+		_reopen_event()
 
 
 func _run_clock() -> void:
@@ -1369,7 +1489,23 @@ func _defer_next_event() -> void:
 	call_deferred("_show_next_event")
 
 
+func _postpone_event(dialog: AcceptDialog) -> void:
+	if dialog != event_dialog: return
+	event_dialog = null
+	dialog.hide()
+	dialog.queue_free()
+	_resume_after_event = false
+	_pending_button.tooltip_text = str(state.events[0].get("title", "")) if not state.events.is_empty() else ""
+	_pending_button.visible = not state.events.is_empty()
+
+
+func _reopen_event() -> void:
+	_pending_button.hide()
+	_defer_next_event()
+
+
 func _show_next_event() -> void:
+	if _title_visible() or is_instance_valid(_options) or _pending_button.visible: return
 	if _quitting or not is_inside_tree() or is_instance_valid(event_dialog) or state.get("events", []).is_empty():
 		return
 	if is_instance_valid(editor_view):
@@ -1389,6 +1525,17 @@ func _show_next_event() -> void:
 		_pause_clock()
 	event_dialog = AcceptDialog.new()
 	_theme_dialog(event_dialog)
+	if current_scenario.get("id","") == "japan_1400":
+		var view := item.duplicate(true)
+		if item.type not in ["jp_choice","jp_outcome"]:
+			view.type = "jp_choice" if item.type in ["choice", "ai_diplomacy"] else "jp_outcome"
+			view.category = "diplomacy" if item.type in ["ai_diplomacy","peace"] else "historical"
+			for opt: Dictionary in view.get("options", []):
+				opt.effects = [{"text_en":str(opt.get("outcome",""))}]
+		add_child(event_dialog)
+		event_dialog.canceled.connect(_postpone_event.bind(event_dialog))
+		preload("res://ui/japan_event_panel.gd").populate(self,event_dialog,view)
+		return
 	event_dialog.title = item.get("heading", "Campaign Event")
 	var body := VBoxContainer.new()
 	body.custom_minimum_size.x = 560
@@ -2174,18 +2321,16 @@ func _file_dialog(write: bool) -> void:
 	dialog.title = "Save Campaign" if write else "Load Campaign"
 	dialog.file_mode = FileDialog.FILE_MODE_SAVE_FILE if write else FileDialog.FILE_MODE_OPEN_FILE
 	dialog.access = FileDialog.ACCESS_FILESYSTEM
+	var home: String = _files.directory()
+	if not home.is_empty(): dialog.current_dir = home
+	if write: dialog.current_file = "%s-%04d-%02d-%02d.wcport" % [state.player_tag, state.date.year, state.date.month, state.date.day]
 	dialog.filters = PackedStringArray(["*.wcport ; World Conquest Godot campaigns"])
 	add_child(dialog)
 	dialog.file_selected.connect(func(path: String):
 		if write:
-			var raw := Native.invoke_raw("save")
-			if JSON.parse_string(raw).get("ok", false):
-				var file := FileAccess.open(path, FileAccess.WRITE)
-				if file != null:
-					file.store_string(raw)
-					_message("Campaign saved.")
-				else:
-					_message("Could not write campaign.")
+			var destination := path if path.get_extension().to_lower()=="wcport" else path+".wcport"
+			var err := _files.write(destination,Native.invoke_raw("save"))
+			_message("Campaign saved." if err==OK else "Could not save campaign. "+error_string(err))
 		else:
 			_load_saved(path)
 		dialog.queue_free())
@@ -2195,7 +2340,10 @@ func _file_dialog(write: bool) -> void:
 
 func _load_saved(path: String) -> void:
 	var save := Native.read_json(path)
-	var map_id: String = save.get("state", {}).get("id", "")
+	if not save.get("state") is Dictionary:
+		_message("This file is missing or is not a campaign save.")
+		return
+	var map_id: String = str(save.state.get("id",""))
 	var configured_path: String = save.get("state", {}).get("map_path", "")
 	for entry in scenarios:
 		if entry.id != map_id or not entry.ready:
@@ -2212,9 +2360,10 @@ func _load_saved(path: String) -> void:
 		var payload := rule_data.duplicate()
 		payload.map_json = FileAccess.get_file_as_string(entry.map)
 		payload.save_json = FileAccess.get_file_as_string(path)
+		if entry.id == "japan_1400": payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)
 		var result := Native.invoke("load", payload)
 		if result.get("ok", false):
-			_open_map(entry, result)
+			if _open_map(entry, result): _files.remember(path)
 		else:
 			_message(result.get("message", "Campaign file could not be loaded."))
 		return
