@@ -26,7 +26,10 @@ void vertex() {
 		// The entire rotated square stays inside this site's inscribed circle,
 		// even on small islands or along an inlet.
 		float max_width = 1.4142 * COLOR.r * (255.0 / 8.0) * map_zoom;
-		VERTEX = center + local * min(base_size, max_width / 1.6) * growth;
+		// At low development use more of the site's safe land area as well.
+		// Small coastal towns can still grow all the way to the inscribed limit.
+		float occupied = mix(0.78125, 1.0, min(level, 40.0) / 40.0);
+		VERTEX = center + local * min(1.25 * base_size * growth, max_width * occupied);
 		COLOR = vec4(1.0);
 		UV = (corner + vec2(tier, layout_row)) / vec2(4.0, 8.0);
 	} else {

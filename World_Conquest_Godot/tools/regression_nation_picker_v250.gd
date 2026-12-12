@@ -31,9 +31,37 @@ func verify() -> void:
 	await process_frame
 	for id: String in SIZES:
 		var picker := await open_picker(id)
-		check(picker.zoom == 4.0, id + " opens at 4x")
+		check(picker.zoom == (1.0 if id == "japan_1400" else 4.0), id + " opens at its intended scale")
 		check(picker.country_tags.size() == SIZES[id] and picker.country_list.item_count == SIZES[id], id + " lists every playable nation")
 		check(picker.texture != null and picker.picks != null and picker.preview.border_scope == "country_exterior", id + " has updated preview and pick map")
+		if id == "japan_1400":
+			picker._layout_labels()
+			var boxes: Array[Rect2] = []
+			var labeled := {}
+			for row: Dictionary in picker.atlas_labels.labels:
+				check(row.title == picker.catalog.countries[row.tag].short_name, "Map uses the country's own name")
+				check(not labeled.has(row.tag) and picker._owner_at(row.anchor) == row.tag, "Unique land anchor for " + row.tag)
+				check(Rect2(Vector2.ZERO, picker.map.size).encloses(row.box), "Visible label " + row.tag)
+				for other in boxes:
+					check(not other.intersects(row.box), "Labels do not overlap near " + row.tag)
+				boxes.append(row.box)
+				labeled[row.tag] = true
+				check(picker.choose_at(row.box.get_center()) == row.tag and picker.selected == row.tag, "Click label " + row.tag)
+			check(labeled.size() == SIZES[id], "All 34 Japanese names are visible together")
+			picker.zoom = 10.0
+			picker.select_nation("JASH")
+			picker._layout_labels()
+			check(picker.atlas_labels.provinces.size() > 2, "Close zoom shows province names around Kyoto")
+			for row: Dictionary in picker.atlas_labels.provinces:
+				check(picker._province_id_at(row.box.get_center()) == row.id, "Province name is on its own land")
+				check(picker.choose_at(row.box.get_center()) == picker.catalog.provinces[row.id].owner, "Province name selects its owner")
+			for row: Dictionary in picker.atlas_labels.labels:
+				check(not row.callout, "Close-up country names are printed directly on land")
+			picker.zoom = 1.0
+			picker._layout_labels()
+			check(picker.atlas_labels.provinces.is_empty(), "Zooming back out clears province names")
+		else:
+			check(picker.atlas_labels == null, id + " uses its existing map display")
 		for tag: String in picker.country_tags:
 			check(picker.select_nation(tag) and picker.selected == tag and not picker.play.disabled, id + " selects " + tag)
 			if picker.preview.country_points.has(tag):
@@ -42,6 +70,8 @@ func verify() -> void:
 				picker.center = uv
 				var rect: Rect2 = picker.map_rect()
 				check(picker.choose_at(rect.position + uv * rect.size) == tag, id + " map hit " + tag)
+		# Both axes need to be pannable for the cursor to stay anchored.
+		picker.zoom = 4.0
 		picker.center = Vector2(0.5, 0.5)
 		var cursor: Vector2 = picker.map.size * Vector2(0.42, 0.56)
 		var before: Rect2 = picker.map_rect()

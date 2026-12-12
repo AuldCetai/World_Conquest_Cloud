@@ -301,6 +301,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     const bool reveal=developer_reveal(world,tag);
     if(reveal)for(const auto& item:object(world,"provinces").items()){known.insert(item.key());visible.insert(item.key());}
     json result={{"visibility",json::object()},{"territory_owner",json::object()},{"territory_controller",json::object()},
+        {"settlement_buildings",json::object()},
         {"armies",json::array()},{"revision",num(s,"revision")}};
     if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
     const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
@@ -316,6 +317,17 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             const auto& development = object(p,"development");
             result["settlement_development"][id] = static_cast<int>(
                 num(development,"Agriculture") + num(development,"Commerce") + num(development,"Infrastructure"));
+        }
+        // Full replacement, on both full and compact snapshots. Only completed
+        // positive levels in current sight are public: remembered ownership is
+        // not permission to expose live economic data through the fog.
+        if (in_sight && flag(p,"habitable") && !flag(p,"water")) {
+            auto completed = json::object();
+            for (const auto& building : object(p,"buildings").items()) {
+                if (building.value().is_number_integer() && building.value().get<std::int64_t>() > 0)
+                    completed[building.key()] = building.value();
+            }
+            if (!completed.empty()) result["settlement_buildings"][id] = std::move(completed);
         }
         // Like map_observed_owner, unknown provinces use a live fallback; their
         // owner color is hidden by visibility0 and must not be used by an inspect UI.

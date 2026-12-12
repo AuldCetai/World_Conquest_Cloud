@@ -19,6 +19,7 @@
 #include "developer.hpp"
 #include "country_systems.hpp"
 #include "actors.hpp"
+#include "hud_monthly.hpp"
 
 namespace wc {
 class Simulation {
@@ -333,6 +334,7 @@ private:
         systems::weather_month(state,month_index(),1,true);
         systems::refresh_religion(state);
         campaign_events::initialize(state, event_rules, in.value("seed", 235u));
+        hud_monthly::initialize(state, "campaign");
         monthly_maintenance();
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
@@ -360,6 +362,7 @@ private:
         for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {
             if (!restored.at("provinces").contains(it.key())) return fail("Saved province identifiers do not match the map.");
         }
+        if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in);
         validate_economy_state(restored, economy_rules);
         validate_social_status(restored);
@@ -390,6 +393,7 @@ private:
         if (!peace_validation.value("ok", false)) return peace_validation;
         peace_initialize(restored);
         validate_intelligence_state(restored);
+        if (!restored.contains("hud_monthly")) hud_monthly::initialize(restored, "load");
         state = std::move(restored);
         set_date();
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
@@ -437,6 +441,7 @@ private:
         const int next = state.at("day").get<int>() + 1;
         state["day"] = next;
         set_date();
+        hud_monthly::begin_day(state);
         const auto jobs = construction_advance(state, economy_rules, next);
         for (const auto& job : jobs) if (job.at("owner") == state.at("player_tag")) {
             log(job.at("building").get<std::string>() + " construction " + job.at("type").get<std::string>() + ".");
@@ -613,6 +618,7 @@ private:
             types["countries"] = countries;
         }
         types["military"] = military_summary(state, player);
+        types["hud_monthly_change"] = hud_monthly::view(state, player);
         types["war_banners"] = war_banners(state,player);
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});

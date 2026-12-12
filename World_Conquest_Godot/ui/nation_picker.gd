@@ -4,6 +4,7 @@ signal nation_chosen(tag: String)
 const Native = preload("res://ui/native_campaign.gd")
 const DEFAULT_ZOOM := 4.0
 const MAX_ZOOM := 16.0
+const PROVINCE_ZOOM := 6.0
 const MODES := ["political", "terrain", "religious", "trade"]
 const NEUTRAL_TAGS := ["", "Neutral", "neutral", "NEU", "---"]
 var catalog: Dictionary
@@ -25,6 +26,10 @@ var _dragging := false
 var _drag_button := 0
 var _moved := 0.0
 var point := Vector2(-1, -1)
+var atlas_labels: RefCounted
+var province_borders: Texture2D
+var _border_image_read := false
+var _label_map_rect := Rect2()
 
 static func playable_tags(data: Dictionary) -> Array[String]:
 	var active: Dictionary = {}
@@ -48,6 +53,9 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	var valid_preview: bool = not preview.is_empty() and preview.get("map_sha256", "") == FileAccess.get_sha256(entry.map) and preview.get("polygons_sha256", "") == FileAccess.get_sha256(entry.polygons)
 	if valid_preview:
 		picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))
+		if entry.id == "japan_1400" and preview.has("label_sites") and picks != null:
+			atlas_labels = preload("res://ui/nation_map_labels.gd").new()
+			zoom = 1.0
 	else:
 		preview = {}
 	var bar := HBoxContainer.new()
@@ -65,6 +73,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
 	map.clip_contents = true
 	map.tooltip_text = "Scroll to zoom. Drag to pan. Click land or use the complete country list below."
+	if atlas_labels: map.tooltip_text = "Click a country or its name. Scroll to zoom, drag to pan, or use Fit for all Japan."
 	add_child(map)
 	map.draw.connect(_draw_map)
 	map.gui_input.connect(_pick)
@@ -174,19 +183,50 @@ func zoom_at(position: Vector2, factor: float) -> void:
 func _draw_map() -> void:
 	map.draw_rect(Rect2(Vector2.ZERO, map.size), Color("#193443"))
 	if texture != null: map.draw_texture_rect(texture, map_rect(), false)
+	if atlas_labels and zoom >= PROVINCE_ZOOM:
+		if not _border_image_read:
+			_border_image_read = true
+			var path := prefix + "province_borders.png"
+			if FileAccess.file_exists(path):
+				var lines := Image.load_from_file(ProjectSettings.globalize_path(path))
+				if lines != null and not lines.is_empty(): province_borders = ImageTexture.create_from_image(lines)
+		if province_borders != null: map.draw_texture_rect(province_borders, map_rect(), false)
 	if point.x >= 0 and texture != null:
 		var position := map_rect().position + point * map_rect().size
 		map.draw_circle(position, 5, Color("#f2d472"))
 		map.draw_arc(position, 7, 0, TAU, 24, Color.WHITE, 2, true)
+	if atlas_labels:
+		_layout_labels()
+		atlas_labels.draw(map, selected)
 
-func choose_at(position: Vector2) -> String:
-	var rect := map_rect()
-	if picks == null or not rect.has_area() or not Rect2(Vector2.ZERO, map.size).has_point(position) or not rect.has_point(position): return ""
+func _layout_labels() -> void:
+	_label_map_rect = map_rect()
+	atlas_labels.layout(_label_map_rect, map.size, preview, catalog, zoom >= PROVINCE_ZOOM, _owner_at, _province_id_at)
+
+func _province_id_at(position: Vector2) -> String:
+	return str(_province_at(position, _label_map_rect).get("province", ""))
+
+func _owner_at(position: Vector2) -> String:
+	var row := _province_at(position, _label_map_rect)
+	return str(row.get("owner", ""))
+
+func _province_at(position: Vector2, rect: Rect2) -> Dictionary:
+	if picks == null or not rect.has_area() or not Rect2(Vector2.ZERO, map.size).has_point(position) or not rect.has_point(position): return {}
 	var uv := (position - rect.position) / rect.size
 	var pixel := picks.get_pixel(clampi(int(uv.x * picks.get_width()), 0, picks.get_width() - 1), clampi(int(uv.y * picks.get_height()), 0, picks.get_height() - 1))
 	var index := pixel.r8 + pixel.g8 * 256 + pixel.b8 * 65536
-	if index <= 0 or index >= preview.locations.size() or preview.locations[index] == null: return ""
-	var row: Dictionary = preview.locations[index]
+	if index <= 0 or index >= preview.locations.size() or preview.locations[index] == null: return {}
+	return preview.locations[index]
+
+func choose_at(position: Vector2) -> String:
+	if atlas_labels:
+		_layout_labels()
+		var label_tag: String = atlas_labels.tag_at(position)
+		if not label_tag.is_empty() and select_nation(label_tag, Vector2(-1, -1), false): return label_tag
+	var rect := map_rect()
+	var row := _province_at(position, rect)
+	if row.is_empty(): return ""
+	var uv := (position - rect.position) / rect.size
 	var province: Dictionary = catalog.provinces.get(str(row.province), {})
 	if not province.get("habitable", false) or province.get("impassable", false): return ""
 	var tag := str(province.get("owner", "Neutral"))

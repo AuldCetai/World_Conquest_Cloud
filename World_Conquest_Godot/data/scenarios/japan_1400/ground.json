@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "texture": "res://assets/terrain/japan_1400_ground.jpg",
+  "world_rect": [
+    0,
+    0,
+    3000,
+    2400
+  ],
+  "pixel_size": [
+    4096,
+    3277
+  ],
+  "projection": "vertical_orthographic",
+  "seed": 1400261213,
+  "elevation_source": "project-aligned Mapzen Terrarium z8 real DEM (SRTM/GMTED/ETOPO1); PNG16 metres+12000",
+  "detail": "all relief and bathymetry from the actual DEM; tiny albedo grain only",
+  "source_metadata": "res://data/scenarios/japan_1400/source_geography/japan_dem_source.json",
+  "far_ocean_fade": {
+    "distance": "Euclidean playable coastline",
+    "world_start": 120.0,
+    "world_end": 450.0,
+    "depth_floor_far": 3500.0
+  },
+  "contains": {
+    "rivers": false,
+    "cities": false,
+    "borders": false,
+    "forest_canopies": false,
+    "rice_rows": false
+  },
+  "source_sha256": {
+    "japan_dem_z8.png": "c23c3cd00f98f5efcca6258c0ae8f8ffa1907f33979199f92dfc1af9f445153b"
+  },
+  "source_elevation_range_m": [
+    -9754,
+    3703
+  ],
+  "texture_sha256": "79a09fd729f2a998d4e717fe51bf3e2786e2b1eebf49cfd084e64412330b1807"
+}

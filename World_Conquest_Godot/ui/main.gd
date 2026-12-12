@@ -249,14 +249,67 @@ func _hud_frame(kind: String) -> PanelContainer:
 
 func _hud_stat(parent: HBoxContainer, text: String, symbol: String) -> Label:
 	var group := HBoxContainer.new()
+	group.name = text.get_slice("\n", 0).get_slice(" ", 0) + "Stat"
+	group.mouse_filter = Control.MOUSE_FILTER_PASS
 	group.add_theme_constant_override("separation", 4)
 	group.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	group.add_child(CampaignStyle.icon(symbol, 21))
+	var emblem := CampaignStyle.icon(symbol, 21)
+	emblem.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	group.add_child(emblem)
 	parent.add_child(group)
 	var label := _label(group, text)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 15)
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
+
+
+func _set_hud_tooltip(label: Label, text: String) -> void:
+	# The entire stat (including its emblem) is one hover target.
+	label.tooltip_text = text
+	label.get_parent().tooltip_text = text
+
+
+func _hud_signed_change(field: String, change: float) -> String:
+	if field == "manpower":
+		return "%+d men" % int(change)
+	if absf(change) < 0.005:
+		change = 0.0
+	return "%+.2f %s" % [change, "gold" if field == "treasury" else "points"]
+
+
+func _hud_period_dates(period: Dictionary) -> String:
+	var first: Dictionary = period.get("from_date", {})
+	var last: Dictionary = period.get("to_date", {})
+	if first.is_empty() or last.is_empty():
+		return ""
+	var start := "%d %s" % [int(first.day), MONTHS[int(first.month) - 1]]
+	if first.year != last.year:
+		start += " %d" % int(first.year)
+	return "%s – %d %s %d" % [start, int(last.day), MONTHS[int(last.month) - 1], int(last.year)]
+
+
+func _hud_monthly_lines(field: String) -> PackedStringArray:
+	var lines := PackedStringArray()
+	var observed: Dictionary = state.get("hud_monthly_change", {})
+	# A stale result for a different observer must never describe this country.
+	if observed.get("country", "") != state.get("player_tag", ""):
+		lines.append("Monthly change: not observed yet.")
+		return lines
+	var closed: Variant = observed.get("last_closed")
+	if closed is Dictionary:
+		var title := "Last observed period (since load; %s)" % _hud_period_dates(closed)
+		if closed.get("full_month", false):
+			var date: Dictionary = closed.from_date
+			title = "Last completed month (%s %d)" % [MONTHS[int(date.month) - 1], int(date.year)]
+		lines.append("%s: %s" % [title, _hud_signed_change(field, float(closed.change.get(field, 0.0)))])
+	else:
+		lines.append("Last completed month: not observed yet.")
+	var current: Dictionary = observed.get("current", {})
+	if not current.is_empty():
+		var title := "Since load" if current.get("origin", "") == "load" else "This month so far"
+		lines.append("%s (%s): %s" % [title, _hud_period_dates(current), _hud_signed_change(field, float(current.get("change", {}).get(field, 0.0)))])
+	return lines
 
 
 func _hud_divider(parent: HBoxContainer) -> void:
@@ -1113,14 +1166,23 @@ func _render_state(next: Dictionary) -> void:
 	var country: Dictionary = state.countries[state.player_tag]
 	treasury_label.text = "Gold\n%.2f" % country.get("treasury", 0.0)
 	stability_label.text = "Stability\n%d" % country.get("stability", 0)
+	var gold_lines := PackedStringArray(["Treasury balance. Actual net changes include spending, loans and events."])
+	gold_lines.append_array(_hud_monthly_lines("treasury"))
+	var monthly: Dictionary = state.get("hud_monthly_change", {})
+	if monthly.has("finance_settlement_net"):
+		gold_lines.append("Last Finance settlement net: %s." % _hud_signed_change("treasury", float(monthly.finance_settlement_net)))
+	_set_hud_tooltip(treasury_label, "\n".join(gold_lines))
+	_set_hud_tooltip(stability_label, "Stability.\n" + "\n".join(_hud_monthly_lines("stability")))
 	_refresh_manpower(state.military)
 	prestige_label.text = "Prestige\n%.1f" % country.get("prestige", 0.)
+	_set_hud_tooltip(prestige_label, "Prestige (-100 to 100): an earned diplomatic resource. Spent on agreements, diets and religious policy. Earned gradually and through victories.\n" + "\n".join(_hud_monthly_lines("prestige")))
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
 		agent_buttons[role].text="%s %d/%d" % [role.capitalize(),count.get("available",0),count.get("max",1)]
 	infamy_label.text = "Infamy\n%.1f" % country.get("infamy", 0.)
+	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy")))
 	corruption_label.text = "Corruption\n%.1f%%" % country.get("corruption", 0.)
-	corruption_label.tooltip_text = "Corruption raises non-money power costs by +%.1f%%.\nAdministrative capacity: %d / %.1f territories.\nProjected monthly corruption: %+.2f points.\nInflation: %.2f%% (higher gold prices)." % [country.get("corruption", 0), country.get("governed_territories", 0), country.get("administrative_capacity", 0), country.get("corruption_monthly_change", 0), country.get("inflation", 0)]
+	_set_hud_tooltip(corruption_label, "Corruption raises non-money power costs by +%.1f%%.\nAdministrative capacity: %d / %.1f territories.\nProjected monthly corruption: %+.2f points.\nInflation: %.2f%% (higher gold prices).\n%s" % [country.get("corruption", 0), country.get("governed_territories", 0), country.get("administrative_capacity", 0), country.get("corruption_monthly_change", 0), country.get("inflation", 0), "\n".join(_hud_monthly_lines("corruption"))])
 
 	var queue: Array = state.military.recruitment_queue
 	recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
@@ -1162,10 +1224,10 @@ func _refresh_manpower(military: Dictionary) -> void:
 	lines.append("Spent today  " + ("−%d" % spent if spent > 0 else "0"))
 	lines.append("Queued recruitment  " + ("−%d on completion" % queued if queued > 0 else "0"))
 	lines.append("Army size / limit  %d / %d" % [military.men, military.army_capacity])
-	var tooltip := "\n".join(lines)
-	var stat := manpower_label.get_parent() as HBoxContainer
-	if stat.tooltip_text != tooltip:
-		stat.tooltip_text = tooltip
+	lines.append_array(_hud_monthly_lines("manpower"))
+	var recovery_estimate := mini(maxi(0, daily) * 30, maxi(0, reserve_limit - reserve))
+	lines.append("30-day recovery estimate  +%d (current cap; no spending/cap changes)" % recovery_estimate)
+	_set_hud_tooltip(manpower_label, "\n".join(lines))
 
 
 func _defer_next_event() -> void:

@@ -42,6 +42,9 @@ var settlement_development: Dictionary = {}
 var settlement_layout_seed := 0
 var settlement_atlas: Texture2D
 var settlement_sites: Dictionary = {}
+const NAME_MODES := ["Political", "Ownership (polygons)", "Connections"]
+const NAME_FADE_START := 5.5
+const NAME_FADE_END := 7.5
 
 func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
@@ -91,7 +94,10 @@ func set_label_mode(mode: String) -> void:
 	queue_redraw()
 
 func _request_static_labels() -> void:
-	if data == null or label_mode not in ["Provinces", "Areas"] or static_labels.builds != 0 or _static_label_budget != null:
+	if data == null or map_view == null or static_labels.builds != 0 or _static_label_budget != null:
+		return
+	var automatic: bool = show_country_names and label_mode in NAME_MODES and map_view.zoom > NAME_FADE_START
+	if label_mode not in ["Provinces", "Areas"] and not automatic:
 		return
 	_static_label_budget = LoadBudget.new()
 	_build_static_labels.call_deferred(static_labels, _static_label_budget)
@@ -226,6 +232,7 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 	return item
 
 func update_camera() -> void:
+	_request_static_labels()
 	for item: MeshInstance2D in [location_batch, capital_batch]:
 		if is_instance_valid(item):
 			var material := item.material as ShaderMaterial
@@ -334,18 +341,21 @@ func _label_geometry(id: String) -> Array:
 		for ring: PackedVector2Array in rings: label_outline_bytes += ring.size() * 8
 	return _label_rings[id]
 
-func _draw_cached_label(record: Dictionary) -> void:
+func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
+	if opacity <= .001: return
 	if map_view.zoom < float(record.minimum_zoom): return
 	var point: Vector2 = map_view.world_to_screen(record.position)
 	var zoom: float = map_view.zoom
 	var scale_factor: float = zoom * float(record.font_scale)
+	var outline := Color("#16232d"); outline.a = opacity
+	var ink := Color("#e1e6e1"); ink.a = opacity
 	for glyph: Dictionary in record.glyphs:
 		if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): continue
 		var screen: Vector2 = point + glyph.offset * zoom
 		if not _on_screen(screen, 100): continue
 		draw_set_transform(screen, glyph.angle, Vector2.ONE * scale_factor)
-		draw_string_outline(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, 3, Color("#16232d"))
-		draw_string(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, Color("#e1e6e1"))
+		draw_string_outline(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, 3, outline)
+		draw_string(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, ink)
 	draw_set_transform(Vector2.ZERO)
 
 func _point(id: String) -> Vector2:
@@ -405,11 +415,16 @@ func _sprite(kind: String, point: Vector2, pixels: float, color: Color) -> void:
 
 func _draw() -> void:
 	army_hit_boxes.clear()
+	static_labels.drawn_records.clear()
 	if data == null or map_view == null:
 		return
-	if show_country_names and label_mode in ["Political", "Ownership (polygons)", "Connections"]:
+	refresh_army_layout()
+	var names := name_opacities()
+	if names.x > .001:
 		for records: Array in country_centers.values():
-			for record: Dictionary in records: _draw_cached_label(record)
+			for record: Dictionary in records: _draw_cached_label(record, names.x)
+	if names.y > .001:
+		static_labels.draw(self, static_labels.provinces, names.y, _name_blockers(), true)
 	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces)
 	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas)
 	_draw_tactical()
@@ -417,6 +432,21 @@ func _draw() -> void:
 	if selection_box.has_area():
 		draw_rect(selection_box, Color(0.3, 0.9, 0.5, 0.13))
 		draw_rect(selection_box, Color(0.5, 1.0, 0.65, 0.9), false, 1.5)
+
+func name_opacities() -> Vector2:
+	if not show_country_names or label_mode not in NAME_MODES or map_view == null: return Vector2.ZERO
+	var blend := smoothstep(NAME_FADE_START, NAME_FADE_END, map_view.zoom)
+	return Vector2(1.0 - blend, .64 * blend)
+
+func _name_blockers() -> Array[Rect2]:
+	var blockers: Array[Rect2] = []
+	for item: Dictionary in army_hit_boxes: blockers.append(item.rect.grow(3))
+	for item: Dictionary in army_markers.forecasts: blockers.append(item.rect.grow(4))
+	for item: Dictionary in tactical_records:
+		var id := str(item.get("province", ""))
+		if item.get("kind", "") == "battle" and data.centers.has(id) and int(data.visibility.get(id, 0)) >= 2:
+			blockers.append(Rect2(_point(id) + Vector2(-45,-56),Vector2(90,48)))
+	return blockers
 
 func refresh_army_layout() -> void:
 	army_markers.build(self)

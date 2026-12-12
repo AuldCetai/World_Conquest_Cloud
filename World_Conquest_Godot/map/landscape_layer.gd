@@ -1,0 +1,219 @@
+extends Node2D
+## Japan's offline landscape masks/materials and a retained vector river mesh.
+## The parent World node supplies camera transforms. No _process, camera-time
+## geometry rebuild, simulation inference or per-province draw commands.
+const MapData = preload("res://map/map_data.gd")
+const SURFACE := "res://map/landscape.gdshader"
+const RIVER_SURFACE := "res://map/river_surface.gdshader"
+const CONFIG := "res://data/scenarios/japan_1400/landscape.json"
+const RIVERS := "res://data/scenarios/japan_1400/rivers.json"
+const NATURAL_MODES := ["Political", "Provinces", "Terrain"]
+
+var data: MapData
+var mode := "Political"
+var active := false
+var texture_loads := 0
+var river_mesh_builds := 0
+var river_count := 0
+var river_points := 0
+var river_triangles := 0
+var texture_bytes := 0
+var texture_bytes_estimated := false
+var base_texture: Texture2D
+var _materials: Array[Texture2D] = []
+var _landscape: Texture2D
+var _surface_material: ShaderMaterial
+var _world_rect := Rect2()
+
+func configure(value: MapData) -> void:
+	data = value
+	active = false
+	_materials.clear()
+	_landscape = null
+	base_texture = null
+	_surface_material = null
+	material = null
+	texture_loads = 0
+	river_mesh_builds = 0
+	river_count = 0
+	river_points = 0
+	river_triangles = 0
+	texture_bytes = 0
+	texture_bytes_estimated = false
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	# Do not open metadata or load any Japan texture in other scenarios,
+	# including the normal menu's World preload.
+	if data == null or str(data.scenario.get("id", "")) != "japan_1400":
+		set_map_mode(mode)
+		queue_redraw()
+		return
+	_world_rect = Rect2(Vector2.ZERO, data.map_size)
+	var config: Dictionary = data._read_json(CONFIG) if FileAccess.file_exists(CONFIG) else {}
+	if int(config.get("schema", 0)) == 1:
+		_configure_landscape(config)
+	_configure_rivers(data._read_json(RIVERS) if FileAccess.file_exists(RIVERS) else {})
+	active = _landscape != null or river_count > 0
+	set_map_mode(mode)
+	queue_redraw()
+
+func _texture(path: String) -> Texture2D:
+	if path.is_empty(): return null
+	var texture: Texture2D
+	if ResourceLoader.exists(path): texture = load(path) as Texture2D
+	if texture != null:
+		# These PNG import sidecars guarantee mipmaps. Do not call get_image()
+		# on the normal imported route: it may read the entire texture back.
+		# Debug memory is a conservative RGBA8+mip upper bound, not a readback.
+		var dimensions := Vector2i(texture.get_width(), texture.get_height())
+		while true:
+			texture_bytes += dimensions.x * dimensions.y * 4
+			if dimensions == Vector2i.ONE: break
+			dimensions = Vector2i(maxi(1, dimensions.x / 2), maxi(1, dimensions.y / 2))
+		texture_bytes_estimated = true
+	else:
+		# Source-only launch before import: prepare the CPU mip chain before
+		# upload, then release the source Image. This also avoids GPU readback.
+		if not FileAccess.file_exists(path): return null
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if image == null or image.is_empty(): return null
+		if not image.has_mipmaps() and image.generate_mipmaps() != OK: return null
+		texture_bytes += image.get_data_size()
+		texture = ImageTexture.create_from_image(image)
+	texture_loads += 1
+	_materials.append(texture)
+	return texture
+
+func _configure_landscape(config: Dictionary) -> void:
+	base_texture = _texture(str(config.get("base_texture", "")))
+	var extent: Array = config.get("world_rect", [])
+	if extent.size() == 4:
+		var candidate := Rect2(float(extent[0]), float(extent[1]), float(extent[2]), float(extent[3]))
+		if candidate.size.x > 0 and candidate.size.y > 0: _world_rect = candidate
+	var mask := _texture(str(config.get("mask_texture", "")))
+	var forest := _texture(str(config.get("forest_texture", "")))
+	var field := _texture(str(config.get("field_texture", "")))
+	if mask == null or forest == null or field == null: return
+	_landscape = mask
+	_surface_material = ShaderMaterial.new()
+	_surface_material.shader = load(SURFACE) as Shader
+	_surface_material.set_shader_parameter("macro_mask", mask)
+	_surface_material.set_shader_parameter("forest_texture", forest)
+	_surface_material.set_shader_parameter("field_texture", field)
+	_surface_material.set_shader_parameter("world_size", _world_rect.size)
+	_surface_material.set_shader_parameter("tile_size", maxf(1, float(config.get("tile_size", 48))))
+	_surface_material.set_shader_parameter("forest_opacity", clampf(float(config.get("forest_opacity", .72)), 0, 1))
+	_surface_material.set_shader_parameter("field_opacity", clampf(float(config.get("field_opacity", .62)), 0, 1))
+	_surface_material.set_shader_parameter("field_rotation_enabled", config.get("blue_channel", "") == "field_rotation_turns")
+	material = _surface_material
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+
+func set_map_mode(value: String) -> void:
+	mode = value
+	visible = active and mode in NATURAL_MODES
+	# Sparse textures retain the political hue underneath; thematic/number
+	# maps are completely unobstructed. Terrain keeps its category palette.
+	self_modulate = Color(1, 1, 1, .84 if mode == "Terrain" else .72)
+	for child: Node in get_children():
+		if child is CanvasItem: child.modulate.a = .88 if mode == "Terrain" else .78
+
+func _draw() -> void:
+	if _landscape != null:
+		draw_texture_rect(_landscape, _world_rect, false)
+
+func _configure_rivers(source: Dictionary) -> void:
+	if int(source.get("schema", 0)) != 1: return
+	var channels: Array = []
+	for row: Dictionary in source.get("rivers", []):
+		var points := PackedVector2Array()
+		var valid := true
+		for coordinates: Array in row.get("points", []):
+			if coordinates.size() != 2:
+				valid = false; break
+			var point := Vector2(float(coordinates[0]), float(coordinates[1]))
+			if not point.is_finite() or not Rect2(Vector2.ZERO, data.map_size).grow(.01).has_point(point):
+				valid = false; break
+			if points.is_empty() or point.distance_squared_to(points[-1]) > .000001: points.append(point)
+		if not valid or points.size() < 2: continue
+		channels.append({"id": str(row.get("id", "")), "parent_id": str(row.get("parent_id", "")), "points": points, "width": clampf(float(row.get("width_map_units", .8)), .12, 8.0), "taper_source": true})
+		river_count += 1
+		river_points += points.size()
+	if channels.is_empty(): return
+	for channel: Dictionary in channels:
+		var points: PackedVector2Array = channel.points
+		# Only true headwaters taper. A reach starting at a confluence keeps
+		# full width; exact upstream/downstream joins never acquire a gap.
+		for incoming: Dictionary in channels:
+			if incoming.parent_id == channel.id and incoming.points[-1].distance_squared_to(points[0]) < .0001:
+				channel.taper_source = false; break
+		var length := 0.0
+		for index in range(1, points.size()): length += points[index - 1].distance_to(points[index])
+		channel["taper_length"] = minf(8.0, maxf(1.0, length * .18))
+		if channel.taper_source and points[0].distance_to(points[1]) > channel.taper_length:
+			points.insert(1, points[0].move_toward(points[1], channel.taper_length))
+			channel.points = points
+	var shader := ShaderMaterial.new()
+	shader.shader = load(RIVER_SURFACE) as Shader
+	# Two meshes for the entire network: bank first, water second. All river
+	# coordinates, widths, joins and end caps are baked just once on load.
+	_add_river_mesh("RiverBanks", channels, 1.0, .10, Color("#637b72"), shader)
+	_add_river_mesh("RiverWater", channels, .82, 0, Color("#91adb1"), shader)
+	river_mesh_builds += 1
+
+func _add_river_mesh(label: String, channels: Array, width_scale: float, padding: float, color: Color, shader: ShaderMaterial) -> void:
+	var vertices := PackedVector2Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	for channel: Dictionary in channels:
+		var points: PackedVector2Array = channel.points
+		var radius: float = float(channel.width) * width_scale * .5 + padding
+		var first := vertices.size()
+		var distance := 0.0
+		for index in points.size():
+			if index > 0: distance += points[index - 1].distance_to(points[index])
+			var local_radius: float = radius * smoothstep(0.0, float(channel.taper_length), distance) if channel.taper_source else radius
+			var before: Vector2 = (points[index] - points[maxi(0, index - 1)]).normalized()
+			var after: Vector2 = (points[mini(points.size() - 1, index + 1)] - points[index]).normalized()
+			if index == 0: before = after
+			if index == points.size() - 1: after = before
+			var normal := (before.orthogonal() + after.orthogonal()).normalized()
+			if normal.length_squared() < .001: normal = after.orthogonal()
+			var offset: Vector2 = normal * minf(local_radius * 2.0, local_radius / maxf(.25, absf(normal.dot(after.orthogonal()))))
+			vertices.append(points[index] - offset); uvs.append(Vector2(-1, 0))
+			vertices.append(points[index] + offset); uvs.append(Vector2(1, 0))
+			if index > 0:
+				var corner := first + index * 2
+				for vertex: int in [corner - 2, corner - 1, corner, corner, corner - 1, corner + 1]: indices.append(vertex)
+		for endpoint: Vector2 in [points[0], points[-1]]:
+			if channel.taper_source and endpoint == points[0]: continue
+			var center := vertices.size()
+			vertices.append(endpoint); uvs.append(Vector2.ZERO)
+			for step in range(13):
+				var direction := Vector2.from_angle(TAU * step / 12.0)
+				vertices.append(endpoint + direction * radius); uvs.append(direction)
+				if step > 0:
+					indices.append(center); indices.append(center + step); indices.append(center + step + 1)
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var item := MeshInstance2D.new()
+	item.name = label
+	item.mesh = mesh
+	item.material = shader
+	item.use_parent_material = false
+	item.self_modulate = color
+	add_child(item)
+	river_triangles += indices.size() / 3
+
+func debug_stats() -> Dictionary:
+	return {"active": active, "mode": mode, "visible": visible, "texture_loads": texture_loads,
+		"texture_bytes": texture_bytes, "texture_bytes_estimated": texture_bytes_estimated, "river_mesh_builds": river_mesh_builds,
+		"continuous_background": base_texture != null,
+		"rivers": river_count, "river_points": river_points, "river_triangles": river_triangles,
+		"retained_draw_calls": (1 if _landscape != null else 0) + get_child_count()}

@@ -1,11 +1,12 @@
 """Offline setup-map assets; never start a campaign or bake runtime caches.
-Run after scenario edits. Runtime uses one <=1280px image and a CPU ID raster.
+Run after scenario edits. Japan also has a close-up border overlay and label anchors.
 """
+import colorsys
 import hashlib
 import json
 import struct
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image, ImageColor, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 TERRAINS = {"Plains": "#a5b67c", "Hills": "#a59170", "Highlands": "#877d66",
@@ -72,12 +73,80 @@ def country_pick_points(world, picks, rows):
             points[tag] = [x / picks.width, y / picks.height]
     return points
 
+
+def japan_palette(world):
+    """Keep campaign colours wherever adjacent holdings already read distinctly."""
+    countries = world['countries']
+    adjacent = {tag: set() for tag in countries}
+    for _, left, right in border_edges(world):
+        a = world['provinces'].get(left, {}).get('owner')
+        b = world['provinces'].get(right, {}).get('owner')
+        if a in adjacent and b in adjacent and a != b:
+            adjacent[a].add(b)
+            adjacent[b].add(a)
+    alternatives = [tuple(round(c * 255) for c in colorsys.hls_to_rgb(h / 24, l, .52))
+                    for l in (.52, .66, .39) for h in range(24)]
+    palette = {}
+    def distance(a, b):
+        return sum(w * (x - y) ** 2 for x, y, w in zip(a, b, (1, 1.4, .8)))
+    for tag in sorted(countries, key=lambda t: (-len(adjacent[t]), t)):
+        base = ImageColor.getrgb(countries[tag]['color'])
+        neighbors = [palette[t] for t in adjacent[tag] if t in palette]
+        def rank(candidate):
+            contrast = min((distance(candidate, other) for other in neighbors), default=10000)
+            return max(0, 95 ** 2 - contrast), distance(candidate, base)
+        palette[tag] = min([base, *alternatives], key=rank)
+    return palette
+
+
+def japan_label_sites(picks, rows, targets, field, reduction):
+    """Interior points across provinces or entire holdings, including islands."""
+    small = picks.resize((picks.width // reduction, picks.height // reduction), Image.Resampling.NEAREST)
+    w, h = small.size
+    owners = [None if not row else row[field] for row in rows]
+    pixels = small.get_flattened_data() if hasattr(small, 'get_flattened_data') else small.getdata()
+    tags = [owners[r + 256 * g + 65536 * b] for r, g, b in pixels]
+    # Two passes give the Chebyshev distance to a pixel outside the holding.
+    radius = [0] * len(tags)
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            i = y * w + x
+            tag = tags[i]
+            if tag in targets and all(tags[i + d] == tag for d in (-1, 1, -w, w, -w-1, -w+1, w-1, w+1)):
+                radius[i] = 1 + min(radius[i+d] for d in (-1, -w-1, -w, -w+1))
+    for i in reversed(range(w + 1, len(tags) - w - 1)):
+        if radius[i]:
+            radius[i] = min(radius[i], 1 + min(radius[i+d] for d in (1, w-1, w, w+1)))
+    cells = {tag: {} for tag in targets}
+    for i, tag in enumerate(tags):
+        if tag not in cells:
+            continue
+        x, y = i % w, i // w
+        cell = x // 5, y // 5
+        previous = cells[tag].get(cell)
+        if previous is None or radius[i] > radius[previous]:
+            cells[tag][cell] = i
+    result = {}
+    for tag, capital in targets.items():
+        sites = [[round((i % w + .5) / w, 6), round((i // w + .5) / h, 6), round(radius[i] / w, 6)]
+                 for i in cells[tag].values()]
+        sites.sort(key=lambda s: (-s[2], (s[0]-capital[0])**2 + (s[1]-capital[1])**2))
+        if field == 'owner':
+            result[tag] = sites + [[*capital, 0]]
+        elif sites:
+            result[tag] = sites[:10]
+    return result
+
 def prepare(scenario):
     source = ROOT / scenario['map'].removeprefix('res://')
     polygons = ROOT / scenario['polygons'].removeprefix('res://')
     world = json.loads(source.read_text(encoding='utf-8'))
     geometry = json.loads(polygons.read_text(encoding='utf-8'))['polygons']
     scale = min(1280 / world['width'], 720 / world['height'])
+    japan = scenario['id'] == 'japan_1400'
+    if japan:
+        scale *= 2
+    palette = japan_palette(world) if japan else {}
     size = (round(world['width'] * scale), round(world['height'] * scale))
     images = {mode: Image.new('RGB', size, '#193443') for mode in ('political', 'terrain', 'religious', 'trade')}
     picks = Image.new('RGB', size)
@@ -98,6 +167,8 @@ def prepare(scenario):
                   'religious': religion_colors.get(faith, color(faith)), 'trade': color(province.get('resource', 'none'))}
         if isinstance(colors['political'], list):
             colors['political'] = tuple(round(v * 255) for v in colors['political'][:3])
+        if owner in palette:
+            colors['political'] = palette[owner]
         if province.get('impassable'):
             colors['political'] = '#5c6060'
         for ring in geometry.get(pid, []):
@@ -117,6 +188,18 @@ def prepare(scenario):
                 'country_border_segments': len(exterior), 'country_points': country_pick_points(world, picks, rows),
                 'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'polygons_sha256': hashlib.sha256(polygons.read_bytes()).hexdigest(), 'locations': rows}
+    if japan:
+        manifest['label_sites'] = japan_label_sites(picks, rows, manifest['country_points'], 'owner', 4)
+        centers = {p['id']: (p['x'] / world['width'], p['y'] / world['height'])
+                   for p in world['provinces'].values() if not is_water(p) and p.get('habitable')}
+        manifest['province_label_sites'] = japan_label_sites(picks, rows, centers, 'province', 2)
+        lines = Image.new('RGBA', size, (0, 0, 0, 0))
+        borders = ImageDraw.Draw(lines)
+        for (ax, ay, bx, by), left, right in border_edges(world):
+            a, b = world['provinces'].get(left, {}), world['provinces'].get(right, {})
+            if left != right and a and b and not is_water(a) and not is_water(b) and a.get('owner') == b.get('owner'):
+                borders.line((ax * scale, ay * scale, bx * scale, by * scale), fill=(31, 43, 48, 85))
+        lines.save(folder / 'province_borders.png', optimize=True)
     (folder / 'index.json').write_text(json.dumps(manifest, separators=(',', ':')), encoding='utf-8')
     print(scenario['id'], size, len(rows) - 1, 'land IDs; RGBA visible texture bytes <=', size[0] * size[1] * 4)
     return manifest['polygons_sha256']

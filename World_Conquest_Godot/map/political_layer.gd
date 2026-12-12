@@ -6,6 +6,7 @@ const FILL_SHADER = preload("res://map/political_fill.gdshader")
 const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 var data: MapData
+var natural_background: Texture2D
 var province_meshes: Dictionary = {}
 var invalid_parts := 0
 var mode := "Political"
@@ -109,12 +110,15 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 			continue
 		var item: MeshInstance2D = province_meshes[id]
 		var thematic := mode not in ["Political", "Provinces"]
+		var natural := natural_background != null and str(data.scenario.get("id", "")) == "japan_1400" and not thematic
 		var color := _color_for_mode(id) if thematic else data.country_color(data.owner(id))
 		color.a = 0.20 if data.owner(id).to_lower() == "neutral" else 0.62
+		if natural: color.a = .11 if data.owner(id).to_lower() == "neutral" else .28
 		if thematic:
 			color.a = 1.0
 		item.modulate = color
 		var material := item.material as ShaderMaterial
+		material.set_shader_parameter("natural_political", natural)
 		var occupied := not thematic and data.controller(id) != data.owner(id)
 		var control := data.country_color(data.controller(id))
 		control.a = color.a

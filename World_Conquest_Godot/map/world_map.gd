@@ -45,6 +45,8 @@ var _previous_size := Vector2.ZERO
 @onready var world: Node2D = $World
 @onready var background_layer: Node2D = $World/Background
 @onready var political_layer: Node2D = $World/PoliticalFills
+@onready var landscape_layer: Node2D = $World/Landscape
+@onready var building_layer = $World/BuildingDistricts
 @onready var border_layer: Node2D = $World/Borders
 @onready var highlight_layer: Node2D = $World/Highlights
 @onready var fog_layer: Node2D = $World/Fog
@@ -130,8 +132,16 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	data = candidate
+	building_layer.configure(data)
 	_territory_snapshot.clear()
-	background_layer.configure(data)
+	landscape_layer.configure(data)
+	if landscape_layer.base_texture != null:
+		# Replace the Japan illustration reference instead of retaining two
+		# full-map backgrounds. Analytical colours remain opaque as before.
+		data.background = landscape_layer.base_texture
+	background_layer.configure(data, landscape_layer.base_texture)
+	political_layer.natural_background = landscape_layer.base_texture
+	landscape_layer.set_map_mode(political_layer.mode)
 
 func _finish_scenario() -> void:
 	_refresh_overlay_options()
@@ -188,6 +198,8 @@ func set_selected_province(id: String) -> void:
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 	overlay_layer.set_label_mode(mode)
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
+	landscape_layer.set_map_mode(normalized)
+	building_layer.set_display(show_locations, normalized)
 	if political_layer.mode == normalized:
 		var previous: Dictionary = political_layer.mode_values
 		if values == previous:
@@ -294,6 +306,7 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
+	building_layer.apply_snapshot(state, visibility_changed)
 	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
@@ -340,6 +353,7 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
+	building_layer.set_display(show_locations, political_layer.mode)
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		overlay_layer.set(key, get(key))
 	overlay_layer.player_tag = player_tag

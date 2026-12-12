@@ -41,6 +41,21 @@ Campaign map
   Agriculture, Commerce or Infrastructure increases the settlement's size.
   At combined development 3, 6 and 10 the settlement gains a new layout.
   Locations and Capitals can be toggled independently in the map options.
+- In the Japan nation selector, Fit shows all 34 playable names. Click a name
+  or its territory to select it. At 6× zoom, province borders and local names
+  appear on the land.
+- Japan's wooded areas and rice paddies follow the scenario's land cover.
+  The continuous ground and sea relief uses Mapzen Terrain Tiles, including
+  USGS SRTM and GMTED2010 elevations and NOAA ETOPO1 bathymetry. Tile hashes
+  and credits are in data/scenarios/japan_1400/source_geography/japan_dem_source.json.
+  The Tone, Mogami and Ishikari use Natural Earth river records. The other
+  channels follow a drainage model based on elevation and terrain.
+- Finished construction adds map objects beside settlements. Each of the 14
+  building types has reserved plots. Levels 1, 4, 10 and 20 occupy successive
+  plots, up to 56 objects per province. Removing levels releases those plots.
+  The Locations option controls their visibility.
+- Hover over any of the six upper-bar statistics to see the last closed month
+  and the change so far this month. Older saves start recording at load time.
 
 v249 controls and systems
 - Both sidebars close with a circle-X at top right. Recruitment no longer lists
@@ -497,6 +512,11 @@ Az EREDETI_JAPAN helyére a simítás előtti v250-es japan_1400 mappa útvonala
 
   .venv-import\Scripts\python.exe tools\refine_japan_shared_boundaries.py --source-dir "EREDETI_JAPAN" --output-dir data\scenarios\japan_1400 --report reports\japan_refinement.json --write
   .venv-import\Scripts\python.exe tools\prepare_japan_settlement_sites.py
+  .venv-import\Scripts\python.exe tools\prepare_japan_rivers.py
+  .venv-import\Scripts\python.exe tools\generate_japan_ground.py
+  .venv-import\Scripts\python.exe tools\prepare_japan_landscape.py
+  .venv-import\Scripts\python.exe tools\prepare_building_districts.py
+  .venv-import\Scripts\python.exe tools\generate_building_objects.py
   .venv-import\Scripts\python.exe tools\prepare_campaign_previews.py
 
 A japán településgrafika újragenerálásához a játék mappájában futtasd:

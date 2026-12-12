@@ -8,6 +8,7 @@ uniform vec4 controller_color : source_color = vec4(0.5, 0.5, 0.5, 0.62);
 uniform bool occupied = false;
 uniform float relief_strength : hint_range(0.0, 1.0) = 0.78;
 uniform float political_opacity : hint_range(0.0, 1.0) = 0.72;
+uniform bool natural_political = false;
 varying vec2 world_point;
 
 void vertex() {
@@ -19,6 +20,11 @@ void fragment() {
 	if (occupied && mod(world_point.x - world_point.y, 11.0) < 3.0) {
 		paint = controller_color;
 	}
+	if (natural_political) {
+		// Japan's continuous landscape is already drawn underneath. True alpha
+		// lets it show through live legal/controller colours and occupation.
+		COLOR = paint;
+	} else {
 	// The relief mix and coefficients are the original v235 FILL_FRAGMENT.
 	vec3 base = has_background ? texture(terrain_background, world_point / map_dimensions).rgb : paint.rgb;
 	vec3 flat_color = mix(base, paint.rgb, paint.a);
@@ -26,4 +32,5 @@ void fragment() {
 	vec3 desaturated = mix(paint.rgb, vec3(dot(paint.rgb, vec3(0.299, 0.587, 0.114))), 0.12);
 	vec3 illustrated = mix(base, desaturated, political_opacity) * relief;
 	COLOR = vec4(mix(flat_color, illustrated, relief_strength), 1.0);
+	}
 }

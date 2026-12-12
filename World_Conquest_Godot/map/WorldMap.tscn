@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -7,6 +7,8 @@
 [ext_resource type="Script" path="res://map/highlight_layer.gd" id="5_highlight"]
 [ext_resource type="Script" path="res://map/fog_layer.gd" id="6_fog"]
 [ext_resource type="Script" path="res://map/overlay_layer.gd" id="7_overlay"]
+[ext_resource type="Script" path="res://map/landscape_layer.gd" id="8_landscape"]
+[ext_resource type="Script" path="res://map/building_district_layer.gd" id="9_buildings"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -28,6 +30,12 @@ script = ExtResource("2_background")
 [node name="PoliticalFills" type="Node2D" parent="World"]
 texture_filter = 2
 script = ExtResource("3_political")
+
+[node name="Landscape" type="Node2D" parent="World"]
+script = ExtResource("8_landscape")
+
+[node name="BuildingDistricts" type="MeshInstance2D" parent="World"]
+script = ExtResource("9_buildings")
 
 [node name="Borders" type="Node2D" parent="World"]
 script = ExtResource("4_borders")
