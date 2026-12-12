@@ -183,6 +183,14 @@ func run() -> void:
 				retained = retained and plots.has(record)
 			check(retained, scenario + " existing plots remain fixed as more levels are added")
 			validate_plots(map, id, plots, "%s tier%d %s" % [scenario, tier + 1, id])
+			check(layer.local_lane_count <= 2, scenario + " development uses at most two shared lanes")
+			if scenario == "japan_1400":
+				check(layer.cottage_count > 0 and layer.cottage_count <= plots.size()*3, "bounded residential infill follows existing industry")
+			for lane: PackedVector2Array in layer._plan(id).lanes:
+				var worst_turn := 0.0
+				for point in range(1,lane.size()-1):
+					worst_turn = maxf(worst_turn, absf((lane[point]-lane[point-1]).angle_to(lane[point+1]-lane[point])))
+				check(worst_turn < deg_to_rad(20.0), scenario + " shared lane bends remain rounded")
 			previous = plots.duplicate(true)
 		var stable: Dictionary = layer.placements.duplicate(true)
 		var builds: int = layer.mesh_builds
@@ -238,7 +246,8 @@ func run() -> void:
 				check(layer.placements.get(id, []).size() == 50, "native-valid developed Japan district renders50 objects with Fort/Courthouse caps")
 				validate_plots(map, id, layer.placements.get(id, []), "native-valid developed Japan district")
 				await capture_map(map, id, districts[id])
-		reports.append({"scenario": scenario, "tested_province": id, "mesh_builds": layer.mesh_builds})
+		reports.append({"scenario": scenario, "tested_province": id, "mesh_builds": layer.mesh_builds,
+				"local_lanes":layer.local_lane_count, "cottages":layer.cottage_count})
 	var report := {"ok": failures.is_empty(), "checks": checks, "failures": failures, "maps": reports,
 		"renderer": RenderingServer.get_video_adapter_name(), "display": DisplayServer.get_name(), "dll_sha256": FileAccess.get_sha256("res://bin/world_conquest.dll")}
 	var file := FileAccess.open(output_dir.path_join("building-objects-qa.json"), FileAccess.WRITE)

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://map/overlay_layer.gd" id="7_overlay"]
 [ext_resource type="Script" path="res://map/landscape_layer.gd" id="8_landscape"]
 [ext_resource type="Script" path="res://map/building_district_layer.gd" id="9_buildings"]
+[ext_resource type="Script" path="res://map/japan_tree_layer.gd" id="10_trees"]
+[ext_resource type="Script" path="res://map/intercity_roads_layer.gd" id="11_roads"]
+[ext_resource type="Script" path="res://map/japan_atmosphere.gd" id="12_sky"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -33,6 +36,16 @@ script = ExtResource("3_political")
 
 [node name="Landscape" type="Node2D" parent="World"]
 script = ExtResource("8_landscape")
+
+[node name="Atmosphere" type="Node2D" parent="World"]
+texture_filter = 4
+script = ExtResource("12_sky")
+
+[node name="IntercityRoads" type="Node2D" parent="World"]
+script = ExtResource("11_roads")
+
+[node name="Trees" type="Node2D" parent="World"]
+script = ExtResource("10_trees")
 
 [node name="BuildingDistricts" type="MeshInstance2D" parent="World"]
 script = ExtResource("9_buildings")

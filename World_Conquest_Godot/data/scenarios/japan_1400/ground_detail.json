@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "texture": "res://assets/terrain/ground_micro_detail.png",
+  "land_mask": "res://assets/terrain/japan_1400_land_coverage.png",
+  "biome_mask": "res://assets/terrain/japan_1400_landscape_mask.png",
+  "world_tile_units": 16.0,
+  "strength": 1.0,
+  "seed": 2501400,
+  "pixel_size": [
+    1024,
+    1024
+  ],
+  "channels": {
+    "r": "soil height",
+    "g": "stone coverage",
+    "b": "low vegetation",
+    "a": "directional micro relief"
+  },
+  "color_space": "linear data; no alpha-border rewriting",
+  "texture_sha256": "8e66169088cbe1d6b8da95ab389a65f31ee24e001251643ca824fa1ed85c83d0",
+  "notes": "Original periodic synthetic material, no individual tree crowns. Only material UVs are warped; DEM and geographic masks remain unchanged."
+}

@@ -1,0 +1,142 @@
+extends Node2D
+## Offline tree instances, retained by spatial chunk. Parent World supplies
+## transforms. Camera changes only cull chunks and change the LOD opacity.
+const CONFIG := "res://data/scenarios/japan_1400/trees.json"
+const NATURAL_MODES := ["Political", "Provinces", "Terrain", "Ownership (polygons)"]
+var active := false
+var view_zoom := 1.0
+var mode := "Political"
+var instance_count := 0
+var mesh_builds := 0
+var visible_instances := 0
+var visible_chunks := 0
+var tree_alpha := 0.0
+var _chunks: Array[Dictionary] = []
+var _records := PackedFloat32Array()
+var _texture: Texture2D
+var _shader: ShaderMaterial
+var _quad: QuadMesh
+var _offset := Vector2.ZERO
+var _viewport := Vector2.ZERO
+var _grid := Vector2i(4,4)
+var _crown_scale := .85
+
+func configure(data) -> void:
+	active = false
+	instance_count = 0
+	mesh_builds = 0
+	_chunks.clear()
+	_records.clear()
+	for child: Node in get_children():
+		remove_child(child)
+		child.queue_free()
+	_texture = null
+	if data == null or str(data.scenario.get("id", "")) != "japan_1400":
+		_update_visibility()
+		return
+	if not FileAccess.file_exists(CONFIG): return
+	var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
+	if not config is Dictionary or int(config.get("schema",0)) != 1: return
+	var file := FileAccess.open(str(config.get("instances","")),FileAccess.READ)
+	if file == null: return
+	_records = file.get_buffer(file.get_length()).to_float32_array()
+	instance_count = int(config.get("count",0))
+	_crown_scale = clampf(float(config.get("crown_scale",1.)),.25,1.)
+	if _records.size() != instance_count * 8:
+		_records.clear()
+		instance_count = 0
+		return
+	var path := str(config.get("atlas",""))
+	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	if _texture == null:
+		var image := Image.load_from_file(ProjectSettings.globalize_path(path))
+		if image == null or image.is_empty(): return
+		image.generate_mipmaps()
+		_texture = ImageTexture.create_from_image(image)
+	_shader = ShaderMaterial.new()
+	_shader.shader = preload("res://map/tree_crown.gdshader")
+	_quad = QuadMesh.new()
+	_quad.size = Vector2(2,2)
+	for entry: Dictionary in config.get("chunks",[]):
+		var rect: Array = entry.get("rect",[])
+		if rect.size() != 4: continue
+		_chunks.append({"rect":Rect2(rect[0],rect[1],rect[2],rect[3]).grow(.6),
+			"offset":int(entry.offset),"count":int(entry.count),"node":null})
+	active = instance_count > 0
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_update_visibility()
+
+func set_camera(zoom_value: float, camera_offset: Vector2, viewport_size: Vector2 = Vector2.ZERO) -> void:
+	view_zoom = maxf(.001,zoom_value)
+	_offset = camera_offset
+	_viewport = viewport_size if viewport_size != Vector2.ZERO else get_viewport_rect().size
+	_update_visibility()
+
+func set_view_zoom(value: float) -> void:
+	view_zoom = maxf(.001,value)
+	_update_visibility()
+
+func set_map_mode(value: String) -> void:
+	mode = value
+	_update_visibility()
+
+func _update_visibility() -> void:
+	tree_alpha = smoothstep(5.5,8.,view_zoom)
+	visible = active and mode in NATURAL_MODES and tree_alpha > .001
+	visible_chunks = 0
+	visible_instances = 0
+	if not visible: return
+	modulate = Color(1,1,1,tree_alpha * (.90 if mode == "Terrain" else .78))
+	var viewport_size := _viewport if _viewport != Vector2.ZERO else get_viewport_rect().size
+	var bounds := Rect2(-_offset/view_zoom,viewport_size/view_zoom).grow(1.)
+	for chunk: Dictionary in _chunks:
+		var showing: bool = bounds.intersects(chunk.rect)
+		var node: MultiMeshInstance2D = chunk.node
+		if showing and node == null:
+			node = _build_chunk(chunk)
+			chunk.node = node
+		if node != null: node.visible = showing
+		if showing:
+			visible_chunks += 1
+			visible_instances += int(chunk.count)
+
+func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
+	var count := int(chunk.count)
+	var buffer := PackedFloat32Array()
+	buffer.resize(count*16)
+	for i in count:
+		var source := (int(chunk.offset)+i)*8
+		var target := i*16
+		var radius := _records[source+2]*_crown_scale
+		var angle := _records[source+3]
+		var ca := cos(angle)*radius
+		var sa := sin(angle)*radius
+		# MultiMesh 2D transform is two padded vec4 rows, then color/custom.
+		buffer[target]=ca; buffer[target+1]=-sa; buffer[target+2]=0.; buffer[target+3]=_records[source]
+		buffer[target+4]=sa; buffer[target+5]=ca; buffer[target+6]=0.; buffer[target+7]=_records[source+1]
+		buffer[target+8]=_records[source+5]; buffer[target+9]=_records[source+6]; buffer[target+10]=_records[source+7]; buffer[target+11]=1.
+		buffer[target+12]=_records[source+4]; buffer[target+13]=0.; buffer[target+14]=0.; buffer[target+15]=0.
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_2D
+	batch.use_colors = true
+	batch.use_custom_data = true
+	batch.mesh = _quad
+	batch.instance_count = count
+	batch.buffer = buffer
+	var node := MultiMeshInstance2D.new()
+	node.texture = _texture
+	node.material = _shader
+	node.multimesh = batch
+	add_child(node)
+	mesh_builds += 1
+	return node
+
+func get_debug_stats() -> Dictionary:
+	var uploaded_instances := 0
+	for chunk: Dictionary in _chunks:
+		if chunk.node != null: uploaded_instances += int(chunk.count)
+	return {"active":active,"total_instances":instance_count,"chunks":_chunks.size(),
+		"visible_chunks":visible_chunks,"visible_instances":visible_instances,
+		"mesh_builds":mesh_builds,"tree_alpha":tree_alpha,"record_bytes":_records.size()*4,
+		"uploaded_instance_bytes":uploaded_instances*64,"atlas_rgba_mip_bytes":1398100 if _texture != null else 0,
+		"per_tree_nodes":0,"view_zoom":view_zoom,"crown_scale":_crown_scale}

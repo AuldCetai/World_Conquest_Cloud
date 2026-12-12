@@ -236,6 +236,11 @@ def main():
     # Remove inherited microscopic polygon-seam holes before erosion, without
     # inventing dry land: the separately buffered true water is always excluded.
     clean_land = shapely.union_all([Polygon(p.exterior, [h for h in p.interiors if Polygon(h).area >= .01]) for p in pieces(raw_land)])
+    lake_path = args.scenario / "source_geography/natural_earth_lakes.geojson"
+    if lake_path.exists():
+        from shapely.geometry import shape
+        lakes = [shape(f["geometry"]) for f in load(lake_path)["features"]]
+        water = shapely.union_all([water, *lakes])
     legal = clean_land.buffer(-COAST_GUARD).difference(water.buffer(COAST_GUARD))
     river_buffers = []
     rivers = load(rivers_path) if rivers_path.exists() else {"rivers": []}
@@ -278,6 +283,7 @@ def main():
     sources = {p.name: digest(p) for p in (world_path, geometry_path, sites_path, *material_paths) + ((rivers_path,) if rivers_path.exists() else ())}
     dem_path = args.scenario/"source_geography/japan_dem_z8.png"
     sources[dem_path.name] = digest(dem_path)
+    if lake_path.exists(): sources[lake_path.name] = digest(lake_path)
     manifest = {"schema": 1, "map_id": "japan_1400", "world_rect": [0, 0, *world_size], "pixel_size": list(size),
                 "mask_texture": "res://assets/terrain/japan_1400_landscape_mask.png",
                 "forest_texture": "res://assets/terrain/forest_topdown_tile.png",

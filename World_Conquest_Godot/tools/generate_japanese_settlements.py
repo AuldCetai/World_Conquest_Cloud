@@ -56,36 +56,42 @@ def plan(seed, category):
     rng = random.Random(BASE_SEED+seed*1009+(40003 if category == "capital" else 0))
     angle = math.radians((-21, 37, -67, 76)[seed] + rng.uniform(-8, 8))
     center = (128+rng.uniform(-7, 7), 128+rng.uniform(-6, 6))
-    local_trunk = [(rng.uniform(-5, 5)+math.sin(t*.04)*5, t) for t in range(-90, 91, 18)]
-    roads = [{"points": smooth([transform(p, center, angle) for p in local_trunk]), "width": 3.8, "stage": 0}]
-    for index, (t, sign) in enumerate(((-42, -1), (-18, 1), (23, -1), (48, 1), (-64, 1), (65, -1))):
-        length = rng.uniform(38, 70)
-        start = (math.sin(t*.04)*5, t)
-        bend = rng.uniform(-15, 14)
-        local = [start, (sign*length*.4, t+bend*.55), (sign*length*.76, t+bend), (sign*length, t+bend+rng.uniform(-9, 9))]
-        roads.append({"points": smooth([transform(p, center, angle) for p in local]), "width": rng.uniform(2.2, 3.0), "stage": 0 if index < 2 else 1 if index < 4 else 2})
-    # A short side spur produces a different branching network for every seed.
-    spur_base = roads[1+(seed % 4)]["points"][12]
-    spur_end = (spur_base[0]+rng.uniform(-23, 23), spur_base[1]+rng.choice((-1, 1))*rng.uniform(23, 37))
-    roads.append({"points": smooth([spur_base, ((spur_base[0]+spur_end[0])/2+7, (spur_base[1]+spur_end[1])/2), spur_end]), "width": 1.8, "stage": 2})
-    all_segments = [(a, b) for road in roads for a, b in zip(road["points"], road["points"][1:])]
+    main = [(-12,-99),(-19,-56),(-6,-18),(13,22),(11,65),(23,98)]
+    main = [(x+rng.uniform(-7,7),y) for x,y in main]
+    path = smooth([transform(p, center, angle) for p in main], 12)
+    roads = [{"points":path, "width":3.35, "stage":0}]
+    # One curved side lane turns gradually away from the established street.
+    sign = rng.choice((-1,1))
+    fork = path[24]
+    local = [main[2],(main[2][0]+6, -1), (sign*34,16), (sign*66,39)]
+    branch = smooth([transform(p,center,angle) for p in local], 12)
+    branch[0] = fork
+    roads.append({"points":branch, "width":2.35, "stage":1})
+    all_segments = [(a,b) for road in roads for a,b in zip(road["points"],road["points"][1:])]
     main_position = transform((-19, -6), center, angle)
     buildings = [{"id": 0, "x": main_position[0], "y": main_position[1], "w": 23 if category == "capital" else 18,
                   "h": 16 if category == "capital" else 12, "angle": math.degrees(angle)+rng.uniform(-5, 5),
                   "material": "tile", "special": category, "seed": rng.randrange(1 << 30), "radius": 21 if category == "capital" else 13}]
     candidates = []
-    for unused in range(2600):
-        r = 102*math.sqrt(rng.random())
-        theta = rng.uniform(0, math.tau)
-        p = center[0]+r*math.cos(theta), center[1]+r*math.sin(theta)
-        nearest = min((distance_segment(p, a, b) for a, b in all_segments), key=lambda q: q[0])
-        if not 10.5 < nearest[0] < 30.0:
-            continue
-        w, h = rng.uniform(10.0, 17.0), rng.uniform(7.5, 11.2)
-        rad = math.hypot(w, h)*.5+1.6
+    # Retain tight groups along the road and larger gaps between hamlets.
+    knots = [(-18,-31,17,28), (16,-7,22,17), (29,37,29,25), (-33,22,18,18)]
+    knots = [(x+rng.uniform(-9,9), y+rng.uniform(-10,10), sx,sy) for x,y,sx,sy in knots]
+    for unused in range(4200):
+        x,y,sx,sy = rng.choice(knots)
+        local = (rng.gauss(x,sx), rng.gauss(y,sy))
+        p = transform(local, center, angle)
+        r = math.dist(p,center)
+        if r > 110: continue
+        nearest = min((distance_segment(p,a,b) for a,b in all_segments), key=lambda q:q[0])
+        if nearest[0] < 6.4 or nearest[0] > 51: continue
+        w, h = rng.uniform(11,19), rng.uniform(7.5,11.8)
+        rad = math.hypot(w,h)*.5 + .35
         if min(p) < 14+rad or max(p) > CELL-14-rad:
             continue
-        candidates.append((r+rng.uniform(-11, 11), p, nearest, w, h, rad, rng.randrange(1 << 30)))
+        # The first settled front and the side clusters have distinct centres.
+        score = min(math.hypot((local[0]-kx)*1.12,local[1]-ky)*.75 + i*7
+                    for i,(kx,ky,_,_) in enumerate(knots)) + .30*r
+        candidates.append((score+rng.uniform(-4,4),p,nearest,w,h,rad,rng.randrange(1 << 30)))
     candidates.sort(key=lambda c: c[0])
     for score, p, nearest, w, h, radius, build_seed in candidates:
         if any(math.dist(p, (b["x"], b["y"])) < radius+b["radius"] for b in buildings):
@@ -231,9 +237,6 @@ def render(material, blueprint, stage):
         if len(chain) > 1:
             pen.line(points_scaled(chain), fill=177, width=round(road["width"]*SS), joint="curve")
     visible = blueprint["buildings"][:COUNTS[category][stage]]
-    for building in visible:
-        if "road_point" in building:
-            pen.line(points_scaled([(building["x"], building["y"]), building["road_point"]]), fill=150, width=round(1.35*SS))
     main = blueprint["buildings"][0]
     court = [transform(p, (main["x"], main["y"]), math.radians(main["angle"])) for p in ((-15,-13),(16,-12),(19,16),(-18,17))]
     pen.polygon(points_scaled(court), fill=115)

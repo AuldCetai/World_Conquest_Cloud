@@ -24,6 +24,11 @@ var _materials: Array[Texture2D] = []
 var _landscape: Texture2D
 var _surface_material: ShaderMaterial
 var _world_rect := Rect2()
+var view_zoom := 1.0
+
+func set_view_zoom(value: float) -> void:
+	view_zoom = value
+	if _surface_material != null: _surface_material.set_shader_parameter("view_zoom", value)
 
 func configure(value: MapData) -> void:
 	data = value
@@ -106,6 +111,7 @@ func _configure_landscape(config: Dictionary) -> void:
 	_surface_material.set_shader_parameter("forest_opacity", clampf(float(config.get("forest_opacity", .72)), 0, 1))
 	_surface_material.set_shader_parameter("field_opacity", clampf(float(config.get("field_opacity", .62)), 0, 1))
 	_surface_material.set_shader_parameter("field_rotation_enabled", config.get("blue_channel", "") == "field_rotation_turns")
+	_surface_material.set_shader_parameter("view_zoom", view_zoom)
 	material = _surface_material
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED

@@ -23,7 +23,7 @@ import math
 from pathlib import Path
 
 from shapely import union_all
-from shapely.geometry import Point, Polygon
+from shapely.geometry import Point, Polygon, shape
 from shapely.ops import nearest_points
 
 
@@ -105,6 +105,11 @@ def safe_radius(actual: float) -> float:
 def prepare(directory: Path, desired: float, limit: float):
     world = read(directory / "map.json")
     geometry = read(directory / "polygons.json")["polygons"]
+    # Authored province polygons do not cut out every real inland lake. Retain
+    # all already-dry anchors, but repair a rendered anchor inside the shipped
+    # world-XY Natural Earth lake excerpt without moving historical map data.
+    lake_path = directory / "source_geography/natural_earth_lakes.geojson"
+    lakes = union_all([shape(f["geometry"]) for f in read(lake_path)["features"]]) if lake_path.exists() else None
     sites, audit = {}, []
     for pid, province in sorted(world["provinces"].items()):
         if not province.get("habitable", False) or province.get("water", False) or province.get("terrain") in ("Ocean", "Sea Zone"):
@@ -113,6 +118,10 @@ def prepare(directory: Path, desired: float, limit: float):
         component = city_component(geometry[pid], city)
         original_radius = component.boundary.distance(city)
         anchor, full_radius = choose_anchor(component, city, desired, limit)
+        if lakes is not None and lakes.covers(anchor):
+            component = component.difference(lakes)
+            original_radius = component.boundary.distance(city) if component.contains(city) else 0.0
+            anchor, full_radius = choose_anchor(component, city, desired, limit)
         actual = component.boundary.distance(anchor)
         radius = safe_radius(actual)
         shift = city.distance(anchor)

@@ -46,6 +46,9 @@ var _previous_size := Vector2.ZERO
 @onready var background_layer: Node2D = $World/Background
 @onready var political_layer: Node2D = $World/PoliticalFills
 @onready var landscape_layer: Node2D = $World/Landscape
+@onready var road_layer: Node2D = $World/IntercityRoads
+@onready var tree_layer: Node2D = $World/Trees
+@onready var atmosphere_layer: Node2D = $World/Atmosphere
 @onready var building_layer = $World/BuildingDistricts
 @onready var border_layer: Node2D = $World/Borders
 @onready var highlight_layer: Node2D = $World/Highlights
@@ -135,13 +138,23 @@ func _begin_scenario(candidate: MapData) -> void:
 	building_layer.configure(data)
 	_territory_snapshot.clear()
 	landscape_layer.configure(data)
+	road_layer.configure(data)
+	tree_layer.configure(data)
+	atmosphere_layer.configure(data)
 	if landscape_layer.base_texture != null:
 		# Replace the Japan illustration reference instead of retaining two
 		# full-map backgrounds. Analytical colours remain opaque as before.
 		data.background = landscape_layer.base_texture
 	background_layer.configure(data, landscape_layer.base_texture)
 	political_layer.natural_background = landscape_layer.base_texture
-	landscape_layer.set_map_mode(political_layer.mode)
+	_set_scenery_mode(political_layer.mode)
+
+func _set_scenery_mode(mode: String) -> void:
+	background_layer.set_map_mode(mode)
+	landscape_layer.set_map_mode(mode)
+	road_layer.set_map_mode(mode)
+	tree_layer.set_map_mode(mode)
+	atmosphere_layer.set_map_mode(mode)
 
 func _finish_scenario() -> void:
 	_refresh_overlay_options()
@@ -149,6 +162,11 @@ func _finish_scenario() -> void:
 	hovered_province = ""
 	fit_map()
 	scenario_loaded.emit(data.province_ids.size())
+
+func _zoom_floor() -> float:
+	if data == null or data.scenario.get("id", "") != "japan_1400" or size.x < 1.0 or size.y < 1.0:
+		return minimum_zoom
+	return minf(minimum_zoom, .97 * minf(size.x/data.map_size.x, size.y/data.map_size.y))
 
 func fit_map() -> void:
 	if data == null:
@@ -158,7 +176,7 @@ func fit_map() -> void:
 	_fitted = true
 	if size.x < 1.0 or size.y < 1.0:
 		return
-	zoom = clampf(minf(size.x / data.map_size.x, size.y / data.map_size.y) * 0.97, minimum_zoom, maximum_zoom)
+	zoom = clampf(minf(size.x / data.map_size.x, size.y / data.map_size.y) * 0.97, _zoom_floor(), maximum_zoom)
 	offset = (size - data.map_size * zoom) / 2.0
 	_apply_camera()
 
@@ -170,7 +188,7 @@ func screen_to_world(point: Vector2) -> Vector2:
 
 func zoom_at(screen_point: Vector2, factor: float) -> void:
 	var anchor := screen_to_world(screen_point)
-	zoom = clampf(zoom * factor, minimum_zoom, maximum_zoom)
+	zoom = clampf(zoom * factor, _zoom_floor(), maximum_zoom)
 	offset = screen_point - anchor * zoom
 	_fitted = false
 	_apply_camera()
@@ -185,7 +203,7 @@ func focus_province(id: String, target_zoom: float = -1.0) -> void:
 	if data == null or not data.centers.has(id):
 		return
 	if target_zoom > 0.0:
-		zoom = clampf(target_zoom, minimum_zoom, maximum_zoom)
+		zoom = clampf(target_zoom, _zoom_floor(), maximum_zoom)
 	offset = size / 2.0 - data.centers[id] * zoom
 	_fitted = false
 	_apply_camera()
@@ -198,7 +216,7 @@ func set_selected_province(id: String) -> void:
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 	overlay_layer.set_label_mode(mode)
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
-	landscape_layer.set_map_mode(normalized)
+	_set_scenery_mode(normalized)
 	building_layer.set_display(show_locations, normalized)
 	if political_layer.mode == normalized:
 		var previous: Dictionary = political_layer.mode_values
@@ -363,6 +381,11 @@ func _refresh_overlay_options() -> void:
 func _apply_camera() -> void:
 	world.position = offset
 	world.scale = Vector2.ONE * zoom
+	background_layer.set_view_zoom(zoom)
+	landscape_layer.set_view_zoom(zoom)
+	road_layer.set_zoom(zoom)
+	tree_layer.set_camera(zoom, offset, size)
+	atmosphere_layer.set_zoom(zoom)
 	border_layer.view_zoom = zoom
 	highlight_layer.view_zoom = zoom
 	highlight_layer.queue_redraw()

@@ -29,13 +29,14 @@
   "source_sha256": {
     "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1",
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
-    "settlement_sites.json": "00c48ab2e8cbf696d051d4682930edf4be7d73f97500103ba6302749b751b888",
+    "settlement_sites.json": "c940521a31c4eb11fd18ad03abf5c0385f5d2debf3386539742101356903dfda",
     "forest_topdown_tile.png": "9f06a58d65d0fffcf6f8026caafc9299e18e3bc30ac23e95d0a26aa3b630520e",
     "fields_topdown_tile.png": "928e00f0367fc41cb6f1a67009fd6febde82605e21fad67e0a2e0fb1fda0f994",
     "rivers.json": "aecf50a1a6c0fb26014a3fa799b1534bc1af0781be03987fc36256bd54892602",
-    "japan_dem_z8.png": "c23c3cd00f98f5efcca6258c0ae8f8ffa1907f33979199f92dfc1af9f445153b"
+    "japan_dem_z8.png": "c23c3cd00f98f5efcca6258c0ae8f8ffa1907f33979199f92dfc1af9f445153b",
+    "natural_earth_lakes.geojson": "6f32cf22d1c0bc0db490ca3488f1d0957548d2b0664b95e965c85f7b190edb7d"
   },
-  "mask_sha256": "70b226133d1c6d68d478a1201e7bc5aff9b2f5753c4819a697f6248ef2e4cb40",
+  "mask_sha256": "f2b236f794ca5776f49665c18202d4f05d7f3d6ec6a5639f485f08d7158dae6f",
   "seed": 140020261212,
   "coast_guard": 3.5,
   "river_margin": 3.5,
@@ -52,12 +53,12 @@
   "local_forest_parameters": {
     "method": "continuous geographic biome priors + actual DEM slope/elevation",
     "target_eligible_coverage": 0.34,
-    "threshold": 0.4387771785259247
+    "threshold": 0.4390794336795807
   },
-  "legal_area": 757452.3426831767,
-  "forest_visible_pixels": 137619,
+  "legal_area": 755305.8283244718,
+  "forest_visible_pixels": 137198,
   "field_visible_pixels": 38581,
   "rice_field_parcels": 498,
-  "removed_forest_specks": 2435,
+  "removed_forest_specks": 2427,
   "notes": "Macro UV must not be warped; only repeating material UV may vary. Coast guard includes linear sampling support."
 }

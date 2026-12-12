@@ -14,8 +14,12 @@ var placements: Dictionary:
 var _data
 var _levels := {}
 var _districts := {}
+var _approaches := {}
 var _sites_loaded := false
 var _kinds: Array = []
+var _layouts: Array = []
+var local_lane_count := 0
+var cottage_count := 0
 var _plans := {}
 var _seed := 0
 var _japan := false
@@ -24,11 +28,13 @@ func configure(value) -> void:
 	_data = value
 	_levels = {}
 	_districts = {}
+	_approaches = {}
 	_sites_loaded = false
 	_plans.clear()
 	placed_counts = {}
 	_seed = 0
 	mesh_builds = 0
+	local_lane_count = 0
 	mesh = null
 	texture = null
 	_japan = _data.scenario.get("id", "") == "japan_1400"
@@ -65,7 +71,10 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		var id := str(_data.scenario.get("id", ""))
 		var path := "res://data/scenarios/%s/building_districts.json" % id
 		if FileAccess.file_exists(path): _districts = _data._read_json(path)
-	if texture == null and not counts.is_empty(): texture = _data.load_texture(ATLAS)
+		if _japan: _approaches = _data._read_json("res://data/scenarios/japan_1400/district_approaches.json")
+	if texture == null and not counts.is_empty():
+		texture = _data.load_texture(ATLAS)
+		if _layouts.is_empty(): _layouts = _data._read_json("res://data/content/town_quarters.json").get("layouts", [])
 	placed_counts = counts
 	_rebuild_mesh()
 
@@ -81,31 +90,43 @@ func _plan(id: String) -> Dictionary:
 	var radius := float(site[4])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([id, _seed, "building plots"])
-	var street_angle := rng.randf_range(-PI, PI)
-	var candidates: Array[Vector2] = []
-	# Staggered rows with small setbacks form irregular street fronts. The
-	# inscribed dry-land disk bounds every rotated corner at every zoom.
-	for j in range(-6, 7):
-		for i in range(-6, 7):
-			var offset := Vector2(i + .5 * posmod(j,2) + .13 * sin(j*1.71) + rng.randf_range(-.075,.075),
-					j + rng.randf_range(-.075,.075)) * .157
-			var local := offset.rotated(street_angle)
-			if local.length() > .91: continue
-			var position := center + local * radius
-			if position.distance_to(town) < radius * .25: continue
-			candidates.append(position)
-	candidates.sort_custom(func(a: Vector2, b: Vector2): return a.distance_squared_to(town) < b.distance_squared_to(town))
+	if _layouts.is_empty(): return {}
+	var layout: Dictionary = _layouts[rng.randi_range(0, _layouts.size()-1)]
+	var heading := (center-town).angle() if center.distance_squared_to(town) > .01 else rng.randf_range(-PI,PI)
+	var mirror := Vector2(1.0, -1.0 if rng.randf() < .5 else 1.0)
+	var lanes: Array[PackedVector2Array] = []
+	for path: Array in layout.lanes:
+		var points := PackedVector2Array()
+		for coord: Array in path:
+			var local := Vector2(coord[0],coord[1]) * mirror
+			points.append(center + local.rotated(heading) * radius)
+		lanes.append(points)
 	var plots := PackedVector2Array()
 	var angles := PackedFloat32Array()
 	var widths := PackedFloat32Array()
-	# First buildings claim the near streets. Repeated levels use increasingly
-	# distant streets and never shift another industry's existing building.
-	for point in candidates.slice(0, _kinds.size() * THRESHOLDS.size()):
+	var addresses := PackedVector2Array()
+	var cottages: Array = []
+	for lot_index in layout.lots.size():
+		var lot: Array = layout.lots[lot_index]
+		var local := Vector2(lot[0],lot[1]) * mirror
+		var point := center + local.rotated(heading) * radius
+		# Keep the front door open where the original town meets its quarter.
+		if point.distance_to(town) < minf(3.2, radius * .32): continue
 		plots.append(point)
-		angles.append(street_angle + rng.randf_range(-.16,.16) + float(rng.randi_range(0, 3))*PI*.5)
-		widths.append(radius * rng.randf_range(.108,.118))
-	var plan := {"points":plots, "angles":angles, "widths":widths,
-			"first":rng.randi_range(0, _kinds.size()-1)}
+		angles.append(heading + float(lot[3]) * mirror.y)
+		widths.append(float(lot[2]) * radius)
+		addresses.append(Vector2(lot[4],lot[5]))
+		var additions: Array = []
+		if _japan:
+			for unit: Array in layout.cottages[lot_index]:
+				var pos := center + (Vector2(unit[0],unit[1])*mirror).rotated(heading)*radius
+				if pos.distance_to(town) < minf(3.2,radius*.32): continue
+				additions.append({"point":pos, "width":float(unit[2])*radius, "angle":heading+float(unit[3])*mirror.y,
+						"cell":Vector2(2+int(unit[4]),7)})
+		cottages.append(additions)
+		if plots.size() == _kinds.size() * THRESHOLDS.size(): break
+	var plan := {"points":plots, "angles":angles, "widths":widths, "addresses":addresses,
+			"lanes":lanes, "cottages":cottages, "first":rng.randi_range(0, _kinds.size()-1)}
 	_plans[id] = plan
 	return plan
 
@@ -156,44 +177,76 @@ func _objects(id: String, counts: Dictionary) -> Array[Dictionary]:
 			var slot: int = tier * _kinds.size() + posmod(column + int(plan.first) + tier * 5, _kinds.size())
 			if slot >= plan.points.size(): continue
 			result.append({"kind":kind, "tile":column, "point":plan.points[slot],
-				"angle":plan.angles[slot], "width":plan.widths[slot]})
+				"angle":plan.angles[slot], "width":plan.widths[slot], "address":plan.addresses[slot], "slot":slot})
 	return result
 
+func _add_lane(lane: PackedVector2Array, last: int, half_width: float, vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> void:
+	var start := vertices.size()
+	for i in range(last + 1):
+		var tangent := lane[mini(i+1, lane.size()-1)] - lane[maxi(0, i-1)]
+		var normal := tangent.normalized().orthogonal() * half_width
+		var fade := minf(1.0, .35 + float(last-i)*.37)
+		vertices.append(lane[i]-normal*fade)
+		vertices.append(lane[i]+normal*fade)
+		# A constant longitudinal sample prevents the packed atlas from
+		# bleeding neighbouring transparent tiles into the lane at close zoom.
+		uv.append(Vector2(2.50, 3.11) / Vector2(4,8))
+		uv.append(Vector2(2.50, 3.89) / Vector2(4,8))
+		if i == 0: continue
+		var j := start + 2*i
+		indices.append_array(PackedInt32Array([j-2,j,j-1,j-1,j,j+1]))
+
+func _add_sprite(object: Dictionary, cell: Vector2, vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> void:
+	var start := vertices.size()
+	for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+		var offset: Vector2 = (corner - Vector2(.5,.5)) * object.width
+		vertices.append(object.point + offset.rotated(object.angle))
+		uv.append((cell + corner) / Vector2(4,8))
+	for index: int in [0,1,2,2,1,3]: indices.append(start + index)
+
 func _rebuild_mesh() -> void:
+	cottage_count = 0
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
+	local_lane_count = 0
 	for id: String in placed_counts:
 		var objects := _objects(id, placed_counts[id])
 		if objects.is_empty(): continue
-		var site: Array = _districts[id]
-		var town := Vector2(site[0], site[1])
-		var center := Vector2(site[2], site[3])
-		var entry := center + (town-center).limit_length(float(site[4]) * .91)
-		objects.sort_custom(func(a, b): return a.point.distance_squared_to(entry) < b.point.distance_squared_to(entry))
-		var connected := PackedVector2Array([entry])
-		for object in objects:
-			var point: Vector2 = object.point
-			var nearest := entry
-			for previous in connected:
-				if point.distance_squared_to(previous) < point.distance_squared_to(nearest): nearest = previous
-			connected.append(point)
-			if point.distance_squared_to(nearest) < .02: continue
-			var normal := point.direction_to(nearest).orthogonal() * float(object.width) * .065
-			var start := vertices.size()
-			vertices.append_array([nearest-normal, point-normal, nearest+normal, point+normal])
-			for corner: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
-				uv.append((Vector2(2,3) + Vector2(.01,.01) + corner * .98) / Vector2(4,8))
-			for index: int in [0,1,2,2,1,3]: indices.append(start + index)
+		var plan := _plan(id)
+		var radius := float(_districts[id][4])
+		var ends := PackedInt32Array([0,0])
 		for object: Dictionary in objects:
-			var start := vertices.size()
+			var address: Vector2 = object.address
+			ends[int(address.x)] = maxi(ends[int(address.x)], int(address.y))
+		# A front road reaches the occupied neighbourhood. Its one secondary
+		# lane joins tangentially as enough lots fill; courtyards share access.
+		if objects.size() >= 3:
+			if ends[1] > 0: ends[0] = maxi(12, ends[0])
+			for i in (2 if objects.size() >= 12 else 1):
+				var end := ends[i]
+				if end < 2: continue
+				var lane: PackedVector2Array = plan.lanes[i]
+				if i == 0 and _approaches.has(id):
+					var site: Array = _districts[id]
+					var entry: Array = _approaches[id]
+					if lane[0].distance_squared_to(Vector2(entry[0],entry[1])) < .0001:
+						lane = lane.duplicate()
+						lane.insert(0,Vector2(site[0],site[1]))
+						end += 1
+				_add_lane(lane, end, radius * (.014 if i == 0 else .010), vertices, uv, indices)
+				local_lane_count += 1
+		for object: Dictionary in objects:
 			var tile: int = object.tile
 			var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
-			for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
-				var offset: Vector2 = (corner - Vector2(.5,.5)) * object.width
-				vertices.append(object.point + offset.rotated(object.angle))
-				uv.append((cell + corner) / Vector2(4,8))
-			for index: int in [0,1,2,2,1,3]: indices.append(start + index)
+			_add_sprite(object, cell, vertices, uv, indices)
+			if not _japan or objects.size() < 3: continue
+			var limit := 1 if objects.size() < 10 or object.kind in ["Farm","Wineyard","Mine"] else 3
+			var neighbours: Array = plan.cottages[object.slot]
+			for i in mini(limit,neighbours.size()):
+				var home: Dictionary = neighbours[i]
+				_add_sprite(home, home.cell, vertices, uv, indices)
+				cottage_count += 1
 	mesh_builds += 1
 	if vertices.is_empty():
 		mesh = null

@@ -86,6 +86,21 @@ def render(material, index, japan, name):
     rng = random.Random(1837 + index)
     image = Image.new("RGBA", (CELL*SS, CELL*SS))
     roofs, props = PLANS[name]
+    if japan:
+        # Storehouses and dwellings share an irregular working yard with the
+        # principal workshop. Keep fields, kilns and other identifying props open.
+        annexes = {
+            "Armory":[(53,76,23,11,7),(78,69,12,8,79)],
+            "Courthouse":[(76,71,13,9,83)], "Farm":[(75,68,17,10,78)],
+            "Fort":[(47,77,24,10,4)], "Glassworks":[(69,28,21,11,-8),(69,74,16,10,3)],
+            "Jeweler":[(39,73,25,11,3),(76,45,17,9,83)], "Luxury Weavery":[(48,77,27,11,5)],
+            "Market":[(66,72,21,12,-11),(29,27,18,10,6)],
+            "Mine":[(24,73,23,10,8)], "Paper Mill":[(72,73,21,11,-5),(18,50,12,8,81)],
+            "Porcelain Kiln":[(58,74,23,11,4),(73,24,16,9,-7)],
+            "Smithy":[(69,31,20,10,4),(33,75,18,10,-7)],
+            "Weavery":[(65,75,22,12,5),(75,43,17,9,78)], "Wineyard":[(20,66,16,10,76)],
+        }
+        roofs = roofs + annexes[name]
     # Worn earth follows working entrances and paths. Leave the undisturbed
     # ground between the structures transparent to the local terrain.
     mask = Image.new("L", image.size)
@@ -104,7 +119,9 @@ def render(material, index, japan, name):
     for kind,x,y in props:
         paint_workyard(ImageDraw.Draw(image), kind, x, y, rng)
     for i, (x,y,w,h,angle) in enumerate(roofs):
-        finish = ("thatch" if name in ("Farm","Wineyard","Market") else "tile") if japan else "shingle"
+        finish = "shingle"
+        if japan:
+            finish = "thatch" if name in ("Farm","Wineyard","Market") or (i >= len(PLANS[name][0]) and i % 2) else "tile"
         design = {"x":x, "y":y, "w":w, "h":h, "angle":angle, "material":finish, "seed":100+index*11+i}
         draw_roof(image, material, design, special=japan and name in ("Fort","Courthouse"))
     bounds = image.getchannel("A").getbbox()
@@ -112,7 +129,8 @@ def render(material, index, japan, name):
     crop.thumbnail((86*SS,86*SS), Image.Resampling.LANCZOS)
     # Normalize transparent padding; small workshops should remain legible
     # alongside a keep at map scale without changing the map-space plot.
-    factor = min(86*SS/crop.width, 86*SS/crop.height)
+    fill = 91 if japan else 86
+    factor = min(fill*SS/crop.width, fill*SS/crop.height)
     crop = crop.resize((round(crop.width*factor),round(crop.height*factor)),Image.Resampling.LANCZOS)
     result = Image.new("RGBA",image.size)
     result.alpha_composite(crop,((result.width-crop.width)//2,(result.height-crop.height)//2))
@@ -128,6 +146,12 @@ if __name__ == "__main__":
         for style in range(2):
             tile = render(material,index,style==1,name)
             atlas.paste(tile, ((index%4)*CELL,(index//4+4*style)*CELL))
+    # Detached tile and thatch houses grow into open plots between workshops.
+    for index, finish in enumerate(("tile","thatch")):
+        house = Image.new("RGBA",(CELL*SS,CELL*SS))
+        draw_roof(house,material,{"x":48,"y":48,"w":88,"h":47 if index else 43,
+                                  "angle":0,"material":finish,"seed":471+index})
+        atlas.paste(house.resize((CELL,CELL),Image.Resampling.LANCZOS),((2+index)*CELL,7*CELL))
     # One softly edged packed-earth lane, reused by the district mesh.
     lane = material.sample("earth",(CELL,CELL),192).convert("RGBA")
     edge = Image.new("L",lane.size)
