@@ -183,7 +183,6 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 	uvs.resize(ids.size() * 4)
 	colors.resize(ids.size() * 4)
 	indices.resize(ids.size() * 6)
-	var corners := PackedVector2Array([Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE])
 	var japanese := settlement_atlas != null
 	for index in range(ids.size()):
 		var id := ids[index]
@@ -207,14 +206,21 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 		else:
 			tint = Color(1.0, 0.83, 0.3) if is_capital else data.country_color(data.owner(id))
 		var vertex := index * 4
-		for corner in range(4):
+		# Fixed quad topology. Avoid temporary arrays inside the index loop.
+		for corner in 4:
 			vertices[vertex + corner] = point
-			# The shader unpacks both local corner and level before interpolating atlas UVs.
-			uvs[vertex + corner] = corners[corner] + encoded
 			colors[vertex + corner] = tint
+		uvs[vertex] = encoded
+		uvs[vertex+1] = encoded + Vector2.RIGHT
+		uvs[vertex+2] = encoded + Vector2.DOWN
+		uvs[vertex+3] = encoded + Vector2.ONE
 		var triangle := index * 6
-		for offset in range(6):
-			indices[triangle + offset] = vertex + [0, 1, 2, 2, 1, 3][offset]
+		indices[triangle] = vertex
+		indices[triangle+1] = vertex+1
+		indices[triangle+2] = vertex+2
+		indices[triangle+3] = vertex+2
+		indices[triangle+4] = vertex+1
+		indices[triangle+5] = vertex+3
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -424,9 +430,9 @@ func _sprite(kind: String, point: Vector2, pixels: float, color: Color) -> void:
 		draw_texture_rect(sprite_cache[kind], Rect2(point - Vector2.ONE * pixels / 2.0, Vector2.ONE * pixels), false, color)
 
 func _draw() -> void:
-	army_hit_boxes.clear()
 	static_labels.drawn_records.clear()
 	if data == null or map_view == null:
+		army_hit_boxes = []
 		return
 	refresh_army_layout()
 	recruitment.build(self)

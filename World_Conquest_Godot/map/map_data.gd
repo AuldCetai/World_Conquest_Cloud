@@ -4,6 +4,9 @@ extends RefCounted
 
 const GRID_SIZE := 128.0
 const JAPAN_PALETTE := "res://assets/campaign_previews/japan_1400/country_colors.json"
+const JAPAN_ROOT := "res://data/scenarios/japan_1400/"
+const JAPAN_CACHE := JAPAN_ROOT + "geometry_cache.bin"
+const CACHE_MAGIC := "WJPG0001"
 var _political_colors: Dictionary = {}
 var scenario: Dictionary = {}
 var provinces: Dictionary = {}
@@ -25,7 +28,16 @@ var cells: Dictionary = {}
 var edges: Array = []
 var map_size := Vector2(3000.0, 2400.0)
 var visibility: Dictionary = {}
-var background: Texture2D
+var _deferred_background := ""
+var background: Texture2D:
+	get:
+		if not _deferred_background.is_empty():
+			background = load_texture(_deferred_background)
+			_deferred_background = ""
+		return background
+	set(value):
+		_deferred_background = ""
+		background = value
 var flag_cache: Dictionary = {}
 var errors: Array[String] = []
 
@@ -54,7 +66,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		if not _load_binary_geometry(geometry_path):
 			return false
 	else:
-		if not _load_json_geometry(polygon_path, map_path):
+		if not _load_cached_japan(polygon_path, map_path) and not _load_json_geometry(polygon_path, map_path):
 			return false
 	var border_path := str(scenario.get("borders_binary", ""))
 	if not border_path.is_empty():
@@ -63,11 +75,62 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 	else:
 		edges = scenario.get("render_edges", [])
 	if with_background:
-		load_background()
+		if scenario.get("id") == "japan_1400":
+			# The landscape normally supplies a better base before anyone reads
+			# this texture. Keep the original fallback available on first access.
+			background = null
+			_deferred_background = str(scenario.get("background_texture",""))
+		else:
+			load_background()
 	return not bounds.is_empty()
 
 func load_background() -> void:
 	background = load_texture(str(scenario.get("background_texture", "")))
+
+static func geometry_digest(bytes: PackedByteArray) -> PackedByteArray:
+	var hasher := HashingContext.new()
+	hasher.start(HashingContext.HASH_SHA256)
+	hasher.update(bytes)
+	return hasher.finish()
+
+# Baked by tools/prepare_japan_geometry.gd. Keep JSON authoritative for
+# custom scenarios, editor changes, older installations and failed checks.
+func _load_cached_japan(polygon_path: String, map_path: String) -> bool:
+	if map_path != JAPAN_ROOT + "map.json" or polygon_path != JAPAN_ROOT + "polygons.json" \
+			or scenario.get("id") != "japan_1400" or scenario.has("render_triangles") \
+			or scenario.has("render_triangles_path") or not FileAccess.file_exists(JAPAN_CACHE):
+		return false
+	var file := FileAccess.open(JAPAN_CACHE, FileAccess.READ)
+	if file == null or file.get_length() <= 168 or file.get_length() > 16777216: return false
+	if file.get_buffer(8).get_string_from_ascii() != CACHE_MAGIC: return false
+	for path: String in [polygon_path, JAPAN_ROOT + "render_triangles.json"]:
+		if file.get_buffer(64).get_string_from_ascii() != FileAccess.get_sha256(path): return false
+	var digest := file.get_buffer(32)
+	var payload := file.get_buffer(file.get_length() - file.get_position())
+	if payload.is_empty() or geometry_digest(payload) != digest: return false
+	var baked: Variant = bytes_to_var(payload)
+	if not baked is Dictionary or not baked.get("borders") is PackedFloat32Array \
+			or baked.borders.is_empty() or baked.borders.size() % 6 != 0: return false
+	var ids: Array[String] = []
+	ids.assign(provinces.keys())
+	ids.sort()
+	if baked.get("ids") != ids: return false
+	for key: String in ["rings","fills","triangles","bounds"]:
+		if not baked.get(key) is Dictionary or baked[key].size() != ids.size(): return false
+	for id: String in ids:
+		if not baked.rings.get(id) is Array or not baked.fills.get(id) is Array \
+				or not baked.triangles.get(id) is PackedVector2Array or not baked.bounds.get(id) is Rect2 \
+				or baked.triangles[id].is_empty() or baked.triangles[id].size() % 3 != 0: return false
+	# Commit only after validating the whole sidecar. Centres and spatial
+	# buckets still follow the live scenario, including edited town positions.
+	province_ids = ids
+	outlines = baked.rings
+	fill_parts = baked.fills
+	border_rows = baked.borders
+	packed_triangles = baked.triangles
+	for id: String in province_ids:
+		_register_bounds(id,baked.bounds[id])
+	return true
 
 func _load_json_geometry(polygon_path: String, map_path: String) -> bool:
 	var geometry: Dictionary = _read_json(polygon_path)
@@ -125,7 +188,10 @@ func _load_binary_geometry(path: String) -> bool:
 		errors.append("Missing original binary geometry: " + path)
 		return false
 	file.big_endian = false
-	if file.get_length() < 12 or file.get_buffer(4).get_string_from_ascii() != "WCGM" or file.get_32() != 1:
+	# FileAccess.get_length() can seek and restore the cursor on Windows.
+	# Read it once per file instead of repeating it for thousands of rings.
+	var length := file.get_length()
+	if length < 12 or file.get_buffer(4).get_string_from_ascii() != "WCGM" or file.get_32() != 1:
 		errors.append("Unsupported map geometry binary: " + path)
 		return false
 	for id: Variant in provinces:
@@ -135,7 +201,7 @@ func _load_binary_geometry(path: String) -> bool:
 		errors.append("Binary geometry and scenario province counts differ.")
 		return false
 	for id: String in province_ids:
-		if file.get_position() + 4 > file.get_length():
+		if file.get_position() + 4 > length:
 			return _binary_truncated(path)
 		var ring_count := file.get_32()
 		var rings: Array[PackedFloat64Array] = []
@@ -144,10 +210,10 @@ func _load_binary_geometry(path: String) -> bool:
 		var max_x := -INF
 		var max_y := -INF
 		for _ring in range(ring_count):
-			if file.get_position() + 4 > file.get_length():
+			if file.get_position() + 4 > length:
 				return _binary_truncated(path)
 			var count := file.get_32()
-			if count * 16 > file.get_length() - file.get_position():
+			if count * 16 > length - file.get_position():
 				return _binary_truncated(path)
 			var coordinates := file.get_buffer(count * 16).to_float64_array()
 			if count < 3:
@@ -164,14 +230,14 @@ func _load_binary_geometry(path: String) -> bool:
 			return false
 		precise_outlines[id] = rings
 		_register_bounds(id, Rect2(Vector2(min_x, min_y), Vector2(max_x - min_x, max_y - min_y)))
-		if file.get_position() + 4 > file.get_length():
+		if file.get_position() + 4 > length:
 			return _binary_truncated(path)
 		var count := file.get_32()
-		if count % 3 != 0 or count * 8 > file.get_length() - file.get_position():
+		if count % 3 != 0 or count * 8 > length - file.get_position():
 			return _binary_truncated(path)
 		packed_triangles[id] = file.get_buffer(count * 8).to_vector2_array()
 		triangle_vertex_count += count
-	if file.get_position() != file.get_length():
+	if file.get_position() != length or file.get_length() != length:
 		errors.append("Unexpected trailing binary geometry data: " + path)
 		return false
 	binary_geometry = true

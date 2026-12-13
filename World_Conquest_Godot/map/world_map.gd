@@ -6,6 +6,8 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
 signal province_selected(province_id: String)
+## Japan can route a click through army, battle and work markers to the land below.
+var selecting_diplomacy := Callable()
 signal recruitment_selected(province_id: String)
 signal construction_selected(province_id: String)
 signal province_hovered(province_id: String)
@@ -42,6 +44,7 @@ var selected_province := ""
 var hovered_province := ""
 var player_tag := ""
 var _territory_snapshot: Dictionary = {}
+var _scenery_snapshot: Array = []
 var _drag_button := 0
 var _press_position := Vector2.ZERO
 var _drag_distance := 0.0
@@ -105,7 +108,7 @@ func _process(delta: float) -> void:
 func visible_map_rect() -> Rect2:
 	var area := Rect2(Vector2.ZERO,size)
 	if _japan:
-		for key in ["inspector","army_inspector"]:
+		for key in ["inspector","army_inspector","diplomacy_inspector"]:
 			if not has_meta(key): continue
 			var panel := get_meta(key) as Control
 			if not is_instance_valid(panel) or not panel.is_visible_in_tree() or panel.get_viewport() != get_viewport(): continue
@@ -228,6 +231,7 @@ func _begin_scenario(candidate: MapData) -> void:
 		add_child(_hover_after_pan)
 	building_layer.configure(data)
 	_territory_snapshot.clear()
+	_scenery_snapshot = []
 	mountains.configure(data)
 	landscape_layer.configure(data)
 	waterworks.configure(data)
@@ -465,12 +469,7 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
-	road_layer.apply_snapshot(state, visibility_changed)
-	bridge_layer.apply_snapshot(state, visibility_changed)
-	harbor_layer.apply_snapshot(state, visibility_changed)
-	waterworks.apply_snapshot(state, visibility_changed)
-	mines.apply_snapshot(state, visibility_changed or owners_changed)
-	building_layer.apply_snapshot(state, visibility_changed)
+	_apply_scenery(state,visibility_changed,owners_changed,development_changed)
 	if _japan and _preview.visible:
 		if visibility_changed or not changed.is_empty() or training_changed or projects_changed:
 			_preview.show_at(_preview._id, _preview._point)
@@ -479,6 +478,23 @@ func apply_state(state: Dictionary) -> void:
 	if owners_changed or visibility_changed or capitals_changed or development_changed:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
+
+func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development: bool) -> void:
+	# All six Japanese layers consume the same immutable public snapshot.
+	# Compare the building ledger just once on unchanged simulation ticks.
+	# Partial editor updates and observer changes always reach the layers.
+	if _japan and state.has_all(["player_tag","visibility","settlement_buildings","settlement_development","road_upgrades","mine_limits"]):
+		var current := [player_tag,state.road_upgrades,state.mine_limits,state.settlement_buildings]
+		if not sight and not ownership and not development and current == _scenery_snapshot: return
+		_scenery_snapshot = current
+	else:
+		_scenery_snapshot = []
+	road_layer.apply_snapshot(state, sight)
+	bridge_layer.apply_snapshot(state, sight)
+	harbor_layer.apply_snapshot(state, sight)
+	waterworks.apply_snapshot(state, sight)
+	mines.apply_snapshot(state, sight or ownership)
+	building_layer.apply_snapshot(state, sight)
 
 func set_display_options(options: Dictionary) -> void:
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
@@ -517,6 +533,7 @@ func refresh_after_metadata_edit() -> void:
 	# The editor may replace the underlying dictionaries before notifying us.
 	# Explicitly invalidate retained appearance and metadata dependent markers.
 	_territory_snapshot.clear()
+	_scenery_snapshot = []
 	overlay_layer.army_markers.invalidate()
 	overlay_layer.invalidate_static_labels()
 	_refresh_state_layers()
@@ -601,6 +618,11 @@ func _gui_input(event: InputEvent) -> void:
 				if _drag_distance < 5.0:
 					var id := get_province_at_screen(event.position)
 					if event.button_index == MOUSE_BUTTON_LEFT:
+						if _japan and selecting_diplomacy.is_valid() and selecting_diplomacy.call():
+							province_selected.emit(id)
+							_drag_button = 0
+							accept_event()
+							return
 						var battle_id: String = overlay_layer.pick_battle(event.position)
 						if not battle_id.is_empty():
 							battle_selected.emit(battle_id); _drag_button = 0; accept_event(); return

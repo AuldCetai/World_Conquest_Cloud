@@ -86,3 +86,6 @@ func _declare() -> void:
 	_refresh()
 	if confirm.disabled: return
 	await app._act("declare_war", _payload())
+	if app.state.get("id","") == "japan_1400" and app._at_war_with(target) and get_window() is AcceptDialog:
+		get_window().hide()
+		get_window().queue_free()

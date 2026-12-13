@@ -173,6 +173,19 @@ func _toggle(page: Control, key: String, heading: String, hint := "") -> void:
 func _levels() -> void:
 	host._title_audio.set_levels(draft.master,draft.music,draft.effects,draft.muted)
 
+func _map_preset(detailed: bool) -> void:
+	# Only edit the pending map settings. Keep resolution and frame cap independent.
+	draft.japan_closeup = detailed
+	draft.japan_canopy = detailed
+	controls.japan_closeup.set_pressed_no_signal(detailed)
+	controls.japan_closeup.text = "On" if detailed else "Off"
+	controls.japan_canopy.select(0 if detailed else 1)
+	_mark_preset()
+
+func _mark_preset() -> void:
+	controls.performance.set_pressed_no_signal(not draft.japan_closeup and not draft.japan_canopy)
+	controls.detailed.set_pressed_no_signal(draft.japan_closeup and draft.japan_canopy)
+
 func _slider(page: Control,key: String, heading: String, increment: float) -> void:
 	var line := _row(page,heading)
 	var slider := HSlider.new()
@@ -215,11 +228,24 @@ func _build() -> void:
 	controls.resolution.disabled = draft.window_mode != 0
 	_pick(display,"fps","Frame limit",Prefs.CHOICES.fps,["Unlimited","30 FPS","60 FPS","90 FPS","120 FPS","144 FPS","240 FPS"])
 	_toggle(display,"vsync","Vertical sync")
+	var presets := _row(display, "Japan map preset")
+	var performance := _button(presets, "Performance", _map_preset.bind(false))
+	var detailed := _button(presets, "Detailed", _map_preset.bind(true))
+	for b in [performance,detailed]:
+		b.toggle_mode = true
+		b.custom_minimum_size.x = 155
+	performance.tooltip_text = "Use classic trees and skip extra close-up scenery to reduce graphics memory use."
+	detailed.tooltip_text = "Show detailed trees and extra scenery when zoomed in."
+	controls.performance = performance
+	controls.detailed = detailed
 	var detail_hint := "Adds rice fields, trees and detail to towns and army markers when you zoom in on Japan."
 	if KEY_F10 not in codes.values():
 		detail_hint += "\nPress F10 on the Japan map to switch this setting."
 	_toggle(display,"japan_closeup","Close-up detail (Japan)",detail_hint)
 	_pick(display,"japan_canopy","Trees (Japan)",[true,false],["Detailed","Classic"])
+	controls.japan_closeup.toggled.connect(func(_value: bool): _mark_preset())
+	controls.japan_canopy.item_selected.connect(func(_i: int): _mark_preset())
+	_mark_preset()
 	_pick(display,"dark_theme","Campaign interface",[true,false],["Navy, gold and parchment","Light brown and silver"])
 	Ink.label(display,"Fullscreen uses the monitor’s native resolution. Display changes require confirmation.",16,Ink.MUTED).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var audio := _page()

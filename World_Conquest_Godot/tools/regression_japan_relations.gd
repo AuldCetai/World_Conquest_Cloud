@@ -93,7 +93,7 @@ func verify():
 	check(view._feedback.visible and not view._feedback.text.is_empty(),"Result visible")
 	await snap("Envoy")
 	var pact:Button=view.find_child("non_aggression",true,false)
-	check(is_instance_valid(pact) and pact.text.contains("%"),"Acceptance probability")
+	check(is_instance_valid(pact) and pact.get_node("Caption/Outcome").text.contains("%"),"Acceptance probability")
 	pact.pressed.emit()
 	await settle()
 	check(view.find_child("non_aggression",true,false).disabled,"Refusal cooldown or active agreement")

@@ -31,7 +31,13 @@ func set_view_zoom(value: float) -> void:
 	if _detail_material != null:
 		_detail_material.set_shader_parameter("view_zoom", value)
 		var close_detail := preload("res://map/japan_closeup.gd").enabled
-		if value > 7.0 and close_detail and _elevations == null: _bind_elevations()
+		if not close_detail and _elevations != null:
+			# The material holds a second reference to the elevation texture.
+			_detail_material.set_shader_parameter("has_elevations", false)
+			_detail_material.set_shader_parameter("elevations", null)
+			_elevations = null
+		elif value > 7.0 and close_detail and _elevations == null:
+			_bind_elevations()
 		_detail_material.set_shader_parameter("close_detail", close_detail)
 
 func set_map_mode(value: String) -> void:

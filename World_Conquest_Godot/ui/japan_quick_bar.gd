@@ -10,6 +10,7 @@ const ITEMS := {
 	"finance": ["Finance", "income", "Open the budget and trade routes."],
 	"tech": ["Tech", "culture", "Open technology and choose research."],
 	"clan": ["Clan", "stability", "Manage succession, family education, marriages and legacy."],
+	"diplomacy": ["Diplomacy", "diplomacy", "Open clan diplomacy, then click provinces on the map to switch clans."],
 }
 var app: Control
 
@@ -23,6 +24,7 @@ func setup(host: Control) -> void:
 	for action: String in ITEMS:
 		var button := Button.new()
 		button.name = action
+		button.toggle_mode = action == "diplomacy"
 		button.focus_mode = Control.FOCUS_NONE
 		button.accessibility_name = Keys.TITLES[action]
 		button.pressed.connect(_request.bind(action))
@@ -54,8 +56,8 @@ func refresh_hints() -> void:
 		var key := row.get_node("Key") as Label
 		var hint := Keys.caption(action)
 		key.text = hint
-		key.visible = app.size.x >= 1370 and hint.length() <= 3
-		row.get_node("Title").visible = app.size.x >= 1110
+		key.visible = app.size.x >= 1400 and hint.length() <= 3
+		row.get_node("Title").visible = app.size.x >= 1210 or action == "diplomacy"
 		button.custom_minimum_size = Vector2(row.get_combined_minimum_size().x + 14, 34)
 		button.tooltip_text = "%s  ·  %s\n%s" % [Keys.TITLES[action], hint, ITEMS[action][2]]
 
@@ -80,11 +82,15 @@ func handle_key(event: InputEventKey) -> bool:
 	return false
 
 func _request(action: String) -> void:
+	if action == "diplomacy":
+		# Reflect the open panel, even if a pending event blocks this request.
+		get_node("diplomacy").set_pressed_no_signal(is_instance_valid(app._diplomacy_dock))
 	app._after_day(self, _execute.bind(action, app._campaign_generation))
 
 func _execute(action: String, generation: int) -> void:
 	if generation != app._campaign_generation or not _available(): return
 	match action:
+		"diplomacy": app._toggle_map_diplomacy()
 		"finance", "tech": app._open_nation_management(Keys.TITLES[action])
 		"clan":
 			app._open_nation_management("Country")
@@ -113,6 +119,7 @@ func _next_army() -> void:
 	app.world_map.focus_province(armies[index].province)
 
 func _province_page(section: String) -> void:
+	app._close_diplomacy_dock()
 	var player: String = app.state.player_tag
 	var province: String = app.selected_province
 	var capital: String = app.state.countries.get(player, {}).get("capital", "")

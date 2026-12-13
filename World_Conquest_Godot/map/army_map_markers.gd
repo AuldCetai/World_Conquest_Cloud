@@ -7,13 +7,14 @@ var _badge: JapanBadge
 var records: Array[Dictionary] = []
 var forecasts: Array[Dictionary] = []
 var _signature: Array = []
+var _hits: Array = []
 
 func invalidate() -> void:
 	_signature.clear()
 
 func build(overlay: Control) -> void:
 	if overlay.data == null or overlay.map_view == null:
-		records.clear(); forecasts.clear(); _signature.clear(); return
+		records.clear(); forecasts.clear(); _signature.clear(); _hits = []; return
 	var view: Control = overlay.map_view
 	var closeup: bool = Closeup.enabled and view.zoom >= 7.5 and overlay.marches.enabled()
 	var next: Array = [overlay.data.get_instance_id(), view.zoom, view.offset, overlay.size,
@@ -21,6 +22,7 @@ func build(overlay: Control) -> void:
 	if next == _signature: return
 	_signature = next
 	records.clear(); forecasts.clear()
+	_hits = []
 	if not overlay.show_armies: return
 	if closeup and _badge == null: _badge = JapanBadge.new()
 	var lanes: Dictionary = {}
@@ -154,6 +156,9 @@ func build(overlay: Control) -> void:
 	# Selected cards and routes win the final paint/hit order, without changing
 	# layout or crowding when selection toggles.
 	records.sort_custom(func(a: Dictionary, b: Dictionary): return not a.selected if a.selected != b.selected else a.id < b.id)
+	# Pointer motion and drawing share the same camera-specific hit list.
+	for record: Dictionary in records:
+		if record.on_screen: _hits.append({"rect": record.hit_rect, "body_rect": record.body_rect, "eta_rect": record.eta_rect, "id": record.id, "owner": record.owner, "anchor": record.anchor})
 
 func _clamp_label(rect: Rect2, anchor: Vector2, viewport_size: Vector2) -> Rect2:
 	# Do not pull labels of off-screen armies into the viewport.
@@ -163,7 +168,9 @@ func _clamp_label(rect: Rect2, anchor: Vector2, viewport_size: Vector2) -> Rect2
 	return rect
 
 func _free(rect: Rect2, placed: Array[Rect2]) -> bool:
-	return not placed.any(func(other: Rect2): return other.grow(3).intersects(rect))
+	for other: Rect2 in placed:
+		if other.grow(3).intersects(rect): return false
+	return true
 
 func _place_forecast(anchor: Vector2, viewport_size: Vector2, placed: Array[Rect2]) -> Rect2:
 	var rect := Rect2(anchor + Vector2(-12, -42), Vector2.ONE * 24)
@@ -223,10 +230,7 @@ static func prefix(points: PackedVector2Array, progress: float) -> PackedVector2
 	return result
 
 func hit_boxes() -> Array:
-	var result: Array = []
-	for record: Dictionary in records:
-		if record.on_screen: result.append({"rect": record.hit_rect, "body_rect": record.body_rect, "eta_rect": record.eta_rect, "id": record.id, "owner": record.owner, "anchor": record.anchor})
-	return result
+	return _hits
 
 func draw(overlay: Control) -> void:
 	build(overlay)

@@ -24,6 +24,7 @@
 #include "japan_research.hpp"
 #include "japan_events.hpp"
 #include "japan_maritime.hpp"
+#include "japan_relations_view.inc.hpp"
 
 namespace wc {
 class Simulation {
@@ -211,7 +212,13 @@ public:
         if (command == "split_army") return record(military_split(state, player, in.at("army"), in.at("composition")));
         if (command == "war_options") return {{"ok", true}, {"options", military_war_options(state, player, in.at("country"))}};
         if (command == "war_preview") return military_war_preview(state,player,in.at("country"),in.value("casus_belli",std::string{}),in.value("goal",json()),in.value("allies",json::array()));
-        if (command == "diplomacy") return diplomacy_view(state,player,in.at("country"));
+        if (command == "diplomacy") {
+            const auto target = in.at("country").get<std::string>();
+            auto view = diplomacy_view(state,player,target);
+            if (in.value("with_actions",false) && view.contains("clans") && player != target)
+                jp_relations_view::actions(view,state,nation_rules,player,target,id);
+            return view;
+        }
         if (command == "war_report") return war_report(state,player,in.at("declaration"));
         if (command == "declare_war") return record(military_declare_war(state, player, in.at("country"),
             in.value("casus_belli", std::string("no_cb")), in.value("goal", json()), in.value("allies", json::array())));
@@ -530,7 +537,7 @@ private:
     }
 
     void monthly_maintenance() {
-        const auto date = state.at("date");
+        const auto& date = state.at("date");
         const int calendar_day = date.at("day");
         bool society_changed=false;
         const auto player = state.at("player_tag").get<std::string>();
@@ -543,19 +550,22 @@ private:
         const bool japan=state.at("id")=="japan_1400";
         std::set<std::string> active;
         bool payday=false;
-        for (const auto& province : provinces) {
-            if (!province.at("habitable")) continue;
-            const auto& tag=province_owner(province);
-            if (japan) {
-                if(tag=="Neutral" || tag.empty()) continue;
-                const int due=tag==player ? 1 : std::clamp(tag.front()-'A'+1,1,26);
-                if(due==calendar_day)payday=true;
-                else if(tag==player || ai_review_day(tag)!=calendar_day)continue;
+        // Schedule once per clan, then collect only its holdings. Japan has
+        // many days with no payroll or AI review, and most reviews involve
+        // just one clan. Keep stable country and province ordering.
+        std::set<std::string> due;
+        if(japan){
+            for(const auto& item:state.at("countries").items()){
+                const auto& tag=item.key();
+                if(tag.empty()||tag=="Neutral")continue;
+                const int pay=tag==player ? 1 : std::clamp(tag.front()-'A'+1,1,26);
+                if(calendar_day==pay){payday=true;due.insert(tag);}
+                else if(tag!=player && ai_review_day(tag)==calendar_day)due.insert(tag);
             }
-            active.insert(tag);
+            if(due.empty())return;
         }
+        const ProvinceOwners ownership(provinces,japan?&due:nullptr,&active);
         if(active.empty())return;
-        const ProvinceOwners ownership(provinces);
         // All clan paydays in a single pass. Payroll does not change troops.
         const auto upkeep=japan && payday ? military_detail::upkeep_by_owner(state) : std::map<std::string,double>{};
         for (auto& [tag, country] : state["countries"].items()) {

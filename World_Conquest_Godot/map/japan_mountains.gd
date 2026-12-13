@@ -21,14 +21,17 @@ func configure(data) -> void:
 	_japan = data != null and data.scenario.get("id","") == "japan_1400"
 	visible = false
 	set_process(false)
-	_region = Rect2i()
 	_file = null
 	_opened = false
 	_index.clear()
+	_clear_tiles()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+
+func _clear_tiles() -> void:
+	_region = Rect2i()
 	_textures.clear()
 	_visible_tiles.clear()
 	_pending.clear()
-	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	queue_redraw()
 
 func _open_index() -> void:
@@ -64,6 +67,10 @@ func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -
 	visible = _japan and Closeup.enabled and mode in ["Political","Terrain","Provinces"] and zoom > 5.
 	if not visible:
 		set_process(false)
+		# Keep warm tiles across zoom and map-mode changes, but release GPU
+		# storage when the player explicitly switches close-up detail off.
+		if not Closeup.enabled and _region != Rect2i():
+			_clear_tiles()
 		return
 	modulate.a = smoothstep(5.,12.,zoom)
 	if not _opened: _open_index()

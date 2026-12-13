@@ -26,9 +26,10 @@ inline json result(bool ok,const std::string& message) {return {{"ok",ok},{"mess
 inline bool neutral_tag(const std::string& tag) {return tag.empty()||tag=="Neutral"||tag=="neutral"||tag=="NEU"||tag=="---";}
 inline bool known(const json& w,const std::string& tag) {return object(w,"countries").contains(tag)&&!neutral_tag(tag);}
 inline bool title(const json& province,const std::string& role,const std::string& tag,int day) {
-    auto it=object(province,role).find(tag);if(it==object(province,role).end()) return false;
+    const auto& titles=object(province,role);auto it=titles.find(tag);if(it==titles.end()) return false;
     if(!it->is_object()) return !it->is_boolean()||it->get<bool>();
-    return integer(*it,"since_day",1)<=day&&(!it->contains("expires_day")||(*it)["expires_day"].is_null()||num(*it,"expires_day")>day);
+    const auto expiry=it->find("expires_day");
+    return integer(*it,"since_day",1)<=day&&(expiry==it->end()||expiry->is_null()||num(*expiry)>day);
 }
 inline int culture_index(const json& country,const std::string& culture) {
     if(str(country,"primary_culture","")==culture) return 5;
@@ -254,7 +255,7 @@ inline json nation_establish_subject(json& world,const json& rules,const std::st
     world["countries"][subject]["overlord"]=overlord;world["countries"][subject]["subject_kind"]=kind;
     return result(true,title_case(kind)+" agreement established.");
 }
-inline json nation_offer_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+inline json nation_subject_eligibility(const json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
     using namespace nation_detail;
     auto key=overlord<subject?overlord+"|"+subject:subject+"|"+overlord;
     double opinion=num(object(object(object(world,"military"),"relations"),key),"opinion");
@@ -269,6 +270,11 @@ inline json nation_offer_subject(json& world,const json& rules,const std::string
         auto pair=subject<it.key()?subject+"|"+it.key():it.key()+"|"+subject;
         if(num(object(object(object(world,"military"),"relations"),pair),"truce_until")>day)return result(false,"Subject offer declined: a truce prevents joining the overlord war.");
     }
+    return result(true,"");
+}
+inline json nation_offer_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+    const auto eligibility=nation_subject_eligibility(world,overlord,subject,kind,day);
+    if(!eligibility.value("ok",false))return eligibility;
     auto agreement=nation_establish_subject(world,rules,overlord,subject,kind,day);if(agreement.value("ok",false))systems::reputation(world,overlord,-systems::diplomatic_cost(world,"subject"),0);return agreement;
 }
 inline bool nation_justified(const json& world,const std::string& owner_tag,const std::string& target,int day) {
@@ -404,7 +410,9 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
     for(auto it=provinces.begin();it!=provinces.end();++it) {
         auto& p=it.value();const auto& tag=owner(p);
         if(tag=="Neutral"){nation_clear_neutral_province(world,it.key(),p);continue;}
-        if(!habitable(p)||state_finance::text_view(p,"resource")=="none")continue;
+        const auto inhabited=p.find("habitable");
+        if(!(inhabited==p.end()?habitable(p):inhabited->is_boolean()&&inhabited->get<bool>())||
+            state_finance::text_view(p,"resource")=="none")continue;
         auto [row, added] = inputs.try_emplace(tag);
         auto& input = row->second;
         if (added) {
@@ -430,10 +438,14 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
         double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
             input.stability+input.taxes+input.estates+input.research+acceptance+
             (controlled(p)?0.:15.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,it.key(),tag)*3.),0.,100.);
-        double current=num(p,"unrest");p["unrest"]=round3(std::clamp(current+(target-current)/60.,0.,100.));
+        auto& unrest_value=p["unrest"];
+        const double current=num(unrest_value);
+        unrest_value=round3(std::clamp(current+(target-current)/60.,0.,100.));
         if(rebellions.contains(it.key()))continue;
-        double progress=num(progress_by_province,it.key());progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
-        progress_by_province[it.key()]=progress;
+        auto& progress_value=progress_by_province[it.key()];
+        double progress=num(progress_value);
+        progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
+        progress_value=progress;
         if(progress>=threshold) {
             int regiments=systems::rebel_regiments(*input.country,std::clamp(2+static_cast<int>(development(p)/5.),3,10));
             rebellions[it.key()]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};

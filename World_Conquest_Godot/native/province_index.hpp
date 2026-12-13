@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 #include <nlohmann/json.hpp>
@@ -26,9 +27,14 @@ inline ProvinceIds owned_province_ids(const nlohmann::json& provinces, const std
 class ProvinceOwners {
     std::map<std::string, ProvinceIds> by_owner_;
 public:
-    explicit ProvinceOwners(const nlohmann::json& provinces) {
-        for (const auto& entry : provinces.items())
-            by_owner_[province_owner(entry.value())].push_back(entry.key());
+    explicit ProvinceOwners(const nlohmann::json& provinces,const std::set<std::string>* due=nullptr,
+                            std::set<std::string>* active=nullptr) {
+        for (const auto& entry : provinces.items()) {
+            const auto& owner=province_owner(entry.value());
+            if(due&&!due->count(owner))continue;
+            by_owner_[owner].push_back(entry.key());
+            if(active && entry.value().at("habitable").get<bool>()) active->insert(owner);
+        }
     }
 
     const ProvinceIds& owned(const std::string& tag) const {

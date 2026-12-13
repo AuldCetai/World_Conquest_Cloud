@@ -20,6 +20,7 @@ const WarDeclaration = preload("res://ui/war_declaration.gd")
 const WarSummary = preload("res://ui/war_summary.gd")
 const Keybindings = preload("res://ui/keybindings.gd")
 const NationManagement = preload("res://ui/nation_management.gd")
+const ClanDiplomacy = preload("res://ui/japan_diplomacy.gd")
 const ECONOMY_BACKDROP = preload("res://ui/economy_backdrop.gdshader")
 const PALETTE := {"bg": "#ded6c9", "panel": "#cec5b6", "field": "#f3eee6", "text": "#302d29", "muted": "#625c53", "accent": "#78634c", "button": "#c0b9ad", "hover": "#ece6db", "selected": "#a89d8b"}
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -117,6 +118,8 @@ var _peace_restore_running: bool=false
 var _diplomacy_was_at_war: bool=false
 var _nation_dialog: AcceptDialog
 var _nation_panel: NationManagement
+var _diplomacy_dock: ClanDiplomacy
+var _province_diplomacy: Button
 var _logs_dialog: AcceptDialog
 var map_stage: Control
 var _army_sidebar: ScrollContainer
@@ -575,7 +578,16 @@ func _build_interface() -> void:
 	sidebar_content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sidebar_content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sidebar.add_child(sidebar_content)
-	_sidebar_close(sidebar_content)
+	var province_heading := _sidebar_close(sidebar_content)
+	_province_diplomacy = _button(province_heading, "Diplomacy", _open_province_diplomacy)
+	_province_diplomacy.name = "ProvinceDiplomacy"
+	_province_diplomacy.size_flags_horizontal = SIZE_EXPAND_FILL
+	_province_diplomacy.expand_icon = true
+	_province_diplomacy.add_theme_constant_override("icon_max_width",28)
+	_province_diplomacy.clip_text = true
+	_province_diplomacy.hide()
+	province_heading.move_child(_province_diplomacy,0)
+	province_heading.get_child(1).size_flags_stretch_ratio = 0.1
 	minimap = preload("res://ui/minimap.gd").new()
 	minimap.name = "Minimap"
 	map_stage.add_child(minimap)
@@ -817,7 +829,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		elif Keybindings.matches(event, "stop"):
 			_stop_selected_armies()
 		elif Keybindings.matches(event, "deselect"):
-			_clear_selection()
+			if is_instance_valid(_diplomacy_dock): _close_diplomacy_dock()
+			else: _clear_selection()
 		elif not _quick_bar.handle_key(event): return
 		get_viewport().set_input_as_handled()
 
@@ -1150,6 +1163,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_resume_after_event = false
 	_pause_clock()
 	_campaign_generation += 1
+	_close_diplomacy_dock(false)
 	_max_speed_day_ms = 0.0
 	for child: Node in get_children():
 		if child is AcceptDialog and child != setup_window:
@@ -1195,7 +1209,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 
 func _connect_world_map() -> void:
 	if is_instance_valid(minimap): minimap.bind_map(world_map)
-	world_map.province_selected.connect(_select_province)
+	world_map.selecting_diplomacy = _map_diplomacy_active
+	world_map.province_selected.connect(_map_province_clicked)
 	world_map.recruitment_selected.connect(_show_training_site)
 	world_map.construction_selected.connect(_show_building_site)
 	world_map.army_selected.connect(_select_army)
@@ -1488,12 +1503,11 @@ func _render_state(next: Dictionary) -> void:
 	else:
 		recruitment_text.text = "Soldiers %d / %d\nQueue: %d order(s)" % [state.military.men, state.military.army_capacity, queue.size()]
 		recruitment_text.tooltip_text = ""
-	for item: Dictionary in state.armies:
-		item.selected = str(item.id) in selected_armies or str(item.id) == selected_army
+	# apply_state publishes the army list once, with selection already reconciled.
+	_update_army_selection(false)
 	world_map.overlay_layer.sync_march_clock(timer, int(state.day), state.armies)
 	world_map.apply_state(state)
 	if is_instance_valid(_road_menu): _road_menu.refresh()
-	_update_army_selection()
 	if current_map_mode in NATIVE_MAP_MODES:
 		var layer: Dictionary = state.get("map_overlay", {})
 		if layer.get("mode") == current_map_mode:
@@ -1667,6 +1681,7 @@ func _show_training_site(province: String, centre := false) -> void:
 
 
 func _select_province(province: String, clear_army: bool = true) -> void:
+	_close_diplomacy_dock(false)
 	if clear_army:
 		selected_army = ""
 		selected_armies.clear()
@@ -1680,6 +1695,8 @@ func _select_province(province: String, clear_army: bool = true) -> void:
 
 func _render_inspection(province: String) -> void:
 	_sync_sidebar_visibility()
+	if is_instance_valid(_diplomacy_dock): return
+	_update_diplomacy_button(province)
 	if _selection_kind=="army" and not selected_army.is_empty():
 		if not _advancing:
 			var selection: Array=[]
@@ -1757,23 +1774,31 @@ func _stop_selected_armies() -> void:
 		_act("stop_move", {"army": selected_army})
 
 
-func _update_army_selection() -> void:
+func _update_army_selection(update_map := true) -> void:
 	if state.is_empty():
 		return
-	var had_group := not selected_armies.is_empty()
-	selected_armies.assign(selected_armies.filter(func(id: String): return not _player_army(id).is_empty()))
-	if had_group and not selected_army in selected_armies:
-		selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
+	var group := {}
+	if not selected_armies.is_empty():
+		var owned := {}
+		for army: Dictionary in state.armies:
+			if army.owner == state.player_tag: owned[str(army.id)] = true
+		selected_armies.assign(selected_armies.filter(func(id: String): return owned.has(id)))
+		for id: String in selected_armies: group[id] = true
+		if not group.has(selected_army):
+			selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
+	var can_order := false
 	for army: Dictionary in state.armies:
-		army.selected = str(army.id) in selected_armies or str(army.id) == selected_army
-	for button: Button in _army_order_buttons: button.disabled = _player_army(selected_army).is_empty()
-	world_map.set_armies(state.armies)
+		var id := str(army.id)
+		army.selected = id == selected_army or group.has(id)
+		if id == selected_army: can_order = army.owner == state.player_tag
+	for button: Button in _army_order_buttons: button.disabled = not can_order
+	if update_map: world_map.set_armies(state.armies)
 
 
 func _map_context(id: String, diplomatic: bool = false, road_id: String = "") -> void:
 	if state.is_empty():
 		return
-	diplomatic = diplomatic or Input.is_key_pressed(KEY_SHIFT)
+	diplomatic = diplomatic or Input.is_key_pressed(KEY_SHIFT) or _map_diplomacy_active()
 	if not _player_army(selected_army).is_empty() and not diplomatic:
 		if selected_armies.size() > 1:
 			if selected_armies.all(func(key: String): return _player_army(key).get("province") == id and _player_army(key).get("status") == "moving"):
@@ -1791,7 +1816,10 @@ func _map_context(id: String, diplomatic: bool = false, road_id: String = "") ->
 		return
 	var tag: String = state.territory_owner.get(id, "Neutral")
 	if diplomatic and tag != "Neutral":
-		_after_day(self, _diplomacy.bind(tag))
+		if state.id == "japan_1400":
+			_after_day(self, _choose_diplomatic_province.bind(id, _campaign_generation))
+		else:
+			_after_day(self, _diplomacy.bind(tag))
 
 
 func _open_road_menu(id: String, generation: int) -> void:
@@ -1803,6 +1831,7 @@ func _open_road_menu(id: String, generation: int) -> void:
 
 
 func _player_army(id: String) -> Dictionary:
+	if id.is_empty(): return {}
 	for army: Dictionary in state.get("armies", []):
 		if army.get("id") == id and army.get("owner") == state.get("player_tag"):
 			return army
@@ -1832,6 +1861,7 @@ func _dialog(title: String) -> VBoxContainer:
 
 func _open_nation_management(section: String = "Society", tag: String = "") -> void:
 	if state.is_empty(): return
+	_close_diplomacy_dock()
 	if section=="Diplomacy":
 		_close_battle()
 		_close_peace()
@@ -1867,13 +1897,118 @@ func _open_logs() -> void:
 	PopupLayout.show_body(body)
 
 
+func _known_clan(province: String) -> String:
+	if state.get("id","") != "japan_1400" or province.is_empty(): return ""
+	# Snapshot owners are remembered under fog, but completely unexplored land
+	# has a live fallback which must never be shown in the inspector.
+	if int(state.visibility.get(province,0)) == 0: return ""
+	var tag := str(state.territory_owner.get(province,""))
+	if tag == "Neutral" or not state.countries.has(tag) or state.countries[tag].get("eliminated",false): return ""
+	return tag
+
+
+func _update_diplomacy_button(province: String) -> void:
+	var tag := _known_clan(province)
+	_province_diplomacy.visible = not tag.is_empty() and tag != state.get("player_tag","")
+	if not _province_diplomacy.visible or _province_diplomacy.get_meta("owner_tag","") == tag: return
+	_province_diplomacy.set_meta("owner_tag",tag)
+	_province_diplomacy.icon = world_map.data.flag(tag)
+	var clan := str(map_catalog.countries.get(tag,{}).get("short_name",state.countries[tag].get("name",tag)))
+	_province_diplomacy.text = "Diplomacy   ·   " + clan
+	_province_diplomacy.tooltip_text = "Open diplomacy with %s, the owner of this province." % clan
+
+
+func _map_diplomacy_active() -> bool:
+	if state.get("id","") != "japan_1400": return false
+	if is_instance_valid(_diplomacy_dock): return true
+	return is_instance_valid(_nation_dialog) and _nation_dialog.visible and not _nation_dialog.is_queued_for_deletion() \
+		and is_instance_valid(_nation_panel) and _nation_panel.current_tab == NationManagement.SECTIONS.find("Diplomacy")
+
+
+func _map_province_clicked(province: String) -> void:
+	if not _map_diplomacy_active():
+		_select_province(province)
+		return
+	var source: Control = _diplomacy_dock if is_instance_valid(_diplomacy_dock) else _nation_panel
+	_after_day(source, _choose_diplomatic_province.bind(province,_campaign_generation,true))
+
+
+func _open_province_diplomacy() -> void:
+	if _province_diplomacy.visible and not _known_clan(selected_province).is_empty():
+		_choose_diplomatic_province(selected_province,_campaign_generation)
+
+
+func _choose_diplomatic_province(province: String, generation: int, from_panel := false) -> void:
+	if generation != _campaign_generation or (from_panel and not _map_diplomacy_active()): return
+	var tag := _known_clan(province)
+	if tag.is_empty():
+		_message("Choose an explored province belonging to a clan.")
+		return
+	selected_army = ""
+	selected_armies.clear()
+	_selection_kind = "province"
+	selected_province = province
+	world_map.set_selected_province(province)
+	_update_army_selection()
+	if _map_diplomacy_active() and not is_instance_valid(_diplomacy_dock):
+		_render_inspection(province)
+		var current := _nation_panel.bodies.Diplomacy.get_node_or_null("ClanDiplomacy") as ClanDiplomacy
+		if current != null: current.select_clan(tag)
+		else: _nation_panel.show_section("Diplomacy",tag)
+		return
+	_show_diplomacy_dock(tag)
+
+
+func _toggle_map_diplomacy() -> void:
+	if _map_diplomacy_active():
+		_close_diplomacy()
+		return
+	var tag := _known_clan(selected_province)
+	_show_diplomacy_dock(str(state.player_tag) if tag.is_empty() else tag)
+
+
+func _show_diplomacy_dock(tag: String) -> void:
+	if state.get("id","") != "japan_1400": return
+	if is_instance_valid(_diplomacy_dock):
+		_diplomacy_dock.select_clan(tag)
+		return
+	_close_battle()
+	_close_peace()
+	if is_instance_valid(_nation_dialog) and not _nation_dialog.is_queued_for_deletion():
+		_flush_nation_finance()
+		_nation_dialog.hide()
+		_nation_dialog.queue_free()
+		_nation_panel = null
+		_nation_dialog = null
+	_diplomacy_dock = ClanDiplomacy.new()
+	map_stage.add_child(_diplomacy_dock)
+	world_map.set_meta("diplomacy_inspector",_diplomacy_dock)
+	_diplomacy_dock.setup(self,tag,true)
+	_quick_bar.get_node("diplomacy").set_pressed_no_signal(true)
+	_sync_sidebar_visibility()
+	_layout_map_overlays()
+
+
+func _close_diplomacy_dock(restore := true) -> void:
+	if not is_instance_valid(_diplomacy_dock): return
+	_diplomacy_dock.hide()
+	_diplomacy_dock.queue_free()
+	_diplomacy_dock = null
+	world_map.remove_meta("diplomacy_inspector")
+	_quick_bar.get_node("diplomacy").set_pressed_no_signal(false)
+	if restore: _render_inspection(selected_province)
+
+
 func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
 	if state.is_empty() or not state.countries.has(tag): return
 	if body == null:
+		if is_instance_valid(_diplomacy_dock):
+			_diplomacy_dock.select_clan(tag)
+			return
 		_open_nation_management("Diplomacy", tag)
 		return
 	if state.id == "japan_1400":
-		var diplomacy := preload("res://ui/japan_diplomacy.gd").new()
+		var diplomacy := ClanDiplomacy.new()
 		body.add_child(diplomacy)
 		diplomacy.setup(self,tag)
 		return
@@ -1942,7 +2077,10 @@ func _nation_flag(parent: Node, tag: String) -> Button:
 	return button
 
 func _open_declaration(tag: String) -> void:
-	var body := _dialog("Declare War")
+	var title := "Declare War"
+	if state.id == "japan_1400":
+		title += "  ·  " + str(state.countries[tag].get("name",tag))
+	var body := _dialog(title)
 	var panel := WarDeclaration.new()
 	body.add_child(panel)
 	panel.configure(self, tag)
@@ -2489,13 +2627,22 @@ func _layout_map_overlays() -> void:
 	sidebar.position = Vector2(map_stage.size.x - width - 6, 6)
 	sidebar.size = Vector2(width, maxf(0, minimap.position.y - 12))
 	if is_instance_valid(_army_sidebar):_army_sidebar.position=sidebar.position;_army_sidebar.size=sidebar.size
+	if is_instance_valid(_diplomacy_dock):
+		var panel_width := clampf(map_stage.size.x * 0.38, 464.0, 558.0)
+		_diplomacy_dock.position = Vector2(map_stage.size.x - panel_width - 6, 6)
+		_diplomacy_dock.size = Vector2(panel_width,sidebar.size.y)
 
 func _sync_sidebar_visibility() -> void:
+	if is_instance_valid(_diplomacy_dock):
+		sidebar.hide()
+		_army_sidebar.hide()
+		return
 	if is_instance_valid(sidebar):
 		sidebar.visible = not state.is_empty() and _selection_kind=="province" and not selected_province.is_empty()
 	if is_instance_valid(_army_sidebar):_army_sidebar.visible=not state.is_empty() and _selection_kind=="army" and not selected_army.is_empty()
 
 func _clear_selection() -> void:
+	_close_diplomacy_dock(false)
 	selected_army = ""
 	selected_armies.clear()
 	selected_province = ""
@@ -2526,6 +2673,8 @@ func _close_peace() -> void:
 	_peace_dialog=null;_peace_target=""
 
 func _close_diplomacy(target: String="") -> void:
+	if is_instance_valid(_diplomacy_dock) and (target.is_empty() or target==_diplomacy_dock.target):
+		_close_diplomacy_dock()
 	if not is_instance_valid(_nation_dialog) or not is_instance_valid(_nation_panel):return
 	if _nation_panel.current_tab!=NationManagement.SECTIONS.find("Diplomacy"):return
 	if not target.is_empty() and _nation_panel.target!=target:return
@@ -2544,6 +2693,7 @@ func _at_war_with(target: String) -> bool:
 	return false
 
 func _sync_context_windows() -> void:
+	if is_instance_valid(_diplomacy_dock): _diplomacy_dock.refresh()
 	if is_instance_valid(_peace_dialog) and not _peace_dialog.is_queued_for_deletion() and not _at_war_with(_peace_target):_close_peace()
 	if is_instance_valid(_battle_dialog) and not _battle_dialog.is_queued_for_deletion():
 		var panel: Node=_battle_dialog.find_child("BattlePanel",true,false)
@@ -2565,19 +2715,22 @@ func _select_army_box(ids: Array[String], additive: bool) -> void:
 	_update_army_selection()
 	if selected_army.is_empty(): _sync_sidebar_visibility()
 
-func _sidebar_close(body: Control) -> void:
+func _sidebar_close(body: Control) -> HBoxContainer:
 	var row:=HBoxContainer.new();body.add_child(row)
 	var gap:=Control.new();gap.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(gap)
 	var button:=Button.new();button.name="CloseSelection";button.text="X";button.tooltip_text="Close selection";button.custom_minimum_size=Vector2(28,28);row.add_child(button);button.pressed.connect(_clear_selection)
 	for state_name: String in ["normal","hover","pressed"]:
 		var style:=StyleBoxFlat.new();style.bg_color=Color("#756b59") if state_name=="normal" else Color("#99866a");style.border_color=Color("#d9c8a9");style.set_border_width_all(1);style.set_corner_radius_all(14);button.add_theme_stylebox_override(state_name,style)
 	button.add_theme_color_override("font_color",Color.WHITE)
+	return row
 
 func _choose_claim_advisor() -> void:
 	if selected_province.is_empty():return
 	var target:=selected_province
 	var data:=Native.invoke("actors")
-	var body:=_dialog("Choose claim advisor")
+	var title := "Choose claim advisor"
+	if state.id == "japan_1400": title += "  ·  " + str(map_catalog.provinces[target].get("name",target))
+	var body:=_dialog(title)
 	_label(body,"No advisor: Weak claim, lasts 365 days. Higher DIP makes claims faster and stronger.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_button(body,"Without advisor - Weak claim",func():body.get_meta("dialog").queue_free();_act("project",{"province":target,"kind":"claim","advisor":""}))
 	for id: String in data.get("employed",[]):
@@ -2597,7 +2750,8 @@ func _open_agents(role: String) -> void:
 		var spec: Dictionary=data.options[id]
 		if spec.role!=role:continue
 		var task_target: String=target
-		if id=="improve_relations":task_target=str(world_map.data.provinces.get(target,{}).get("owner",""))
+		if id=="improve_relations":
+			task_target = _known_clan(target) if state.id=="japan_1400" else str(world_map.data.provinces.get(target,{}).get("owner",""))
 		var option: Dictionary=Native.invoke("actors",{"target":task_target}).options[id]
 		var button: Button=_button(body,str(spec.name),func():body.get_meta("dialog").queue_free();_act("agent_task",{"type":id,"target":task_target}))
 		button.disabled=not str(option.reason).is_empty() or int(data.summary.get(role,{}).get("available",0))==0

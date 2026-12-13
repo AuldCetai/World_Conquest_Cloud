@@ -50,7 +50,7 @@ inline const json& array(const json& j,std::string_view k) {
 inline int day(const json& w) { return number(object(w,"military"),"current_day",number(w,"day",number(w,"turn",0))); }
 inline bool land(const json& p) {
     return p.value("habitable",true) && !p.value("impassable",false) && !p.value("uninhabited",false)
-        && str(p,"terrain")!="Ocean" && str(p,"terrain")!="Sea Zone";
+        && state_finance::text_view(p,"terrain")!="Ocean" && state_finance::text_view(p,"terrain")!="Sea Zone";
 }
 // Nation survival follows the campaign's habitable flag, not army pathfinding
 // restrictions (impassable or uninhabited tiles can still be legally owned).
@@ -61,7 +61,15 @@ inline bool neutral(const std::string& owner) {
     return owner.empty() || owner=="Neutral" || owner=="neutral" || owner=="NEU" || owner=="---";
 }
 inline std::string pair(const std::string& a,const std::string& b) { return a<b ? a+"|"+b : b+"|"+a; }
-inline std::string controller(const json& p) { return str(p,"controller",str(p,"owner")); }
+inline const std::string& controller(const json& p) {
+    // Defer the owner lookup until needed. A valid controller is present on
+    // nearly every province, including occupied land.
+    const auto host=p.find("controller");
+    if(host!=p.end() && host->is_string())return host->get_ref<const std::string&>();
+    const auto owner=p.find("owner");
+    static const std::string none;
+    return owner!=p.end() && owner->is_string()?owner->get_ref<const std::string&>():none;
+}
 inline bool war(const json& w,const std::string& a,const std::string& b) {
     if(a==b || a.empty() || b.empty()) return false;
     if((a=="Neutral"||b=="Neutral")&&!object(object(w,"nation"),"rebellions").empty())return true;
@@ -83,7 +91,7 @@ inline bool allowed(const json& w,const std::string& province,const std::string&
     const auto host = controller(*it);
     return permitted(legal) && (legal==host || permitted(host));
 }
-inline bool live(const json& a) { return str(a,"status")!="disbanded" && str(a,"status")!="merged"; }
+inline bool live(const json& a) { const auto status=state_finance::text_view(a,"status");return status!="disbanded" && status!="merged"; }
 inline int men(const json& a) { int n=0; for(const auto& r:array(a,"regiments")) n+=std::max(0,number(r,"men")); return n; }
 inline void update(json& a) {
     json counts={{"infantry",0},{"cavalry",0},{"artillery",0}}; int n=0;
@@ -243,6 +251,14 @@ struct CapitalIndex {
     std::map<std::string,std::vector<std::string>> owned,controlled;
     std::map<std::string,int> force_extra;
     std::map<std::string,double> daily_provisions;
+    // Filled only by the capture-resolution pass. Keep province traversal
+    // order so fractional occupation scores retain their previous rounding.
+    struct Occupation {
+        std::map<std::string,std::pair<int,int>> counts;
+        std::map<std::string,double> weights;
+        std::map<std::pair<std::string,std::string>,double> by_pair;
+        bool at_war=false;
+    };
 };
 inline thread_local const CapitalIndex* scoped_capitals=nullptr;
 class CapitalScope {
@@ -250,12 +266,23 @@ class CapitalScope {
     const CapitalIndex* previous_;
     bool owns_=false;
 public:
-    explicit CapitalScope(const json& w):previous_(scoped_capitals) {
-        if(previous_&&previous_->world==&w)return;
+    explicit CapitalScope(const json& w, CapitalIndex::Occupation* occupation=nullptr):previous_(scoped_capitals) {
+        if(!occupation&&previous_&&previous_->world==&w)return;
         data_.world=&w;const bool japan=str(w,"id")=="japan_1400";const auto& cs=object(w,"countries");const auto& ps=object(w,"provinces");
         for(const auto& item:ps.items()) {
             const auto& p=item.value();const auto tag=str(p,"owner");
-            const auto host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
+            const auto& host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
+            if(occupation){
+                auto& counts=occupation->counts[tag];
+                ++counts.first;
+                if(host!=tag)++counts.second;
+                if(occupation->at_war){
+                    double weight=1.;
+                    for(const auto& d:object(p,"development"))if(d.is_number())weight+=d.get<double>();
+                    occupation->weights[tag]+=weight;
+                    occupation->by_pair[{tag,host}]+=weight;
+                }
+            }
             if(host==tag){
                 data_.force_extra[tag]+=military_buildings(p,japan);
                 if(habitable)data_.daily_provisions[tag]+=level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.);
@@ -274,7 +301,7 @@ public:
     CapitalScope& operator=(const CapitalScope&)=delete;
     const CapitalIndex& view()const{return *scoped_capitals;}
 };
-inline int force_capacity(const json& w,const std::string& tag) {
+inline int force_capacity(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
     const bool japan=str(w,"id")=="japan_1400";
     int cap=600+(japan ? number(object(object(w,"countries"),tag),"jp_event_army_limit") : 0);
     if(japan && !tag.empty() && tag==jp_shogunate::holder(w))cap+=jp_shogunate::force_bonus;
@@ -282,7 +309,15 @@ inline int force_capacity(const json& w,const std::string& tag) {
         auto it=scoped_capitals->force_extra.find(tag);
         return std::max(0,cap+(it==scoped_capitals->force_extra.end()?0:it->second));
     }
-    for(const auto& p:object(w,"provinces").items())if(str(p.value(),"owner")==tag&&controller(p.value())==tag)cap+=military_buildings(p.value(),japan);
+    const auto& ps=object(w,"provinces");
+    if(owned){
+        for(const auto& id:*owned){
+            const auto& p=ps.at(id);
+            if(controller(p)==tag)cap+=military_buildings(p,japan);
+        }
+    }else{
+        for(const auto& p:ps)if(state_finance::text_view(p,"owner")==tag&&controller(p)==tag)cap+=military_buildings(p,japan);
+    }
     return std::max(0,cap);
 }
 inline std::map<std::string,double> upkeep_by_owner(const json& w) {
@@ -1818,7 +1853,7 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     std::set<std::string> arrived;
     for(auto& entry:as.items()) {
         auto& a=entry.value();if(!live(a)||!a.contains("movement"))continue;const auto status=str(a,"status");if(status=="engaged"||status=="sieging")continue;
-        const json mv=a["movement"];if(current_day<number(mv,"arrival_day"))continue;const auto target=str(mv,"target"),source=str(mv,"source"),tag=str(a,"owner");
+        if(current_day<number(a["movement"],"arrival_day"))continue;const json mv=a["movement"];const auto target=str(mv,"target"),source=str(mv,"source"),tag=str(a,"owner");
         if(!allowed(w,target,tag)){if(allowed(w,source,tag)&&source!=target)dispatch(w,a,target,source,json::array(),true);else a["status"]="blocked";continue;}
         arrived.insert(entry.key());if(status=="returning"){land_army(w,a,target);if(a.contains("routed_from")){if(!mv.value("voluntary",false))for(auto& r:a["regiments"])if(number(r,"men")>0)r["morale"]=std::max(real(r,"morale"),real(object(w,"battle_rules"),"rally_morale",.25));a.erase("routed_from");}continue;}a["status"]="engaged";a["province"]=target;
     }
@@ -1853,17 +1888,13 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     // Captures are final for this tick. Reuse this map for AI orders, then
     // release it before any secession or peace terms can transfer land.
     std::optional<CapitalScope> local;
-    (post_combat ? *post_combat : local).emplace(w);
+    CapitalIndex::Occupation occupation;
+    for(const auto& wi:m["wars"])if(wi.value("active",false)){occupation.at_war=true;break;}
+    (post_combat ? *post_combat : local).emplace(w,&occupation);
     attrition(w);
-    // Bilateral war score and daily exhaustion. No population casualty deduction.
-    std::map<std::string,std::pair<int,int>> ownership_counts;
-    std::map<std::string,double> province_weights;
-    std::map<std::pair<std::string,std::string>,double> occupation_weights;
-    bool active_wars=false;for(const auto& wi:m["wars"].items())if(wi.value().value("active",false)){active_wars=true;break;}
-    for(const auto& p:w["provinces"].items()){
-        const auto owner=str(p.value(),"owner"),host=controller(p.value());++ownership_counts[owner].first;if(host!=owner)++ownership_counts[owner].second;
-        if(active_wars){double weight=1.;for(const auto& d:object(p.value(),"development").items())if(d.value().is_number())weight+=d.value().get<double>();province_weights[owner]+=weight;occupation_weights[{owner,host}]+=weight;}
-    }
+    auto& ownership_counts=occupation.counts;
+    auto& province_weights=occupation.weights;
+    auto& occupation_weights=occupation.by_pair;
     std::set<std::string> fighting;
     for(auto& entry:m["wars"].items())if(entry.value().value("active",false)) {
         auto& wi=entry.value();const auto a=str(wi,"a"),b=str(wi,"b");fighting.insert(a);fighting.insert(b);const double weight_a=province_weights[a],weight_b=province_weights[b],occupied_a=occupation_weights[{a,b}],occupied_b=occupation_weights[{b,a}];
@@ -1883,17 +1914,24 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
 inline json military_summary(const json& w,const std::string& tag) {
     using namespace military_detail;
     const auto& country=object(object(w,"countries"),tag);
-    const auto [reserve_capacity,recovery]=base_reserve_limits(w,tag);
+    // Reserve capacity, force capacity and the roster all need this same
+    // set. Gather once even if we are not inside a military planning scope.
+    const auto holdings=owned_province_ids(object(w,"provinces"),tag);
+    const auto [reserve_capacity,recovery]=base_reserve_limits(w,tag,&holdings);
     json out={{"manpower_capacity",reserve_capacity},{"manpower_daily",law_manpower_rate(country,recovery)},
         {"manpower_recovery",recovery},{"manpower",number(country,"manpower")},{"manpower_spent_today",manpower::spent_today(country,day(w))},
-        {"army_capacity",force_capacity(w,tag)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},
+        {"army_capacity",force_capacity(w,tag,&holdings)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},
         {"armies",json::array()},{"wars",json::array()},{"recruitment_queue",array(country,"recruitment_queue")}};
     if(str(w,"id")=="japan_1400"){
         out["matchlocks_unlocked"]=unit_available(w,tag,"matchlock");
         const auto& phases=object(object(w,"battle_rules"),"japan_phases");
         auto& roster=out["unit_roster"]=json::array();
         std::vector<std::pair<std::string,const json*>> owned_sites;
-        for(const auto& [id,p]:object(w,"provinces").items())if(recruitable(p,tag))owned_sites.emplace_back(id,&p);
+        const auto& owned_locations=object(w,"provinces");
+        for(const auto& id:holdings){
+            const auto& p=owned_locations.at(id);
+            if(recruitable(p,tag))owned_sites.emplace_back(id,&p);
+        }
         for(const auto& u:japan_units::all){
             const auto r=unit(u.id);
             out["recruitment_prices"][u.id]={{"gold",recruitment_price(w,country,tag,u.id,r)},{"days",r.training}};

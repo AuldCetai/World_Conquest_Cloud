@@ -17,6 +17,9 @@ var visible_instances := 0
 var visible_chunks := 0
 var tree_alpha := 0.0
 var _chunks: Array[Dictionary] = []
+var _candidates: Array[Dictionary] = []
+var _region := Rect2i()
+var _cell := 64.0
 var _records := PackedFloat32Array()
 var _texture: Texture2D
 var _shader: ShaderMaterial
@@ -44,6 +47,8 @@ func configure(data, clearance: Clearance = null) -> void:
 	instance_count = 0
 	mesh_builds = 0
 	_chunks.clear()
+	_candidates.clear()
+	_region = Rect2i()
 	_records.clear()
 	for child: Node in get_children():
 		remove_child(child)
@@ -75,6 +80,7 @@ func configure(data, clearance: Clearance = null) -> void:
 	_shader.shader = SHADER if new_canopy else CLASSIC
 	_quad = QuadMesh.new()
 	_quad.size = Vector2(2,2)
+	_cell = maxf(1.0, float(config.get("chunk_size",64)))
 	for entry: Dictionary in config.get("chunks",[]):
 		var rect: Array = entry.get("rect",[])
 		if rect.size() != 4: continue
@@ -107,13 +113,27 @@ func _update_visibility() -> void:
 	modulate = Color(1,1,1,tree_alpha * (.90 if mode == "Terrain" else .78))
 	var viewport_size := _viewport if _viewport != Vector2.ZERO else get_viewport_rect().size
 	var bounds := Rect2(-_offset/view_zoom,viewport_size/view_zoom).grow(1.)
-	for chunk: Dictionary in _chunks:
+	# Keep exact viewport culling, but only reconsider distant forests when
+	# a camera edge crosses a tile, not for each pixel of a WASD pan.
+	var first := Vector2i((bounds.position / _cell).floor())
+	var last := Vector2i((bounds.end / _cell).ceil())
+	var region := Rect2i(first,last-first)
+	if region != _region or not region.has_area():
+		_region = region
+		_candidates.clear()
+		var broad := Rect2(Vector2(first)*_cell,Vector2(region.size)*_cell).grow(.01)
+		for chunk: Dictionary in _chunks:
+			if broad.intersects(chunk.rect):
+				_candidates.append(chunk)
+			elif chunk.node != null and chunk.node.visible:
+				chunk.node.hide()
+	for chunk: Dictionary in _candidates:
 		var showing: bool = bounds.intersects(chunk.rect)
 		var node: MultiMeshInstance2D = chunk.node
 		if showing and node == null:
 			node = _build_chunk(chunk)
 			chunk.node = node
-		if node != null: node.visible = showing
+		if node != null and node.visible != showing: node.visible = showing
 		if showing:
 			visible_chunks += 1
 			visible_instances += int(chunk.count)

@@ -246,6 +246,7 @@ class ResidentialBatch extends MeshInstance2D:
 	const WALK = '<path d="M2 32 Q19 21 34 31T62 32" stroke="#63371e" stroke-width="29" opacity=".34" fill="none"/><path d="M2 32 Q19 21 34 31T62 32" stroke="#daba8b" stroke-width="18" opacity=".78" fill="none"/>'
 	static var _sheet: Texture2D
 	var districts: Array[Dictionary] = []
+	var _quad_indices := PackedInt32Array()
 	var dirty := true
 
 	static func _tree(blossom: bool) -> String:
@@ -364,9 +365,12 @@ class ResidentialBatch extends MeshInstance2D:
 			_lots(district)
 			vertices.append_array(district.plan.homes)
 			uv.append_array(district.plan.home_uv)
-		var indices := PackedInt32Array()
-		for start in range(0,vertices.size(),4):
-			indices.append_array(PackedInt32Array([start,start+1,start+2,start+2,start+1,start+3]))
+		# Homes and paths share the same quad topology across districts.
+		# Keep its largest prefix instead of allocating an array per roof.
+		var count := (vertices.size() / 4) * 6
+		for start in range(_quad_indices.size() / 6 * 4,vertices.size(),4):
+			_quad_indices.append_array(PackedInt32Array([start,start+1,start+2,start+2,start+1,start+3]))
+		var indices := _quad_indices if _quad_indices.size() == count else _quad_indices.slice(0,count)
 		if not vertices.is_empty() and texture == null: texture = _atlas()
 		mesh = get_parent()._sprite_mesh(vertices,uv,indices)
 
@@ -391,6 +395,9 @@ var _layouts: Array = []
 var local_lane_count := 0
 var cottage_count := 0
 var _plans := {}
+var _town_batches := {}
+var _smoke_sources: Array[Dictionary] = []
+var _school_sites: Array[Dictionary] = []
 var _seed := 0
 var _japan := false
 var _road_state
@@ -408,6 +415,9 @@ func configure(value) -> void:
 	_approaches = {}
 	_sites_loaded = false
 	_plans.clear()
+	_town_batches.clear()
+	_smoke_sources = []
+	_school_sites = []
 	placed_counts = {}
 	_seed = 0
 	mesh_builds = 0
@@ -491,7 +501,9 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 	if not new_seed and not visibility_changed and levels == _levels: return
 	_levels = levels
 	_seed = seed_value
-	if new_seed: _plans.clear()
+	if new_seed:
+		_plans.clear()
+		_town_batches.clear()
 	var counts := {}
 	for id: String in levels:
 		if int(_data.visibility.get(id, 0)) != 2: continue
@@ -722,7 +734,7 @@ func is_lane_paved(id: String) -> bool:
 
 func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width: float,
 		station: float, junction: int, vertices: PackedVector2Array, uv: PackedVector2Array,
-		colors: PackedColorArray, indices: PackedInt32Array) -> void:
+		colors: PackedColorArray, indices: PackedInt32Array, streets: Array[Dictionary]) -> void:
 	var start := vertices.size()
 	var color: Color = _road_state.encoded(id)
 	var end := mini(last, lane.size()-1)
@@ -742,7 +754,7 @@ func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width:
 		if i > 0:
 			var j := start + 2*i
 			indices.append_array(PackedInt32Array([j-2,j,j-1,j-1,j,j+1]))
-	local_lanes.append({"province":id,"points":lane.slice(0,end+1),"width_map_units":half_width*2})
+	streets.append({"province":id,"points":lane.slice(0,end+1),"width_map_units":half_width*2})
 
 func set_smoke_zoom(zoom: float) -> void:
 	_smoke_zoom = zoom
@@ -785,16 +797,22 @@ func _chimneys(sources: Array[Dictionary]) -> void:
 		_smoke.mesh = batch
 	set_smoke_zoom(_smoke_zoom)
 
-func _rebuild_mesh() -> void:
-	if _residential != null:
-		_residential.districts.clear()
-		_residential.dirty = true
+# Accumulate visible districts in the original order, still using a single
+# render batch per material. Only changed Japanese towns need new geometry.
+class TownBatch:
+	var counts := {}
+	var streets: Array[Dictionary] = []
+	var residents: Array[Dictionary] = []
+	var cottage_count := 0
+	var local_lane_count := 0
+	var _base := 0
+	var _lane_base := 0
+	var _annex_base := 0
 	var chimneys: Array[Dictionary] = []
 	var schools: Array[Dictionary] = []
 	var annex_vertices := PackedVector2Array()
 	var annex_uv := PackedVector2Array()
 	var annex_indices := PackedInt32Array()
-	cottage_count = 0
 	var vertices := PackedVector2Array()
 	var uv := PackedVector2Array()
 	var indices := PackedInt32Array()
@@ -802,80 +820,138 @@ func _rebuild_mesh() -> void:
 	var lane_uv:=PackedVector2Array()
 	var lane_colors:=PackedColorArray()
 	var lane_indices:=PackedInt32Array()
-	local_lanes.clear()
-	local_lane_count = 0
-	for id: String in placed_counts:
-		var objects := _objects(id, placed_counts[id])
-		if objects.is_empty(): continue
-		var plan := _plan(id)
-		var radius := float(plan.radius)
-		var ends := PackedInt32Array([0,0])
-		var occupied := 0
-		for object: Dictionary in objects:
-			occupied |= 1 << int(object.slot)
-			var address: Vector2 = object.address
-			ends[int(address.x)] = maxi(ends[int(address.x)], int(address.y))
-		# On the Japanese road network, the first occupied lot needs its
-		# street too. Only draw a branch when a building actually uses it.
-		if _japan or objects.size() >= 3:
-			var junction := int(plan.junction) if ends[1] > 0 else -1
-			ends[0] = maxi(junction, ends[0])
-			for i in (2 if _japan or objects.size() >= 12 else 1):
-				var end := ends[i]
-				if end < 1: continue
-				var lane: PackedVector2Array = plan.lanes[i]
-				if _japan:
-					var station := 0.0 if i == 0 else float(plan.junction_station)
-					_add_live_lane(id, lane, end, radius * (.014 if i == 0 else .010),
-							station, junction if i == 0 else -1, lane_vertices, lane_uv, lane_colors, lane_indices)
-				else:
-					_add_lane(lane,end,radius*(.014 if i==0 else .010),vertices,uv,indices)
-				local_lane_count += 1
-		if _residential != null:
-			_residential.districts.append({"plan":plan,"used":occupied,"radius":radius,"ends":ends,"count":objects.size()})
-		var fires := 0
-		for object: Dictionary in objects:
-			if object.kind == "Academy":
-				schools.append(object)
-				continue
-			# One chimney per trade, at most two per visible town.
-			if _japan and fires < 2 and object.kind in FIRES and object.primary:
-				chimneys.append(object)
-				fires += 1
-			var tile: int = object.tile
-			if tile < 0:
-				var index := QuarterAtlas.TYPES.find(object.kind)
-				_add_sprite(object,Vector2(index % 4,floori(index / 4.0)),annex_vertices,annex_uv,annex_indices)
+
+	static func _shift(values: PackedInt32Array, difference: int) -> void:
+		if difference == 0: return
+		for i in values.size(): values[i] += difference
+
+	func append(town: TownBatch) -> void:
+		# When a neighbour appears or disappears, adjust just the indices
+		# whose base moved. The rest are packed-array copies.
+		_shift(town.indices, vertices.size() - town._base)
+		_shift(town.lane_indices, lane_vertices.size() - town._lane_base)
+		_shift(town.annex_indices, annex_vertices.size() - town._annex_base)
+		town._base = vertices.size()
+		town._lane_base = lane_vertices.size()
+		town._annex_base = annex_vertices.size()
+		chimneys.append_array(town.chimneys)
+		schools.append_array(town.schools)
+		annex_vertices.append_array(town.annex_vertices)
+		annex_uv.append_array(town.annex_uv)
+		annex_indices.append_array(town.annex_indices)
+		vertices.append_array(town.vertices)
+		uv.append_array(town.uv)
+		indices.append_array(town.indices)
+		lane_vertices.append_array(town.lane_vertices)
+		lane_uv.append_array(town.lane_uv)
+		lane_colors.append_array(town.lane_colors)
+		lane_indices.append_array(town.lane_indices)
+		cottage_count += town.cottage_count
+		local_lane_count += town.local_lane_count
+		streets.append_array(town.streets)
+		residents.append_array(town.residents)
+
+func _append_town(id: String, batch: TownBatch) -> void:
+	var objects := _objects(id, placed_counts[id])
+	if objects.is_empty(): return
+	var plan := _plan(id)
+	var radius := float(plan.radius)
+	var ends := PackedInt32Array([0,0])
+	var occupied := 0
+	for object: Dictionary in objects:
+		occupied |= 1 << int(object.slot)
+		var address: Vector2 = object.address
+		ends[int(address.x)] = maxi(ends[int(address.x)], int(address.y))
+	# On the Japanese road network, the first occupied lot needs its
+	# street too. Only draw a branch when a building actually uses it.
+	if _japan or objects.size() >= 3:
+		var junction := int(plan.junction) if ends[1] > 0 else -1
+		ends[0] = maxi(junction, ends[0])
+		for i in (2 if _japan or objects.size() >= 12 else 1):
+			var end := ends[i]
+			if end < 1: continue
+			var lane: PackedVector2Array = plan.lanes[i]
+			if _japan:
+				var station := 0.0 if i == 0 else float(plan.junction_station)
+				_add_live_lane(id, lane, end, radius * (.014 if i == 0 else .010),
+						station, junction if i == 0 else -1, batch.lane_vertices, batch.lane_uv, batch.lane_colors, batch.lane_indices, batch.streets)
 			else:
-				var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
-				_add_sprite(object, cell, vertices, uv, indices)
-			if not _japan or objects.size() < 3: continue
-			var limit := 1 if objects.size() < 10 or object.kind in ["Farm","Wineyard","Mine"] else 3
-			var neighbours: Array = plan.cottages[object.slot]
-			for i in mini(limit,neighbours.size()):
-				var home: Dictionary = neighbours[i]
-				_add_sprite(home, home.cell, vertices, uv, indices)
-				cottage_count += 1
-	if _academies != null: _academies.rebuild(schools)
+				_add_lane(lane,end,radius*(.014 if i==0 else .010),batch.vertices,batch.uv,batch.indices)
+			batch.local_lane_count += 1
+	if _residential != null:
+		batch.residents.append({"plan":plan,"used":occupied,"radius":radius,"ends":ends,"count":objects.size()})
+	var fires := 0
+	for object: Dictionary in objects:
+		if object.kind == "Academy":
+			batch.schools.append(object)
+			continue
+		# One chimney per trade, at most two per visible town.
+		if _japan and fires < 2 and object.kind in FIRES and object.primary:
+			batch.chimneys.append(object)
+			fires += 1
+		var tile: int = object.tile
+		if tile < 0:
+			var index := QuarterAtlas.TYPES.find(object.kind)
+			_add_sprite(object,Vector2(index % 4,floori(index / 4.0)),batch.annex_vertices,batch.annex_uv,batch.annex_indices)
+		else:
+			var cell := Vector2(tile % 4, floori(tile / 4.0) + (4 if _japan else 0))
+			_add_sprite(object, cell, batch.vertices, batch.uv, batch.indices)
+		if not _japan or objects.size() < 3: continue
+		var limit := 1 if objects.size() < 10 or object.kind in ["Farm","Wineyard","Mine"] else 3
+		var neighbours: Array = plan.cottages[object.slot]
+		for i in mini(limit,neighbours.size()):
+			var home: Dictionary = neighbours[i]
+			_add_sprite(home, home.cell, batch.vertices, batch.uv, batch.indices)
+			batch.cottage_count += 1
+
+func _rebuild_mesh() -> void:
+	var batch := TownBatch.new()
+	if _japan:
+		var retained := {}
+		for id: String in placed_counts:
+			var town: TownBatch = _town_batches.get(id)
+			if town == null or town.counts != placed_counts[id]:
+				town = TownBatch.new()
+				town.counts = placed_counts[id]
+				_append_town(id,town)
+			retained[id] = town
+			batch.append(town)
+		_town_batches = retained
+	else:
+		for id: String in placed_counts:
+			_append_town(id,batch)
+	if _residential != null:
+		_residential.districts = batch.residents
+		_residential.dirty = true
+	local_lanes = batch.streets
+	local_lane_count = batch.local_lane_count
+	cottage_count = batch.cottage_count
+	if _academies != null and _school_sites != batch.schools:
+		_school_sites = batch.schools
+		_academies.rebuild(batch.schools)
 	if _annexes != null:
-		if not annex_vertices.is_empty() and _annexes.texture == null:
+		if not batch.annex_vertices.is_empty() and _annexes.texture == null:
 			_annexes.texture = QuarterAtlas.sheet()
-		_annexes.mesh = _sprite_mesh(annex_vertices,annex_uv,annex_indices)
-	_chimneys(chimneys)
+		_annexes.mesh = _sprite_mesh(batch.annex_vertices,batch.annex_uv,batch.annex_indices)
+	if _smoke_sources != batch.chimneys:
+		_smoke_sources = batch.chimneys
+		_chimneys(batch.chimneys)
+	else:
+		set_smoke_zoom(_smoke_zoom)
 	mesh_builds += 1
 	if is_instance_valid(_lane_layer):
-		if lane_vertices.is_empty():_lane_layer.mesh=null
+		if batch.lane_vertices.is_empty():_lane_layer.mesh=null
 		else:
 			var lanes:=[]
 			lanes.resize(Mesh.ARRAY_MAX)
-			lanes[Mesh.ARRAY_VERTEX]=lane_vertices
-			lanes[Mesh.ARRAY_TEX_UV]=lane_uv
-			lanes[Mesh.ARRAY_COLOR]=lane_colors
-			lanes[Mesh.ARRAY_INDEX]=lane_indices
+			lanes[Mesh.ARRAY_VERTEX]=batch.lane_vertices
+			lanes[Mesh.ARRAY_TEX_UV]=batch.lane_uv
+			lanes[Mesh.ARRAY_COLOR]=batch.lane_colors
+			lanes[Mesh.ARRAY_INDEX]=batch.lane_indices
 			var lane_mesh:=ArrayMesh.new()
 			lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,lanes,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 			_lane_layer.mesh=lane_mesh
-	mesh = _sprite_mesh(vertices,uv,indices)
+	mesh = _sprite_mesh(batch.vertices,batch.uv,batch.indices)
 
 func _sprite_mesh(vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> ArrayMesh:
 	if vertices.is_empty(): return null

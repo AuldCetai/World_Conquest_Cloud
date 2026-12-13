@@ -3,12 +3,14 @@ const INK := Color("#0c1a17")
 const GOLD := Color("#f0c675")
 const IVORY := Color("#f7efd8")
 const MUTED := Color("#afbdae")
+static var _serif: SystemFont
 
 static func serif() -> SystemFont:
-	var face := SystemFont.new()
-	face.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
-	face.font_weight = 650
-	return face
+	if _serif == null:
+		_serif = SystemFont.new()
+		_serif.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
+		_serif.font_weight = 650
+	return _serif
 
 static func plate(bg: String, edge: String, width: int = 1, pad: int = 0) -> StyleBoxFlat:
 	var p := StyleBoxFlat.new()

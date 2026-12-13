@@ -25,6 +25,7 @@ func load_fixture(path: String) -> void:
 	var response:=Native.invoke("load",args);check(response.get("ok",false),"native fixture loaded: "+path)
 	app._render_state(response);await settle()
 func capture(name: String) -> void:
+	if DisplayServer.get_name()=="headless":return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("res://reports/v250_"+name+".png")
 func verify() -> void:
@@ -43,7 +44,7 @@ func verify() -> void:
 	for army: Dictionary in app.state.armies:
 		if army.owner=="JASH":own=army;break
 	app._select_army(str(own.id));await settle()
-	check(app._army_inspector.missing_image.visible and app._army_inspector.missing_image.text.contains("early_"),"missing army image displays exact filename")
+	check(not app._army_inspector.missing_image.visible and app._army_inspector.image.texture != null,"Japanese armies have an era image or a military woodcut fallback")
 	Army.art_catalog={Army.expected_art(1400,"East Asia"):"res://assets/ui/location_icons/terrain.png"}
 	check(Army.art_path(1400,"East Asia")=="res://assets/ui/location_icons/terrain.png","new army convention selects existing art")
 	Army.art_catalog.clear()

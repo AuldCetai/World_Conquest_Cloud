@@ -47,7 +47,14 @@ func verify():
 	check(detail.is_visible_in_tree() and "Japan" in detail.tooltip_text and "F10" in detail.tooltip_text,"Japan display option and map shortcut hint")
 	var crowns: OptionButton = dialog.controls.japan_canopy
 	check(crowns.is_visible_in_tree() and crowns.selected==0 and crowns.get_item_text(0)=="Detailed" and crowns.get_item_text(1)=="Classic","Detailed trees by default")
+	var original: Dictionary = dialog.draft.duplicate()
+	dialog.controls.performance.pressed.emit()
+	check(not detail.button_pressed and crowns.selected==1 and dialog.controls.performance.button_pressed, "Performance preset selects light scenery")
+	check(app._preferences.values.japan_closeup and app._preferences.values.japan_canopy, "Map preset waits for Apply")
+	dialog.controls.detailed.pressed.emit()
+	check(dialog.draft==original and dialog.controls.detailed.button_pressed, "Detailed preset restores previous graphics")
 	crowns.item_selected.emit(1)
+	check(not dialog.controls.detailed.button_pressed and not dialog.controls.performance.button_pressed, "Custom graphics are not a preset")
 	detail.button_pressed = false
 	dialog._select(1)
 	await snap("sound")
@@ -68,8 +75,7 @@ func verify():
 	menu.buttons.Options.pressed.emit()
 	await settle()
 	dialog = app._options
-	dialog.controls.japan_closeup.button_pressed = false
-	dialog.controls.japan_canopy.item_selected.emit(1)
+	dialog.controls.performance.pressed.emit()
 	dialog._select(2)
 	dialog.controls.pan.value = 810
 	dialog.controls.show_preview.button_pressed = false
