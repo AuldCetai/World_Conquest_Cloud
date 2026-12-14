@@ -55,3 +55,10 @@ Development scope (2026-12-14)
 - World 1400 and North America remain at this baseline. Do not automatically
   extend future Japan gameplay/graphics systems to them; update their map data
   only for requested map changes. Shared-code fixes must preserve their behavior.
+
+## Map graphics sync v252
+
+- `Not-main` is the active Japan branch. This baseline receives applicable map
+  graphics changes only; do not merge Japan-only UI/gameplay systems.
+- Provinces mode now uses stronger ownership tint on World/North America, with
+  retained mesh IDs and unchanged Political tint. See reports/VALIDATION_MAP_GRAPHICS_V252.txt.

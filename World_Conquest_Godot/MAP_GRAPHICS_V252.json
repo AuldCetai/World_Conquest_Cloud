@@ -1,0 +1,15 @@
+{
+  "update": "province_tint_v252",
+  "base_release": 251,
+  "native_revision_unchanged": 251,
+  "source_branch": "Not-main",
+  "target_branch": "v251-regional-baseline",
+  "checks": 10,
+  "geometry_changed": false,
+  "political_mode_changed": false,
+  "province_tint": {
+    "owned": 0.72,
+    "neutral": 0.32
+  },
+  "source_sha256": "624e3da87c771b87a3191850b9281ba8869318b4fa3582d5b400000de42416e9"
+}

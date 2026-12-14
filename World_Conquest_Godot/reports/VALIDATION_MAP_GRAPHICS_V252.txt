@@ -1,0 +1,20 @@
+BASELINE MAP GRAPHICS v252 - 2026-12-14
+Only stronger ownership tint in Provinces mapmode is synchronized here from
+Japan. World/North America remain playable in the baseline build. No Japan-only
+UI,gameplay,research gates,editor or simulator changes are included.
+
+Actual native OpenGL renderer:10 checks PASS. Full normal World/NA scenario
+loading,nonempty mesh checks,same mesh IDs,stronger owned/neutral colors,and
+unchanged Political colors. Controlled before/after images reveal all provinces
+at8x,1400x900. Only tint alpha changes;not province topology or scenery geometry.
+Existing assets/native DLL and graphics budgets unchanged. No additional mesh
+or texture uploads are introduced by this alpha-only change.
+
+Windows x64,Godot4.7.2 Compatibility,Intel Iris Xe. Not GT510 acceptance or
+whole-game/performance verification. Existing blocked log/shader-cache and
+root-certificate environment warnings remain;final exit0,no script/parse errors.
+The first probe omitted layer initialization;it was corrected to normal full
+loading with explicit nonempty assertions before recording final evidence.
+
+Git Not-main is referred to as the Japan branch. Baseline gets only applicable
+map graphics updates. Evidence:reports/province_tint_v252/.
