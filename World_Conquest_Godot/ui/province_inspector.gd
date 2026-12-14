@@ -155,11 +155,11 @@ func show_province(view: Dictionary) -> void:
 		_sync_buildings(province.get("buildings", {}))
 		_sync_jobs(view.get("jobs", {}))
 		var demographics: Dictionary = province.get("demographics", {})
-		_sync_parts(_cultures, _culture_rows, demographics.get("cultures", {}))
+		_cultures.hide() # Culture is fixed and hidden on the Japan branch.
 		_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
 		_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
 		for kind: String in _charts:
-			_charts[kind].configure(demographics.get(kind, {}))
+			if kind != "cultures": _charts[kind].configure(demographics.get(kind, {}))
 		_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
 	else:
 		_buildings.hide()

@@ -18,12 +18,14 @@ func configure(host: Control) -> void:
 	var response := Native.invoke("country")
 	var country: Dictionary = response.get("country", {})
 	var rules: Dictionary = response.get("rules", {})
-	household_tabs.name = "Household"
-	add_child(household_tabs)
+	var overview := _page(self, "Household")
+	household_tabs.name = "HouseholdActions"
+	overview.add_child(household_tabs)
 	household_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
-	var overview := _page(household_tabs, "Overview")
-	var court_page := _page(household_tabs, "Court")
-	var dynasties := _page(household_tabs, "Dynasties")
+	var shortcuts := _page(household_tabs, "Household actions")
+	var court_page := _page(self, "Court")
+	var dynasties := _page(self, "Dynasties")
+	var council_page := _page(self, "Council")
 	var values := _page(self, "Values")
 	set_tab_hidden(values.get_index(), true) # Japan branch does not expose Values.
 	var page := _page(self, "Laws")
@@ -34,9 +36,10 @@ func configure(host: Control) -> void:
 		app._label(overview, role.capitalize())
 		household_labels[role] = app._label(overview)
 	_show_household(persons)
+	overview.move_child(household_tabs, overview.get_child_count()-1)
 	overview.add_child(HSeparator.new())
 	var council := preload("res://ui/council_panel.gd").new()
-	overview.add_child(council)
+	council_page.add_child(council)
 	council.configure(app)
 	var board := preload("res://ui/values_board.gd").new()
 	values.add_child(board); board.configure(country.get("values",{}),rules.get("axes",[]))
@@ -60,7 +63,7 @@ func configure(host: Control) -> void:
 	court_page.add_child(court)
 	court.configure(app)
 	if app.map_catalog.get("id","")=="japan_1400":
-		var effects_page := _page(household_tabs,"Council")
+		var effects_page := council_page
 		var effects:=preload("res://ui/japan_council_effects.gd").new()
 		effects.name="CouncilEffects"
 		effects_page.add_child(effects)
@@ -69,11 +72,10 @@ func configure(host: Control) -> void:
 		dynasties.add_child(ledger)
 		ledger.configure(app)
 		var bar:=HBoxContainer.new()
-		overview.add_child(bar)
-		overview.move_child(bar,0)
-		app._button(bar,"Manage dynasty",func(): household_tabs.current_tab=2)
-		app._button(bar,"Court and ports",func(): household_tabs.current_tab=1)
-		app._button(bar,"National modifiers",func(): household_tabs.current_tab=3)
+		shortcuts.add_child(bar)
+		app._button(bar,"Manage dynasty",func(): current_tab=dynasties.get_index())
+		app._button(bar,"Court and ports",func(): current_tab=court_page.get_index())
+		app._button(bar,"National modifiers",func(): current_tab=council_page.get_index())
 		app._label(bar, "House of "+str(persons.get("dynasty","")))
 	else:
 		_legacy_tree(dynasties, persons, country)

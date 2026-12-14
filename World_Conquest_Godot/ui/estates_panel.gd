@@ -26,7 +26,7 @@ func refresh() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	add_child(grid)
 	var flavor: Dictionary = Native.read_json("res://data/content/world_systems.json").get("estate_flavor", {})
-	for group: String in ["estates", "foreign_estates"]:
+	for group: String in ["estates"]: # Foreign estate records remain in saves, hidden on Japan.
 		var names: Array = nation.get(group, {}).keys()
 		names.sort()
 		if "crown" in names: names.erase("crown"); names.push_front("crown")
@@ -51,16 +51,18 @@ func refresh() -> void:
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
 			caption.tooltip_text = str(flavor.get(kind, "A recognized estate of this nation."))
 			var is_crown: bool=group=="estates" and name=="crown"
-			app._label(card,"Power %.1f%%" % estate.get("power",0))
-			var value:=float(estate.get("effective_loyalty",estate.get("loyalty",50)))
-			var equilibrium:=float(estate.get("loyalty_equilibrium",50))
-			var loyalty: Label=app._label(card,"Loyalty %.1f%%" % value);loyalty.name="Loyalty"
+			var stats := HBoxContainer.new()
+			stats.name = "EstateStats"
+			stats.add_theme_constant_override("separation", 9)
+			card.add_child(stats)
+			_stat(stats, "power", "%.1f%%" % estate.get("power",0), "Power: this estate's political influence.")
+			var value := float(estate.get("effective_loyalty",estate.get("loyalty",50)))
+			var equilibrium := float(estate.get("loyalty_equilibrium",50))
+			var loyalty := _stat(stats, "loyalty", "%.1f%%" % value, "Loyalty\nEquilibrium: %.1f%%\nProjected monthly change: %+.2f percentage points.\nEach month loyalty moves 15%% of the gap toward equilibrium. Privileges, taxation and provisioning modify it." % [equilibrium,(equilibrium-value)*0.15])
 			loyalty.add_theme_color_override("font_color",loyalty_color(value))
-			loyalty.mouse_filter=Control.MOUSE_FILTER_STOP
-			loyalty.tooltip_text="Equilibrium: %.1f%%\nProjected monthly change: %+.2f percentage points.\nEach month loyalty moves15%% of the gap toward equilibrium. Base50%%; privileges, taxation, cultural spending and provisioning modify it. Diets/interactions temporarily change current loyalty." % [equilibrium,(equilibrium-value)*0.15]
 			if not is_crown:
-				var wealth: Label=app._label(card,"Embellishment %.1f%% | Wealth %.2f" % [estate.get("embellishment",10),estate.get("wealth",0)])
-				wealth.tooltip_text="Embellishment diverts this estate's power-weighted share of gross province income into its own wealth. Disloyal estate wealth can finance larger rebellions.";wealth.mouse_filter=Control.MOUSE_FILTER_STOP
+				_stat(stats, "embellishment", "%.1f%%" % estate.get("embellishment",10), "Embellishment diverts this estate's power-weighted share of gross province income into its own wealth.")
+				_stat(stats, "wealth", "%.2f" % estate.get("wealth",0), "Private wealth. Disloyal estate wealth can finance larger rebellions.")
 			var slots := HFlowContainer.new()
 			card.add_child(slots)
 			var privileges: Array = estate.get("privileges", [])
@@ -84,23 +86,26 @@ func refresh() -> void:
 				var suspend: Button = app._button(card,"Suspend estate",func():
 					await app._act("estate_action",{"estate":group+":"+name,"action":"suspend"});refresh())
 				suspend.tooltip_text = "Free an accepted-estate slot; retain all privileges and wealth in the dormant record."
-	app._label(self,"Accepted foreign estates: %d / 4" % nation.get("foreign_estates",{}).size())
-	var accept_row := HFlowContainer.new()
-	add_child(accept_row)
-	var cultures := OptionButton.new()
-	accept_row.add_child(cultures)
-	for culture: String in nation.get("culture_acceptance", {}):
-		if nation.culture_acceptance[culture] in ["Accepted", "Integrated"]: cultures.add_item(culture)
-	for kind: String in ["nobility", "burghers", "clergy", "commoners"]:
-		var accept: Button = app._button(accept_row, "Accept " + kind.capitalize(), func():
-			if cultures.selected >= 0:
-				await app._act("foreign_estate", {"culture": cultures.get_item_text(cultures.selected), "kind": kind})
-				refresh())
-		accept.disabled = nation.get("foreign_estates",{}).size() >= 4 or cultures.item_count == 0 or bool(app.state.countries[app.state.player_tag].get("nomadic", false))
 
-	if not nation.get("dormant_foreign_estates",{}).is_empty():
-		app._label(self,"Dormant foreign estates (preserved; restore via acceptance when space is available):")
-		for name: String in nation.dormant_foreign_estates: app._label(self,name)
+func _stat(row: HBoxContainer, kind: String, value: String, description: String) -> Label:
+	var cell := HBoxContainer.new()
+	cell.name = kind.capitalize()
+	cell.add_theme_constant_override("separation", 2)
+	cell.tooltip_text = description
+	row.add_child(cell)
+	var emblem := TextureRect.new()
+	emblem.texture = app._texture("res://assets/ui/estate_stats/"+kind+".svg")
+	emblem.custom_minimum_size = Vector2(24,24)
+	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	emblem.mouse_filter = Control.MOUSE_FILTER_PASS
+	cell.add_child(emblem)
+	var label: Label = app._label(cell, value)
+	label.name = kind.capitalize()+"Value"
+	label.add_theme_font_size_override("font_size",12)
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	return label
+
 
 func _icon(definition: Dictionary) -> Texture2D:
 	var path := str(definition.get("icon_asset", ""))

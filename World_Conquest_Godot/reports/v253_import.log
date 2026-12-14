@@ -1,0 +1,166 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (9 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | WCMapEditor[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  30% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (40 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | embellishment.svg[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | loyalty.svg[39m[0m
+[   4% ] [90m[1m_update_scan_actions[22m | power.svg[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | wealth.svg[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | continental.svg[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | highland.svg[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | hot-desert.svg[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | marine.svg[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | polar.svg[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | temperate.svg[39m[0m
+[  24% ] [90m[1m_update_scan_actions[22m | tropical.svg[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | desert.svg[39m[0m
+[  29% ] [90m[1m_update_scan_actions[22m | highlands.svg[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | hills.svg[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | marshland.svg[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | mountains.svg[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | ocean.svg[39m[0m
+[  41% ] [90m[1m_update_scan_actions[22m | plains.svg[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | savanna.svg[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | farmlands.svg[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | forest.svg[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | grassland.svg[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | jungle.svg[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | none.svg[39m[0m
+[  58% ] [90m[1m_update_scan_actions[22m | shrubland.svg[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | sparse.svg[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | tundra.svg[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | wetland.svg[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | cool-rain.svg[39m[0m
+[  70% ] [90m[1m_update_scan_actions[22m | extreme-heat.svg[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | frost.svg[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | heat.svg[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | heavy-snow.svg[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | mild.svg[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | snow.svg[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | warm-rain.svg[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | dirt.svg[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | highway.svg[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | post.svg[39m[0m
+[  95% ] [90m[1m_update_scan_actions[22m | stone.svg[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (40 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   4% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  12% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  24% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  29% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  41% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  58% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  70% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  87% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  95% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | forest.svg[39m[0m
+[   2% ] [90m[1mreimport[22m | grassland.svg[39m[0m
+[   4% ] [90m[1mreimport[22m | jungle.svg[39m[0m
+[   7% ] [90m[1mreimport[22m | none.svg[39m[0m
+[   9% ] [90m[1mreimport[22m | shrubland.svg[39m[0m
+[  12% ] [90m[1mreimport[22m | sparse.svg[39m[0m
+[  14% ] [90m[1mreimport[22m | tundra.svg[39m[0m
+[  17% ] [90m[1mreimport[22m | wetland.svg[39m[0m
+[  19% ] [90m[1mreimport[22m | cool-rain.svg[39m[0m
+[  21% ] [90m[1mreimport[22m | extreme-heat.svg[39m[0m
+[  24% ] [90m[1mreimport[22m | frost.svg[39m[0m
+[  26% ] [90m[1mreimport[22m | heat.svg[39m[0m
+[  29% ] [90m[1mreimport[22m | heavy-snow.svg[39m[0m
+[  31% ] [90m[1mreimport[22m | mild.svg[39m[0m
+[  34% ] [90m[1mreimport[22m | snow.svg[39m[0m
+[  36% ] [90m[1mreimport[22m | warm-rain.svg[39m[0m
+[  39% ] [90m[1mreimport[22m | dirt.svg[39m[0m
+[  41% ] [90m[1mreimport[22m | highway.svg[39m[0m
+[  43% ] [90m[1mreimport[22m | post.svg[39m[0m
+[  46% ] [90m[1mreimport[22m | stone.svg[39m[0m
+[  48% ] [90m[1mreimport[22m | embellishment.svg[39m[0m
+[  51% ] [90m[1mreimport[22m | loyalty.svg[39m[0m
+[  53% ] [90m[1mreimport[22m | power.svg[39m[0m
+[  56% ] [90m[1mreimport[22m | wealth.svg[39m[0m
+[  58% ] [90m[1mreimport[22m | continental.svg[39m[0m
+[  60% ] [90m[1mreimport[22m | highland.svg[39m[0m
+[  63% ] [90m[1mreimport[22m | hot-desert.svg[39m[0m
+[  65% ] [90m[1mreimport[22m | marine.svg[39m[0m
+[  68% ] [90m[1mreimport[22m | polar.svg[39m[0m
+[  70% ] [90m[1mreimport[22m | temperate.svg[39m[0m
+[  73% ] [90m[1mreimport[22m | tropical.svg[39m[0m
+[  75% ] [90m[1mreimport[22m | desert.svg[39m[0m
+[  78% ] [90m[1mreimport[22m | highlands.svg[39m[0m
+[  80% ] [90m[1mreimport[22m | hills.svg[39m[0m
+[  82% ] [90m[1mreimport[22m | marshland.svg[39m[0m
+[  85% ] [90m[1mreimport[22m | mountains.svg[39m[0m
+[  87% ] [90m[1mreimport[22m | ocean.svg[39m[0m
+[  90% ] [90m[1mreimport[22m | plains.svg[39m[0m
+[  92% ] [90m[1mreimport[22m | savanna.svg[39m[0m
+[  95% ] [90m[1mreimport[22m | farmlands.svg[39m[0m
+[  97% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (40 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+ERROR: Cannot save file 'C:/Users/ita/AppData/Roaming/Godot/editor_settings-4.7.tres'.
+   at: save (scene/resources/resource_format_text.cpp:1768)
+ERROR: Error saving editor settings to C:/Users/ita/AppData/Roaming/Godot/editor_settings-4.7.tres
+   at: save (editor/settings/editor_settings.cpp:1525)

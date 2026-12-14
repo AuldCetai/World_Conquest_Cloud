@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 64 64"><title>Embellishment</title><defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#92b9c9"/><stop offset="1" stop-color="#edf0da"/></linearGradient>
+<linearGradient id="land" x2=".4" y2="1"><stop stop-color="#a6b766"/><stop offset="1" stop-color="#3f6b4d"/></linearGradient>
+<linearGradient id="rock" x2=".8" y2="1"><stop stop-color="#d5d7cf"/><stop offset="1" stop-color="#596779"/></linearGradient>
+<linearGradient id="gold" x2=".4" y2="1"><stop stop-color="#fff0ad"/><stop offset=".5" stop-color="#d9ad50"/><stop offset="1" stop-color="#9a692e"/></linearGradient>
+<linearGradient id="water" x2=".2" y2="1"><stop stop-color="#78b8cf"/><stop offset="1" stop-color="#245674"/></linearGradient>
+<linearGradient id="paper" x2=".7" y2="1"><stop stop-color="#f8edcf"/><stop offset="1" stop-color="#a99c83"/></linearGradient>
+</defs><rect x="1.5" y="1.5" width="61" height="61" rx="9" fill="url(#paper)" stroke="#69573f" stroke-width="2"/><rect x="3.5" y="3.5" width="57" height="57" rx="7" fill="none" stroke="#f8e9be"/><g stroke-linecap="round" stroke-linejoin="round"><path d="M11 49L41 9L49 16L20 54L8 58Z" fill="url(#gold)" stroke="#394c47" stroke-width="1.1"/><path d="M42 8L49 3L60 13L52 21Z" fill="url(#rock)" stroke="#394c47" stroke-width="1.1"/><path d="M23 31L31 24L39 31L32 39Z" fill="#bc5d70" stroke="#394c47" stroke-width="1.1"/><path d="M5 18Q15 7 28 16L24 21L29 24Q13 30 5 18Z" fill="#9dc3cc" stroke="#394c47" stroke-width="1.1"/><circle cx="15" cy="18" r="4" fill="#d5af53"/></g></svg>

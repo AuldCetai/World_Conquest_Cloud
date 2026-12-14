@@ -1,62 +1,70 @@
-extends VBoxContainer
-## Sidebar-only road purchases. The native quote remains authoritative.
+﻿extends Button
+## One State building tile; quotes and purchases stay in the shared native API.
 const Native = preload("res://ui/native_campaign.gd")
-const Icons = preload("res://ui/japan_building_icons.gd")
 var app: Control
-var heading := Label.new()
-var buttons: Array[Button] = []
 var offer: Dictionary = {}
+var category_visible := true
+var _resource_shortage := false
 
 func setup(host: Control) -> void:
 	app = host
-	name = "RoadBuilder"
-	add_child(heading)
-	heading.name = "CurrentRoadGrade"
-	heading.mouse_filter = MOUSE_FILTER_STOP
-	var row := HBoxContainer.new()
-	add_child(row)
-	for tier in [1,2]:
-		var button := Button.new()
-		button.name = "RoadTier%d" % tier
-		button.text = ["Post Road", "Imperial Highway"][tier-1]
-		button.icon = Icons.texture("Road")
-		button.expand_icon = true
-		button.add_theme_constant_override("icon_max_width",40)
-		button.add_theme_font_size_override("font_size",13)
-		button.add_theme_color_override("font_disabled_color",Color("#dfcfaf"))
-		button.add_theme_color_override("icon_disabled_color",Color.WHITE)
-		button.custom_minimum_size = Vector2(160,60)
-		button.size_flags_horizontal = SIZE_EXPAND_FILL
-		button.pressed.connect(_purchase.bind(tier))
-		row.add_child(button)
-		buttons.append(button)
+	name = "UpgradeRoad"
+	text = "Upgrade Road"
+	set_meta("japan_index", 100)
+	custom_minimum_size = Vector2(86,58)
+	size_flags_horizontal = SIZE_EXPAND_FILL
+	expand_icon = true
+	icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	add_theme_font_size_override("font_size",12)
+	add_theme_constant_override("icon_max_width",34)
+	add_theme_constant_override("h_separation",1)
+	add_theme_color_override("icon_disabled_color",Color.WHITE)
+	pressed.connect(_purchase)
 
 func sync() -> void:
-	visible = not app.selected_province.is_empty() and app._province_inspector.buildings_selected()
+	visible = category_visible and not app.selected_province.is_empty() and app._province_inspector.buildings_selected()
 	if not visible: return
 	offer = Native.invoke("road_quote", {"province":app.selected_province})
-	visible = offer.get("ok",false)
+	var province: Dictionary = app._province_inspector._last_view.get("province",{})
+	visible = bool(offer.get("ok",false)) and province.get("owner","") == app.state.get("player_tag","") and not province.get("impassable",false)
 	if not visible: return
 	var current := int(offer.level)
-	heading.text = "Roads: %s" % offer.tiers[current].name
-	heading.tooltip_text = "All intercity road sections in this province share this grade.\nBase roads become stone automatically at 6 development. Roads cannot be removed.\nCurrent upkeep %.2f gold/month." % float(offer.upkeep)
-	for n in 2:
-		var tier := n+1
-		var button := buttons[n]
-		var entry: Dictionary = offer.tiers[tier]
-		button.disabled = tier != int(offer.next_level) or not offer.get("can_upgrade",false)
-		button.text = "%s%s" % [entry.name," (built)" if tier<=current else ""]
-		button.tooltip_text = "%s\nOne-time cost %.2f gold; upkeep %.2f gold/month.\nMarch speed +%d%%; supply %d%%; trade +%d%%.\nMovement averages both endpoint grades. Trade scales with route coverage.\nCapital supply also depends on distance/control. Roads cannot be removed." % [entry.name,entry.cost,entry.upkeep,entry.speed_percent,entry.supply_percent,entry.trade_percent]
-		if tier>current and tier!=int(offer.next_level): button.tooltip_text += "\nBuild the previous grade first."
-		elif button.disabled and tier>current: button.tooltip_text += "\n"+str(offer.reason)
+	var entry: Dictionary = offer.tiers[current]
+	var token: String = "highway" if current==2 else "post" if current==1 else "stone" if entry.name=="Stone Road" else "dirt"
+	icon = app._texture("res://assets/ui/roads/"+token+".svg")
+	disabled = not offer.get("can_upgrade",false)
+	var shortage: bool = disabled and str(offer.get("reason","")).begins_with("Insufficient gold")
+	if shortage != _resource_shortage:
+		_resource_shortage = shortage
+		queue_redraw()
+	tooltip_text = "Current: %s\n%s\nRoads cannot be removed. Base roads become stone automatically at 6 development." % [entry.name,_effects(entry)]
+	if current<2:
+		var next: Dictionary = offer.tiers[int(offer.next_level)]
+		tooltip_text += "\n\nNext: %s\nOne-time cost %.2f gold\n%s" % [next.name,next.cost,_effects(next)]
+	else:
+		tooltip_text += "\n\nMaximum road level reached."
+	tooltip_text += "\nMovement averages both endpoint grades. Trade scales with route coverage."
+	if disabled: tooltip_text += "\n"+str(offer.reason)
 
-func _purchase(tier: int) -> void:
+func _effects(entry: Dictionary) -> String:
+	return "Upkeep %.2f gold/month\nMarch speed +%d%% | Supply %d%% | Trade +%d%%" % [entry.upkeep,entry.speed_percent,entry.supply_percent,entry.trade_percent]
+
+func _draw() -> void:
+	if _resource_shortage:
+		var box := StyleBoxFlat.new()
+		box.bg_color = Color(1,.26,.25,.20)
+		box.set_corner_radius_all(4)
+		draw_style_box(box,Rect2(Vector2.ZERO,size))
+
+func _purchase() -> void:
 	var province: String = app.selected_province
 	var generation: int = app._campaign_generation
+	var requested := int(offer.get("next_level",0))
 	app._after_day(self,func():
 		if generation != app._campaign_generation or province != app.selected_province: return
 		var current := Native.invoke("road_quote",{"province":province})
-		if not current.get("can_upgrade",false) or current.next_level != tier:
+		if not current.get("can_upgrade",false) or current.next_level != requested:
 			sync()
 			return
-		app._act("upgrade_road",{"province":province,"level":tier}))
+		app._act("upgrade_road",{"province":province,"level":requested}))

@@ -1,3 +1,30 @@
+JAPAN BRANCH v253 - Estate icons and sidebar/Country layout (2026-12-14)
+Continue on Not-main (Japan branch), using Play_World_Conquest.cmd.
+
+Foreign estates and their acceptance controls are hidden; records remain saved.
+Basic estates show Power/Loyalty/Embellishment/Wealth as one row of replaceable
+icons with numeric values and descriptive tooltips. Crown retains Power/Loyalty
+only. Loyalty colours and equilibrium/monthly-change tooltips are preserved.
+Country directly contains Household, Court, Dynasties and Council. Household
+shows the former Overview facts and a Household actions subtab with dynasty,
+court/ports and national-modifier shortcuts. Advisor appointments and their
+effects are together in Council. Nation Management retains its fixed size.
+
+State buildings contain one Upgrade Road tile matching other building icons.
+Its artwork shows the current Dirt/Stone/Post/Highway grade; tooltip compares
+current/next effects, upkeep and cost. Native ordering/ownership/control/funds
+checks remain authoritative. Insufficient funds tint the disabled tile red;
+maximum-level roads remain inspectable and cannot be removed.
+Recruitment retains the province image and four environment icons. Sidebar
+Society hides Cultures while retaining Religion/Social status and their charts.
+Environment icons are detailed192px SVG sources, displayed at the existing
+30px size. Replace assets/ui/location_icons/<category>/<value>.svg directly.
+Estate and road artwork: assets/ui/estate_stats/ and assets/ui/roads/.
+Offline reproducible vector generator: tools/generate_sidebar_icons.py.
+
+Validation: reports/VALIDATION_V253.txt; native GUI screenshots:japan_v253/.
+No map geometry/data/native DLL changes. Native revision remains252; UI253.
+
 JAPAN BRANCH v252 - Japan-only UI, roads and battle simulator (2026-12-14)
 Git `Not-main` is the Japan branch. Continue using Play_World_Conquest.cmd.
 Only Japan appears in campaign setup and can be started/loaded for play.

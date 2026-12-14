@@ -4,7 +4,7 @@
   Labels/RichTextLabels and tooltips in parchment dialogs. Never inherit dark
   parchment Label colors into a tooltip. Test both supported themes.
 - Left-drag selects own armies; Ctrl-drag adds. Right/middle drag pans.
-- Retain the package location/launcher; active Japan release is v252 on `Not-main`.
+- Retain the package location/launcher; active Japan release is v253 on `Not-main`.
 
 - Preserve historical person provenance internally; do not show approximate-age markers or age uncertainty notes in the UI.
 - Person death chances are hidden unless show_person_chances is enabled. Revealing
@@ -49,3 +49,14 @@
 - Road builder belongs in Buildings. Never offer road removal; keep the old
   click popup entry commented for possible future reuse.
 - Battle simulator is standalone and uses native combat in a disposable world.
+
+## Japan UI v253
+
+- Hide foreign-estate cards/acceptance and sidebar cultures, preserve save data.
+- Estate stats form one icon/value row; Crown has Power/Loyalty only.
+- Country: Household facts/actions, Court, Dynasties, Council directly under
+  Country. Advisor appointments/effects share Council; no Overview references.
+- Road upgrade is one State building tile; current-grade icon, current/next
+  tooltip, resource-shortage tint, no removal, native authority unchanged.
+- Retain province art/environment icons on Recruitment as well as Buildings.
+- Environment SVG sources192px, display30px; editable per category/value.

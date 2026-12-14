@@ -1,3 +1,20 @@
+World Conquest Japan v253 - 2026-12-14
+
+- Hide foreign estates/acceptance controls on Japan without deleting save data.
+- Replace estate stat headings with one icon/value row and descriptive tooltips;
+  retain Crown private-account exclusion and loyalty colour/equilibrium rules.
+- Move Court/Dynasties/Council directly under Country. Merge Overview facts into
+  Household and place quick links in Household actions. Keep advisor controls.
+- Replace two road buttons with one State-category Upgrade Road building tile,
+  four current-grade icons, current/next tooltips, native sequential purchasing,
+  resource-shortage overlay and disabled maximum level. No road removal.
+- Restore Recruitment province art/environment icons; hide sidebar Cultures.
+- Add40 detailed replaceable SVG icons (32 environment,4 estate,4 road), with
+  an offline generator. Retain white tooltip text in both existing themes.
+- Remove duplicate road-quote sync in the Buildings refresh path.
+- Focused native GUI regression:142 checks pass; screenshots inspected.
+  Geometry, IDs, save schema, native simulation and DLL unchanged.
+
 World Conquest Japan v252 - 2026-12-14
 
 - Continue Not-main as the Japan branch; hide campaign-map selection and guard

@@ -96,7 +96,7 @@ func _header(family: String) -> void:
 	title.tooltip_text = title.text+"\n"+WEIGHTS
 	var intro := Ink.label(words,"Family skills are neutral at 3. Higher skills give stronger benefits.",14,Ink.GOLD)
 	intro.tooltip_text = WEIGHTS
-	Ink.label(words,"Advisors grant specialist bonuses. Manage their appointments in Overview.",14,Ink.MUTED)
+	Ink.label(words,"Advisors grant specialist bonuses. Manage their appointments above in Council.",14,Ink.MUTED)
 
 func _band(background: String, edge: String, pad: int) -> HBoxContainer:
 	var strip := PanelContainer.new()

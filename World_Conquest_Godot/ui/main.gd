@@ -111,7 +111,7 @@ var _binding_button: Button
 var _bindings_dialog: AcceptDialog
 var _battle_dialog: AcceptDialog
 var _road_menu: Control
-var _road_builder: VBoxContainer
+var _road_builder: Button
 var _building_category := "all"
 var _battle_province: String=""
 var _peace_dialog: AcceptDialog
@@ -143,7 +143,7 @@ var _files := preload("res://ui/campaign_files.gd").new()
 
 
 func _ready() -> void:
-	get_window().title = "World Conquest - Japan v252"
+	get_window().title = "World Conquest - Japan v253"
 	TranslationServer.set_locale("en")
 	Keybindings.install()
 	set_process(false)
@@ -630,7 +630,6 @@ func _build_interface() -> void:
 	building_page.add_child(_mine_sites)
 	_mine_sites.setup(self)
 	_road_builder = preload("res://ui/japan_road_builder.gd").new()
-	building_page.add_child(_road_builder)
 	_road_builder.setup(self)
 	var filters := HBoxContainer.new()
 	filters.name = "BuildingFilters"
@@ -689,6 +688,7 @@ func _build_interface() -> void:
 			if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 				_building_action(kind,true)
 				button.accept_event())
+	buildings.add_child(_road_builder)
 	for unused_slot in maxi(0,20-trade_rules.buildings.size()):
 		var slot := Button.new()
 		slot.disabled = true
@@ -1201,6 +1201,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 		if tile is BuildingButton:
 			tile.set_japan_style(japan)
 			tile.units = response.get("military",{}).get("unit_roster",[]) if japan else []
+		elif tile == _road_builder:
+			tile.visible = japan
 		else:
 			tile.visible = not japan
 	selected_province = ""
@@ -1730,7 +1732,6 @@ func _render_inspection(province: String) -> void:
 	_irrigation.sync()
 	_mine_sites.sync()
 	if _province_inspector.buildings_selected():
-		_road_builder.sync()
 		_filter_buildings(_building_category)
 	_update_province_roster(view)
 	_update_project_actions(view)
@@ -1740,7 +1741,7 @@ func _update_province_roster(view: Dictionary) -> void:
 	if not _province_roster.visible or not view.has("province"): return
 	var tabs := _province_inspector._tabs
 	var recruiting := tabs.get_current_tab_control() == _province_inspector.page_body("Recruitment").get_parent()
-	_province_inspector._preview.visible = not recruiting
+	_province_inspector._preview.visible = true
 	if recruiting:
 		_province_roster.show_province(state.military, view.province)
 
@@ -2248,6 +2249,8 @@ func _open_army_commands() -> void:
 
 func _filter_buildings(category:String) -> void:
 	_building_category = category
+	_road_builder.category_visible = category in ["all","admin"]
+	_road_builder.sync()
 	var grid := find_child("BuildingIcons",true,false)
 	for child in grid.get_children():
 		if child is BuildingButton:

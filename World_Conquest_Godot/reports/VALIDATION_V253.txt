@@ -1,0 +1,47 @@
+JAPAN v253 VALIDATION - 2026-12-14
+
+Scope: Japan branch UI/layout and replaceable sidebar assets. No map changes.
+Native DLL unchanged (revision252), save envelope world-conquest-godot-1.
+Baseline hashes confirm all maintained scenario geometry/data unchanged.
+
+Compilation/import: Godot4.7.2 editor/headless import exits0; no script parse
+errors. Python vector-generator py_compile passes;40 SVGs regenerated.
+Focused automated native GUI:142 assertions,0 failures,exit0.
+Command: engine/Godot.exe --path . --script res://tools/regression_japan_v253.gd
+This is the actual Windows/OpenGL GUI, Intel Iris Xe, Compatibility3.3.
+
+Coverage
+- Province artwork and all four high-resolution environmental assets on both
+  Buildings and Recruitment. Correct category/value tooltip headings.
+- Cultures hidden; religion/social information remains visible.
+- One road tile in State grid, matching86x58 tile size; category filtering.
+- Real native purchases through this same button: Dirt -> Post -> Highway;
+  current icon changes, native-funds shortage overlay, loan-funded reenable,
+  maximum-level disabled state/no further offer, current/next benefit tooltip.
+- Country direct tabs, merged household facts, action subtab/working shortcuts,
+  invalidation/rebuild, stable Nation Management dimensions across these tabs.
+- Basic estates retained; foreign cards/acceptance absent; Crown2 stats versus
+  other estates4 in a compact icon row; textures and descriptive tooltips.
+- Tooltip text white in both themes; all32 environment SVGs rasterize at192px.
+
+Screenshots in reports/japan_v253/: Buildings, Recruitment, Society, State road,
+shortage, maximum road, four Country pages, estate icons. Inspected actual GUI
+screenshots for layout/readability, artwork, row fit and category placement.
+
+Failures/warnings
+Final focused run has no assertion failures or GDScript errors. Earlier SVG
+checks produced export warnings by loading raw images; the test now rasterizes
+source strings directly and these warnings are absent in the final run.
+A repeated run exposed6 dependent test failures from assuming a fixed starting
+treasury. Generated starting economies vary; the UI correctly blocked purchase.
+The test now funds a poor start through the existing native loan action before
+asserting upgrades. No gameplay validation or treasury rule was weakened.
+Existing sandbox warnings remain: user:// logs cannot be written; Windows root
+certificate store inaccessible. Editor import also cannot save editor_settings.
+These are environment warnings reproduced by prior releases, not new failures.
+
+Limits
+No unrelated native gameplay suites, turn/zoom benchmarks or GT510 checks were
+run for this UI-only change. Existing native road mechanics were exercised via
+the live GUI. This is focused automated GUI evidence, not a long playthrough.
+Map graphics/baseline branch unchanged. No Legacy files or release ZIP added.
