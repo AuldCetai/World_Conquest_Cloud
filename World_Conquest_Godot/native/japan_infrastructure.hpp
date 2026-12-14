@@ -5,8 +5,8 @@ inline json quote(const json& w,const std::string& tag,const std::string& id){
     using namespace military_detail;
     const auto& p=object(object(w,"provinces"),id);
     const auto& country=object(object(w,"countries"),tag);
-    if(str(w,"id")!="japan_1400" || p.empty() || !land(p) || country.empty())
-        return result(false,"Select a road in Japan.");
+    if(!campaign_features::enabled(w) || p.empty() || !land(p) || country.empty())
+        return result(false,"Select a passable land province.");
     const int current=level(p),next=std::min(2,current+1);
     const bool stone=state_finance::development(p)>=6;
     json options=json::array();

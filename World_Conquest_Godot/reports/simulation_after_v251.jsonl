@@ -1,0 +1,2 @@
+{"map": "world_1400", "max_ms": 464.8789, "median_ms": 105.0168, "p95_ms": 164.6538, "samples": 34, "total_ms": 4172.7068}
+{"map": "north_america", "max_ms": 39.3253, "median_ms": 16.7717, "p95_ms": 25.5925, "samples": 34, "total_ms": 612.4236999999999}

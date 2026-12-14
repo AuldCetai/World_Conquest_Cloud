@@ -1,3 +1,21 @@
+World Conquest Godot v251 regional update - 2026-12-14
+
+- Preserve the multi-map release on v251-regional-baseline. Future work
+  focuses on Japan; refresh this baseline only for map changes.
+
+- Extend retained scenery to World 1400 / North America: original-resolution
+  shaded ground, real water overlays, bounded tree chunks, dry farmland, roads,
+  settlements and shore sites. No province topology or campaign data changes.
+- Share applicable population, research, recruitment, construction, supply,
+  combat, maritime and AI engines; adapt regional names and requirements.
+  Keep Japan-specific politics/events/island content isolated.
+- Hide Japan-only irrigation/dam/artificial-island buildings and Dutch-only
+  troops outside Japan. Expose35 buildings and20 regional troop types.
+- Preserve save envelope; apply an explicit logged additive regional model
+  upgrade. Preserve user storage identity while displaying release251.
+- Add reproducible offline scenery baker and focused geometry/native/GUI tests.
+  Document added rendering cost and regional simulation timings separately.
+
 World Conquest Godot v250 packaged update - 2026-12-11
 
 - Floor loaded province unrest at0, retain reducing modifiers/Neutral exemption.

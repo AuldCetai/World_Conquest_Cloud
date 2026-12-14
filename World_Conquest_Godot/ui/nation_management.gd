@@ -28,7 +28,7 @@ func configure(host: Control, tag: String) -> void:
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(body)
 		bodies[section] = body
-		if section == "Technology" and host.map_catalog.get("id","") == "japan_1400":
+		if section == "Technology" and host.map_catalog.get("id","") in ["japan_1400","world_1400","north_america"]:
 			body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			host.resized.connect(_size_technology)
 			tab_changed.connect(func(_index: int): _size_technology())
@@ -60,7 +60,7 @@ func show_section(section: String, tag: String = "") -> void:
 		invalidate("Diplomacy")
 	current_tab = SECTIONS.find(section)
 	# On first opening Country the tab is already selected, so no change signal fires.
-	if app.map_catalog.get("id","")=="japan_1400": _size_technology()
+	if app.map_catalog.get("id","") in ["japan_1400","world_1400","north_america"]: _size_technology()
 	populate(section)
 
 func invalidate(section: String) -> void:

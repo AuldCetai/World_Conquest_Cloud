@@ -1,4 +1,5 @@
 #pragma once
+#include "campaign_features.hpp"
 #include "value_requirements.hpp"
 #include "japan_units.hpp"
 #include "japan_irrigation.hpp"
@@ -66,7 +67,7 @@ inline int integer(const json& parent, const std::string& field, int fallback = 
 }
 inline const json& tech_effects(const json& world,const std::string& tag) {
     static const json empty=json::object();
-    if(str(world,"id","")!="japan_1400") return empty;
+    if(!campaign_features::enabled(world)) return empty;
     return object(object(object(world,"countries"),tag),"jp_tech_effects");
 }
 // The campaign stores the sum of permanent percentage points per key.
@@ -87,7 +88,7 @@ inline double production_factor(const json& tech,const json& p,const std::string
 }
 inline constexpr int japan_trade_cap_pct=50;
 inline double trade_rate(const json& model,const std::string& tag) {
-    if(str(model,"map_id","")!="japan_1400") return 0.;
+    if(!campaign_features::model(model)) return 0.;
     const auto& nation=object(object(model,"nations"),tag);
     return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+num(nation,"jp_court_trade_pp")+
         std::clamp(num(nation,"maritime_trade_pp"),0.,double(jp_maritime::trade_limit))+
@@ -308,7 +309,7 @@ inline void validate_economy_model(const json& model) {
         if(kind!="urban" && kind!="rural") throw std::invalid_argument("Invalid workforce kind");
         for(const auto& field:{"workers","output","upkeep","cost","army_capacity","export_capacity","craft_levels"}) require_number(spec,field);
         const auto name=str(spec,"name","");
-        const bool self_staffed=name=="Harbor" || (str(model,"map_id","")=="japan_1400" &&
+        const bool self_staffed=name=="Harbor" || (campaign_features::model(model) &&
             (name=="Academy" || spec.contains("group")));
         if(!spec["workers"].is_number_integer()||num(spec,"workers")<0||(num(spec,"workers")==0 && !self_staffed)) throw std::invalid_argument("Invalid building workforce");
     }
@@ -320,7 +321,7 @@ inline void validate_economy_model(const json& model) {
         for(auto it=object(p,"buildings").begin();it!=object(p,"buildings").end();++it)
             if(!model["buildings"].contains(it.key())||!it.value().is_number_integer()||num(it.value())<0) throw std::invalid_argument("Invalid building level");
         json labor=labor_used(p,model);
-        for(const auto& key:{"urban","rural"}) if(!valid_labor(p,labor,key,str(model,"map_id","")=="japan_1400")) throw std::invalid_argument("Insufficient province workforce");
+        for(const auto& key:{"urban","rural"}) if(!valid_labor(p,labor,key,campaign_features::model(model))) throw std::invalid_argument("Insufficient province workforce");
     }
     std::map<std::string,double> shares;
     for(const auto& route:model["routes"]) {
@@ -366,7 +367,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
     validate_economy_model(model);
     if(owner_totals)*owner_totals=json::object();
     const auto& rules=model["rules"];
-    const bool japan=str(model,"map_id","")=="japan_1400";
+    const bool japan=campaign_features::model(model);
     json regions=json::object(),offers=json::object(),rows=json::object(),income=json::object();
     std::map<std::string,double> incoming;
     for(auto it=model["regions"].begin();it!=model["regions"].end();++it)
@@ -549,7 +550,7 @@ inline void seed_economy(json& world,const json& config,bool fresh_campaign=fals
     using namespace economy_detail;
     if(!world.contains("provinces")||!world["provinces"].is_object()) world["provinces"]=json::object();
     if(!world.contains("countries")||!world["countries"].is_object()) world["countries"]=json::object();
-    const bool survey_start=fresh_campaign && str(world,"id","")=="japan_1400";
+    const bool survey_start=fresh_campaign && campaign_features::enabled(world);
     for(auto& [id,p]:world["provinces"].items()) {
         bool inhabited=habitable(p);
         bool already_populated=p.contains("urban")&&p.contains("rural");
@@ -607,8 +608,8 @@ inline json economy_model(const json& world,const json& config,const std::string
         {"buildings",object(config,"buildings")},{"nations",json::object()},
         {"regions",json::object()},{"provinces",json::object()},{"routes",json::object()}};
     data["player_tag"]=str(world,"player_tag","");
-    const bool japan=str(world,"id","")=="japan_1400";
-    if(japan)data["map_id"]="japan_1400";
+    const bool japan=campaign_features::enabled(world);
+    if(japan)data["map_id"]=str(world,"id","");
     const auto& provinces=object(world,"provinces");
     for(auto it=object(world,"countries").begin();it!=object(world,"countries").end();++it) {
         data["nations"][it.key()]={{"name",str(it.value(),"name",it.key())},{"treasury",0.}};
@@ -914,7 +915,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     cost=state_finance::price(world,tag,cost)+state_finance::interest(country);
     // Published road upkeep is fixed gold, independent of inflation,
     // military funding or how many trade routes cross a province.
-    const bool japan=str(world,"id","")=="japan_1400";
+    const bool japan=campaign_features::enabled(world);
     if(japan)cost+=num(base,"road_upkeep")+num(base,"maritime_upkeep");
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
     const double estate_diversion=economy_money(income*std::clamp(num(country,"estate_diversion_rate"),0.,1.));
@@ -1045,7 +1046,7 @@ inline double construction_cost(const json& world,const std::string& tag,const s
     // The full island contract is a fixed lump sum, including the sign.
     if(building=="Artificial Island" && str(world,"id","")=="japan_1400")return num(spec,"cost");
     const double pct=num(tech,"building_cost_pct")+((building=="Farm" || building=="Irrigated Rice")?num(tech,"farm_build_cost_pct"):0.);
-    const double scale=spec.contains("group") && str(world,"id","")=="japan_1400"?1.+.05*std::max(0,levels_before):1.;
+    const double scale=spec.contains("group") && campaign_features::enabled(world)?1.+.05*std::max(0,levels_before):1.;
     return state_finance::price(world,tag,num(spec,"cost")*scale*std::max(0.,1.+pct*.01));
 }
 inline int construction_term(const json& world,const std::string& tag,const json& config,const std::string& building,const json& rules) {
@@ -1119,14 +1120,14 @@ inline json construction_check(const json& world,const json& config,const std::s
     if(spec==catalog.end())return fail("Unknown building.");
     if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.");
     if(spec->contains("group")){
-        if(str(world,"id","")!="japan_1400")return fail("This building belongs to the Japan campaign.");
+        if(!campaign_features::enabled(world))return fail("This building requires an expanded regional campaign.");
         const auto reason=japan_site_blocker(world,config,*p,id,building);
         if(!reason.empty())return fail(reason);
     }
-    if(building=="Harbor" && (str(world,"id","")!="japan_1400" || !object(config,"_harbor_sites").contains(id)))
+    if(building=="Harbor" && (!campaign_features::enabled(world) || !object(config,"_harbor_sites").contains(id)))
         return fail("Requires a sea coast. Inland lakes cannot host a harbor.");
     if(building=="Academy") {
-        if(str(world,"id","")!="japan_1400") return fail("Academies are available only in Japan.");
+        if(!campaign_features::enabled(world)) return fail("Academies require an expanded regional campaign.");
         if(integer(levels(*p),building)>0) return fail("Only one Academy per province.");
         if(academy_slots_used(world,tag)>=5) return fail("National limit of five Academies, including those under construction.");
     }
@@ -1138,7 +1139,7 @@ inline json construction_check(const json& world,const json& config,const std::s
     if(state_finance::development(*p)<minimum)return fail("Requires "+std::to_string(minimum)+" total development.");
     if(num(*spec,"max_level",1.e9)<=num(levels(*p),building))return fail("Building maximum level reached.");
     // The event option, not the normal construction price, funds a free level.
-    if(event_grant && str(world,"id","")=="japan_1400")return {{"ok",true}};
+    if(event_grant && campaign_features::enabled(world))return {{"ok",true}};
     const double cost=construction_cost(world,tag,building,*spec,integer(levels(*p),building));
     if(num(countries.at(tag),"treasury")<cost)
         return fail("Insufficient treasury. Available gold: "+json(economy_money(num(countries.at(tag),"treasury"))).dump()+".");
@@ -1182,7 +1183,7 @@ inline json construction_previews(const json& world,const json& config,const jso
     const auto before=province_economy(operating_province,config,tech);
     const auto existing=levels(operating_province);
     operating_province["buildings"]=existing;
-    const bool japan=str(world,"id","")=="japan_1400";
+    const bool japan=campaign_features::enabled(world);
     const auto& jobs=object(object(world,"building_projects"),id);
     int total_trade=0;
     if(japan)for(const auto& p:object(world,"provinces"))if(owner(p)==tag){
@@ -1345,7 +1346,7 @@ inline json construction_remove_level(json& world,const std::string& id,const st
 inline double economy_army_capacity(const json& world,const json& config,const std::string& tag,const ProvinceIds* owned=nullptr) {
     using namespace economy_detail;
     double result=num(config,"base_army_capacity",600.);
-    if(str(world,"id","")=="japan_1400") {
+    if(campaign_features::enabled(world)) {
         result+=num(object(object(world,"countries"),tag),"jp_event_army_limit");
         if(!tag.empty() && tag==jp_shogunate::holder(world))result+=jp_shogunate::force_bonus;
     }
@@ -1387,7 +1388,7 @@ inline bool economy_can_recruit(const json& world,const json& config,const std::
 }
 inline double economy_food_allowance(const json& world,const std::string& tag) {
     using namespace economy_detail;
-    const bool japan=str(world,"id","")=="japan_1400";
+    const bool japan=campaign_features::enabled(world);
     double supply=0.;
     for(const auto& p:object(world,"provinces")) if(owner(p)==tag&&controlled(p)&&habitable(p))
         supply+=std::max(0.,num(levels(p),"Farm"))+(japan ? jp_irrigation::food(p) : 0.);
@@ -1450,7 +1451,7 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
     std::vector<std::string> choices=room?
         std::vector<std::string>{"Smithy","Market","Farm","Mine","Armory"}:
         std::vector<std::string>{"Armory","Smithy","Market","Farm","Mine"};
-    const bool japan=str(world,"id","")=="japan_1400" && catalog.contains("Barracks");
+    const bool japan=campaign_features::enabled(world) && catalog.contains("Barracks");
     if(japan){
         // A single training area lets compound requirements share facilities.
         // Leave the capital when it is occupied and choose another home site.
@@ -1554,7 +1555,7 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         choices.insert(choices.begin(),"Artificial Island");
     // Reserve the maintenance for expensive academies before other investments.
     bool plan_academy=false;
-    if(str(world,"id","")=="japan_1400" && catalog.contains("Academy")) {
+    if(campaign_features::enabled(world) && catalog.contains("Academy")) {
         const auto& spec=catalog.at("Academy");
         const double upkeep=state_finance::price(world,tag,num(spec,"upkeep"));
         if(balance>=construction_cost(world,tag,"Academy",spec)+std::max(30.,upkeep*12.) &&
@@ -1628,7 +1629,7 @@ inline void validate_economy_state(const json& world,const json& config) {
         }
         if(sum>100.0000001) throw std::invalid_argument("Export allocation exceeds100%");
     }
-    if(str(world,"id","")=="japan_1400") for(const auto& country:countries)
+    if(campaign_features::enabled(world)) for(const auto& country:countries)
         if(country.contains("jp_grain_reserve")) require_number(country,"jp_grain_reserve");
     for(const auto& country:countries) if(country.contains("trade_remainder")) {
         require_number(country,"trade_remainder",-.005000001);
@@ -1636,7 +1637,7 @@ inline void validate_economy_state(const json& world,const json& config) {
     }
     for(auto it=state["frozen"].begin();it!=state["frozen"].end();++it) {
         const auto& row=it.value();
-        const bool roads=str(world,"id","")=="japan_1400" && row.contains("road_upkeep");
+        const bool roads=campaign_features::enabled(world) && row.contains("road_upkeep");
         const bool maritime=str(world,"id","")=="japan_1400" && row.contains("maritime_dues");
         const bool tariff=str(world,"id","")=="japan_1400" && row.contains("shogun_tag");
         const auto expected=6u+(row.contains("trade_exact")?1u:0u)+(roads?2u:0u)+(maritime?3u:0u)+(tariff?3u:0u);
@@ -1663,9 +1664,9 @@ inline void validate_economy_state(const json& world,const json& config) {
         const bool school_job=object(object(world,"building_projects"),it.key()).contains("Academy");
         // A conquest may legitimately take a nation above five. The cap
         // governs new projects and bonuses, not ownership of existing sites.
-        if((academy>0 || school_job) && (str(world,"id","")!="japan_1400" || academy+(school_job?1:0)>1))
+        if((academy>0 || school_job) && (!campaign_features::enabled(world) || academy+(school_job?1:0)>1))
             throw std::invalid_argument("Invalid Japanese Academy location or level");
-        if(p.contains("road_upgrade") && (str(world,"id","")!="japan_1400" || !p.at("road_upgrade").is_number_integer() ||
+        if(p.contains("road_upgrade") && (!campaign_features::enabled(world) || !p.at("road_upgrade").is_number_integer() ||
                 num(p,"road_upgrade")<0 || num(p,"road_upgrade")>2))throw std::invalid_argument("Invalid provincial road level");
         const auto islands=num(object(p,"buildings"),"Artificial Island");
         const bool island_job=object(object(world,"building_projects"),it.key()).contains("Artificial Island");
@@ -1701,7 +1702,7 @@ inline void validate_economy_state(const json& world,const json& config) {
                 if(!j.contains(field)||!j[field].is_number_integer()||num(j,field)<0) throw std::invalid_argument("Invalid construction clock");
             if(num(j,"days")<1||num(j,"progress")>=num(j,"days")||num(j,"start_day")<1||num(j,"last_day")<num(j,"start_day")) throw std::invalid_argument("Invalid construction progress");
         }
-        for(const auto& kind:{"urban","rural"}) if(!valid_labor(p,labor,kind,str(world,"id","")=="japan_1400")) throw std::invalid_argument("Overbooked economic workforce");
+        for(const auto& kind:{"urban","rural"}) if(!valid_labor(p,labor,kind,campaign_features::enabled(world))) throw std::invalid_argument("Overbooked economic workforce");
     }
     for(auto it=object(world,"building_projects").begin();it!=object(world,"building_projects").end();++it)
         if(!provinces.contains(it.key())) throw std::invalid_argument("Unknown construction province");

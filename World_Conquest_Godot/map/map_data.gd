@@ -28,6 +28,7 @@ var cells: Dictionary = {}
 var edges: Array = []
 var map_size := Vector2(3000.0, 2400.0)
 var visibility: Dictionary = {}
+var regional_scenery_compatible := false
 var _deferred_background := ""
 var background: Texture2D:
 	get:
@@ -42,10 +43,19 @@ var flag_cache: Dictionary = {}
 var errors: Array[String] = []
 
 static func max_zoom_for(scenario_id: String, base: float = 16.0) -> float:
-	return base * 1.5 if scenario_id == "japan_1400" else base
+	return base * 1.5 if scenario_id in ["japan_1400","world_1400","north_america"] else base
 
 func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}) -> bool:
 	scenario = _read_json(map_path) if catalog.is_empty() else catalog
+	regional_scenery_compatible = false
+	var mid := str(scenario.get("id",""))
+	if mid in ["world_1400","north_america"]:
+		var base := "res://data/scenarios/%s/" % mid
+		var manifest_path := base+"scenery/manifest.json"
+		if map_path == base+"map.json" and polygon_path == base+"polygons.json" and FileAccess.file_exists(manifest_path):
+			var hashes: Dictionary = _read_json(manifest_path).get("province_hashes",{})
+			regional_scenery_compatible = hashes.get("map.json","") == FileAccess.get_sha256(map_path) \
+				and hashes.get("geometry.bin","") == FileAccess.get_sha256(str(scenario.get("geometry_binary","")))
 	if scenario.is_empty():
 		return false
 	provinces = scenario.get("provinces", {}).duplicate(true)

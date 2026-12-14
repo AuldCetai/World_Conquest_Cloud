@@ -125,7 +125,8 @@ inline bool unit_tech(const json& country,const char* id) {
     return std::find(known.begin(),known.end(),id)!=known.end();
 }
 inline bool unit_available(const json& w,const std::string& tag,const std::string& type) {
-    if(str(w,"id")!="japan_1400")return japan_units::standard(type);
+    if(!campaign_features::enabled(w))return japan_units::standard(type);
+    if(type=="dutch_musketeers"&&!campaign_features::japanese(w))return false;
     const auto* entry=japan_units::find(type);
     const auto& c=object(object(w,"countries"),tag);
     return entry && unit_tech(c,entry->primary) && unit_tech(c,entry->secondary);
@@ -141,8 +142,9 @@ inline std::string requirements(const japan_units::Entry& entry,const json* coun
 }
 inline std::string unavailable_message(const json& w,const std::string& tag,const std::string& type) {
     const auto* u=japan_units::find(type);
-    if(!u || str(w,"id")!="japan_1400")return "Unavailable in this campaign.";
-    return "Research "+requirements(*u,&object(object(w,"countries"),tag))+" first.";
+    if(!u || !campaign_features::enabled(w))return "Unavailable in this campaign.";
+    const auto message="Research "+requirements(*u,&object(object(w,"countries"),tag))+" first.";
+    return campaign_features::japanese(w)?message:campaign_features::regional_text(message);
 }
 inline constexpr int regiment_size = 200;
 inline constexpr int recruitment_limit = 5;
@@ -168,7 +170,7 @@ inline bool needs_local_training(const json& order) {
     return order.value("local_training",false) || (order.contains("unit") && order.at("unit")=="dutch_musketeers");
 }
 inline void validate_dutch_units(const json& w) {
-    const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=campaign_features::enabled(w);
     const auto& provinces=object(w,"provinces");
     const auto& model=*japan_units::find("dutch_musketeers");
     for(const auto& country:object(w,"countries"))for(const auto& order:array(country,"recruitment_queue")){
@@ -268,7 +270,7 @@ class CapitalScope {
 public:
     explicit CapitalScope(const json& w, CapitalIndex::Occupation* occupation=nullptr):previous_(scoped_capitals) {
         if(!occupation&&previous_&&previous_->world==&w)return;
-        data_.world=&w;const bool japan=str(w,"id")=="japan_1400";const auto& cs=object(w,"countries");const auto& ps=object(w,"provinces");
+        data_.world=&w;const bool japan=campaign_features::enabled(w);const auto& cs=object(w,"countries");const auto& ps=object(w,"provinces");
         for(const auto& item:ps.items()) {
             const auto& p=item.value();const auto tag=str(p,"owner");
             const auto& host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
@@ -302,7 +304,7 @@ public:
     const CapitalIndex& view()const{return *scoped_capitals;}
 };
 inline int force_capacity(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
-    const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=campaign_features::enabled(w);
     int cap=600+(japan ? number(object(object(w,"countries"),tag),"jp_event_army_limit") : 0);
     if(japan && !tag.empty() && tag==jp_shogunate::holder(w))cap+=jp_shogunate::force_bonus;
     if(scoped_capitals&&scoped_capitals->world==&w){
@@ -391,7 +393,7 @@ inline int travel_days(const json& w,const json& a,const std::string& source,con
     int base=0;for(const auto& r:array(a,"regiments"))if(number(r,"men")>0)base=std::max(base,unit(str(r,"unit")).travel);
     const auto& ps=object(w,"provinces");const int duration=terrain_travel_days(ps.at(source),ps.at(target),base);
     double multiplier=1.;
-    if(str(w,"id")=="japan_1400"){
+    if(campaign_features::enabled(w)){
         auto speed=[](const json& p){return japan_roads::speed(japan_roads::level(p),japan_roads::paved(p));};
         multiplier+=(speed(ps.at(source))+speed(ps.at(target)))*.005;
     }
@@ -621,7 +623,7 @@ inline void attrition(json& w) {
     const auto& allowance=capital_scope.view().daily_provisions;
     for(const auto& a:as.items())if(live(a.value()))for(const auto& r:array(a.value(),"regiments"))demand[str(a.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).daily;
     for(const auto& g:object(m,"garrisons").items())for(const auto& r:array(g.value(),"regiments"))demand[str(g.value(),"owner")]+=std::max(0,number(r,"men"))/200.*unit(str(r,"unit")).daily;
-    const bool jp_provisions=value_economy(w) && str(w,"id")=="japan_1400";
+    const bool jp_provisions=value_economy(w) && campaign_features::enabled(w);
     if(jp_provisions) {
         for(const auto& [tag,crop]:allowance) if(!demand.count(tag) && w["countries"].contains(tag))
             japan_provisions(w["countries"].at(tag),crop,0.);
@@ -667,7 +669,7 @@ inline json recruitment_room(const json& w,const std::string& tag,const json& qu
     for(const auto& order:queue)total+=number(order,"remaining");
     if(total>recruitment_limit)return result(false,"At most five regiments may be queued nationally.");
     if(value_economy(w)&&national_men(w,tag)+total*regiment_size>force_capacity(w,tag))
-        return result(false,str(w,"id")=="japan_1400"?"Army capacity exceeded. Build military facilities such as Barracks (+200).":"Army capacity exceeded; construct Armories (+200 men each).");
+        return result(false,campaign_features::enabled(w)?"Army capacity exceeded. Build military facilities such as Barracks (+200).":"Army capacity exceeded; construct Armories (+200 men each).");
     return result(true,"");
 }
 // Each order reserves a distinct site. A greedy nearest choice can give the only
@@ -735,7 +737,7 @@ inline json japan_training_sites(const json& w,const std::string& tag,const std:
 inline double recruitment_price(const json& w,const json& country,const std::string& tag,const std::string& type,const Unit& rule) {
     double gold=std::max(0,rule.gold-number(country,"recruitment_discount"));
     if(value_economy(w) && (japan_units::standard(type)||type=="matchlock"))gold+=type=="infantry"?2:type=="cavalry"?5:8;
-    if(str(w,"id")=="japan_1400")gold*=std::max(0.,1.+.01*real(object(country,"jp_tech_effects"),"recruitment_cost_pct"));
+    if(campaign_features::enabled(w))gold*=std::max(0.,1.+.01*real(object(country,"jp_tech_effects"),"recruitment_cost_pct"));
     return state_finance::price(w,tag,gold);
 }
 inline const char* recruitment_supply_blocker(const json& w,const json& country,const Unit& rule,double price,int men,int capacity) {
@@ -1135,7 +1137,7 @@ inline json military_queue_recruit(json& w,const std::string& tag,const std::str
     const auto& p=w["provinces"][province];
     if(!unit_available(w,tag,type))return result(false,unavailable_message(w,tag,type));
     if(!recruitable(p,tag))return result(false,"Recruitment requires owned and controlled inhabitable land.");
-    if(str(w,"id")=="japan_1400"){
+    if(campaign_features::enabled(w)){
         const auto missing=site_message(p,*japan_units::find(type));
         if(!missing.empty())return result(false,missing);
     }
@@ -1143,7 +1145,7 @@ inline json military_queue_recruit(json& w,const std::string& tag,const std::str
     const auto room=recruitment_room(w,tag,queue,quantity);
     if(!room.at("ok").get<bool>())return room;
     queue.push_back(recruitment_order(w,province,type,quantity));
-    if(str(w,"id")=="japan_1400")queue.back()["local_training"]=true;
+    if(campaign_features::enabled(w))queue.back()["local_training"]=true;
     event(w,tag+" queued "+std::to_string(quantity)+" "+type+" at "+str(p,"name",province));
     return result(true,"Recruitment queued; payment is charged when each regiment completes.");
 }
@@ -1177,7 +1179,7 @@ inline json military_queue_army_recruits(json& w,const std::string& tag,const st
             if(neighbour.is_string())incoming[neighbour.get_ref<const std::string&>()].push_back(id);
     const auto destination=reinforcement_destination(*army);
     json planned=json::array();
-    const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=campaign_features::enabled(w);
     std::vector<std::string> sites;
     if(japan){
         std::vector<std::string> types;
@@ -1268,7 +1270,7 @@ inline json military_declare_war(json& w,const std::string& a,const std::string&
     auto& m=w["military"];const auto id=std::to_string(day(w))+":"+a+":"+b;m["declarations"][id]={{"id",id},{"attacker",a},{"defender",plan["defender"]},{"target",b},{"attackers",plan["attackers"]},{"defenders",plan["defenders"]},{"cb",plan["cb"]},{"goal",plan["goal"]}};
     for(const auto& xv:plan["attackers"])for(const auto& yv:plan["defenders"]) {
         const auto x=xv.get<std::string>(),y=yv.get<std::string>();if(war(w,x,y))continue;auto& rel=m["relations"][pair(x,y)];
-        if(str(w,"id")=="japan_1400"){
+        if(campaign_features::enabled(w)){
             if(x==a){
                 rel["jp_invader"]=x;rel["jp_invasion_day"]=day(w);
                 if(str(rel,"status")=="alliance"||number(rel,"non_aggression_until",-1)>=day(w)||rel.contains("jp_ties_until")){
@@ -1308,7 +1310,7 @@ inline json military_make_peace(json& w,const std::string& a,const std::string& 
 }
 
 inline json military_treaty(json& w,const std::string& a,const std::string& b,const std::string& action) {
-    if(military_detail::str(w,"id")=="japan_1400"){
+    if(campaign_features::enabled(w)){
         military_initialize(w);
         return military_detail::clan_treaty(w,a,b,action);
     }
@@ -1333,7 +1335,7 @@ inline json military_treaty(json& w,const std::string& a,const std::string& b,co
 
 inline json military_replenish(json& w,const std::string& tag,const std::string& key) {
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key))return result(false,"Unknown army.");auto& a=as[key];const auto p=str(a,"province");
-    if(str(w,"id")=="japan_1400"){
+    if(campaign_features::enabled(w)){
         if(str(a,"owner")!=tag || !live(a))return result(false,"Choose your own army.");
         if(a.value("request_replacements",false)){
             if(tag!=str(w,"player_tag"))return result(false,"Already reinforcing.");
@@ -1355,11 +1357,11 @@ inline json military_replenish(json& w,const std::string& tag,const std::string&
 }
 
 inline json military_retreat(json& w,const std::string& tag,const std::string& key) {
-    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,str(w,"id")=="japan_1400"?"Only an army in a battle or siege can withdraw.":"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
+    using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,campaign_features::enabled(w)?"Only an army in a battle or siege can withdraw.":"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
     for(const auto& n:array(w["provinces"][p],"neighbors"))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
     const auto origin=str(object(a,"movement"),"source");if(!origin.empty()&&allowed(w,origin,tag)&&!war(w,tag,controller(w["provinces"][origin])))target=origin;
     if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);
-    if(str(w,"id")=="japan_1400" && status=="engaged"){
+    if(campaign_features::enabled(w) && status=="engaged"){
         // A voluntary withdrawal leaves the line now and has no rally bonus.
         a["routed_from"]=str(object(object(w["military"],"battles"),p),"id",p);
         a["movement"]["voluntary"]=true;
@@ -1569,7 +1571,7 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
     }
     std::vector<std::string> owners;for(const auto& c:w["countries"].items())if(c.key()!=human&&!neutral(c.key()))owners.push_back(c.key());
     MilitaryPlanningIndex army_index(w);
-    const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=campaign_features::enabled(w);
     for(const auto& tag:owners) {
         auto& country=w["countries"][tag];if(country.value("unconditional_surrender",false))continue;
         const int training_day=japan?japan_recruitment_day(tag):military_ai_pay_day(tag);
@@ -1758,9 +1760,9 @@ inline void military_deliver_reinforcements(json& w,json& army) {
 inline void military_tick(json& w,int current_day,bool monthly=false,
                           std::optional<military_detail::CapitalScope>* post_combat=nullptr) {
     using namespace military_detail;military_initialize(w);auto& m=w["military"];if(current_day<=number(m,"last_day",-1))return;m["current_day"]=current_day;m["last_day"]=current_day;auto& as=m["armies"];
-    const bool japan=str(w,"id")=="japan_1400";
+    const bool japan=campaign_features::enabled(w);
     SupplyAtlas training_lines;
-    const bool japan_sites=str(w,"id")=="japan_1400";
+    const bool japan_sites=campaign_features::enabled(w);
     // One map pass supplies all national reserve/force-limit aggregates.
     std::map<std::string,std::pair<int,int>> reserve_limits;
     std::map<std::string,int> force_limits;
@@ -1922,7 +1924,7 @@ inline json military_summary(const json& w,const std::string& tag) {
         {"manpower_recovery",recovery},{"manpower",number(country,"manpower")},{"manpower_spent_today",manpower::spent_today(country,day(w))},
         {"army_capacity",force_capacity(w,tag,&holdings)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},
         {"armies",json::array()},{"wars",json::array()},{"recruitment_queue",array(country,"recruitment_queue")}};
-    if(str(w,"id")=="japan_1400"){
+    if(campaign_features::enabled(w)){
         out["matchlocks_unlocked"]=unit_available(w,tag,"matchlock");
         const auto& phases=object(object(w,"battle_rules"),"japan_phases");
         auto& roster=out["unit_roster"]=json::array();
@@ -1933,6 +1935,7 @@ inline json military_summary(const json& w,const std::string& tag) {
             if(recruitable(p,tag))owned_sites.emplace_back(id,&p);
         }
         for(const auto& u:japan_units::all){
+            if(u.dutch()&&!campaign_features::japanese(w))continue;
             const auto r=unit(u.id);
             out["recruitment_prices"][u.id]={{"gold",recruitment_price(w,country,tag,u.id,r)},{"days",r.training}};
             auto needed=json::array();
@@ -1944,11 +1947,11 @@ inline json military_summary(const json& w,const std::string& tag) {
             int sites=0;
             for(const auto& [id,site]:owned_sites)if(has_training_site(*site,u))++sites;
             const auto missing=requirements(u,&country);
-            roster.push_back({{"id",u.id},{"name",u.name},{"code",u.code},{"group",u.group},
+            roster.push_back({{"id",u.id},{"name",campaign_features::japanese(w)?std::string(u.name):campaign_features::unit_name(u.id,u.name)},{"code",u.code},{"group",u.group},
                 {"gold",u.gold},{"days",u.days},{"travel",u.travel},{"upkeep",u.upkeep},{"daily",u.daily},
                 {"fire",real(object(phases,"Fire"),u.id,u.fire)},{"shock",real(object(phases,"Shock"),u.id,u.shock)},
-                {"foreign",u.foreign},{"buildings",std::move(buildings)},{"sites",sites},{"requires",std::move(needed)},{"requirement",requirements(u)},
-                {"available",missing.empty()},{"reason",missing.empty()?"":"Research "+missing+" first."}});
+                {"foreign",u.foreign},{"buildings",std::move(buildings)},{"sites",sites},{"requires",std::move(needed)},{"requirement",campaign_features::japanese(w)?requirements(u):campaign_features::regional_text(requirements(u))},
+                {"available",missing.empty()},{"reason",missing.empty()?"":campaign_features::japanese(w)?"Research "+missing+" first.":campaign_features::regional_text("Research "+missing+" first.")}});
             if(u.dutch()){
                 // The inspector knows local building levels, but the live
                 // charter and occupied slots are authoritative here.
@@ -1972,7 +1975,7 @@ inline json military_summary(const json& w,const std::string& tag) {
     SupplyAtlas training_lines;
     for(const auto& order:out["recruitment_queue"]){
         queued+=number(order,"remaining");
-        if(!order.contains("reinforce_army") && str(w,"id")!="japan_1400")continue;
+        if(!order.contains("reinforce_army") && !campaign_features::enabled(w))continue;
         const auto site=str(order,"province"),type=str(order,"unit");
         if(training.contains(site))continue;
         const auto rule=unit(type);
@@ -1986,7 +1989,7 @@ inline json military_summary(const json& w,const std::string& tag) {
             if(!msg.empty())reason=msg;
         }
         training[site]={{"days",rule.training},{"gold",price},{"reason",reason}};
-        if(str(w,"id")=="japan_1400" && order.contains("reinforce_army")){
+        if(campaign_features::enabled(w) && order.contains("reinforce_army")){
             const auto line=training_lines.line(w,tag,site);
             training[site]["supply"]=line.ratio;
             if(reason.empty() && line.ratio==0.)training[site]["reason"]="No supply from the capital. Restore access or cancel the order.";

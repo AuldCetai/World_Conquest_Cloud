@@ -109,7 +109,7 @@ inline void fight(json& w,const std::string& province,const std::vector<std::str
     auto& b=w["military"]["battles"][province];auto& armies=w["military"]["armies"];auto& p=w["provinces"][province];const auto& rules=object(w,"battle_rules");
     if(!b.is_object()||str(b,"status")=="resolved"||number(b,"formation_version")!=2){auto history=str(b,"status")=="resolved"?json::array():array(b,"history");b={{"formation_version",2},{"id",province+":"+std::to_string(day(w))},{"province",province},{"start_day",day(w)},{"last_day",-1},{"status","active"},{"history",history},{"participants",json::array()},{"initial_men",json::object()},{"sides",json::array()},{"routs",json::array()}};}
     if(number(b,"last_day",-1)==day(w))return;
-    const bool phased=str(w,"id")=="japan_1400";
+    const bool phased=campaign_features::enabled(w);
     battle_enroll(w,b,keys,!phased);const auto index=battle_index(w,b);
     auto regiment=[&](const std::string& id)->json&{const auto& ref=index.at(id);return armies[ref.army]["regiments"][ref.index];};
     auto active=[&](const json& id){return id.is_string()&&index.count(id.get<std::string>())&&!routed(armies[index.at(id.get<std::string>()).army])&&battle_ready(regiment(id.get<std::string>()));};

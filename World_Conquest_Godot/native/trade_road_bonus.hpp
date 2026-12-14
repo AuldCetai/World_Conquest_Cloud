@@ -1,4 +1,5 @@
 #pragma once
+#include "campaign_features.hpp"
 #include "japan_roads.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
@@ -33,7 +34,7 @@ inline nlohmann::json trade_road_bonus(const nlohmann::json& world,const nlohman
     if(!route.value("available",false)){result["road_reason"]=route.value("reason",std::string{"no_connected_road"});return result;}
     const double total=route.value("total_length",0.);
     if(!std::isfinite(total)||total<=0)return result;
-    const bool japan=id=="japan_1400";
+    const bool japan=campaign_features::enabled_id(id);
     double paved=0.,post=0.,imperial=0.;
     const auto& provinces=world.at("provinces");
     for(const auto& [province,length]:route.at("province_lengths").items()) {

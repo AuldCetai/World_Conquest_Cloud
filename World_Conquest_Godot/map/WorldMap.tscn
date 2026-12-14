@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://map/japan_mountains.gd" id="18_mountains"]
 
 [ext_resource type="Script" path="res://map/japan_mines.gd" id="19_mines"]
+[ext_resource type="Script" path="res://map/regional_scenery.gd" id="20_regional"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -59,6 +60,9 @@ script = ExtResource("12_sky")
 
 [node name="Countryside" type="Node2D" parent="World"]
 script = ExtResource("15_countryside")
+
+[node name="RegionalScenery" type="Node2D" parent="World"]
+script = ExtResource("20_regional")
 
 [node name="MineRoads" type="Node2D" parent="World"]
 visible = false

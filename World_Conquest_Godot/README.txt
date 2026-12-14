@@ -1,3 +1,36 @@
+GODOT v251 - World / North America regional upgrade (2026-12-14)
+Continue using Play_World_Conquest.cmd in this cloud project.
+
+World 1400 and North America now use retained relief, rivers/lakes, forests,
+dry farmland parcels, region-tinted settlements, shore sites and construction
+markers. Farmland replaces Japan's rice-terrace treatment on these maps.
+Existing campaign IDs, province geometry, ownership and links are unchanged.
+
+Applicable Japan engines are shared: monthly population, research/innovations,
+local recruitment/buildings, roads/supply, phased combat, maritime commands and
+AI actions. Japanese political/event content remains Japan-specific. Regional
+research dates and unlocks are provisional adaptations, not a historical survey.
+
+Existing saves keep world-conquest-godot-1. World/NA saves receive a logged,
+additive regional_model_version=1 upgrade without replaying prior months.
+config/name intentionally retains its v250 storage identity so existing user://
+saves/settings stay accessible; config/version and the window title show251.
+
+See REGIONAL_UPGRADES_V251.txt, reports/VALIDATION_V251.txt and BASELINE_V251.json
+for exact scope, measurements, limitations and before/after images. The added
+scenery has a measurable frame cost. GT510 hardware has not been tested.
+
+
+Development scope (2026-12-14)
+- Foreseeable development focuses only on the Japan campaign.
+- Preserve v251-regional-baseline as the multi-map reference; update this
+  baseline only when map changes require an update.
+- World 1400 and North America remain at this baseline. Do not automatically
+  extend future Japan gameplay/graphics systems to them; update their map data
+  only for requested map changes. Shared-code fixes must preserve their behavior.
+
+Previous consolidated documentation follows.
+
 GODOT PORT v250 - unrest floor, contextual windows and sidebar/estate refinements (2026-12-11)
 Applied in place to the v241 Windows x64 package. Use the same launcher.
 

@@ -107,7 +107,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
 }
 
 inline void advance(json& world,const json& config,int month){
-    if(str(world,"id")!="japan_1400" || month<=1 || number(world,"jp_population_month")>=month)return;
+    if(!campaign_features::enabled(world) || month<=1 || number(world,"jp_population_month")>=month)return;
     std::set<string> war;
     for(const auto& entry:object(object(world,"military"),"wars"))if(entry.value("active",false)){
         war.insert(str(entry,"a"));war.insert(str(entry,"b"));
@@ -159,7 +159,7 @@ inline void advance(json& world,const json& config,int month){
         mix(p,s.migrants,residents);
         // New arrivals from overseas enter after domestic moves, so they
         // cannot immediately emigrate or consume a neighboring town's quota.
-        const bool landing=number(object(p,"buildings"),"Artificial Island")>0 &&
+        const bool landing=campaign_features::japanese(world) && number(object(p,"buildings"),"Artificial Island")>0 &&
             dutch::arrive(world,id,p,number(world,"day"),s.occupied);
         const int immigrants=landing?dutch::settlers(p):0;
         if(landing){

@@ -6,7 +6,7 @@ namespace wc::jp_maritime {
 using systems::result;
 inline bool available(const json& w,const string& tag){
     const auto& c=obj(obj(w,"countries"),tag);
-    return text(w,"id")=="japan_1400" && !c.empty() && tag!="Neutral" && !c.value("eliminated",false);
+    return campaign_features::enabled(w) && !c.empty() && tag!="Neutral" && !c.value("eliminated",false);
 }
 inline std::set<string> officers(const json& w,const string& tag){
     std::set<string> ids;
@@ -56,7 +56,7 @@ inline json assignments(const json& w,const string& tag,const json& config){
     return out;
 }
 inline void reconcile(json& w,const json& config){
-    if(text(w,"id")!="japan_1400")return;
+    if(!campaign_features::enabled(w))return;
     for(auto& [tag,c]:w.at("countries").items()){
         if(!c.contains("jp_maritime"))continue;
         auto active=assignments(w,tag,config);
@@ -167,7 +167,7 @@ inline void ai(json& w,const string& tag,const json& config,const string& port){
     if(!who.empty())order(w,tag,config,{{"action","post"},{"person",who},{"mission",duty},{"province",port}});
 }
 inline void month(json& w,int month_index,const json& config){
-    if(text(w,"id")!="japan_1400" || month_index<=1 || num(w,"jp_maritime_month")>=month_index)return;
+    if(!campaign_features::enabled(w) || month_index<=1 || num(w,"jp_maritime_month")>=month_index)return;
     reconcile(w,config);
     w["jp_maritime_month"]=month_index;
     std::map<string,std::pair<double,string>> best;

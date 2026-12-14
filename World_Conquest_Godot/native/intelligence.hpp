@@ -329,7 +329,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         {"settlement_buildings",json::object()},
         {"armies",json::array()},{"revision",num(s,"revision")}};
     if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
-    const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
+    const bool render_japanese_settlements = campaign_features::enabled(world);
     if (render_japanese_settlements) {
         auto& construction=result["building_projects"]=json::object();
         for(const auto& [id,jobs]:object(world,"building_projects").items()){

@@ -4,7 +4,7 @@
   Labels/RichTextLabels and tooltips in parchment dialogs. Never inherit dark
   parchment Label colors into a tooltip. Test both supported themes.
 - Left-drag selects own armies; Ctrl-drag adds. Right/middle drag pans.
-- Retain the package location/launcher; active release is v250.
+- Retain the package location/launcher; active release is v251.
 
 - Preserve historical person provenance internally; do not show approximate-age markers or age uncertainty notes in the UI.
 - Person death chances are hidden unless show_person_chances is enabled. Revealing
@@ -35,3 +35,23 @@
   never recreate Crown wealth/embellishment from diets, gifts or settlements.
 - Loyalty colours: red below33, green above66, normal33..66 inclusive.
   Current loyalty stays visible; equilibrium/monthly drift belong in tooltip.
+
+## Regional upgrade v251
+
+- World/North America share the applicable Japan engines through
+  native/campaign_features.hpp; keep Japanese politics/events separately gated.
+- Rebuild scenery with tools/prepare_regional_scenery.py and pinned import
+  requirements. Do not edit province geometry to suit decorative assets.
+- Use dry farmland outside Japan; do not copy rice terraces/waterworks.
+- Retain config/name for existing user storage; use config/version for releases.
+- Before/after image evidence: reports/regional_v251/. No GT510 acceptance yet.
+
+## Japan-only development policy
+
+Development scope (2026-12-14)
+- Foreseeable development focuses only on the Japan campaign.
+- Preserve v251-regional-baseline as the multi-map reference; update this
+  baseline only when map changes require an update.
+- World 1400 and North America remain at this baseline. Do not automatically
+  extend future Japan gameplay/graphics systems to them; update their map data
+  only for requested map changes. Shared-code fixes must preserve their behavior.

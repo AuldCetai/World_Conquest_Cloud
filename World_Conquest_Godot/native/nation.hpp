@@ -144,7 +144,7 @@ inline void nation_initialize(json& world,const json& rules) {
     if(!state.contains("last_day"))state["last_day"]=0;
     if(!state.contains("next_leader"))state["next_leader"]=1;
     state["schema"]=1;
-    if(str(world,"id","")=="japan_1400")for(const auto& g:state["leaders"].items())
+    if(campaign_features::enabled(world))for(const auto& g:state["leaders"].items())
         if(!g.value().contains("jp_command"))military_detail::japan_command::init(world,g.key());
     for(auto& c:world["countries"]) {
         if(!c.contains("estates"))c["estates"]=object(rules,"estates");

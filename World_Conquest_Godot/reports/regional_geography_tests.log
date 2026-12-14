@@ -1,0 +1,9 @@
+test_campaign_hashes_and_standard_ids (test_regional_scenery.RegionalScenery.test_campaign_hashes_and_standard_ids) ... ok
+test_complete_town_footprints_and_farmland (test_regional_scenery.RegionalScenery.test_complete_town_footprints_and_farmland) ... ok
+test_roads_follow_existing_connections_and_stay_on_land (test_regional_scenery.RegionalScenery.test_roads_follow_existing_connections_and_stay_on_land) ... ok
+test_tree_budget_and_geography_sample (test_regional_scenery.RegionalScenery.test_tree_budget_and_geography_sample) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 37.700s
+
+OK

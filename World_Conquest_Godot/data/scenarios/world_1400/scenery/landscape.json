@@ -1,0 +1,1 @@
+{"schema":1,"world_rect":[0,0,3000,1241],"base_texture":"res://assets/terrain/world_1400/ground.jpg","mask_texture":"res://assets/terrain/world_1400/landscape.png","forest_texture":"res://assets/terrain/forest_topdown_tile.png","field_texture":"res://assets/terrain/farmland_tile.png","tile_size":18,"forest_opacity":0.28,"field_opacity":0.34}

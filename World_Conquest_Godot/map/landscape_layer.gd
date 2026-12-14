@@ -54,15 +54,19 @@ func configure(value: MapData) -> void:
 		child.queue_free()
 	# Do not open metadata or load any Japan texture in other scenarios,
 	# including the normal menu's World preload.
-	if data == null or str(data.scenario.get("id", "")) != "japan_1400":
+	if data == null or str(data.scenario.get("id", "")) not in ["japan_1400", "world_1400", "north_america"]:
 		set_map_mode(mode)
 		queue_redraw()
 		return
 	_world_rect = Rect2(Vector2.ZERO, data.map_size)
-	var config: Dictionary = data._read_json(CONFIG) if FileAccess.file_exists(CONFIG) else {}
+	var regional := str(data.scenario.get("id", "")) != "japan_1400"
+	if regional and not data.regional_scenery_compatible: return
+	var config_path := "res://data/scenarios/%s/scenery/landscape.json" % data.scenario.id if regional else CONFIG
+	var river_path := "res://data/scenarios/%s/scenery/rivers.json" % data.scenario.id if regional else RIVERS
+	var config: Dictionary = data._read_json(config_path) if FileAccess.file_exists(config_path) else {}
 	if int(config.get("schema", 0)) == 1:
 		_configure_landscape(config)
-	_configure_rivers(data._read_json(RIVERS) if FileAccess.file_exists(RIVERS) else {})
+	_configure_rivers(data._read_json(river_path) if FileAccess.file_exists(river_path) else {})
 	active = _landscape != null or river_count > 0
 	set_map_mode(mode)
 	queue_redraw()
@@ -235,7 +239,8 @@ func _configure_rivers(source: Dictionary) -> void:
 	# River continuations at confluences and lake outlets have a full-width
 	# head. Resolve direct joins once, even when many rivers share a basin.
 	var pinned: Dictionary={}
-	for row: Dictionary in data._read_json("res://data/scenarios/japan_1400/bridges.json").get("bridges",[]):
+	var bridge_path := "res://data/scenarios/%s/bridges.json" % data.scenario.id
+	for row: Dictionary in data._read_json(bridge_path).get("bridges",[]) if FileAccess.file_exists(bridge_path) else []:
 		for river: String in row.get("river_ids",[]):
 			if not pinned.has(river): pinned[river]=[]
 			for xy: Array in row.get("crossings",[]): pinned[river].append(Vector2(xy[0],xy[1]))

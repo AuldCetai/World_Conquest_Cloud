@@ -31,7 +31,7 @@ class Simulation {
 public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 251}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -140,7 +140,7 @@ public:
         if(command=="clan_order")return record(people::house::order(state,player,in),true);
         if(command=="maritime")return jp_maritime::view(state,player,economy_rules,construction_rules);
         if(command=="maritime_order")return record(jp_maritime::order(state,player,economy_rules,in));
-        if(command=="hire_person" && state.at("id")=="japan_1400" && in.value("role",std::string{})=="admiral")return record(jp_maritime::hire(state,player,economy_rules));
+        if(command=="hire_person" && campaign_features::enabled(state) && in.value("role",std::string{})=="admiral")return record(jp_maritime::hire(state,player,economy_rules));
         if(command=="persons")return people::court_view(state,in.value("country",player));
         if(command=="dynasty")return people::dynasty_view(state,in.value("dynasty",economy_detail::str(state["countries"][player],"dynasty","")));
         if(command=="royal_marriage")return record(people::royal_marriage(state,player,in.value("country",std::string{})),people::house::japan(state));
@@ -304,35 +304,45 @@ private:
         return in.contains(text_key) ? json::parse(in.at(text_key).get<std::string>()) : in.at(field);
     }
 
-    void assign_rules(const json& in,bool japan) {
+    void assign_rules(const json& in,const std::string& map_id) {
+        const bool japan=map_id=="japan_1400";
+        const bool expanded=campaign_features::enabled_id(map_id);
         systems_rules = exact_input(in,"world_systems_rules");
         battle_rules=exact_input(in,"battle_rules");country_rules=exact_input(in,"country_rules");
         economy_rules = exact_input(in, "economy_rules");
         economy_rules["_trade_roads"]=in.contains("trade_roads_json")&&!in.at("trade_roads_json").get<std::string>().empty()?json::parse(in.at("trade_roads_json").get<std::string>()):in.value("trade_roads",json::object());
         construction_rules = exact_input(in, "construction_rules");
         content_rules = exact_input(in, "content_rules");
-        if(japan && in.contains("japan_technologies_json")){
-            auto graph=exact_input(in,"japan_technologies");
+        if(expanded && in.contains("japan_technologies_json")){
+            auto graph=japan?exact_input(in,"japan_technologies"):exact_input(in,"regional_technologies").at(map_id);
             content_rules["japan_technologies"]=std::move(graph.at("entries"));
             content_rules["japan_land_borders"]=std::move(graph.at("land_borders"));
         }
-        japanese_research.configure(content_rules,japan);
-        if(japan && economy_rules.contains("japan_academy"))
+        japanese_research.configure(content_rules,expanded);
+        if(expanded && economy_rules.contains("japan_academy"))
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
         japanese_events.configure(japan && in.contains("japan_events_json") ? exact_input(in,"japan_events") : json());
         if(japanese_events.enabled())event_rules["japan_catalog_active"]=true;
         prices = exact_input(in, "goods_rules").at("prices");
-        if(japan && economy_rules.contains("japan_harbor")){
+        if(expanded && economy_rules.contains("japan_harbor")){
             auto spec=economy_rules.at("japan_harbor");
             double output=0.;
             for(const auto& item:spec.at("goods").items())output+=item.value().get<double>()*prices.at(item.key()).get<double>();
             spec["output"]=economy_money(output);
             economy_rules["buildings"]["Harbor"]=std::move(spec);
-            for(const auto& id:economy_rules.at("japan_coast"))economy_rules["_harbor_sites"][id.get<std::string>()]=true;
+            for(const auto& id:(japan?economy_rules.at("japan_coast"):in.at("regional_coasts").at(map_id)))economy_rules["_harbor_sites"][id.get<std::string>()]=true;
         }
-        if(japan)economy_japan_buildings(economy_rules);
+        if(expanded)economy_japan_buildings(economy_rules);
+        if(expanded&&!japan){
+            auto& buildings=economy_rules["buildings"];
+            buildings.erase("River Dam");buildings.erase("Irrigated Rice");buildings.erase("Artificial Island");
+            buildings["Farm"]["name"]="Farmland";
+            buildings["Yari School"]["name"]="Pike School";
+            buildings["Temple School"]["name"]="Religious School";
+            economy_rules.erase("japan_buildings");
+        }
         if (in.contains("war_rules_json") && in.at("war_rules_json") != "") war_rules = exact_input(in, "war_rules");
     }
 
@@ -371,7 +381,7 @@ private:
         if (military_detail::neutral(player) || !countries.contains(player) ||
             !countries.at(player).value("playable", true) || !campaign_events::owns_land(incoming, player))
             return fail("Choose a playable country.");
-        assign_rules(in,incoming.at("id")=="japan_1400");
+        assign_rules(in,incoming.at("id").get<std::string>());
         bind_irrigation(incoming,in);
         incoming.erase("render_edges");
         incoming["player_tag"] = player;
@@ -393,7 +403,8 @@ private:
         }
         for (auto& country : incoming["countries"]) if (!country.contains("index")) country["index"] = country_index++;
         const auto campaign_seed = in.value("seed", 235u);
-        if (incoming.at("id") == "japan_1400") incoming["settlement_layout_seed"] = campaign_seed;
+        if (campaign_features::enabled(incoming)) incoming["settlement_layout_seed"] = campaign_seed;
+        campaign_features::stamp(incoming,false);
         std::mt19937 random(campaign_seed);
         std::uniform_int_distribution<int> kind_index(0, 2);
         std::uniform_int_distribution<int> location_income(4, 7);
@@ -418,7 +429,7 @@ private:
         // Only a new start receives an opening levy and training sites.
         // Retain a free regiment slot even for the larger standing armies.
         std::map<std::string,int> opening_regiments;
-        if(incoming.value("id",std::string{})=="japan_1400" && economy_rules.at("buildings").contains("Barracks")) {
+        if(campaign_features::enabled(incoming) && economy_rules.at("buildings").contains("Barracks")) {
             std::map<std::string,int> holdings;
             for(const auto& p:incoming.at("provinces"))if(military_detail::national_land(p))++holdings[province_owner(p)];
             const auto shogun=jp_shogunate::holder(incoming);
@@ -478,7 +489,7 @@ private:
             if (!restored.at("provinces").contains(it.key())) return fail("Saved province identifiers do not match the map.");
         }
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
-        assign_rules(in,restored.at("id")=="japan_1400");
+        assign_rules(in,restored.at("id").get<std::string>());
         bind_irrigation(restored,in);
         validate_economy_state(restored, economy_rules);
         military_detail::validate_dutch_units(restored);
@@ -486,6 +497,7 @@ private:
         seed_economy(restored, economy_rules);
         // Explicit additive upgrade: preserve saved settlement counts and any
         // authored profile; legacy saves default to 1.5% elite / no owned nomads.
+        campaign_features::stamp(restored,true);
         const bool social_upgrade = !restored.contains("social_model_version");
         initialize_social_status(restored);
         if (social_upgrade) restored["log"].push_back("Social population model upgraded to version 1; total population preserved.");
@@ -547,7 +559,7 @@ private:
         if(calendar_day==1)jp_maritime::month(state,month,economy_rules);
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
         const auto& provinces=state.at("provinces");
-        const bool japan=state.at("id")=="japan_1400";
+        const bool japan=campaign_features::enabled(state);
         std::set<std::string> active;
         bool payday=false;
         // Schedule once per clan, then collect only its holdings. Japan has
@@ -589,7 +601,7 @@ private:
             if (tag != player) {
                 nation_ai_month_ready(state, nation_rules, tag, month, state.at("day"), &owned);
                 economy_ai_build_ready(state, economy_rules, tag, state.at("day"), month, construction_rules, &owned);
-                if(state.at("id")=="japan_1400" && month%3==0)japan_roads::plan(state,tag,owned);
+                if(campaign_features::enabled(state) && month%3==0)japan_roads::plan(state,tag,owned);
             }
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
@@ -721,7 +733,7 @@ private:
         json result={{"ok",true},{"province",p},{"economy",province_economy(p,economy_rules,economy_detail::tech_effects(state,economy_detail::owner(p)))},{"jobs",jobs},{"projects",projects}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
-        if(state.at("id")=="japan_1400"){
+        if(campaign_features::enabled(state)){
             if(military_detail::level(p,"River Dam")>0 && economy_detail::owner(p)==player){
                 const auto& tech=economy_detail::tech_effects(state,player);
                 const double food=economy_detail::controlled(p)?jp_irrigation::food(p):0.;

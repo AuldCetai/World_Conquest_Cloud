@@ -59,7 +59,7 @@ inline Benefits benefits(const json& p,const json& person,const string& mission)
 template<class Visit>
 inline void each_command(const json& w,const json& config,const string& tag,Visit visit) {
     const auto& c=obj(obj(w,"countries"),tag);
-    if(text(w,"id")!="japan_1400" || tag=="Neutral" || c.value("eliminated",false))return;
+    if(!campaign_features::enabled(w) || tag=="Neutral" || c.value("eliminated",false))return;
     std::set<string> used;
     for(const auto& [id,order]:obj(c,"jp_maritime").items()){
         if(used.size()>=command_limit)break;

@@ -6,7 +6,7 @@ const Art = preload("res://ui/japan_technology_art.gd")
 const BRANCHES := ["military", "agriculture", "industry", "economy", "administration"]
 const SYMBOLS := ["army", "wheat", "anvil", "income", "culture"]
 const SPONSORS := {"court":["Court Sponsorship","economy","administration"],
-	"temple":["Temple Schools","agriculture","industry"],"clan":["Clan Patronage","military"]}
+	"temple":["Temple Schools","agriculture","industry"],"clan":["Military Patronage","military"]}
 const EFFECTS := {"agriculture_output_pct":"Agricultural output","army_attack_pct":"Army attack",
 	"army_defense_pct":"Army defense","army_morale_pct":"Army morale","army_upkeep_pct":"Army upkeep",
 	"building_cost_pct":"Construction cost","building_speed_pct":"Construction speed",
@@ -549,7 +549,7 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 			if item is Button: item.add_theme_stylebox_override("normal",_skin("header" if item.name == id else "alternate",3))
 	heading.text = e.name_en
 	heading.tooltip_text = _describe(e)
-	art.texture = Art.research(e)
+	art.texture = Art.research(e) if app.map_catalog.id=="japan_1400" else Art.symbol(SYMBOLS[maxi(0,BRANCHES.find(e.category))],128)
 	art.accessibility_name = e.name_en
 	art.tooltip_text = "\n".join(_summary(e))
 	_clear(details)

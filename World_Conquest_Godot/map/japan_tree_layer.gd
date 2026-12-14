@@ -54,11 +54,13 @@ func configure(data, clearance: Clearance = null) -> void:
 		remove_child(child)
 		child.queue_free()
 	_texture = null
-	if data == null or str(data.scenario.get("id", "")) != "japan_1400":
+	if data == null or str(data.scenario.get("id", "")) not in ["japan_1400", "world_1400", "north_america"]:
 		_update_visibility()
 		return
-	if not FileAccess.file_exists(CONFIG): return
-	var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
+	var path_config := CONFIG if data.scenario.id == "japan_1400" else "res://data/scenarios/%s/scenery/trees.json" % data.scenario.id
+	if data.scenario.id != "japan_1400" and not data.regional_scenery_compatible: return
+	if not FileAccess.file_exists(path_config): return
+	var config: Variant = JSON.parse_string(FileAccess.get_file_as_string(path_config))
 	if not config is Dictionary or int(config.get("schema",0)) != 1: return
 	var file := FileAccess.open(str(config.get("instances","")),FileAccess.READ)
 	if file == null: return

@@ -16,7 +16,7 @@ func configure(host: Control) -> void:
 	var actions := HFlowContainer.new(); add_child(actions)
 	hire_advisor = app._button(actions, "Hire advisor", func(): await app._act("advisor", {"action":"hire"}))
 	japan = app.map_catalog.get("id","")=="japan_1400"
-	if japan:
+	if app.map_catalog.id in ["japan_1400","world_1400","north_america"]:
 		var ports: Button = app._button(actions,"Maritime Command",_open_ports)
 		ports.name = "MaritimeCommandButton"
 		ports.tooltip_text = "Build harbors, hire admirals and assign coastal patrols, trade escorts or fishing duties."

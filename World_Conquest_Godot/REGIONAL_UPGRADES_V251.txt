@@ -1,0 +1,62 @@
+REGIONAL UPGRADES v251 - 2026-12-14
+
+Target: cloud Godot checkout, source d8342bc8cf7450c8e5678cdd2860820ca4e90cd1.
+PreJapan is preserved. The Python game is not being updated by this release.
+
+Graphics
+World/North America get retained scenery batches, tree chunks, rivers/lakes,
+original-resolution shaded ground, dry fields, land-following decorative roads,
+region-tinted town roofs, shore markers and construction/recruitment markers.
+Live settlement/harbor information requires current sight. Existing fog/TI and
+mapmode rules remain; short pans do not regenerate these retained meshes.
+Locations and detail toggles remain available. Maximum zoom is24x, matching the
+Japan graphics treatment. Thematic maps suppress extra scenery.
+
+Data/scenery_references contains the offline reference inputs and hashes.
+Natural Earth water is public domain. The existing half-degree elevation is a
+coarse proxy, not a Japan-resolution elevation survey. Generic artificial peak
+icons were removed; relief comes from georeferenced ground shading. Water
+surfaces preserve holes/islands. Tree placements avoid fields, roads and water.
+Roads derive from existing adjacency; they are decorative, not surveyed historic
+routes. Regional architecture is simplified and does not copy Japan's unique art.
+No moving fleets, Japanese animated carts, or identical Japan DEM are claimed.
+
+World:3009 town sites,5561 road paths,5395 field parcels,78836 trees,
+2164 river segments,52538 lake triangles and1250 coastal sites.
+North America:494 towns,588 road paths,1273 fields,60000 trees,
+571 river segments,34080 lake triangles and346 coastal sites.
+Ground dimensions:World6000x2482;North America6000x3240. Mipmaps are enabled.
+These are scenery counts; no new playable provinces or buildings are implied.
+
+Gameplay
+Shared engines: monthly population/capacity/migration,40 technologies plus80
+innovations and AI research,35 regional buildings,20 regional troop types,
+local recruitment,road upgrades/capital supply/paid replenishment,Fire/Shock
+combat,commander careers,maritime port commands/admirals and shared AI planning.
+Only applicable general career/death behavior is shared. Existing global court,
+dynasty and marriage mechanics remain; Japan's full clan court system is not
+transplanted. Shogunate,Kyoto tariffs,Japanese family stories/events and Dutch
+island settlement content remain Japan-only. Regional research captions and
+unlock progression are provisional adaptations, not researched global history.
+Farm is presented as Farmland;Pike/Religious Schools use regional wording.
+No River Dam,Irrigated Rice,Artificial Island or Dutch Musketeer options appear
+outside Japan. No new troop sea-transit ability is introduced.
+
+Compatibility and boundaries
+No maintained map.json,polygons.json,geometry.bin or borders.bin was modified.
+IDs,ownership,demographics,connections,markets,Areas/Regions stay authored.
+world-conquest-godot-1 remains the save envelope. Older World/NA saves receive
+one logged regional_model_version=1 stamp; no past census is replayed.
+Custom scenery is guarded by maintained paths/map/geometry hashes and cannot
+silently borrow these assets. config/name retains v250 only for user storage;
+config/version and the displayed title are251. No Legacy or release ZIP added.
+
+Reproduction
+Install tools/requirements-import.txt into the offline import environment.
+python tools/prepare_regional_scenery.py world_1400 north_america
+Use --ground-only to refresh relief without rebuilding geography.
+Focused geometry:python -m unittest discover -s tools -p test_regional_scenery.py -v
+Native regression:tools/regression_regional_systems.cpp (C++20,O1,static).
+Godot probes:tools/regression_regional_ui.gd and regression_regional_maps.gd.
+Run the GUI executable through a blocking subprocess; inspect process exit/log.
+See reports/VALIDATION_V251.txt for scoped performance evidence and limitations.

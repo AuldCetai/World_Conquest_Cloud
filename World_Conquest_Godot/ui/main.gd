@@ -141,6 +141,7 @@ var _files := preload("res://ui/campaign_files.gd").new()
 
 
 func _ready() -> void:
+	get_window().title = "World Conquest v" + str(ProjectSettings.get_setting("application/config/version","251"))
 	TranslationServer.set_locale("en")
 	Keybindings.install()
 	set_process(false)
@@ -642,6 +643,8 @@ func _build_interface() -> void:
 		tab.button_pressed = key == "all"
 		tab.add_theme_font_size_override("font_size",13)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_button(building_page,"Provincial Roads",func():
+		if not selected_province.is_empty(): _after_day(self,_open_road_menu.bind(selected_province,_campaign_generation)))
 	var buildings := GridContainer.new()
 	buildings.name = "BuildingIcons"
 	buildings.columns = 4
@@ -1175,8 +1178,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
-	var japan : bool = map_catalog.get("id","")=="japan_1400"
-	_quick_bar.visible = japan
+	var japan : bool = map_catalog.get("id","") in ["japan_1400","world_1400","north_america"]
+	_quick_bar.visible = map_catalog.get("id","")=="japan_1400"
 	var building_grid := find_child("BuildingIcons",true,false)
 	var filter_bar := find_child("BuildingFilters",true,false)
 	filter_bar.visible = japan
@@ -1189,6 +1192,11 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 		building_grid.move_child(tile,i)
 		if tile is BuildingButton:
 			tile.set_japan_style(japan)
+			if not map_catalog.get("id","")=="japan_1400":
+				tile.visible = tile.building not in ["River Dam","Irrigated Rice","Artificial Island"]
+				if tile.building == "Farm": tile.text = "Farmland"
+				if tile.building == "Yari School": tile.text = "Pike School"
+				if tile.building == "Temple School": tile.text = "Religious School"
 			tile.units = response.get("military",{}).get("unit_roster",[]) if japan else []
 		else:
 			tile.visible = not japan
@@ -1667,14 +1675,14 @@ func _event_answer(option: int) -> void:
 
 
 func _show_building_site(province: String) -> void:
-	if state.get("id","") != "japan_1400" or not map_catalog.provinces.has(province): return
+	if not map_catalog.provinces.has(province): return
 	_select_province(province)
 	_province_inspector._tabs.current_tab = _province_inspector.page_body("Buildings").get_parent().get_index()
 	_province_inspector.page_body("Buildings").get_parent().scroll_vertical = 0
 
 
 func _show_training_site(province: String, centre := false) -> void:
-	if state.get("id", "") != "japan_1400" or not map_catalog.provinces.has(province): return
+	if not map_catalog.provinces.has(province): return
 	_select_province(province)
 	_province_inspector._tabs.current_tab = _province_inspector.page_body("Recruitment").get_parent().get_index()
 	if centre: world_map.focus_province(province)
@@ -1823,7 +1831,7 @@ func _map_context(id: String, diplomatic: bool = false, road_id: String = "") ->
 
 
 func _open_road_menu(id: String, generation: int) -> void:
-	if generation != _campaign_generation or current_scenario.get("id") != "japan_1400": return
+	if generation != _campaign_generation: return
 	if not is_instance_valid(_road_menu) or _road_menu.dialog.is_queued_for_deletion():
 		_road_menu = preload("res://ui/japan_road_menu.gd").new()
 		_road_menu.setup(self)
@@ -2232,7 +2240,7 @@ func _filter_buildings(category:String) -> void:
 	var grid := find_child("BuildingIcons",true,false)
 	for child in grid.get_children():
 		if child is BuildingButton:
-			child.visible = category=="all" or child.category==category
+			child.visible = (category=="all" or child.category==category) and (state.get("id","")=="japan_1400" or child.building not in ["River Dam","Irrigated Rice","Artificial Island"])
 
 func _open_editor() -> void:
 	if is_instance_valid(editor_view):
@@ -2297,7 +2305,7 @@ func _open_finance(body: VBoxContainer = null) -> void:
 				_selected_market = hub.id
 				break
 	_finance_menu = FinanceMenu.new()
-	_finance_menu.japanese_combat = map_catalog.get("id", "") == "japan_1400"
+	_finance_menu.japanese_combat = map_catalog.get("id", "") in ["japan_1400","world_1400","north_america"]
 	_trade_routes_menu = null
 	body.add_child(_finance_menu)
 	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market, _merchant_summary())
@@ -2553,7 +2561,7 @@ func _open_technology(body: VBoxContainer = null) -> void:
 	if body == null:
 		_open_nation_management("Technology")
 		return
-	if map_catalog.get("id","") == "japan_1400":
+	if map_catalog.get("id","") in ["japan_1400","world_1400","north_america"]:
 		var japan_tree := preload("res://ui/japan_technology.gd").new()
 		body.add_child(japan_tree)
 		japan_tree.configure(self)

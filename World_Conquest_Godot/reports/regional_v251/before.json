@@ -1,0 +1,48 @@
+{
+	"north_america": {
+		"binary_geometry": true,
+		"country_label_jobs": 0,
+		"country_label_layout_ms": 0.0,
+		"frame_ms": {
+			"max": 2.53,
+			"median": 1.497,
+			"p95": 1.928,
+			"samples": 40
+		},
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 0,
+		"label_outline_mib": 0.0,
+		"meshes": 496,
+		"offset": "(-10436.0, -10166.0)",
+		"original_border_segments": 90730,
+		"outline_points": 193878,
+		"provinces": 826,
+		"selected": "",
+		"triangle_vertices": 648909,
+		"zoom": 8.0
+	},
+	"world_1400": {
+		"binary_geometry": true,
+		"country_label_jobs": 0,
+		"country_label_layout_ms": 0.0,
+		"frame_ms": {
+			"max": 5.909,
+			"median": 4.648,
+			"p95": 5.304,
+			"samples": 40
+		},
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 0,
+		"label_outline_mib": 0.0,
+		"meshes": 3082,
+		"offset": "(-11284.0, -1758.0)",
+		"original_border_segments": 554845,
+		"outline_points": 1136179,
+		"provinces": 3598,
+		"selected": "",
+		"triangle_vertices": 3812853,
+		"zoom": 8.0
+	}
+}

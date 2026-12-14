@@ -1,0 +1,66 @@
+{
+	"north_america": {
+		"binary_geometry": true,
+		"country_label_jobs": 0,
+		"country_label_layout_ms": 0.0,
+		"frame_ms": {
+			"max": 4.81,
+			"median": 2.799,
+			"p95": 4.563,
+			"samples": 40
+		},
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 0,
+		"label_outline_mib": 0.0,
+		"meshes": 496,
+		"offset": "(-10436.0, -10166.0)",
+		"original_border_segments": 90730,
+		"outline_points": 193878,
+		"provinces": 826,
+		"scenery": {
+			"active": true,
+			"farmlands": 1273,
+			"mesh_builds": 3,
+			"no_daily_geometry": true,
+			"object_uploads": 1,
+			"roads": 588,
+			"towns": 494
+		},
+		"selected": "",
+		"triangle_vertices": 648909,
+		"zoom": 8.0
+	},
+	"world_1400": {
+		"binary_geometry": true,
+		"country_label_jobs": 0,
+		"country_label_layout_ms": 0.0,
+		"frame_ms": {
+			"max": 11.18,
+			"median": 6.184,
+			"p95": 7.049,
+			"samples": 40
+		},
+		"hovered": "",
+		"invalid_fill_parts": 0,
+		"label_outline_cache": 0,
+		"label_outline_mib": 0.0,
+		"meshes": 3082,
+		"offset": "(-11284.0, -1758.0)",
+		"original_border_segments": 554845,
+		"outline_points": 1136179,
+		"provinces": 3598,
+		"scenery": {
+			"active": true,
+			"farmlands": 5395,
+			"mesh_builds": 3,
+			"no_daily_geometry": true,
+			"object_uploads": 1,
+			"roads": 5561,
+			"towns": 3009
+		},
+		"selected": "",
+		"triangle_vertices": 3812853,
+		"zoom": 8.0
+	}
+}

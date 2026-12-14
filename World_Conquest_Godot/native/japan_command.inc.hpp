@@ -31,7 +31,7 @@ inline void sync(json& career){
     career["preference_weight"]=i<2?2:3;
 }
 inline void init(json& w,const string& id){
-    if(id.empty()||str(w,"id")!="japan_1400"||!object(object(w,"nation"),"leaders").contains(id))return;
+    if(id.empty()||!campaign_features::enabled(w)||!object(object(w,"nation"),"leaders").contains(id))return;
     auto& leader=w["nation"]["leaders"][id];
     if(leader.value("retired",false))return;
     auto& career=leader["jp_command"];
@@ -109,7 +109,7 @@ inline void clear(json& side){
     side["skills"]=json::object();
 }
 inline void on_death(json& w,const string& id){
-    if(str(w,"id")!="japan_1400"||id.empty())return;
+    if(!campaign_features::enabled(w)||id.empty())return;
     const auto& leader=object(object(object(w,"nation"),"leaders"),id);
     if(leader.empty()||leader.value("retired",false)||!w.contains("military"))return;
     for(auto& army:w["military"]["armies"]){

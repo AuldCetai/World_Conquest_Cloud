@@ -63,6 +63,7 @@ var _hover_after_pan: Timer
 @onready var political_layer: Node2D = $World/PoliticalFills
 @onready var mountains: Node2D = $World/Mountains
 @onready var landscape_layer: Node2D = $World/Landscape
+@onready var regional_scenery: Node2D = $World/RegionalScenery
 @onready var countryside: Node2D = $World/Countryside
 @onready var carts: MultiMeshInstance2D = $World/Carts
 @onready var road_layer: Node2D = $World/IntercityRoads
@@ -143,7 +144,7 @@ func _refresh_pointer() -> void:
 	_track_pointer(get_local_mouse_position())
 
 func _has_project_badges() -> bool:
-	return _japan and (not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer))
+	return not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer)
 
 func hover_target(point: Vector2) -> String:
 	if _japan:
@@ -234,6 +235,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	_scenery_snapshot = []
 	mountains.configure(data)
 	landscape_layer.configure(data)
+	regional_scenery.configure(data)
 	waterworks.configure(data)
 	mines.configure(data,waterworks.clearance)
 	countryside.configure(data,waterworks.clearance)
@@ -254,6 +256,7 @@ func _begin_scenario(candidate: MapData) -> void:
 func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
+	regional_scenery.set_camera(zoom, offset, size, mode)
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
 	countryside.set_camera(zoom, offset, size, mode)
@@ -437,8 +440,8 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	if state.get("armies") is Array:
 		set_armies(state["armies"])
-	var training_changed: bool = _japan and overlay_layer.recruitment.update(overlay_layer, state)
-	var projects_changed: bool = _japan and overlay_layer.construction.update(overlay_layer, state)
+	var training_changed: bool = overlay_layer.recruitment.update(overlay_layer, state)
+	var projects_changed: bool = overlay_layer.construction.update(overlay_layer, state)
 	if training_changed or (projects_changed and zoom >= overlay_layer.construction.MIN_ZOOM):
 		overlay_layer.queue_redraw()
 	if state.has("settlement_development") and overlay_layer.settlement_development != state.settlement_development:
@@ -480,6 +483,7 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.queue_redraw()
 
 func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development: bool) -> void:
+	regional_scenery.apply_snapshot(state,sight or ownership)
 	# All six Japanese layers consume the same immutable public snapshot.
 	# Compare the building ledger just once on unchanged simulation ticks.
 	# Partial editor updates and observer changes always reach the layers.
@@ -539,6 +543,8 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
+	regional_scenery.show_locations = show_locations
+	regional_scenery.set_camera(zoom,offset,size,landscape_layer.mode)
 	building_layer.set_display(show_locations, political_layer.mode)
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		overlay_layer.set(key, get(key))
@@ -554,14 +560,12 @@ func set_closeup(active: bool) -> void:
 	const Detail = preload("res://map/japan_closeup.gd")
 	if Detail.enabled == active: return
 	Detail.enabled = active
-	if not _japan: return
 	_applied_zoom = -1.0
 	overlay_layer.army_markers.invalidate()
 	_apply_camera()
 
 func toggle_closeup() -> bool:
 	const Detail = preload("res://map/japan_closeup.gd")
-	if not _japan: return false
 	set_closeup(not Detail.enabled)
 	return Detail.enabled
 
@@ -588,6 +592,7 @@ func _apply_camera() -> void:
 	mines.set_camera(zoom, offset, size, landscape_layer.mode)
 	mountains.set_camera(zoom, offset, size, landscape_layer.mode)
 	tree_layer.set_camera(zoom, offset, size)
+	regional_scenery.set_camera(zoom, offset, size, landscape_layer.mode)
 	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()

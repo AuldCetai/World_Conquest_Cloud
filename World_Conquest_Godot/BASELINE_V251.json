@@ -1,0 +1,272 @@
+{
+  "version": 251,
+  "native_revision": 251,
+  "previous_version": 250,
+  "date": "2026-12-14",
+  "source_cloud_commit": "d8342bc8cf7450c8e5678cdd2860820ca4e90cd1",
+  "save_format": "world-conquest-godot-1",
+  "regional_model_version": 1,
+  "minimum_zoom": 1,
+  "maximum_zoom": 24,
+  "user_storage_identity_preserved": true,
+  "validation_report": "reports/VALIDATION_V251.txt",
+  "checks": {
+    "native": 116,
+    "geometry_unittest": 4,
+    "native_ui": 45,
+    "native_map": 16
+  },
+  "scenario_sha256": {
+    "world_1400": {
+      "map.json": "16e3252edc750ea134f896904f22e4854d32160a8550a4866e0043cac3f46404",
+      "polygons.json": "efbe10f96a62396f64bbdba298de7ca11bf0ae7d4079b7eb12a75b3232216621",
+      "geometry.bin": "f12f720ccc5b1a170642952b4b8edc57670dda935036bab574f930f44d92fe85",
+      "borders.bin": "47e5957223b4942da70e7419ed958a05d50e30e0e6d82c534d0dcfd060988964"
+    },
+    "north_america": {
+      "map.json": "7e370ba439212f5274c2eb08f32b846b1b9d55b4bf9018d9b38d8dabfd6f53dd",
+      "polygons.json": "564521661c38cfdcdce84d9f319e6d647427032e5f1abcc61a8cf3b420b89e42",
+      "geometry.bin": "0ac4dea96cd8dd32e9ff130b35c2fd7e8dd06824b7dd2ba3200d7b83d8bd7604",
+      "borders.bin": "fc470a7546de4599e3cb65124b983b832a0dae6c24dfead7fbd0e32d3ffb91e1"
+    },
+    "japan_1400": {
+      "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1",
+      "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
+      "render_triangles.json": "83e6527626a17b720a35f75906a82b91ed2e9a674075e19336c90a4eb0448c87"
+    }
+  },
+  "scenery": {
+    "world_1400": {
+      "schema": 1,
+      "map_id": "world_1400",
+      "campaign_mutated": false,
+      "farmland": "dry fields",
+      "province_hashes": {
+        "map.json": "16e3252edc750ea134f896904f22e4854d32160a8550a4866e0043cac3f46404",
+        "polygons.json": "efbe10f96a62396f64bbdba298de7ca11bf0ae7d4079b7eb12a75b3232216621",
+        "geometry.bin": "f12f720ccc5b1a170642952b4b8edc57670dda935036bab574f930f44d92fe85",
+        "borders.bin": "47e5957223b4942da70e7419ed958a05d50e30e0e6d82c534d0dcfd060988964"
+      },
+      "source_hashes": {
+        "regional_georeference.json": "bb8e7c09231182f49bb08d009e5ac86ab3f204d1300ee21a192b26c92adf6fbf",
+        "ne_10m_rivers_lake_centerlines.zip": "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38",
+        "ne_10m_lakes.zip": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+        "elevation_0_5_degree.csv": "1f8ed1578a8ee443f729748b151eb2f89e25bf52376239279fda7611d26c2001"
+      },
+      "source": "Natural Earth 1:10m water (public domain); bundled half-degree elevation (coarse proxy)",
+      "counts": {
+        "towns": 3009,
+        "roads": 5561,
+        "farmlands": 5395,
+        "trees": 78836,
+        "rivers": 2164,
+        "lake_triangles": 52538,
+        "harbor_sites": 1250
+      },
+      "tree_record_bytes": 2522752,
+      "tree_upload_bound_bytes": 5045504,
+      "texture_dimensions": [
+        3072,
+        1271
+      ],
+      "seed": 2511400,
+      "relief": "Half-degree source elevation, shaded at original background resolution; no synthetic peak icons",
+      "background_resolution": [
+        6000,
+        2482
+      ]
+    },
+    "north_america": {
+      "schema": 1,
+      "map_id": "north_america",
+      "campaign_mutated": false,
+      "farmland": "dry fields",
+      "province_hashes": {
+        "map.json": "7e370ba439212f5274c2eb08f32b846b1b9d55b4bf9018d9b38d8dabfd6f53dd",
+        "polygons.json": "564521661c38cfdcdce84d9f319e6d647427032e5f1abcc61a8cf3b420b89e42",
+        "geometry.bin": "0ac4dea96cd8dd32e9ff130b35c2fd7e8dd06824b7dd2ba3200d7b83d8bd7604",
+        "borders.bin": "fc470a7546de4599e3cb65124b983b832a0dae6c24dfead7fbd0e32d3ffb91e1"
+      },
+      "source_hashes": {
+        "regional_georeference.json": "bb8e7c09231182f49bb08d009e5ac86ab3f204d1300ee21a192b26c92adf6fbf",
+        "ne_10m_rivers_lake_centerlines.zip": "ded71b01870855ccfe19b51f2ec14c9bb48fae23c0e9f3c11974d426433b5c38",
+        "ne_10m_lakes.zip": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+        "elevation_0_5_degree.csv": "1f8ed1578a8ee443f729748b151eb2f89e25bf52376239279fda7611d26c2001"
+      },
+      "source": "Natural Earth 1:10m water (public domain); bundled half-degree elevation (coarse proxy)",
+      "counts": {
+        "towns": 494,
+        "roads": 588,
+        "farmlands": 1273,
+        "trees": 60000,
+        "rivers": 571,
+        "lake_triangles": 34080,
+        "harbor_sites": 346
+      },
+      "tree_record_bytes": 1920000,
+      "tree_upload_bound_bytes": 3840000,
+      "texture_dimensions": [
+        3072,
+        1659
+      ],
+      "seed": 2511400,
+      "relief": "Half-degree source elevation, shaded at original background resolution; no synthetic peak icons",
+      "background_resolution": [
+        6000,
+        3240
+      ]
+    }
+  },
+  "isolated_frame_before": {
+    "north_america": {
+      "binary_geometry": true,
+      "country_label_jobs": 0,
+      "country_label_layout_ms": 0.0,
+      "frame_ms": {
+        "max": 2.53,
+        "median": 1.497,
+        "p95": 1.928,
+        "samples": 40
+      },
+      "hovered": "",
+      "invalid_fill_parts": 0,
+      "label_outline_cache": 0,
+      "label_outline_mib": 0.0,
+      "meshes": 496,
+      "offset": "(-10436.0, -10166.0)",
+      "original_border_segments": 90730,
+      "outline_points": 193878,
+      "provinces": 826,
+      "selected": "",
+      "triangle_vertices": 648909,
+      "zoom": 8.0
+    },
+    "world_1400": {
+      "binary_geometry": true,
+      "country_label_jobs": 0,
+      "country_label_layout_ms": 0.0,
+      "frame_ms": {
+        "max": 5.909,
+        "median": 4.648,
+        "p95": 5.304,
+        "samples": 40
+      },
+      "hovered": "",
+      "invalid_fill_parts": 0,
+      "label_outline_cache": 0,
+      "label_outline_mib": 0.0,
+      "meshes": 3082,
+      "offset": "(-11284.0, -1758.0)",
+      "original_border_segments": 554845,
+      "outline_points": 1136179,
+      "provinces": 3598,
+      "selected": "",
+      "triangle_vertices": 3812853,
+      "zoom": 8.0
+    }
+  },
+  "isolated_frame_after": {
+    "north_america": {
+      "binary_geometry": true,
+      "country_label_jobs": 0,
+      "country_label_layout_ms": 0.0,
+      "frame_ms": {
+        "max": 4.81,
+        "median": 2.799,
+        "p95": 4.563,
+        "samples": 40
+      },
+      "hovered": "",
+      "invalid_fill_parts": 0,
+      "label_outline_cache": 0,
+      "label_outline_mib": 0.0,
+      "meshes": 496,
+      "offset": "(-10436.0, -10166.0)",
+      "original_border_segments": 90730,
+      "outline_points": 193878,
+      "provinces": 826,
+      "scenery": {
+        "active": true,
+        "farmlands": 1273,
+        "mesh_builds": 3,
+        "no_daily_geometry": true,
+        "object_uploads": 1,
+        "roads": 588,
+        "towns": 494
+      },
+      "selected": "",
+      "triangle_vertices": 648909,
+      "zoom": 8.0
+    },
+    "world_1400": {
+      "binary_geometry": true,
+      "country_label_jobs": 0,
+      "country_label_layout_ms": 0.0,
+      "frame_ms": {
+        "max": 11.18,
+        "median": 6.184,
+        "p95": 7.049,
+        "samples": 40
+      },
+      "hovered": "",
+      "invalid_fill_parts": 0,
+      "label_outline_cache": 0,
+      "label_outline_mib": 0.0,
+      "meshes": 3082,
+      "offset": "(-11284.0, -1758.0)",
+      "original_border_segments": 554845,
+      "outline_points": 1136179,
+      "provinces": 3598,
+      "scenery": {
+        "active": true,
+        "farmlands": 5395,
+        "mesh_builds": 3,
+        "no_daily_geometry": true,
+        "object_uploads": 1,
+        "roads": 5561,
+        "towns": 3009
+      },
+      "selected": "",
+      "triangle_vertices": 3812853,
+      "zoom": 8.0
+    }
+  },
+  "simulation_before": [
+    {
+      "map": "world_1400",
+      "max_ms": 348.5118,
+      "median_ms": 147.1113,
+      "p95_ms": 203.0722,
+      "samples": 34,
+      "total_ms": 5157.3823999999995
+    },
+    {
+      "map": "north_america",
+      "max_ms": 33.5161,
+      "median_ms": 18.3522,
+      "p95_ms": 29.9882,
+      "samples": 34,
+      "total_ms": 653.9938
+    }
+  ],
+  "simulation_after": [
+    {
+      "map": "world_1400",
+      "max_ms": 464.8789,
+      "median_ms": 105.0168,
+      "p95_ms": 164.6538,
+      "samples": 34,
+      "total_ms": 4172.7068
+    },
+    {
+      "map": "north_america",
+      "max_ms": 39.3253,
+      "median_ms": 16.7717,
+      "p95_ms": 25.5925,
+      "samples": 34,
+      "total_ms": 612.4236999999999
+    }
+  ],
+  "gt510_verified": false,
+  "native_dll_sha256": "aefbe79b77cc062a0fb841c730d76088b3623c4e8b10a0decd08750887fefd07"
+}

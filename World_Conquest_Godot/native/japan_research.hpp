@@ -314,7 +314,7 @@ public:
     json select(json& w,const string& tag,const string& id,const string& sponsor) const {
         using systems::result;
         const auto* row=lookup(id);
-        if(!row)return result(false,"Unknown Japanese technology.");
+        if(!row)return result(false,"Unknown technology.");
         if(row->innovation)return result(false,"Innovations appear automatically after the parent technology.");
         if(!valid_sponsor(sponsor))return result(false,"Choose a research sponsor.");
         const auto countries=realms(w,false);
@@ -334,7 +334,7 @@ public:
     json info(const json& w,const json& content,const string& requested) const {
         const auto tag=requested.empty()?text(w,"player_tag"):requested;
         if(!enabled() || tag=="Neutral" || !w.at("countries").contains(tag))
-            return systems::result(false,"Choose a Japanese country.");
+            return systems::result(false,"Choose an active country.");
         const auto& c=w.at("countries").at(tag);
         const auto& study=c.at("jp_research");
         const auto realm=realms(w,false).at(tag);

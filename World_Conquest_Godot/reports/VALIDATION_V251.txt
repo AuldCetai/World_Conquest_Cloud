@@ -1,0 +1,55 @@
+VALIDATION v251 - 2026-12-14
+
+Environment:Windows x64,Godot4.7.2 OpenGL3.3 Compatibility,Intel Iris Xe.
+llvm-mingw-20261202 C++20:DLL O2 DNDEBUG static;regression/benchmark O1.
+GT510 and a long interactive campaign have NOT been tested.
+
+Focused results
+Changed Python baker/test sources compiled successfully.
+C++ DLL built successfully,native revision251.
+Native regression:116 checks PASS,World/NA startup,research,rosters,roads,
+maritime effects,34days,save/reload,one-time model upgrade,isolated shared combat.
+Geometry unittest:4 tests PASS.Full fields/towns/roads,source hashes,tree budgets
+and sampled forest membership.See regional_geography_tests.log.
+Actual native OpenGL app UI:45 checks PASS across all3 campaigns,including
+building groups,research,construction/recruitment markers and Japan exclusions.
+Actual native map renderer:16 checks PASS,retained scenery/unchanged snapshot,
+rivers/trees,short pans,thematic modes.See regional_map_native.log.
+Before/after screenshots inspected.No synthetic generic mountain icons.
+No broad historical suite run;checks target modified subsystems.
+
+Existing environment warnings
+Baseline and final runs log blocked user:// logs/shader-cache writes and failure
+reading Windows root certificates.Earlier editor runs report blocked settings.
+Final UI/map probes exited0 with zero assertion failures and no new script or
+shader parse failures.An initial test attempted an unaffordable Fort;native
+validation correctly refused it.Corrected fixture builds an affordable Market.
+
+Graphics comparison (isolated;NOT full-game FPS)
+Same1400x900 window,8x camera,40 short pans,uncapped/VSyncOff,scenery revealed.
+Country/army/UI excluded.Before=current renderer with new layers off and original
+nonJapan background;not historical binary replay.Frame intervals include probe
+scheduler;not GPU-only timings.Added scenery increases drawing cost.
+Ground+macro textures add roughly95MiB World/125MiB NA decoded RGBA+mipmaps
+before trees/meshes/other assets.Estimates,not measured VRAM.Presets remain.
+world_1400: median 4.648->6.184 ms;p95 5.304->7.049;max 5.909->11.180.
+north_america: median 1.497->2.799 ms;p95 1.928->4.563;max 2.530->4.810.
+
+Simulation comparison (separate native benchmark)
+Same34-day campaign/seed/rules and compiler,original cloud versus new headers.
+Native simulation+compact snapshot;no rendering/input/UI.New models add work and
+alter AI/gameplay,so outcomes are not identical.
+world_1400: median 147.111->105.017 ms;p95 203.072->164.654;max 348.512->464.879;total 5157.382->4172.707.
+north_america: median 18.352->16.772 ms;p95 29.988->25.593;max 33.516->39.325;total 653.994->612.424.
+Short-run variation is substantial.An earlier matched run measured World total
+4373->4221ms and NA661->851ms (NA median17.15->23.05ms).Final samples are in
+simulation_before_v251.jsonl/simulation_after_v251.jsonl.This establishes
+neither a sustained speedup nor GT510 acceptance.
+
+Compatibility
+Source cloud commit:d8342bc8cf7450c8e5678cdd2860820ca4e90cd1.
+All3 core campaign map/geometry files retain original hashes.
+Save envelope world-conquest-godot-1;explicit regional_model_version1 on World/NA.
+No past months replayed.User storage identity preserved.No Legacy/release ZIP.
+Controlled images:regional_v251/{world_1400,north_america}_{before,after}.png.
+Full-app images include japan_1400_ui.png to record retained Japan UI.

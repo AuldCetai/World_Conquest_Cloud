@@ -228,7 +228,7 @@ func _build() -> void:
 	controls.resolution.disabled = draft.window_mode != 0
 	_pick(display,"fps","Frame limit",Prefs.CHOICES.fps,["Unlimited","30 FPS","60 FPS","90 FPS","120 FPS","144 FPS","240 FPS"])
 	_toggle(display,"vsync","Vertical sync")
-	var presets := _row(display, "Japan map preset")
+	var presets := _row(display, "Map detail preset")
 	var performance := _button(presets, "Performance", _map_preset.bind(false))
 	var detailed := _button(presets, "Detailed", _map_preset.bind(true))
 	for b in [performance,detailed]:
@@ -238,11 +238,11 @@ func _build() -> void:
 	detailed.tooltip_text = "Show detailed trees and extra scenery when zoomed in."
 	controls.performance = performance
 	controls.detailed = detailed
-	var detail_hint := "Adds rice fields, trees and detail to towns and army markers when you zoom in on Japan."
+	var detail_hint := "Adds regional farmland, trees and detail to towns and army markers when you zoom in."
 	if KEY_F10 not in codes.values():
 		detail_hint += "\nPress F10 on the Japan map to switch this setting."
-	_toggle(display,"japan_closeup","Close-up detail (Japan)",detail_hint)
-	_pick(display,"japan_canopy","Trees (Japan)",[true,false],["Detailed","Classic"])
+	_toggle(display,"japan_closeup","Close-up detail",detail_hint)
+	_pick(display,"japan_canopy","Trees",[true,false],["Detailed","Classic"])
 	controls.japan_closeup.toggled.connect(func(_value: bool): _mark_preset())
 	controls.japan_canopy.item_selected.connect(func(_i: int): _mark_preset())
 	_mark_preset()

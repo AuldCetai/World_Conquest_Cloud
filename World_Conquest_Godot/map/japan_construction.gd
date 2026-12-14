@@ -43,7 +43,7 @@ func update(overlay: Control, state: Dictionary) -> bool:
 
 func enabled(overlay: Control) -> bool:
 	return not sites.is_empty() and overlay.show_locations and overlay.map_view.zoom >= MIN_ZOOM \
-		and overlay.data.scenario.get("id","") == "japan_1400" and not _player.is_empty() and _player == overlay.player_tag
+		and overlay.data.scenario.get("id","") in ["japan_1400","world_1400","north_america"] and not _player.is_empty() and _player == overlay.player_tag
 
 func visible_at(overlay: Control, id: String) -> bool:
 	return enabled(overlay) and sites.has(id) and overlay.data.owner(id) == _player and overlay.data.centers.has(id) \
