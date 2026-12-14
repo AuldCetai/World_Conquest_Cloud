@@ -58,11 +58,11 @@ func run() -> void:
 	check(layer.mesh_builds==0,"zoomed-out opening never uploads tree chunks")
 	await capture("Japan-trees-1x.png")
 	var camera_builds:=0
-	for zoom_value: float in [5.5,6.75,8.,16.]:
+	for zoom_value: float in [2.695,3.3,3.92,8.,16.]:
 		map.focus_province("JPN-000632",zoom_value)
 		await settle()
 		var stats: Dictionary=layer.get_debug_stats()
-		check(is_equal_approx(float(stats.tree_alpha),smoothstep(5.5,8.,zoom_value)),"tree fade mirrors canopy at zoom"+str(zoom_value))
+		check(is_equal_approx(float(stats.tree_alpha),smoothstep(2.695,3.92,zoom_value)),"tree fade mirrors canopy at zoom"+str(zoom_value))
 		if zoom_value>=8.:
 			check(layer.visible and stats.visible_instances>0,"object trees visible at zoom"+str(zoom_value))
 			var landscape_material: ShaderMaterial=map.landscape_layer._surface_material
@@ -123,8 +123,15 @@ func run() -> void:
 		"building_quad_median_world":widths[widths.size()/2] if not widths.is_empty() else 0,
 		"note":"Opaque crown diameter measured per atlas cell, then applied to actual instances. Roof opaque pixels are a subset of building quad."}
 	check(crown_median>=.45 and crown_median<=.60 and crown_q3<=.80,"visible tree crowns meet agreed small scale")
-	var world_entry: Dictionary=app.scenarios.filter(func(row):return row.id=="world_1400")[0]
-	check(app.start_campaign(world_entry,"SWED"),"actual World campaign starts after Japan")
+	# Japan-only builds omit World from the campaign menu. Exercise unloading
+	# on the real map directly in that case, without changing the menu filter.
+	var worlds: Array=app.scenarios.filter(func(row):return row.id=="world_1400")
+	if worlds.is_empty():
+		var catalog:=Native.read_json("res://data/scenarios/index.json")
+		var entry_world: Dictionary=catalog.scenarios.filter(func(row):return row.id=="world_1400")[0]
+		check(map.load_scenario(entry_world.map,entry_world.polygons),"World map loads after Japan")
+	else:
+		check(app.start_campaign(worlds[0],"SWED"),"actual World campaign starts after Japan")
 	await settle()
 	check(not map.tree_layer.active and map.tree_layer.instance_count==0,"actual non-Japan campaign has no Japan trees")
 	check(map.tree_layer.get_child_count()==0 and map.tree_layer.get_debug_stats().record_bytes==0,"changing campaign releases retained Japan tree buffers and chunk nodes")

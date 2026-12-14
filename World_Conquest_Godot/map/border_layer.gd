@@ -12,6 +12,8 @@ var _physical_coast := false
 var _japan := false
 var _land_coverage: Texture2D
 var _coast_batch: MeshInstance2D
+var _province_batch: MeshInstance2D
+var _provinces_only := false
 var data: MapData
 var edges: Array = []
 var packed_edges := PackedFloat32Array()
@@ -262,7 +264,7 @@ func _upload_strokes(budget: LoadBudget) -> void:
 	_country_batches.clear()
 	_country_chunk_lines.clear()
 	await _add_strokes("Water", water_lines, Color(0.34, 0.48, 0.55, 0.58), 0.45, budget)
-	await _add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.56), PROVINCE_WIDTH, budget)
+	_province_batch = await _add_strokes("Provinces", province_lines, Color(0.20, 0.25, 0.25, 0.56), PROVINCE_WIDTH, budget)
 	_coast_batch = await _add_strokes("Coasts", coast_lines, Color(0.12, 0.22, 0.25, 0.73), 1.05, budget)
 	if _coast_batch != null: _coast_batch.visible = not _physical_coast
 	for chunk in range(ceili(float(segment_count()) / COUNTRY_CHUNK_EDGES)):
@@ -271,6 +273,20 @@ func _upload_strokes(budget: LoadBudget) -> void:
 			if budget.cancelled:
 				return
 		_rebuild_country_chunk(chunk)
+	if _provinces_only: set_provinces_only(true)
+
+func set_provinces_only(enabled: bool) -> void:
+	# All land boundaries are already in the province mesh, even at national
+	# frontiers. Suppress the heavier overlay without rebuilding geometry.
+	_provinces_only = enabled and _japan
+	for batch in stroke_batches:
+		batch.visible = batch == _province_batch if _provinces_only else (batch != _coast_batch or not _physical_coast)
+	if _japan and is_instance_valid(_province_batch):
+		var ink := _province_batch.material as ShaderMaterial
+		ink.set_shader_parameter("stroke_color", Color("#102027dc") if _provinces_only else Color("#1a29308d"))
+		ink.set_shader_parameter("stroke_width", 1.12 if _provinces_only else PROVINCE_WIDTH)
+		ink.set_shader_parameter("rim_color", Color("#efdda65c") if _provinces_only else Color.TRANSPARENT)
+		ink.set_shader_parameter("rim_width", .58 if _provinces_only else 0.)
 
 func set_physical_coast(enabled: bool) -> void:
 	if _physical_coast == enabled:
@@ -280,7 +296,7 @@ func set_physical_coast(enabled: bool) -> void:
 		if item.has_meta("clip_inland_water"):
 			(item.material as ShaderMaterial).set_shader_parameter("clip_inland_water", enabled)
 	if is_instance_valid(_coast_batch):
-		_coast_batch.visible = not enabled
+		_coast_batch.visible = not enabled and not _provinces_only
 
 func _rebuild_country_chunk(chunk: int) -> void:
 	if _country_batches.has(chunk):
@@ -303,6 +319,7 @@ func _rebuild_country_chunk(chunk: int) -> void:
 	_country_chunk_lines[chunk] = lines
 	var item := await _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.92), COUNTRY_WIDTH)
 	if item != null:
+		item.visible = not _provinces_only
 		_country_batches[chunk] = item
 
 func make_stroke_mesh(lines: PackedVector2Array, budget: LoadBudget = null) -> ArrayMesh:

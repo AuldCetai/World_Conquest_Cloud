@@ -5,6 +5,9 @@ const DATA := "res://data/scenarios/japan_1400/roads.json"
 const PARTITIONS := "res://data/scenarios/japan_1400/road_provinces.json"
 const SURFACE := "res://map/road_surface.gdshader"
 const State = preload("res://map/road_development.gd")
+const Detail = preload("res://map/japan_closeup.gd")
+const ATLAS := "res://data/scenarios/japan_1400/atlas_roads.bin"
+var _atlas: MeshInstance2D
 const MODES := ["Political", "Provinces", "Ownership (polygons)", "Terrain", "Connections"]
 const SHOULDER := .06
 var mesh_builds := 0
@@ -25,6 +28,9 @@ var _pick_indices := PackedInt32Array()
 var _pick_groups: Array[PackedInt32Array] = []
 
 func configure(data) -> void:
+	if is_instance_valid(_atlas):
+		_atlas.free()
+	_atlas = null
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -96,6 +102,7 @@ func configure(data) -> void:
 		mesh_bytes+=count*32+index_count*4
 	if get_child_count()==2:
 		mesh_builds=1;active=true
+		_prepare_atlas(str(config.get("binary_sha256","")))
 	road_count=int(config.get("road_count",0))
 	point_count=int(config.get("point_count",0))
 	_update_visibility()
@@ -166,6 +173,70 @@ func _update_visibility() -> void:
 	var opacity:=smoothstep(2.,6.,_zoom)
 	visible=active and _mode in MODES and opacity>.001
 	modulate=Color(1,1,1,opacity*(.88 if _mode=="Terrain" else .78))
+	if _atlas != null:
+		_atlas.visible = Detail.enabled and _mode in ["Political","Terrain","Provinces"] and _zoom > .62 and _zoom < 5.7
+		if _atlas.visible:
+			_atlas.material.set_shader_parameter("zoom", _zoom)
+
+# The regional ribbon is a separate, non-interactive sibling under the same
+# fog and world transform. Detailed road picking and bridge visibility still
+# follow the two full-resolution batches above.
+func _prepare_atlas(digest: String) -> void:
+	if get_parent()==null or not FileAccess.file_exists(ATLAS): return
+	var source := FileAccess.open(ATLAS,FileAccess.READ)
+	if source == null or source.get_buffer(4).get_string_from_ascii()!="JAR1": return
+	if source.get_buffer(64).get_string_from_ascii()!=digest: return
+	var bytes := source.get_length()-source.get_position()
+	if bytes <= 0 or bytes%36 != 0: return
+	var rows := source.get_buffer(bytes).to_float32_array()
+	var count := bytes / 36
+	var vertices := PackedVector2Array()
+	var normals := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	vertices.resize(count*4)
+	normals.resize(count*4)
+	colors.resize(count*4)
+	indices.resize(count*6)
+	for i in count:
+		var line := i*9
+		var p := int(rows[line+8])
+		var color := Color(float(p>>8)/255.,float(p&255)/255.,0.,1.)
+		for end in 2:
+			var j := line+4*end
+			var k := 4*i+2*end
+			vertices[k] = Vector2(rows[j],rows[j+1])
+			vertices[k+1] = vertices[k]
+			normals[k] = Vector2(rows[j+2],rows[j+3])
+			normals[k+1] = -normals[k]
+			colors[k] = color
+			colors[k+1] = Color(color.r,color.g,1.,1.)
+		var offset := i*6
+		var base := i*4
+		indices[offset] = base
+		indices[offset+1] = base+1
+		indices[offset+2] = base+2
+		indices[offset+3] = base+2
+		indices[offset+4] = base+1
+		indices[offset+5] = base+3
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = normals
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var surface := ShaderMaterial.new()
+	surface.shader = preload("res://map/japan_atlas_roads.gdshader")
+	surface.set_shader_parameter("province_state",_road_state.texture)
+	surface.set_shader_parameter("province_count",float(_road_state.width))
+	_atlas = MeshInstance2D.new()
+	_atlas.name = "JapanAtlasRoads"
+	_atlas.mesh = mesh
+	_atlas.material = surface
+	get_parent().add_child(_atlas)
+	get_parent().move_child(_atlas,get_index())
 
 func debug_stats() -> Dictionary:
 	return {"active":active,"visible":visible,"mode":_mode,"zoom":_zoom,

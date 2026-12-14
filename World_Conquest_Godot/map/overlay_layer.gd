@@ -3,6 +3,8 @@ const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 const StaticLabels = preload("res://map/static_location_labels.gd")
 const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
+const Detail = preload("res://map/japan_closeup.gd")
+const ATLAS_MODES := ["Political", "Provinces", "Terrain"]
 ## Screen-space retained overlay layer: original PNG sprites/flags, original
 ## plaque arrangement, province/country text, and explicit simulation routes.
 
@@ -15,6 +17,7 @@ var show_country_names := false
 var show_locations := true
 var show_capitals := true
 var show_armies := true
+var borders_only := false
 var font: Font
 var sprite_cache: Dictionary = {}
 var country_centers: Dictionary = {}
@@ -99,11 +102,17 @@ func invalidate_static_labels() -> void:
 	_request_static_labels()
 
 func set_label_mode(mode: String) -> void:
+	var refresh_towns := settlement_atlas != null and label_mode != mode
 	label_mode = mode
-	_request_static_labels()
+	# Changing the map mode need not move the camera.
+	if refresh_towns:
+		update_camera()
+	else:
+		_request_static_labels()
 	queue_redraw()
 
 func _request_static_labels() -> void:
+	if borders_only: return
 	if data == null or map_view == null or static_labels.builds != 0 or _static_label_budget != null:
 		return
 	var automatic: bool = show_country_names and label_mode in NAME_MODES and map_view.zoom > NAME_FADE_START
@@ -249,11 +258,14 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 
 func update_camera() -> void:
 	_request_static_labels()
+	var regional := settlement_atlas != null and Detail.enabled and label_mode in ATLAS_MODES
 	for item: MeshInstance2D in [location_batch, capital_batch]:
 		if is_instance_valid(item):
 			var material := item.material as ShaderMaterial
 			material.set_shader_parameter("map_zoom", map_view.zoom)
 			material.set_shader_parameter("map_offset", map_view.offset)
+			if settlement_atlas != null:
+				material.set_shader_parameter("regional", regional)
 	if is_instance_valid(location_batch):
 		location_batch.visible = show_locations
 	if is_instance_valid(capital_batch):
@@ -431,8 +443,10 @@ func _sprite(kind: String, point: Vector2, pixels: float, color: Color) -> void:
 
 func _draw() -> void:
 	static_labels.drawn_records.clear()
-	if data == null or map_view == null:
+	# Settlement meshes are child nodes, independent of the tactical layer.
+	if borders_only or data == null or map_view == null:
 		army_hit_boxes = []
+		battle_hit_boxes = []
 		return
 	refresh_army_layout()
 	recruitment.build(self)
@@ -477,7 +491,7 @@ func sync_march_clock(clock: Timer, day: int, visible_armies: Array) -> void:
 	if not marches.enabled():
 		return
 	marches.sync_clock(clock, day, visible_armies)
-	set_process(marches.is_running())
+	set_process(not borders_only and marches.is_running())
 
 func _process(_delta: float) -> void:
 	if show_armies and is_visible_in_tree() and marches.advance():
@@ -491,6 +505,9 @@ func army_location(id: String) -> Vector2:
 	return _point(id)
 
 func refresh_army_layout() -> void:
+	if borders_only:
+		army_hit_boxes = []
+		return
 	army_markers.build(self)
 	army_hit_boxes = army_markers.hit_boxes()
 
@@ -507,6 +524,7 @@ func pick_army(point: Vector2) -> String:
 	return ""
 
 func pick_battle(point: Vector2) -> String:
+	if borders_only: return ""
 	for item: Dictionary in battle_hit_boxes:
 		if item.rect.has_point(point): return str(item.province)
 	return ""

@@ -76,7 +76,8 @@ func is_available() -> bool:
 func set_zoom(value: float) -> void:
 	if material != null:
 		material.set_shader_parameter("view_zoom",value)
-		material.set_shader_parameter("closeup", smoothstep(7.0,12.0,value) if preload("res://map/japan_closeup.gd").enabled else 0.0)
+		const Detail = preload("res://map/japan_closeup.gd")
+		material.set_shader_parameter("closeup", smoothstep(7.0,12.0,Detail.visual_zoom(value)) if Detail.enabled else 0.0)
 
 func get_debug_stats() -> Dictionary:
 	return {"available":_available,"vertices":vertex_count,"triangles":triangle_count,"draw_calls":1 if _available else 0,"animated_land":false}

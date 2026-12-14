@@ -29,23 +29,13 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR arguments, int) {
     const std::wstring executable(filename.data(), length);
     const std::wstring game = executable.substr(0, executable.find_last_of(L"\\/") + 1) + L"game";
     const std::wstring engine = game + L"\\engine\\Godot.exe";
-    for (const auto& relative : {L"project.godot", L"engine\\Godot.exe", L"bin\\world_conquest.dll"}) {
+    for (const auto& relative : {L"project.godot", L"engine\\Godot.exe", L"bin\\world_conquest.dll",
+                                 L".godot\\extension_list.cfg", L".godot\\wc_packaged_assets"}) {
         if (!file_exists(game + L"\\" + relative)) {
             return error(L"The game is not completely extracted.\n\nExtract the entire ZIP into one folder, then start this launcher. Keep the game folder beside the launcher.\n\nMissing file:\n" + game + L"\\" + relative);
         }
     }
-    wchar_t system[MAX_PATH]{};
-    if (!GetSystemDirectoryW(system, MAX_PATH)) return error(L"Cannot locate Windows PowerShell for the asset check.");
-    const std::wstring powershell = std::wstring(system) + L"\\WindowsPowerShell\\v1.0\\powershell.exe";
-    std::wstring prepare = L"\"" + powershell + L"\" -NoProfile -ExecutionPolicy Bypass -File \"" + game + L"\\tools\\prepare_assets.ps1\" -ProductRoot \"" + game + L"\" -Engine \"" + engine + L"\"";
-    STARTUPINFOW check_start{}; check_start.cb = sizeof(check_start);
-    PROCESS_INFORMATION check_process{};
-    if (!CreateProcessW(powershell.c_str(), prepare.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, game.c_str(), &check_start, &check_process))
-        return error(L"Cannot run the game asset check. See game/tools/prepare_assets.ps1.");
-    WaitForSingleObject(check_process.hProcess, INFINITE);
-    DWORD check_code = 1; GetExitCodeProcess(check_process.hProcess, &check_code);
-    CloseHandle(check_process.hThread); CloseHandle(check_process.hProcess);
-    if (check_code != 0) return error(L"The asset check failed. See game/reports/godot-import.log.");
+    // The portable distribution includes the validated Godot import cache.
     std::wstring command = L"\"" + engine + L"\" --path \"" + game + L"\"";
     if (arguments && *arguments) command += L" " + std::wstring(arguments);
     STARTUPINFOW startup{};

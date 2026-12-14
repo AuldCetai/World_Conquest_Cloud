@@ -11,6 +11,7 @@ var _shade := TextureRect.new()
 var _title := Label.new()
 var _line := ColorRect.new()
 var _status := Label.new()
+var music_bar := preload("res://ui/music_bar.gd").new()
 var _waiting := false
 
 func setup(parent: Control) -> void:
@@ -77,6 +78,8 @@ func setup(parent: Control) -> void:
 		b.focus_exited.connect(arrow.hide)
 		b.pressed.connect(_press.bind(key))
 		buttons[key] = b
+	add_child(music_bar)
+	music_bar.setup(host._title_audio, true)
 	add_child(_status)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size",18)
@@ -113,8 +116,10 @@ func _layout() -> void:
 		b.get_node("Chevron").offset_right = -roundf(16*u)
 		b.get_node("Chevron").add_theme_font_size_override("font_size",roundi(22*u))
 		y += maxf(55*u,44)
-	_status.position = Vector2(left,y+2).round()
-	_status.size = Vector2(maxf(380,size.x*.46),maxf(42,size.y-y-8))
+	music_bar.size = Vector2(buttons.ExitGame.size.x, clampf(52*u, 54, 72)).round()
+	music_bar.position = Vector2(left, minf(y + 7*u, size.y - music_bar.size.y - 6)).round()
+	_status.position = music_bar.position + Vector2(music_bar.size.x + 14, 0)
+	_status.size = Vector2(maxf(200, size.x - _status.position.x - 20), maxf(42, size.y-y-8))
 
 func set_options_open(active: bool) -> void:
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if active else Control.FOCUS_BEHAVIOR_INHERITED
@@ -139,7 +144,7 @@ func present() -> void:
 		b.focus_next = b.focus_neighbor_bottom
 		b.focus_previous = b.focus_neighbor_top
 	enabled[0].grab_focus()
-	host._title_audio.set_menu_active(true)
+	host._title_audio.set_music_active(true)
 
 func status(message: String) -> void:
 	_status.text = message

@@ -29,10 +29,19 @@ var view_zoom := 1.0
 
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
-	if _surface_material != null: _surface_material.set_shader_parameter("view_zoom", value)
-	var detail := smoothstep(7.0, 12.0, value) if Closeup.enabled else 0.0
+	var detail_zoom := Closeup.visual_zoom(value)
+	if _surface_material != null:
+		_surface_material.set_shader_parameter("view_zoom", value)
+		_surface_material.set_shader_parameter("detail_zoom", detail_zoom)
+	var detail := smoothstep(7.0, 12.0, detail_zoom) if Closeup.enabled else 0.0
+	var ink := 0.
+	if Closeup.enabled and data != null and data.scenario.get("id","") == "japan_1400":
+		ink = (1.-smoothstep(2.7,5.6,value)) / maxf(value,.62)
 	for river: MeshInstance2D in get_children():
 		river.material.set_shader_parameter("closeup", detail)
+		# Width correction in screen pixels. Leave the surveyed centrelines
+		# (including bridge pins and connected outlets) exactly in place.
+		river.material.set_shader_parameter("atlas_width", ink)
 
 func configure(value: MapData) -> void:
 	data = value
@@ -297,8 +306,11 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 			uvs.append(Vector2(-1, start_station+distance))
 			vertices.append(points[index] + offset)
 			uvs.append(Vector2(1, start_station+distance))
-			cap_axis.append(Color(.5,lod,1))
-			cap_axis.append(Color(.5,lod,1))
+			# Blue packs the outward direction for the minimum screen width.
+			# Don't expand a tapered headwater's shared zero-width vertex.
+			var heading := normal.angle()/TAU+.5
+			cap_axis.append(Color(.5,lod,.04+.96*wrapf(heading+.5,0.,1.) if local_radius>0. else 0.))
+			cap_axis.append(Color(.5,lod,.04+.96*heading if local_radius>0. else 0.))
 			if index > 0:
 				var corner := first + index * 2
 				for vertex: int in [corner - 2, corner - 1, corner, corner, corner - 1, corner + 1]: indices.append(vertex)
@@ -318,7 +330,7 @@ func _add_river_mesh(label: String, channels: Array, width_scale: float, padding
 				var along := direction.dot(tangent)
 				vertices.append(endpoint + direction * radius)
 				uvs.append(Vector2(direction.dot(tangent.orthogonal()),station+along*radius))
-				cap_axis.append(Color(.5+.5*along,.5,1))
+				cap_axis.append(Color(.5+.5*along,.5,.04+.96*(direction.angle()/TAU+.5)))
 				if step > 0:
 					indices.append(center); indices.append(center + step); indices.append(center + step + 1)
 	var arrays: Array = []

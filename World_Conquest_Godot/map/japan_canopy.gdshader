@@ -8,6 +8,11 @@ varying vec2 sun_local;
 varying vec3 pigment;
 varying vec4 tint;
 const vec2 SUN=vec2(-.60,-.80);
+// xy = offset, z = physical scale, w = appearance scale (zero in classic mode).
+uniform vec4 camera_view = vec4(0.,0.,1.,0.);
+uniform vec3 groves[9];
+varying float bloom;
+varying float ivory;
 
 void vertex() {
 	float cell=floor(INSTANCE_CUSTOM.r+.5);
@@ -26,6 +31,40 @@ void vertex() {
 	tint=COLOR;
 	// Tone down the warm riverside tints in the sun, keeping the red maples.
 	tint.rgb=min(tint.rgb,vec3(1.48,1.19,1.12));
+	bloom=0.;
+	ivory=0.;
+	if (camera_view.w > 5.5) {
+		// Integral cycles per hour keep the breeze continuous at TIME rollover.
+		float phase = TIME * (TAU / 3600.);
+		vec2 stand = (MODEL_MATRIX[3].xy - camera_view.xy)/camera_view.z;
+		// Existing tree positions supply the irregular edges. A few dark
+		// evergreens punctuate the pink and ivory deciduous canopies.
+		for(int i=0;i<9;i++){
+			vec3 grove=groves[i];
+			vec2 d=stand-grove.xy;
+			if(max(abs(d.x),abs(d.y))>grove.z*1.35) continue;
+			float spread=length(vec2(d.x,(d.y+.36*d.x)/.71))/max(.01,grove.z);
+			float variation=.15*sin(dot(d,vec2(.61,.78)))+.13*sin(dot(d,vec2(-.36,1.07)))+.1*cos(dot(d,vec2(.49,.91)));
+			float soil=1.-spread+variation+.11*sin(atan(axis.y,axis.x)*2.7+cell*2.815);
+			float density=smoothstep(.03,.34,soil);
+			if(cell>=12. && axis.y<.24) density*=.08;
+			bloom=max(bloom,density);
+		}
+		if(bloom>.002){
+			ivory=clamp(.43+.31*sin(dot(stand,vec2(.61,.34)))+.23*axis.x+.14*sin(cell*4.),0.,1.);
+			tint.rgb=mix(tint.rgb,vec3(1.),bloom*.84);
+		}
+		if(camera_view.w > 7.){
+			float travel = dot(stand,vec2(.48,-.17)) - 1110.*phase;
+			float gust = smoothstep(.1,.98,sin(travel+.78*sin(stand.y*.48-269.*phase)));
+			float tremble = sin(2578.*phase + cell*3.86+axis.y*6.);
+			float pulse = (gust+.22)*smoothstep(7.,15.,camera_view.w);
+			sun_local += vec2(.15,-.09)*pulse*(1.+.45*tremble);
+			// The perimeter and the trunk stay seated while the upper leaves shift.
+			canopy -= vec2(.045,-.013)*pulse;
+			tint.rgb *= 1.+.098*pulse*(.65+.35*tremble);
+		}
+	}
 }
 
 void fragment() {
@@ -36,6 +75,13 @@ void fragment() {
 	vec3 deep=vec3(.07,.135,.062);
 	vec3 rgb=mix(deep,pigment,smoothstep(.02,.85,lit));
 	rgb+=vec3(.20,.163,.076)*smoothstep(.59,1.,lit);
+	if(bloom>.002){
+		vec3 petals=mix(vec3(.94,.49,.59),vec3(1.,.844,.815),ivory);
+		vec3 centre=mix(vec3(.285,.123,.163),vec3(.53,.295,.316),ivory);
+		vec3 sakura=mix(centre,petals,smoothstep(.075,.64,lit));
+		sakura=mix(sakura,vec3(1.,.962,.906),smoothstep(.59,.986,lit)*.94);
+		rgb=mix(rgb,sakura,bloom);
+	}
 	// A second, displaced silhouette keeps shadow inside each reserved quad.
 	float cast=texture(TEXTURE,UV+sun_local*.015).a*(1.-smoothstep(.82,1.,length(canopy)));
 	float ground=1.-smoothstep(.34,.84,length(canopy+.14*SUN));

@@ -3,12 +3,15 @@ render_mode unshaded;
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
 varying vec4 plot;
 varying float opacity;
+uniform vec4 camera_view = vec4(0.,0.,1.,0.);
+varying vec2 field_pos;
 
 void vertex() {
 	plot = INSTANCE_CUSTOM;
 	// Margin for the field banks. No extra quad or extra draw call.
 	vec2 scale = 1.0 + vec2(.65) / plot.zw;
 	VERTEX *= scale;
+	field_pos = ((MODEL_MATRIX*vec4(VERTEX,0.,1.)).xy - camera_view.xy)/camera_view.z;
 	UV = (UV-.5)*scale+.5;
 	opacity = COLOR.a;
 }
@@ -35,6 +38,16 @@ void fragment() {
 	float light = marks.y*.28 + marks.x*.21 + straw.y*.16 + straw.r*.10;
 	light += (.026 + .018*seed) * rows * (1.0-smoothstep(.065,.14,pixel));
 	if (flooded) light += .12*smoothstep(.22,.38,straw.x+.32*marks.x);
+	if(camera_view.w>7.){
+		// Same wind front and hourly period as japan_canopy.
+		float phase=TIME*(TAU/3600.);
+		float front=dot(field_pos,vec2(.48,-.17))-1110.*phase;
+		float bend=front+.78*sin(field_pos.y*.48-269.*phase);
+		float gust=smoothstep(.04,.97,sin(bend));
+		float gleam=sin(bend*5.2+.65*straw.r+.64*marks.y);
+		float glitter=smoothstep(.45,1.05,gleam+.94*straw.r);
+		light+=smoothstep(7.,14.,camera_view.w)*gust*(flooded ? .15*glitter : .037+.033*gleam);
+	}
 	vec3 rice = leaf + vec3(light,light,light*.8);
 	vec3 clay = mix(vec3(.28,.295,.165), vec3(.60,.54,.34), smoothstep(.0,.08,d));
 	clay += marks.x * .21;

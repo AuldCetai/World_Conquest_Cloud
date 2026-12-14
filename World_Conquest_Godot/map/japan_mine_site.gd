@@ -35,13 +35,67 @@ func configure(level: int, capacity: int, deposit: String, preview: bool) -> voi
 func _tone(c: Color) -> Color:
 	return Color(c,c.a*_alpha)
 
+# Tiny rock facets, tufts and timber used to generate hundreds of separate
+# canvas commands per mine. Keep their original painter's order in a mesh.
+# Share the deterministic cliff by deposit within this scenario only. The
+# final lane still aligns to each surveyed entrance and must stay unique.
+var cliffs := {}
+var _batches: Array[ArrayMesh] = []
+var _vertices := PackedVector2Array()
+var _colors := PackedColorArray()
+var _indices := PackedInt32Array()
+
+func _polygon(points: PackedVector2Array, colors: PackedColorArray) -> void:
+	var start := _vertices.size()
+	if points.size() == 3:
+		_indices.append_array([start,start+1,start+2])
+	else:
+		var triangles := Geometry2D.triangulate_polygon(points)
+		if triangles.is_empty(): return
+		for i: int in triangles: _indices.append(start+i)
+	_vertices.append_array(points)
+	_colors.append_array(colors)
+
 func _face(points: PackedVector2Array, color: Color) -> void:
-	draw_colored_polygon(points,_tone(color))
+	var colors := PackedColorArray()
+	colors.resize(points.size())
+	colors.fill(_tone(color))
+	_polygon(points,colors)
 
 func _line(a: Vector2,b: Vector2,c: Color,width: float) -> void:
-	draw_line(a,b,_tone(c),width,true)
+	# Two translucent fringes soften the same strokes at the largest zoom.
+	var v := a.direction_to(b).orthogonal()
+	var inner := v * maxf(0.05, width * .5 - .45)
+	var outer := v * (width * .5 + .45)
+	var start := _vertices.size()
+	var ink := _tone(c)
+	var edge := Color(ink,0.)
+	_vertices.append_array([a-outer,b-outer,a-inner,b-inner,a+inner,b+inner,a+outer,b+outer])
+	_colors.append_array([edge,edge,ink,ink,ink,ink,edge,edge])
+	for i in range(start,start+6,2):
+		_indices.append_array([i,i+1,i+2,i+1,i+3,i+2])
+
+func _finish_batch() -> ArrayMesh:
+	if _indices.is_empty(): return null
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = _vertices
+	arrays[Mesh.ARRAY_COLOR] = _colors
+	arrays[Mesh.ARRAY_INDEX] = _indices
+	var batch := ArrayMesh.new()
+	batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	_vertices = PackedVector2Array()
+	_colors = PackedColorArray()
+	_indices = PackedInt32Array()
+	return batch
+
+func _flush() -> void:
+	if not _indices.is_empty():
+		_batches.append(_finish_batch())
+		draw_mesh(_batches[-1], null)
 
 func _track(points: PackedVector2Array, width: float, access := false) -> void:
+	_flush()
 	var lane := PackedVector2Array([points[0]])
 	for i in range(1,points.size()-1):
 		var mid := points[i]
@@ -95,6 +149,7 @@ func _roof(p: Vector2,w: float,angle: float,c: Color) -> void:
 		var mid := p+x*(i*.155)
 		_line(mid-y,mid+y,Color("28211e46"),.85)
 	var ring := PackedVector2Array([a,b,e,d,a])
+	_flush()
 	draw_polyline(ring,_tone(Color("30251c")),1.75,true)
 	for corner: Vector2 in [a,d,b,e]:
 		_line(corner,u if corner==a or corner==d else v,c.lightened(.55),1.4)
@@ -125,7 +180,7 @@ func _wash(p: Vector2, extent: Vector2, tint: Color, rng: RandomNumberGenerator)
 	for i in range(1,13):
 		var next := p+Vector2.from_angle(i*TAU/12.)*extent*rng.randf_range(.8,1.08)
 		if i==12: next=first
-		draw_polygon([p,last,next],[core,rim,rim])
+		_polygon([p,last,next],[core,rim,rim])
 		last=next
 
 func _cut(a: Vector2,b: Vector2,depth: float,seed_value: int) -> void:
@@ -151,9 +206,9 @@ func _cut(a: Vector2,b: Vector2,depth: float,seed_value: int) -> void:
 		var warm := tint.lightened(rng.randf_range(.02,.26))
 		var lit := _tone(Color(warm,.88*strength))
 		var shaded := _tone(Color(tint.darkened(rng.randf_range(.39,.66)),.92*strength))
-		draw_polygon([cap,crest,edge,top],[Color(prev,0.),Color(lit,0.),lit,prev])
-		draw_polygon([top,edge,toe,foot],[prev,lit,shaded,dark])
-		draw_polygon([foot,toe,toe+down*4.,foot+down*4.],[dark,shaded,Color(shaded,0.),Color(dark,0.)])
+		_polygon([cap,crest,edge,top],[Color(prev,0.),Color(lit,0.),lit,prev])
+		_polygon([top,edge,toe,foot],[prev,lit,shaded,dark])
+		_polygon([foot,toe,toe+down*4.,foot+down*4.],[dark,shaded,Color(shaded,0.),Color(dark,0.)])
 		if i%3!=0:
 			_line(top,edge,Color("d4cda682"),1.2)
 		if i%3==1:
@@ -191,7 +246,7 @@ func _opening(p: Vector2,angle: float) -> void:
 	_face([p-10*x+7*y,p-9*x-4*y,p+8*x-5*y,p+11*x+7*y],Color("0c0d0e"))
 	var dark := _tone(Color("120f0ce6"))
 	var clear := Color(dark,0.)
-	draw_polygon([p-10*x+7*y,p+10*x+7*y,p+8*x+15*y,p-7*x+16*y],[dark,dark,clear,clear])
+	_polygon([p-10*x+7*y,p+10*x+7*y,p+8*x+15*y,p-7*x+16*y],[dark,dark,clear,clear])
 	for s: int in [-1,1]:
 		var post := p+x*12*s
 		_line(post-y*5,post+y*11,WOOD,5.)
@@ -207,7 +262,7 @@ func _sorting(p: Vector2) -> void:
 			_rubble(p+Vector2((i-1.5)*4.1,(j-.5)*5.1-i*.61),2.65,_vein.lightened(.09*((i+j)%3)))
 	_line(p+Vector2(-9,8),p+Vector2(10,5),SUN,1.55)
 
-func _ground() -> void:
+func _cliff() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed=49238
 	_wash(Vector2(0,-2),Vector2(83,83),Color("89684abb"),rng)
@@ -223,6 +278,13 @@ func _ground() -> void:
 	_cut(Vector2(2,-61),Vector2(34,-47),8.,373)
 	_cut(Vector2(28,-37),Vector2(56,-15),9.,215)
 	_fringe(rng)
+
+func _ground() -> void:
+	var key := _ore if _alpha == 1. else _ore + "_preview"
+	if not cliffs.has(key):
+		_cliff()
+		cliffs[key] = _finish_batch()
+	draw_mesh(cliffs[key], null)
 	# Finish tangent to the surveyed lane so the two roads meet without a kink.
 	var gate := Vector2(-15,72)
 	var lane := PackedVector2Array([Vector2(-7,-27),Vector2(-9,-7),Vector2(3,14),Vector2(11,38)])
@@ -281,16 +343,19 @@ func _addition(stage: int) -> void:
 			_sorting(Vector2(-33,0))
 
 func _draw() -> void:
+	_batches.clear()
 	if _capacity<=0 or (_built==0 and not _preview): return
 	draw_set_transform(Vector2.ZERO,0.,Vector2.ONE*.01)
 	if _built>0:
 		_ground()
 		for n in range(2,_built+1): _addition(n)
+	_flush()
 	if not _preview: return
 	if _built<_capacity:
 		_alpha=.60
 		if _built==0: _ground()
 		else: _addition(_built+1)
+		_flush()
 		_alpha=1.
 	draw_arc(Vector2.ZERO,93.,0.,TAU,64,Color("302415aa"),4.6,true)
 	for i in 24:

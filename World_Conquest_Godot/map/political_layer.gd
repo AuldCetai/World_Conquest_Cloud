@@ -16,6 +16,7 @@ var religion_colors: Dictionary = {}
 
 func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
+	visible = true
 	goods_colors = _catalog_colors("res://data/content/trade_goods.json")
 	religion_colors = _catalog_colors("res://data/content/religion_colors.json")
 	for child: Node in get_children():
@@ -96,7 +97,7 @@ func _json_mesh(id: String) -> ArrayMesh:
 func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadBudget = null) -> void:
 	if data == null:
 		return
-	visible = true
+	# Refresh colours behind the active view without making hidden fills visible.
 	var targets: Variant = province_meshes if changed_ids.is_empty() else changed_ids
 	var index := 0
 	for id: String in targets:

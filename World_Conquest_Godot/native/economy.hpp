@@ -570,6 +570,13 @@ inline void seed_economy(json& world,const json& config,bool fresh_campaign=fals
                         if(mines>0) b["Mine"]=mines;
                         farms=std::max(0,farms-mines-1);
                     }
+                    // Existing Japanese ports are part of the opening survey.
+                    // Keep the seed-dependent workforce buildings and let
+                    // saved or explicitly authored province levels stand.
+                    const int port=integer(object(config,"japan_opening_harbors"),id);
+                    if(port>0 && port<=10 && object(config,"_harbor_sites").contains(id) &&
+                       controlled(p) && owner(p)!="Neutral")
+                        b["Harbor"]=port;
                 }
                 b["Farm"]=farms;
                 b["Smithy"]=integer(p,"urban")/200;

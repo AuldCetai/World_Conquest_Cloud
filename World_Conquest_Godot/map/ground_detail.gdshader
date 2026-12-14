@@ -9,10 +9,14 @@ uniform float world_tile_units = 16.0;
 uniform float view_zoom = 1.0;
 uniform float detail_strength = 1.0;
 uniform bool detail_enabled = true;
+uniform bool opaque_atlas = false;
 uniform bool close_detail = true;
 uniform bool has_elevations = false;
 uniform sampler2D elevations : filter_linear, repeat_disable;
 uniform sampler2D land_noise : repeat_enable, filter_linear_mipmap;
+uniform sampler2D meadow : repeat_enable, filter_linear_mipmap;
+uniform bool preview_fx = true;
+uniform bool has_meadow = false;
 varying vec2 world_point;
 varying vec4 draw_tint;
 
@@ -31,19 +35,44 @@ void fragment() {
 	}
 	vec4 ground = texture(TEXTURE, ground_uv) * draw_tint;
 	float lod = smoothstep(2.5, 7.0, view_zoom) * detail_strength;
-	if (detail_enabled && lod > 0.001) {
-		// Geographic imagery/masks are sampled without displacement. Only the
-		// synthetic micro-material coordinates are perturbed, in fixed world
-		// space, so camera motion cannot move the pattern over the landscape.
-		vec2 map_uv = world_point / world_size;
-		float coverage = texture(land_coverage, map_uv).r;
+	bool detail = detail_enabled && lod > .001;
+	bool darken = detail_enabled && close_detail && view_zoom < 14.;
+	vec2 map_uv = world_point / world_size;
+	float coverage = 0.;
+	if (darken || detail) coverage = texture(land_coverage, map_uv).r;
+	if (darken) {
+		// Darken the open sea below the independent live waves. Preserve
+		// light coastal shallows and the familiar water colour at close range.
+		float water = 1.-smoothstep(.05,.81,coverage);
+		float amount = water*(1.-smoothstep(4.,14.,view_zoom));
+		ground.rgb = mix(ground.rgb,ground.rgb*vec3(.56,.69,.70)+vec3(.008,.038,.025),amount);
+	}
+	// Deep water has no soil or shore tint. At full atlas opacity its land
+	// mask (including mip bias) also completely covers the interior. Leave
+	// all mixed shore neighbourhoods and zoom transitions on the full path.
+	float vicinity = 0.;
+	if (detail) vicinity = textureLod(land_coverage, map_uv, 3.0).r;
+	bool obscured = false;
+	if (detail && opaque_atlas) {
+		obscured = texture(land_coverage,map_uv,-.18).r >= .81 && vicinity >= .999;
+	}
+	if (detail && !obscured && (coverage > 0. || vicinity > 0.)) {
+		// In the original terrain bake a few interior province seams were
+		// antialiased as half-water pixels. Fill those hairlines from nearby
+		// soil only where the wider neighbourhood is almost entirely dry.
+		if (preview_fx && close_detail && vicinity > .78 && coverage < .997) {
+			float seam = smoothstep(.78,.92,vicinity)*smoothstep(.055,.34,coverage)
+					*smoothstep(4.,8.,view_zoom);
+			ground.rgb = mix(ground.rgb, textureLod(TEXTURE,ground_uv,2.).rgb*draw_tint.rgb,
+					seam*smoothstep(.002,.25,1.-coverage));
+			coverage = mix(coverage,1.,seam);
+		}
 		float land = smoothstep(0.55, 0.95, coverage);
 		// At mixed shore texels, green terrain can leak into the sea
 		// and blue water into fields. The lossless coast mask disambiguates
 		// these at close zoom without a second, uncompressed ground texture.
 		float wet = smoothstep(.025,.15,ground.b-ground.r);
 		float dry = smoothstep(-.04,.065,ground.g-ground.b);
-		float vicinity = textureLod(land_coverage, map_uv, 3.0).r;
 		float close = smoothstep(3.0,8.0,view_zoom) * smoothstep(.001,.08,min(vicinity,1.0-vicinity));
 		ground.rgb = mix(ground.rgb, vec3(.296,.54,.56), dry*(1.0-coverage)*close);
 		ground.rgb = mix(ground.rgb, vec3(.445,.49,.315), wet*land*close*.91);
@@ -55,7 +84,13 @@ void fragment() {
 		vec4 second = texture(micro_material, secondary_uv);
 		float grain = (fine.r - 0.5) * 0.34 + (second.r - 0.5) * 0.23;
 		float micro_light = (fine.a - 0.5) * 0.30;
-		vec3 soil = ground.rgb * (1.0 + grain + micro_light);
+		vec3 soil = ground.rgb * (1.0 + .71*grain + .65*micro_light);
+		// Subdue the baked lowland shadows when 3D-looking crowns and fields
+		// acquire their own shade. Keep the warm and cool zones of the DEM.
+		if (close_detail) {
+			float base_tone = dot(ground.rgb,vec3(.29,.57,.14));
+			soil += (.441-base_tone)*.22*smoothstep(4.,8.,view_zoom);
+		}
 		float stones = smoothstep(0.18, 0.85, fine.g) * (0.68 - biome.g * 0.48 - biome.r * 0.20);
 		vec3 stone = mix(ground.rgb, vec3(0.39, 0.40, 0.34), 0.35) * (0.86 + fine.a * 0.28);
 		soil = mix(soil, stone, stones * 0.70);
@@ -73,17 +108,17 @@ void fragment() {
 			float humid = smoothstep(-.19,.25, mass.r - .6*mass.y + .57*folds.r + .27*folds.g);
 			float hill = smoothstep(-.14,.28,mass.g + folds.r*.46 + biome.r*.47);
 			vec3 pigment = mix(vec3(.71,.64,.37), vec3(.24,.38,.16), humid);
-			float light = dot(slope, vec2(.75,.38)) * (.34+.73*hill);
+			float light = dot(slope, vec2(.75,.38)) * (.14+.39*hill);
 			vec2 fleck = texture(land_noise, world_point / 17.0 + folds*.08).rg - .5;
-			light += .135*fleck.y + .120*fleck.x + .21*folds.x;
-			vec3 close_soil = mix(soil, pigment, .41) + vec3(light,light*.96,light*.75);
-			close_soil += vec3(.40,.37,.31)*(grain+micro_light);
+			light += .048*fleck.y + .042*fleck.x + .069*folds.x;
+			vec3 close_soil = mix(soil, pigment, .28) + vec3(light,light*.96,light*.75);
+			close_soil += vec3(.20,.19,.16)*(grain+micro_light);
 			float tuft = smoothstep(.19,.37,fleck.x+fleck.y*.44+folds.x*.31);
-			close_soil = mix(close_soil, vec3(.33,.38,.16), .36 * tuft);
+			close_soil = mix(close_soil, vec3(.33,.38,.16), .19 * tuft);
 			if (has_elevations) {
 				// Shade the actual local elevation grid. Slope samples are
 				// softened at valley floors and much crisper above the tree line.
-				vec2 point = map_uv + (folds*1.72 + fleck*.35) / world_size;
+				vec2 point = map_uv + (folds*.68 + fleck*.14) / world_size;
 				vec2 stride = vec2(1.34,1.34) / world_size;
 				float height = texture(elevations,point).r;
 				vec2 grade = vec2(
@@ -97,8 +132,43 @@ void fragment() {
 				vec3 quartz = vec3(crag,crag-.018,crag-.078);
 				close_soil = mix(close_soil, quartz, exposed*.80);
 				close_soil = mix(close_soil,vec3(.80,.82,.77),smoothstep(.59,.79,height+fleck.g*.08)*.96);
-				close_soil *= clamp(1.0+(faces-.66)*(.42+.35*rise),.49,1.39);
+				close_soil *= clamp(1.0+(faces-.66)*(.27+.38*rise),.58,1.34);
 				close_soil += vec3(.115,.099,.085)*rise*(faces-.34);
+				if (preview_fx && has_meadow) {
+					// Under the treeline, break up the soft broad elevation grid
+					// with banks, hollows and catches of light on dry meadow.
+					// Both relief layers stay north-west lit. A rotated sample
+					// affects moisture & pigment only, never the light direction.
+					vec2 ground_p = world_point + mass*1.45 + folds*.23;
+					vec4 field = texture(meadow,ground_p/58.0);
+					vec2 weave = mat2(vec2(.8,.6),vec2(-.6,.8))*ground_p;
+					vec4 clump = texture(meadow,weave/31.5 + .014*mass);
+					float ridge = (field.g-.50)*.82 + .28*(clump.b-.50);
+					float exposure = smoothstep(.003,.084,length(grade)+.012*rise);
+					float pasture = 1.0 - .78*biome.g;
+					float cover = smoothstep(.24,.47,field.b + .21*clump.b - .2*ridge);
+					float dew = smoothstep(-.25,.25, .6*(humid-.5)-.50*ridge
+							+ .56*(field.b-.5) + .36*(clump.g-.5) - .08*exposure);
+					vec3 straw = mix(vec3(.44,.399,.238),vec3(.764,.67,.382),clump.b);
+					vec3 fern = mix(vec3(.31,.44,.183),vec3(.166,.295,.178),biome.r);
+					vec3 glade = mix(straw,fern,dew);
+					float rock = smoothstep(.48,.93, exposure*.68 + .48*ridge + .22*fine.g);
+					glade = mix(glade,vec3(.503,.453,.338),rock);
+					vec3 meadow_ground = mix(close_soil,glade,(.14+.15*cover)*pasture);
+					// Place fine dry grasses in banks, rather than uniform screen grain.
+					float tuft_light = field.a-.50;
+					float chaff = smoothstep(.59,.87,clump.a+.26*ridge+.21*(field.b-.5));
+					float beam = field.r-.57;
+					float shade = (.115+.045*hill+.095*exposure)*beam + .048*ridge;
+					shade += (.052+.066*cover)*tuft_light + .049*(chaff-.15);
+					vec3 reflected = mix(vec3(.72,.86,.92), vec3(1.,.945,.684),smoothstep(-.10,.10,shade));
+					meadow_ground += reflected*shade*pasture;
+					meadow_ground += vec3(.039,.028,.005)*chaff*pasture;
+					// Protect shore blends, high alpine snow, farmland and the
+					// underlying terrain immediately under the mountain tiles.
+					float meadow_mix = smoothstep(.71,.99,coverage)*(1.-smoothstep(.20,.42,height));
+					close_soil = mix(close_soil,meadow_ground,meadow_mix);
+				}
 			}
 			soil = mix(soil, close_soil, smoothstep(7.,13.,view_zoom));
 		}

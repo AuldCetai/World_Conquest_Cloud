@@ -14,6 +14,67 @@ var _detail_material: ShaderMaterial
 var _textures: Array[Texture2D] = []
 var texture_loads := 0
 var _elevations: ImageTexture
+var _meadow: ImageTexture
+var _atlas: Node2D
+var atlas_weight := 0.0
+const ATLAS_PATH := "res://assets/terrain/japan_atlas.png"
+
+# Retained land pass under political colours, physical waterways, infrastructure
+# and fog. Only the four reusable materials come from the concept artwork.
+func _update_atlas() -> void:
+	const Detail = preload("res://map/japan_closeup.gd")
+	if not Detail.enabled or _detail_material == null or _map_mode not in NATURAL_MODES or view_zoom >= 11.5:
+		if _atlas and _atlas.visible: _atlas.hide()
+		if atlas_weight == 1.0 and _detail_material:
+			_detail_material.set_shader_parameter("opaque_atlas",false)
+		atlas_weight = 0.0
+		return
+	if _elevations == null: _bind_elevations()
+	if _elevations == null: return
+	if _atlas == null:
+		if not ResourceLoader.exists(ATLAS_PATH): return
+		var pigments := load(ATLAS_PATH) as Texture2D
+		if pigments == null: return
+		var shader := ShaderMaterial.new()
+		shader.shader = load("res://map/japan_atlas.gdshader")
+		shader.set_shader_parameter("paints",pigments)
+		shader.set_shader_parameter("summit",load("res://assets/terrain/japan_atlas_fuji.png"))
+		shader.set_shader_parameter("world_size",data.map_size)
+		for slot in ["land_coverage","biome_mask","land_noise"]:
+			shader.set_shader_parameter(slot,_detail_material.get_shader_parameter(slot))
+		preload("res://map/sakura.gd").bind_groves(shader)
+		_atlas = Node2D.new()
+		_atlas.name = "JapanAtlas"
+		_atlas.material = shader
+		_atlas.draw.connect(_draw_atlas)
+		add_child(_atlas)
+	_atlas.material.set_shader_parameter("height_map",_elevations)
+	_atlas.material.set_shader_parameter("zoom",view_zoom)
+	# Individual fields, trees and mountain tiles take over before the last
+	# light pass over open meadows disappears.
+	var was_opaque := atlas_weight == 1.0
+	atlas_weight = 1.0 - 0.55*smoothstep(2.65,6.45,view_zoom) - 0.45*smoothstep(6.45,11.5,view_zoom)
+	if was_opaque != (atlas_weight == 1.0):
+		_detail_material.set_shader_parameter("opaque_atlas",atlas_weight == 1.0)
+	_atlas.self_modulate.a = atlas_weight
+	if not _atlas.visible: _atlas.show()
+
+func _draw_atlas() -> void:
+	_atlas.draw_rect(Rect2(Vector2.ZERO,data.map_size),Color.WHITE)
+
+func _bind_meadow() -> void:
+	# Seamless data, linear RGBA: NW hillside light, drainage relief,
+	# interleaved meadows, and dry tufts. Baked once; no runtime generation.
+	const DATA := "res://data/scenarios/japan_1400/meadow_relief.bin"
+	const SIZE := 768
+	if not FileAccess.file_exists(DATA): return
+	var bytes := FileAccess.get_file_as_bytes(DATA)
+	if bytes.size() != SIZE * SIZE * 4: return
+	var field := Image.create_from_data(SIZE,SIZE,false,Image.FORMAT_RGBA8,bytes)
+	if field.generate_mipmaps() != OK: return
+	_meadow = ImageTexture.create_from_image(field)
+	_detail_material.set_shader_parameter("meadow",_meadow)
+	_detail_material.set_shader_parameter("has_meadow",true)
 
 func _bind_elevations() -> void:
 	var file := FileAccess.open("res://data/scenarios/japan_1400/relief.bin", FileAccess.READ)
@@ -22,6 +83,7 @@ func _bind_elevations() -> void:
 	var h := file.get_32()
 	if w < 1 or h < 1 or w > 4096 or h > 4096 or w * h != file.get_length() - 8: return
 	var grid := Image.create_from_data(w,h,false,Image.FORMAT_R8,file.get_buffer(w*h))
+	if grid.generate_mipmaps() != OK: return
 	_elevations = ImageTexture.create_from_image(grid)
 	_detail_material.set_shader_parameter("elevations",_elevations)
 	_detail_material.set_shader_parameter("has_elevations",true)
@@ -29,31 +91,45 @@ func _bind_elevations() -> void:
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
 	if _detail_material != null:
-		_detail_material.set_shader_parameter("view_zoom", value)
+		var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(value)
+		_detail_material.set_shader_parameter("view_zoom", detail_zoom)
 		var close_detail := preload("res://map/japan_closeup.gd").enabled
 		if not close_detail and _elevations != null:
+			if _atlas: _atlas.material.set_shader_parameter("height_map",null)
 			# The material holds a second reference to the elevation texture.
 			_detail_material.set_shader_parameter("has_elevations", false)
 			_detail_material.set_shader_parameter("elevations", null)
+			_detail_material.set_shader_parameter("has_meadow", false)
+			_detail_material.set_shader_parameter("meadow", null)
+			_meadow = null
 			_elevations = null
-		elif value > 7.0 and close_detail and _elevations == null:
+		elif detail_zoom > 7.0 and close_detail and _elevations == null:
 			_bind_elevations()
+		if detail_zoom > 7.0 and close_detail and _meadow == null and _elevations: _bind_meadow()
 		_detail_material.set_shader_parameter("close_detail", close_detail)
+	_update_atlas()
 
 func set_map_mode(value: String) -> void:
 	_map_mode = value
 	if _detail_material != null: _detail_material.set_shader_parameter("detail_enabled", value in NATURAL_MODES)
+	_update_atlas()
 
 func set_detail_strength(value: float) -> void:
 	_detail_strength = clampf(value, 0, 2)
 	if _detail_material != null: _detail_material.set_shader_parameter("detail_strength", _detail_strength)
 
 func configure(value: MapData, landscape_texture: Texture2D = null) -> void:
+	if _atlas:
+		remove_child(_atlas)
+		_atlas.queue_free()
+		_atlas = null
+	atlas_weight = 0.0
 	data = value
 	landscape = landscape_texture
 	material = null
 	_detail_material = null
 	_elevations = null
+	_meadow = null
 	_textures.clear()
 	texture_loads = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if landscape != null else CanvasItem.TEXTURE_FILTER_LINEAR

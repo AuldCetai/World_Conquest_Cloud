@@ -2,6 +2,8 @@ class_name WCWorldMap
 extends Control
 const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
+const SeaPassage = preload("res://map/passage.gd")
+const WhalePod = preload("res://map/japan_whales.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
@@ -54,6 +56,10 @@ var _selection_additive := false
 var _fitted := false
 var _previous_size := Vector2.ZERO
 var _japan := false
+var borders_only := false
+var _saved_borders := true
+var _passage: SeaPassage
+var _whales: WhalePod
 var _preview: PanelContainer
 var _applied_zoom := -1.0
 var _hover_after_pan: Timer
@@ -143,10 +149,10 @@ func _refresh_pointer() -> void:
 	_track_pointer(get_local_mouse_position())
 
 func _has_project_badges() -> bool:
-	return _japan and (not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer))
+	return _japan and not borders_only and (not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer))
 
 func hover_target(point: Vector2) -> String:
-	if _japan:
+	if _japan and not borders_only:
 		var training: String = overlay_layer.recruitment.pick(overlay_layer, point)
 		if not training.is_empty(): return training
 		var project: String = overlay_layer.construction.pick(overlay_layer, point)
@@ -154,6 +160,7 @@ func hover_target(point: Vector2) -> String:
 	return get_province_at_screen(point)
 
 func _track_pointer(point: Vector2) -> void:
+	if borders_only: return
 	var id := hover_target(point)
 	if id != hovered_province:
 		if _has_project_badges(): overlay_layer.queue_redraw()
@@ -195,7 +202,6 @@ func load_scenario(map_path: String, polygon_path: String, catalog: Dictionary =
 	political_layer.configure(data)
 	border_layer.configure(data)
 	highlight_layer.configure(data, border_layer)
-	fog_layer.configure(data)
 	overlay_layer.configure(self, data)
 	_finish_scenario()
 	return true
@@ -209,13 +215,23 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 	if budget.cancelled:
 		return
 	highlight_layer.configure(data, border_layer)
-	fog_layer.configure(data)
 	await overlay_layer.configure(self, data, budget)
 	if not budget.cancelled:
 		_finish_scenario()
 
 func _begin_scenario(candidate: MapData) -> void:
+	if borders_only: set_borders_only(false)
+	if _whales != null:
+		world.remove_child(_whales)
+		_whales.queue_free()
+		_whales = null
+	if _passage != null:
+		world.remove_child(_passage)
+		_passage.queue_free()
+		_passage = null
 	data = candidate
+	# Fog needs Japan's packed triangles before the political layer releases them.
+	fog_layer.configure(data)
 	_applied_zoom = -1.0
 	_japan = data.scenario.get("id","") == "japan_1400"
 	if _preview != null:
@@ -254,6 +270,7 @@ func _begin_scenario(candidate: MapData) -> void:
 func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
+	_balance_atlas(mode)
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
 	countryside.set_camera(zoom, offset, size, mode)
@@ -264,7 +281,35 @@ func _set_scenery_mode(mode: String) -> void:
 	waterworks.set_map_mode(mode)
 	tree_layer.set_map_mode(mode)
 	atmosphere_layer.set_map_mode(mode)
+	if _japan: _set_passage_view(mode)
 	border_layer.set_physical_coast(atmosphere_layer.visible and atmosphere_layer.has_natural_shoreline())
+
+func _balance_atlas(mode: String) -> void:
+	# Keep analytical palettes and occupied hatching legible. The landscape
+	# self tint fades its old flat patterns only, never its river children.
+	var ink: float = background_layer.atlas_weight
+	var reveal := 0.25 if mode == "Political" else (0.15 if mode == "Provinces" else 0.0)
+	if mode == "Terrain": reveal = 0.32
+	political_layer.modulate.a = 1.0 - ink * reveal
+	if _japan:
+		landscape_layer.self_modulate.a = (.84 if mode == "Terrain" else .72) * (1.0 - ink)
+
+func _set_passage_view(mode: String) -> void:
+	if _whales == null:
+		_whales = WhalePod.new()
+		world.add_child(_whales)
+		world.move_child(_whales,atmosphere_layer.get_index()+1)
+		_whales.setup(data.map_size)
+	_whales.set_camera(zoom,offset,size,mode)
+	# Keep the strategic map light. Flight and mist layers sit beneath the
+	# political outlines, fog of war, and the interactive markers.
+	if _passage == null:
+		if not SeaPassage.in_range(zoom,mode): return
+		_passage = SeaPassage.new()
+		world.add_child(_passage)
+		world.move_child(_passage,border_layer.get_index())
+		_passage.setup(data.map_size)
+	_passage.set_camera(zoom,offset,size,mode)
 
 func _finish_scenario() -> void:
 	_refresh_overlay_options()
@@ -351,7 +396,31 @@ func set_selected_province(id: String) -> void:
 	highlight_layer.queue_redraw()
 	if _has_project_badges(): overlay_layer.queue_redraw()
 
+func preferred_borders() -> bool:
+	return _saved_borders if borders_only else border_layer.visible
+
+func set_borders_only(enabled: bool) -> void:
+	if not _japan or borders_only == enabled: return
+	if enabled: _saved_borders = border_layer.visible
+	borders_only = enabled
+	_cancel_map_input()
+	# Leave the selected thematic data, campaign fog and player preferences
+	# intact. The scenery uses its natural colours for the duration.
+	political_layer.visible = not enabled
+	highlight_layer.visible = not enabled
+	border_layer.visible = enabled or _saved_borders
+	border_layer.set_provinces_only(enabled)
+	overlay_layer.borders_only = enabled
+	overlay_layer.set_process(not enabled and overlay_layer.marches.is_running())
+	overlay_layer.army_markers.invalidate()
+	var mode: String = "Political" if enabled else political_layer.mode
+	_set_scenery_mode(mode)
+	overlay_layer.set_label_mode(mode)
+	_refresh_overlay_options()
+	if not enabled: _hover_after_pan.start()
+
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
+	if borders_only: set_borders_only(false)
 	overlay_layer.set_label_mode(mode)
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
 	_set_scenery_mode(normalized)
@@ -501,7 +570,8 @@ func set_display_options(options: Dictionary) -> void:
 		if options.has(key):
 			set(key, bool(options[key]))
 	if options.has("show_borders"):
-		border_layer.visible = bool(options["show_borders"])
+		_saved_borders = bool(options["show_borders"])
+		border_layer.visible = borders_only or _saved_borders
 	_refresh_overlay_options()
 
 func get_province_at_screen(point: Vector2) -> String:
@@ -539,7 +609,7 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
-	building_layer.set_display(show_locations, political_layer.mode)
+	building_layer.set_display(show_locations, "Political" if borders_only else political_layer.mode)
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		overlay_layer.set(key, get(key))
 	overlay_layer.player_tag = player_tag
@@ -575,6 +645,7 @@ func _apply_camera() -> void:
 		world.scale = Vector2.ONE * zoom
 		background_layer.set_view_zoom(zoom)
 		landscape_layer.set_view_zoom(zoom)
+		_balance_atlas(landscape_layer.mode)
 		road_layer.set_zoom(zoom)
 		bridge_layer.set_zoom(zoom)
 		carts.set_view(_japan, zoom, landscape_layer.mode)
@@ -589,6 +660,7 @@ func _apply_camera() -> void:
 	mountains.set_camera(zoom, offset, size, landscape_layer.mode)
 	tree_layer.set_camera(zoom, offset, size)
 	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
+	if _japan: _set_passage_view(landscape_layer.mode)
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 	view_changed.emit(zoom, offset)
@@ -630,8 +702,8 @@ func _gui_input(event: InputEvent) -> void:
 						if not army_id.is_empty():
 							army_selected.emit(army_id)
 						else:
-							var training: String = overlay_layer.recruitment.pick(overlay_layer, event.position)
-							var project: String = overlay_layer.construction.pick(overlay_layer, event.position)
+							var training: String = "" if borders_only else overlay_layer.recruitment.pick(overlay_layer, event.position)
+							var project: String = "" if borders_only else overlay_layer.construction.pick(overlay_layer, event.position)
 							if not training.is_empty(): id = training
 							elif not project.is_empty(): id = project
 							set_selected_province(id)
@@ -653,7 +725,7 @@ func _gui_input(event: InputEvent) -> void:
 							else:
 								# Near a border the pointer and the road can be in different provinces.
 								road_context_requested.emit(id,road)
-				elif _drag_button == MOUSE_BUTTON_LEFT:
+				elif _drag_button == MOUSE_BUTTON_LEFT and not borders_only:
 					_finish_army_box(event.position)
 				_drag_button = 0
 				_update_box()
@@ -664,7 +736,7 @@ func _gui_input(event: InputEvent) -> void:
 			var was_dragging := _drag_distance >= 5.0
 			_drag_distance = maxf(_drag_distance, event.position.distance_to(_press_position))
 			_selection_end = event.position
-			if _drag_button == MOUSE_BUTTON_LEFT:
+			if _drag_button == MOUSE_BUTTON_LEFT and not borders_only:
 				_update_box()
 			elif _drag_distance >= 5.0:
 				_pan(event.relative if was_dragging else event.position - _press_position)

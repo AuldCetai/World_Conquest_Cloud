@@ -1,8 +1,10 @@
 extends MeshInstance2D
-## Fishing craft are anchored at surveyed offshore spots. A single retained
-## batch handles every visible port. Waves move the hulls entirely on the GPU.
+## Surveyed routes follow a single visible sea zone. A retained GPU batch draws
+## the skiffs and their trailing ribbons; no frame-by-frame CPU work.
 const Preview = preload("res://map/japan_closeup.gd")
 const SITES := "res://data/scenarios/japan_1400/fishing.json"
+const TRACKS := "res://data/scenarios/japan_1400/fishing_routes.bin"
+const TRAIL_STEPS := 16
 const HULL := '<path d="M50 41Q26 67 38 134L62 134Q74 67 50 41Z" fill="#573320" stroke="#38231d" stroke-width="2"/>'
 const DECK := '<path d="M50 46Q31 72 40 130L60 130Q69 72 50 46Z" fill="#d39a55"/><path d="M50 53Q35 76 42 125H58Q65 78 50 53Z" fill="#81512c"/><path d="M43 69H57M40 77H60M40 85H60M40 94H60M40 103H60M41 113H59M41 120H59" stroke="#dbae72" stroke-width="3"/><path d="M38 132H62M48 124L57 144" stroke="#472b1c" stroke-width="3"/>'
 const FISHER := '<ellipse cx="50" cy="111" rx="8" ry="6" fill="#253b41"/><circle cx="50" cy="109" r="6" fill="#e1ae60" stroke="#66462b" stroke-width="1.5"/><path d="M46 109L50 104L54 109Z" fill="#f3d795"/>'
@@ -12,6 +14,7 @@ const NET := '<path d="M42 77H58V90H42Z" fill="#344e52"/><path d="M43 80H57M43 8
 static var _boats: Texture2D
 var spots := {}
 var shown := {}
+var _track_offsets := {}
 
 func _init() -> void:
 	name = "FishingCraft"
@@ -43,18 +46,39 @@ static func _atlas() -> Texture2D:
 	_boats = ImageTexture.create_from_image(pixels)
 	return _boats
 
+func _load_tracks() -> void:
+	# If the original anchor chart is edited or the optional pack is missing,
+	# keep the original anchored craft instead of following incorrect paths.
+	if not FileAccess.file_exists(TRACKS): return
+	var src := FileAccess.open(TRACKS,FileAccess.READ)
+	if src == null or src.get_length() < 40: return
+	if src.get_buffer(4).get_string_from_ascii() != "JFS1": return
+	# Check the same chart on Windows and LF-only checkouts.
+	var digest := FileAccess.get_file_as_string(SITES).replace("\r\n","\n").sha256_text()
+	if src.get_buffer(32).hex_encode() != digest: return
+	var rows := src.get_32()
+	var count := 0
+	var offsets := {}
+	for pid: String in spots:
+		offsets[pid] = count
+		count += spots[pid].size()
+	if rows != count or rows < 1 or rows > 4096 or src.get_length() != 40 + rows * 97 * 8: return
+	var img := Image.create_from_data(97, rows, false, Image.FORMAT_RGF, src.get_buffer(rows * 97 * 8))
+	if img == null or img.is_empty(): return
+	material.set_shader_parameter("waypoints",ImageTexture.create_from_image(img))
+	_track_offsets = offsets
+
 func refresh(data, levels: Dictionary) -> void:
 	if not levels.is_empty() and spots.is_empty() and FileAccess.file_exists(SITES):
 		var chart: Dictionary = data._read_json(SITES)
 		if chart.get("schema") == 1: spots = chart.get("sites",{})
+		if not spots.is_empty(): _load_tracks()
 	var next := {}
 	for pid: String in levels:
 		var options: Array = spots.get(pid,[])
 		var count := 0
-		# A small fishing landing can be quiet. The second skiff and third
-		# sail only appear at developed harbors with enough surveyed space.
-		var minimum := 1 + (hash(pid) % 3)
-		var thresholds := [minimum, 5, 9]
+		# Open the first surveyed anchorage as soon as the landing is built.
+		const thresholds := [1, 3, 9]
 		for i in options.size():
 			if levels[pid] >= thresholds[i] and int(data.visibility.get(options[i][3],0)) == 2:
 				count |= 1 << i
@@ -75,9 +99,22 @@ func refresh(data, levels: Dictionary) -> void:
 			var phase := float(hash(center) % 251)/251.
 			var tint := Color(float(spot[2])/TAU,phase,i*.5,1.)
 			var base := vertices.size()
+			# UV.y reserves 32 values per track: 0/1 for hull, 2..18 for trail.
+			var encoded := 0
+			if _track_offsets.has(pid):
+				encoded = 32 * (int(_track_offsets[pid]) + i + 1)
+				for step in TRAIL_STEPS + 1:
+					for side in 2:
+						vertices.append(center)
+						uvs.append(Vector2(side,encoded + step + 2))
+						colors.append(tint)
+					if step < TRAIL_STEPS:
+						indices.append_array(PackedInt32Array([base,base+1,base+2,base+1,base+3,base+2]))
+						base += 2
+				base = vertices.size()
 			for corner in [Vector2.ZERO,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 				vertices.append(center)
-				uvs.append(corner)
+				uvs.append(corner + Vector2(0,encoded))
 				colors.append(tint)
 			indices.append_array(PackedInt32Array([base,base+1,base+2,base+2,base+3,base]))
 	var arrays := []
@@ -89,11 +126,11 @@ func refresh(data, levels: Dictionary) -> void:
 	var batch := ArrayMesh.new()
 	batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 	# Vertices carry anchor points. The shader expands each into a rotating quad.
-	batch.custom_aabb = batch.get_aabb().grow(2.5)
+	batch.custom_aabb = batch.get_aabb().grow(26.0)
 	mesh = batch
 
 func set_zoom(zoom: float) -> void:
-	var opacity := smoothstep(7.,11.,zoom) if Preview.enabled else 0.
+	var opacity := smoothstep(7.,11.,Preview.visual_zoom(zoom)) if Preview.enabled else 0.
 	visible = opacity > .001 and mesh != null
 	if visible and texture == null: texture = _atlas()
 	self_modulate = Color(1.,1.,1.,opacity)

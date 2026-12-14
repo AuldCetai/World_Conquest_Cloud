@@ -464,7 +464,16 @@ private:
         remember_active_countries(state);
         economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
+        apply_map_default(in);
         return snapshot();
+    }
+
+    // The Japan client can request a clear map for testing. A saved choice
+    // takes priority. The normal observer history continues to update.
+    void apply_map_default(const json& in) {
+        if (state.at("id") == "japan_1400" && in.value("default_reveal_map", false)
+                && !economy_detail::object(state, "developer").contains("reveal_map"))
+            state["developer"]["reveal_map"] = true;
     }
 
     json restore(const json& in) {
@@ -539,6 +548,7 @@ private:
         systems::refresh_religion(state);
         intelligence_update(state);
         economy_refresh_trade_route_usage(state,economy_rules);actors::refresh(state);
+        apply_map_default(in);
         return snapshot();
     }
 

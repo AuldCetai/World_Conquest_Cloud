@@ -47,6 +47,8 @@ var toolbar: HBoxContainer
 var _game_actions: PopupMenu
 var _map_actions: PopupMenu
 var mapmode_menu: OptionButton
+var _borders_only_button: Button
+var _fog_button: Button
 var war_banner_bar: HFlowContainer
 var _war_banner_buttons: Dictionary = {}
 var _campaign_tabs: TabContainer
@@ -138,6 +140,7 @@ var _title: Control
 var _options: Control
 var _options_running := false
 var _title_audio := preload("res://ui/title_audio.gd").new()
+var _music_bar := preload("res://ui/music_bar.gd").new()
 var _preferences := preload("res://ui/game_preferences.gd").new()
 var _files := preload("res://ui/campaign_files.gd").new()
 
@@ -155,6 +158,8 @@ func _ready() -> void:
 	_preferences.apply(self,_preferences.values)
 	resized.connect(_resize_economy_window)
 	rule_data = Native.rules()
+	# Only applies to Japan campaigns without an explicit saved visibility setting.
+	rule_data["default_reveal_map"] = true
 	scenarios = Native.read_json("res://data/scenarios/index.json").get("scenarios", []).filter(func(entry: Dictionary): return entry.get("id", "") == "japan_1400")
 	if not Native.invoke("ping").get("ok", false):
 		_message("The C++ library could not be loaded. Rebuild it with tools/build_native.cmd.")
@@ -195,7 +200,7 @@ func _show_title() -> void:
 func _resume_from_title() -> void:
 	if _title_visible():
 		_title.hide()
-		_title_audio.set_menu_active(false)
+	_title_audio.set_music_active(map_catalog.get("id","") == "japan_1400")
 	campaign_interface.show()
 	if not state.is_empty() and not state.get("events",[]).is_empty(): _defer_next_event()
 
@@ -225,7 +230,7 @@ func _open_options() -> void:
 	_preferences.values.dark_theme = dark_theme
 	_preferences.values.difficulty = _difficulty
 	for key: String in _preferences.MAP_FLAGS: _preferences.values[key] = world_map.get(key)
-	_preferences.values.show_borders = world_map.border_layer.visible
+	_preferences.values.show_borders = world_map.preferred_borders()
 	_options = preload("res://ui/game_options.gd").new()
 	add_child(_options)
 	_options.setup(self)
@@ -731,6 +736,21 @@ func _build_interface() -> void:
 	status_row.custom_minimum_size.y = 24
 	status_bar.add_child(status_row)
 	status_row.add_child(mapmode_menu)
+	_borders_only_button = _button(status_row, "Borders only", _toggle_borders_only)
+	_borders_only_button.name = "BordersOnly"
+	_borders_only_button.toggle_mode = true
+	_borders_only_button.focus_mode = Control.FOCUS_NONE
+	_borders_only_button.custom_minimum_size = Vector2(135, 32)
+	_borders_only_button.hide()
+	_fog_button = _button(status_row, "Fog: Off", _toggle_fog)
+	_fog_button.name = "FogOfWar"
+	_fog_button.toggle_mode = true
+	_fog_button.focus_mode = Control.FOCUS_NONE
+	_fog_button.custom_minimum_size = Vector2(102, 32)
+	_fog_button.hide()
+	status_row.add_child(_music_bar)
+	_music_bar.setup(_title_audio, false)
+	_music_bar.hide()
 	_pending_button = _button(status_row, "Pending event", _reopen_event, false)
 	_pending_button.hide()
 	_notice_icon = _label(status_row, "ⓘ")
@@ -770,6 +790,37 @@ func _toggle_labels(key: String) -> void:
 	world_map.set_display_options({key: value})
 
 
+func _sync_border_button() -> void:
+	var active: bool = world_map.borders_only
+	mapmode_menu.allow_reselect = active
+	_borders_only_button.set_pressed_no_signal(active)
+	_borders_only_button.text = "Restore map" if active else "Borders only"
+	_borders_only_button.tooltip_text = ("Restore the %s map." % current_map_mode) if active else "Show the landscape with province borders only. Click again to restore the map."
+
+
+func _toggle_fog() -> void:
+	var reveal := not bool(state.get("developer", {}).get("reveal_map", false))
+	_act("developer_option", {"option":"reveal_map", "enabled":reveal})
+
+
+func _sync_fog_button() -> void:
+	var fog := not bool(state.get("developer", {}).get("reveal_map", false))
+	_fog_button.set_pressed_no_signal(fog)
+	var caption := "Fog: On" if fog else "Fog: Off"
+	if _fog_button.text == caption and not _fog_button.tooltip_text.is_empty():
+		return
+	_fog_button.text = caption
+	_fog_button.tooltip_text = "Disable fog of war to reveal the whole map." if fog else "Enable fog of war to hide distant armies and ships."
+
+
+func _toggle_borders_only() -> void:
+	if world_map.borders_only:
+		_choose_map_mode(current_map_mode)
+	else:
+		world_map.set_borders_only(true)
+		_sync_border_button()
+
+
 func _choose_map_mode(mode: String) -> void:
 	mapmode_menu.tooltip_text = "Roads: brown Dirt / cyan Stone / gold Post Road / violet Imperial Highway" if mode=="Roads" else "Map mode"
 	current_map_mode = mode
@@ -781,6 +832,7 @@ func _choose_map_mode(mode: String) -> void:
 	if not state.is_empty() and mode in NATIVE_MAP_MODES:
 		values = Native.invoke("map_layer", {"mode": mode}).get("colors", {})
 	world_map.set_map_mode(mode, values)
+	_sync_border_button()
 
 
 func world_fit() -> void:
@@ -1169,7 +1221,6 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 			return false
 	if _title_visible():
 		_title.hide()
-		_title_audio.set_menu_active(false)
 		campaign_interface.show()
 	_resume_after_event = false
 	_pause_clock()
@@ -1188,6 +1239,11 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	map_catalog = world_map.data.scenario
 	var japan : bool = map_catalog.get("id","")=="japan_1400"
 	_quick_bar.visible = japan
+	_title_audio.set_music_active(japan)
+	_music_bar.visible = japan
+	_borders_only_button.visible = japan
+	_fog_button.visible = japan
+	_sync_border_button()
 	var building_grid := find_child("BuildingIcons",true,false)
 	var filter_bar := find_child("BuildingFilters",true,false)
 	filter_bar.visible = japan
@@ -1242,7 +1298,7 @@ func _use_prepared_map(prepared: WCWorldMap) -> void:
 	var options := {}
 	for key in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		options[key] = previous.get(key)
-	options["show_borders"] = previous.border_layer.visible
+	options["show_borders"] = previous.preferred_borders()
 	prepared.size_flags_horizontal = previous.size_flags_horizontal
 	prepared.size_flags_vertical = previous.size_flags_vertical
 	parent.remove_child(previous)
@@ -1290,7 +1346,10 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 	if _quitting or state.is_empty() or generation != _campaign_generation:
 		return
 	var response := Native.invoke(command, payload)
-	_message(response.get("message", response.get("reason", "")))
+	if command == "developer_option" and payload.get("option") == "reveal_map" and response.get("ok", false):
+		_message("Fog of war disabled." if payload.enabled else "Fog of war enabled.")
+	else:
+		_message(response.get("message", response.get("reason", "")))
 	if response.get("ok", false):
 		if is_instance_valid(_nation_panel):
 			if command == "culture_status": _nation_panel.invalidate("Estates")
@@ -1317,7 +1376,7 @@ func advance(days: int) -> void:
 		await day_advanced
 	if _quitting or state.is_empty():
 		return
-	var mode := current_map_mode if current_map_mode in NATIVE_MAP_MODES else ""
+	var mode := current_map_mode if not world_map.borders_only and current_map_mode in NATIVE_MAP_MODES else ""
 	var response := Native.invoke("advance_background", {"days": days, "map_overlay": mode, "compact_snapshot": true})
 	if not response.get("ok", false):
 		_finish_advance(response)
@@ -1460,6 +1519,8 @@ func _render_state(next: Dictionary) -> void:
 	if not next.get("ok", false):
 		return
 	state = next
+	if state.get("id") == "japan_1400":
+		_sync_fog_button()
 	_sync_context_windows()
 	_update_war_banners(state.get("war_banners", []))
 	var date: Dictionary = state.date
@@ -1521,7 +1582,7 @@ func _render_state(next: Dictionary) -> void:
 	world_map.overlay_layer.sync_march_clock(timer, int(state.day), state.armies)
 	world_map.apply_state(state)
 	if is_instance_valid(_road_menu): _road_menu.refresh()
-	if current_map_mode in NATIVE_MAP_MODES:
+	if not world_map.borders_only and current_map_mode in NATIVE_MAP_MODES:
 		var layer: Dictionary = state.get("map_overlay", {})
 		if layer.get("mode") == current_map_mode:
 			world_map.set_map_mode(current_map_mode, layer.colors)

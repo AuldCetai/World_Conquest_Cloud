@@ -15,6 +15,8 @@ if (-not (Test-Path -LiteralPath (Split-Path -Parent $output) -PathType Containe
 
 $required = @(
     'engine/Godot.exe', 'bin/world_conquest.dll',
+    'data/scenarios/japan_1400/atlas_roads.bin', 'data/scenarios/japan_1400/fishing_routes.bin',
+    'data/scenarios/japan_1400/meadow_relief.bin',
     'data/scenarios/japan_1400/polygons.json', 'data/scenarios/japan_1400/render_triangles.json',
     'data/scenarios/north_america/polygons.json', 'data/scenarios/north_america/geometry.bin',
     'data/scenarios/north_america/borders.bin', 'data/scenarios/world_1400/polygons.json',
@@ -56,9 +58,12 @@ try {
         throw 'Could not build the Windows launcher.'
     }
     @'
-Kicsomagolas utan inditsd a World Conquest.exe fajlt.
-A mellette levo game mappa tartalmazza a futtatashoz szukseges fajlokat.
-A csomag Windows x64-re keszult. A kampanyokat a jatekon belul mentheted.
+World Conquest v253 - Japan | Windows x64
+
+Extract the entire ZIP first, then open World Conquest.exe.
+Keep the game folder next to the launcher. No separate installation is required.
+Choose New Campaign to see the starting harbors. Toggle fog with the Fog button
+beside Borders only. The music controls work on the title screen and in game.
 '@ | Set-Content -LiteralPath (Join-Path $distribution 'OLVASS_EL.txt') -Encoding UTF8
 
     # Keep the import editor's profile inside the staging directory.
@@ -72,10 +77,26 @@ A csomag Windows x64-re keszult. A kampanyokat a jatekon belul mentheted.
         throw 'Godot asset import failed.'
     }
 
+    if ((Select-String -LiteralPath $importLog -Pattern '^\s*(SCRIPT ERROR|SHADER ERROR|ERROR):' -Quiet) -or
+        !(Test-Path -LiteralPath (Join-Path $game '.godot/extension_list.cfg'))) {
+        throw 'Godot reported import errors or the native extension list is missing.'
+    }
+    # The portable launcher starts without the editor or PowerShell. All
+    # soundtrack streams must therefore be available in the packaged cache.
+    foreach ($source in Get-ChildItem -LiteralPath (Join-Path $game 'assets/audio') -File) {
+        if ($source.Extension -notin '.ogg','.wav') { continue }
+        $info = Get-Content -LiteralPath ($source.FullName + '.import') -Raw
+        $path = [regex]::Match($info, '(?m)^path="res://(\.godot/imported/[^"]+)"')
+        if (!$path.Success -or !(Test-Path -LiteralPath (Join-Path $game $path.Groups[1].Value) -PathType Leaf)) {
+            throw "Missing imported sound: $($source.Name)"
+        }
+    }
+
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $archivePath = Join-Path $stage 'release.zip'
     $zip = [IO.Compression.ZipFile]::Open($archivePath, [IO.Compression.ZipArchiveMode]::Create)
     try {
+        $zip.CreateEntry('World Conquest/game/.godot/wc_packaged_assets') | Out-Null
         foreach ($file in Get-ChildItem -LiteralPath $distribution -Recurse -File -Force) {
             $relative = $file.FullName.Substring($distribution.Length + 1).Replace('\', '/')
             if ($relative -match '^game/engine/(?:_sc_|editor_data/|userdata/)' -or

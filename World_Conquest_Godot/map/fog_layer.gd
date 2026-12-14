@@ -3,16 +3,52 @@ const MapData = preload("res://map/map_data.gd")
 ## Source renderer's unexplored/explored colours. Visibility is explicitly
 ## supplied by simulation; this layer never calculates or reveals information.
 var data: MapData
+var _batch: ArrayMesh
+var _colors: Image
+var _palette: ImageTexture
 
+# Read Japan's existing triangles once before Political releases the CPU copy.
+# One texel per province preserves visibility changes without rebuilding the
+# mesh or submitting hundreds of individual meshes on every camera frame.
 func configure(value: MapData) -> void:
 	data = value
 	queue_redraw()
+	_batch = null
+	_colors = null
+	_palette = null
+	var count := value.province_ids.size()
+	if value.scenario.get("id","") != "japan_1400" or count == 0 or count > 4096: return
+	var vertices := PackedVector2Array()
+	var coords := PackedVector2Array()
+	var block := PackedVector2Array()
+	for i in count:
+		var id := value.province_ids[i]
+		if not value.packed_triangles.has(id): return # Use regular meshes for JSON geometry.
+		var points: PackedVector2Array = value.packed_triangles[id]
+		vertices.append_array(points)
+		block.resize(points.size())
+		block.fill(Vector2((i+.5)/count,.5))
+		coords.append_array(block)
+	if vertices.is_empty(): return
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = coords
+	_batch = ArrayMesh.new()
+	_batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	_colors = Image.create_empty(count,1,false,Image.FORMAT_RGBA8)
+	_palette = ImageTexture.create_from_image(_colors)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 func _draw() -> void:
 	if data == null or data.visibility.is_empty():
 		return
 	var japan: bool = data.scenario.get("id","") == "japan_1400"
-	for id: String in data.province_ids:
+	var batched := _batch != null
+	var fogged := false
+	if batched: _colors.fill(Color.TRANSPARENT)
+	for i in data.province_ids.size():
+		var id := data.province_ids[i]
 		var state := int(data.visibility.get(id, 2))
 		if state >= 2:
 			continue
@@ -24,5 +60,15 @@ func _draw() -> void:
 				color = Color("#183b5059")
 			elif state == 1:
 				color = Color("#23324868")
-		if data.meshes.has(id):
+			elif state == 0:
+				# Use exact 8-bit components so Image.set_pixel and canvas
+				# modulation agree even on the darkest unexplored land.
+				color = Color("#080f18")
+		if batched:
+			_colors.set_pixel(i,0,color)
+			fogged = true
+		elif data.meshes.has(id):
 			draw_mesh(data.meshes[id], null, Transform2D.IDENTITY, color)
+	if batched and fogged:
+		_palette.update(_colors)
+		draw_mesh(_batch, _palette)

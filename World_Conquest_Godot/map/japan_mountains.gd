@@ -7,7 +7,13 @@ const UNITS := 16
 const WIDTH := 400
 const RECT := Rect2(8,8,384,384)
 const MIP_BYTES := 213728 # DXT5 for 400 x 400 down to 1 x 1.
+# The first two DXT5 levels have aligned dimensions (one byte per texel).
+# All three tiers use the original mip tails, including their guard bands.
+const TIER_WIDTH := [400, 200, 100]
+const TIER_OFFSET := [0, 160000, 200000]
+const TIER_REGION := [RECT, Rect2(4,4,192,192), Rect2(2,2,96,96)]
 const KEEP := 96
+var _tier := -1
 var _japan := false
 var _opened := false
 var _file: FileAccess
@@ -28,6 +34,7 @@ func configure(data) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func _clear_tiles() -> void:
+	_tier = -1
 	_region = Rect2i()
 	_textures.clear()
 	_visible_tiles.clear()
@@ -60,11 +67,21 @@ func _read_tile(tile: Vector2i) -> Texture2D:
 	_file.seek(record.x)
 	var bytes := _file.get_buffer(record.y).decompress(MIP_BYTES, FileAccess.COMPRESSION_ZSTD)
 	if bytes.size() != MIP_BYTES: return null
-	var art := Image.create_from_data(WIDTH, WIDTH, true, Image.FORMAT_DXT5, bytes)
+	var width: int = TIER_WIDTH[_tier]
+	if _tier > 0: bytes = bytes.slice(TIER_OFFSET[_tier])
+	var art := Image.create_from_data(width, width, true, Image.FORMAT_DXT5, bytes)
 	return ImageTexture.create_from_image(art)
 
+func _tier_for(zoom: float) -> int:
+	# Physical pixels per map unit are 24, 12 and 6. Switch up before
+	# magnification and allow a little hysteresis on a reverse wheel turn.
+	if zoom < 4.65 or (_tier == 2 and zoom < 5.4): return 2
+	if zoom < 9.3 or (_tier > 0 and zoom < 10.8): return 1
+	return 0
+
 func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -> void:
-	visible = _japan and Closeup.enabled and mode in ["Political","Terrain","Provinces"] and zoom > 5.
+	var detail_zoom := Closeup.visual_zoom(zoom)
+	visible = _japan and Closeup.enabled and mode in ["Political","Terrain","Provinces"] and detail_zoom > 5.
 	if not visible:
 		set_process(false)
 		# Keep warm tiles across zoom and map-mode changes, but release GPU
@@ -72,15 +89,17 @@ func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -
 		if not Closeup.enabled and _region != Rect2i():
 			_clear_tiles()
 		return
-	modulate.a = smoothstep(5.,12.,zoom)
+	modulate.a = smoothstep(5.,12.,detail_zoom)
 	if not _opened: _open_index()
 	if _file == null: return
 	var a := Vector2i((-offset/(zoom*UNITS)).floor())
 	var b := Vector2i(((viewport-offset)/(zoom*UNITS)).ceil())
 	var box := Rect2i(a,b-a)
-	if box == _region:
+	var tier := _tier_for(zoom)
+	if box == _region and tier == _tier:
 		set_process(not _pending.is_empty())
 		return
+	_tier = tier
 	_region = box
 	_pending.clear()
 	_visible_tiles.clear()
@@ -96,6 +115,9 @@ func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -
 			var tex: Texture2D = _textures[tile]
 			_textures.erase(tile)
 			_textures[tile] = tex
+			# Keep the old image on screen while a sharper one streams in.
+			# A wider view can reuse any finer cached tile without new I/O.
+			if tex.get_width() < TIER_WIDTH[_tier]: _pending.append(tile)
 	# A large camera jump streams the centre first. A stationary map has no tick.
 	if _pending.size() > 12:
 		var middle := box.get_center()
@@ -120,4 +142,5 @@ func _draw() -> void:
 	for tile in _visible_tiles:
 		var tex: Texture2D = _textures.get(tile)
 		if tex != null:
-			draw_texture_rect_region(tex, Rect2(Vector2(tile*UNITS),Vector2.ONE*UNITS),RECT,Color.WHITE,false,false)
+			var source: Rect2 = TIER_REGION[TIER_WIDTH.find(tex.get_width())]
+			draw_texture_rect_region(tex, Rect2(Vector2(tile*UNITS),Vector2.ONE*UNITS),source,Color.WHITE,false,false)

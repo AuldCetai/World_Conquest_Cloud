@@ -14,10 +14,11 @@ func configure(japan: bool) -> void:
 		texture = null
 
 func set_view(japan: bool, zoom: float, mode: String) -> void:
-	visible = japan and Detail.enabled and zoom > 10.0 and mode in NATURAL
+	var detail_zoom := Detail.visual_zoom(zoom)
+	visible = japan and Detail.enabled and detail_zoom > 10.0 and mode in NATURAL
 	if not visible: return
 	if multimesh == null: _load_paths()
-	modulate.a = smoothstep(10.,15.,zoom) * .94
+	modulate.a = smoothstep(10.,15.,detail_zoom) * .94
 
 func _load_paths() -> void:
 	var file := FileAccess.open(ROUTES, FileAccess.READ)

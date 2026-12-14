@@ -49,10 +49,12 @@ func capture(level: int) -> void:
 func verify_fishing(state: Dictionary) -> void:
 	var ports = map.harbor_layer
 	var boats = ports._fishing
-	check(boats.shown.get(PORT,0) == 7, "Kobe has three surveyed fishing boats")
+	check(boats.shown.get(PORT,0) == 7, "Kobe has seven surveyed fishing boats")
 	var retained = boats.mesh
-	ports.set_zoom(7.)
+	ports.set_zoom(3.43)
 	check(not boats.visible,"No fishing boats at regional zoom")
+	ports.set_zoom(4.2)
+	check(boats.visible,"Boats stay visible at the extended close-up range")
 	ports.set_zoom(24.)
 	check(boats.visible and retained != null,"Near zoom shows the fishing batch")
 	Closeup.enabled = false
@@ -117,6 +119,16 @@ func run() -> void:
 			map.apply_state(restore(Save.encode(world)))
 		else:
 			var tick:=Native.invoke("advance",{"days":89})
+			# Pause-aware campaigns can stop before day 89 for a diplomatic choice.
+			for attempt in 48:
+				if not tick.get("ok",false): break
+				var left:=int(initial.day)+89-int(tick.day)
+				if not tick.get("events",[]).is_empty():
+					tick=Native.invoke("event",{"option":0})
+				elif left>0:
+					tick=Native.invoke("advance",{"days":left})
+				else:
+					break
 			check(tick.ok and int(tick.get("day",0))==int(initial.day)+89,"First 89 simulation days")
 			if not tick.ok: break
 			map.apply_state(tick)

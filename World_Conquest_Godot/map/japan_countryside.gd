@@ -13,7 +13,7 @@ var _rural_atlas: Texture2D
 var _atlas: Texture2D
 var _quad: QuadMesh
 var _batches: Dictionary = {}
-var _active: Array[MultiMeshInstance2D] = []
+var _active: Dictionary = {}
 var _region := Rect2i()
 var _path: FileAccess
 
@@ -33,6 +33,9 @@ func set_canopy(enabled: bool) -> void:
 
 func _set_tree_art() -> void:
 	_trees.shader = Forest.SHADER if new_canopy else Forest.CLASSIC
+	if new_canopy: preload("res://map/sakura.gd").bind_groves(_trees)
+	if new_canopy and _plots != null:
+		_trees.set_shader_parameter("camera_view",_plots.get_shader_parameter("camera_view"))
 	_atlas = load(Forest.PROFILE if new_canopy else Forest.ORIGINAL)
 
 func configure(data, clearance: Clearance = null) -> void:
@@ -106,10 +109,15 @@ func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
 	return layer
 
 func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -> void:
-	visible = _japan and Closeup.enabled and mode in NATURAL and zoom > 7.0
+	var detail_zoom := Closeup.visual_zoom(zoom)
+	visible = _japan and Closeup.enabled and mode in NATURAL and detail_zoom > 7.0
 	if not visible: return
 	if not _ready_data: _read_batches()
-	modulate.a = smoothstep(7.0, 12.5, zoom)
+	if _plots == null: return
+	var camera_view := Vector4(offset.x,offset.y,zoom,detail_zoom)
+	_plots.set_shader_parameter("camera_view",camera_view)
+	if new_canopy: _trees.set_shader_parameter("camera_view",camera_view)
+	modulate.a = smoothstep(7.0, 12.5, detail_zoom)
 	# Revisit the index only when crossing a tile edge. A tiny camera
 	# movement within the same tiles requires no batch scans or uploads.
 	var bounds := Rect2(-offset / zoom, viewport / zoom).grow(4.)
@@ -117,12 +125,19 @@ func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -
 	var last := Vector2i((bounds.end / 100.).floor())
 	var tiles := Rect2i(top,last-top+Vector2i.ONE)
 	if tiles == _region: return
+	# Keep the overlapping part of the window visible. A one-column pan
+	# should only notify batches in the entering and leaving columns.
+	for tile: Vector2i in _active.keys():
+		if tiles.has_point(tile): continue
+		for entry: Dictionary in _active[tile]: entry.node.hide()
+		_active.erase(tile)
+	var previous := _region
 	_region = tiles
-	for node in _active: node.hide()
-	_active.clear()
 	for y in range(top.y,last.y+1):
 		for x in range(top.x,last.x+1):
-			for entry in _batches.get(Vector2i(x,y),[]):
+			var tile := Vector2i(x,y)
+			if previous.has_point(tile) or not _batches.has(tile): continue
+			_active[tile] = _batches[tile]
+			for entry: Dictionary in _active[tile]:
 				if entry.node == null: entry.node = _instantiate(entry)
-				entry.node.show()
-				_active.append(entry.node)
+				else: entry.node.show()

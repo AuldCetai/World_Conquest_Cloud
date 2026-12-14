@@ -353,7 +353,7 @@ class ResidentialBatch extends MeshInstance2D:
 		plan.home_uv = walk_uv
 
 	func set_zoom(zoom: float) -> void:
-		var opacity := smoothstep(7.,11.,zoom) if Preview.enabled else 0.
+		var opacity := smoothstep(7.,11.,Preview.visual_zoom(zoom)) if Preview.enabled else 0.
 		visible = opacity > .001
 		if not visible: return
 		self_modulate = Color(.97,.98,.98,opacity*.93)
@@ -761,7 +761,8 @@ func set_smoke_zoom(zoom: float) -> void:
 	if is_instance_valid(_residential): _residential.set_zoom(zoom)
 	if not is_instance_valid(_smoke):
 		return
-	var opacity := smoothstep(7.5, 12.5, zoom)
+	var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(zoom) if _japan else zoom
+	var opacity := smoothstep(7.5, 12.5, detail_zoom)
 	_smoke.visible = opacity > .001 and _smoke.mesh != null
 	_smoke.self_modulate = Color(1,1,1,opacity)
 

@@ -133,8 +133,10 @@ func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	var flags := {}
 	for key: String in MAP_FLAGS:
 		if map.get(key) != values[key]: flags[key] = values[key]
-	if is_instance_valid(map.border_layer) and map.border_layer.visible != values.show_borders:
-		flags.show_borders = values.show_borders
+	if is_instance_valid(map.border_layer):
+		var preferred: bool = map.preferred_borders() if map.has_method("preferred_borders") else map.border_layer.visible
+		if preferred != values.show_borders:
+			flags.show_borders = values.show_borders
 	if not flags.is_empty(): map.set_display_options(flags)
 
 

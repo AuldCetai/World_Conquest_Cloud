@@ -4,10 +4,15 @@ render_mode unshaded;
 uniform sampler2D pattern : repeat_enable, filter_linear_mipmap;
 uniform bool bank_pass = false;
 uniform float closeup = 0.0;
+uniform float atlas_width = 0.0;
 varying vec2 map_point;
 varying float cap_offset;
 
 void vertex() {
+	if (atlas_width > 0. && COLOR.b>.02 && (abs(UV.x) > .001 || abs(COLOR.r-.5) > .01)) {
+		float direction = ((COLOR.b-.04)/.96-.5)*TAU;
+		VERTEX += vec2(cos(direction),sin(direction))*(bank_pass ? 1.65 : .92)*atlas_width;
+	}
 	// Green marks the surveyed outlet variants. All other reaches and
 	// shared caps use the middle value. Collapse the unused strip in place.
 	if ((COLOR.g < 0.25 && closeup > 0.0) || (COLOR.g > 0.75 && closeup == 0.0)) {
@@ -49,7 +54,9 @@ void fragment() {
 			earth = mix(earth,margin * shade,closeup);
 			soak = mix(soak,edge_fade*1.28,closeup);
 		}
-		COLOR = vec4(earth,opacity*soak*outline*.82);
+		float atlas = smoothstep(.01,.27,atlas_width);
+		earth = mix(earth,vec3(.82,.737,.52),atlas*.85);
+		COLOR = vec4(earth,opacity*mix(soak,.77,atlas)*outline*.82);
 	} else {
 		float thalweg = abs(UV.x+(bank_grain-.5)*.36*detail);
 		float core = 1.0-smoothstep(.16,.91+fringe*.32,max(thalweg,abs(cap_offset)));
@@ -83,6 +90,7 @@ void fragment() {
 			float margin = .78 + fringe*.95 - .13*gravel;
 			shallows = mix(shallows,1.12*(1.0-smoothstep(margin-.12,margin+.17,edge)),closeup);
 		}
+		water = mix(water,vec3(.081,.284,.342),smoothstep(.01,.27,atlas_width)*.75);
 		COLOR = vec4(water,opacity*outline*shallows);
 	}
 }

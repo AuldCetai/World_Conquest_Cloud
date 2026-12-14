@@ -20,7 +20,8 @@ var _chunks: Array[Dictionary] = []
 var _candidates: Array[Dictionary] = []
 var _region := Rect2i()
 var _cell := 64.0
-var _records := PackedFloat32Array()
+const RECORD_BYTES := 8 * 4
+var _source: FileAccess
 var _texture: Texture2D
 var _shader: ShaderMaterial
 var _quad: QuadMesh
@@ -38,6 +39,8 @@ func set_canopy(enabled: bool) -> void:
 	if not active: return
 	_texture = load(PROFILE if enabled else ORIGINAL)
 	_shader.shader = SHADER if enabled else CLASSIC
+	if enabled: preload("res://map/sakura.gd").bind_groves(_shader)
+	_set_breeze()
 	for chunk: Dictionary in _chunks:
 		if chunk.node!=null: chunk.node.texture = _texture
 
@@ -49,7 +52,7 @@ func configure(data, clearance: Clearance = null) -> void:
 	_chunks.clear()
 	_candidates.clear()
 	_region = Rect2i()
-	_records.clear()
+	_source = null
 	for child: Node in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -62,13 +65,12 @@ func configure(data, clearance: Clearance = null) -> void:
 	if not config is Dictionary or int(config.get("schema",0)) != 1: return
 	var file := FileAccess.open(str(config.get("instances","")),FileAccess.READ)
 	if file == null: return
-	_records = file.get_buffer(file.get_length()).to_float32_array()
 	instance_count = int(config.get("count",0))
 	_crown_scale = clampf(float(config.get("crown_scale",1.)),.25,1.)
-	if _records.size() != instance_count * 8:
-		_records.clear()
+	if file.get_length() != instance_count * RECORD_BYTES:
 		instance_count = 0
 		return
+	_source = file
 	var path := PROFILE if new_canopy else str(config.get("atlas",ORIGINAL))
 	_texture = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if _texture == null:
@@ -78,14 +80,18 @@ func configure(data, clearance: Clearance = null) -> void:
 		_texture = ImageTexture.create_from_image(image)
 	_shader = ShaderMaterial.new()
 	_shader.shader = SHADER if new_canopy else CLASSIC
+	if new_canopy: preload("res://map/sakura.gd").bind_groves(_shader)
 	_quad = QuadMesh.new()
 	_quad.size = Vector2(2,2)
 	_cell = maxf(1.0, float(config.get("chunk_size",64)))
 	for entry: Dictionary in config.get("chunks",[]):
 		var rect: Array = entry.get("rect",[])
 		if rect.size() != 4: continue
+		var start := int(entry.offset)
+		var count := int(entry.count)
+		if start < 0 or count <= 0 or start > instance_count - count: continue
 		_chunks.append({"rect":Rect2(rect[0],rect[1],rect[2],rect[3]).grow(.6),
-			"offset":int(entry.offset),"count":int(entry.count),"node":null})
+			"offset":start,"count":count,"node":null})
 	active = instance_count > 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_update_visibility()
@@ -104,12 +110,20 @@ func set_map_mode(value: String) -> void:
 	mode = value
 	_update_visibility()
 
+func _set_breeze() -> void:
+	if not new_canopy or _shader == null: return
+	const Detail = preload("res://map/japan_closeup.gd")
+	var animate := Detail.enabled and mode in ["Political","Terrain","Provinces"]
+	var detail_zoom := Detail.visual_zoom(view_zoom) if animate else 0.
+	_shader.set_shader_parameter("camera_view",Vector4(_offset.x,_offset.y,view_zoom,detail_zoom))
+
 func _update_visibility() -> void:
-	tree_alpha = smoothstep(5.5,8.,view_zoom)
+	tree_alpha = smoothstep(5.5,8.,preload("res://map/japan_closeup.gd").visual_zoom(view_zoom))
 	visible = active and mode in NATURAL_MODES and tree_alpha > .001
 	visible_chunks = 0
 	visible_instances = 0
 	if not visible: return
+	_set_breeze()
 	modulate = Color(1,1,1,tree_alpha * (.90 if mode == "Terrain" else .78))
 	var viewport_size := _viewport if _viewport != Vector2.ZERO else get_viewport_rect().size
 	var bounds := Rect2(-_offset/view_zoom,viewport_size/view_zoom).grow(1.)
@@ -134,27 +148,32 @@ func _update_visibility() -> void:
 			node = _build_chunk(chunk)
 			chunk.node = node
 		if node != null and node.visible != showing: node.visible = showing
-		if showing:
+		if showing and node != null:
 			visible_chunks += 1
 			visible_instances += int(chunk.count)
 
 func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
+	# Consume just this chunk. The MultiMesh and sparse clearance bindings
+	# retain everything needed after upload, including its original offsets.
 	var count := int(chunk.count)
+	_source.seek(int(chunk.offset) * RECORD_BYTES)
+	var records := _source.get_buffer(count * RECORD_BYTES).to_float32_array()
+	if records.size() != count * 8: return null
 	var buffer := PackedFloat32Array()
 	buffer.resize(count*16)
 	for i in count:
-		var source := (int(chunk.offset)+i)*8
+		var source := i*8
 		var target := i*16
-		var radius := _records[source+2]*_crown_scale
-		var angle := _records[source+3]
+		var radius := records[source+2]*_crown_scale
+		var angle := records[source+3]
 		var axis := Vector2.from_angle(angle)
 		var ca := axis.x * radius
 		var sa := axis.y * radius
 		# MultiMesh 2D transform is two padded vec4 rows, then color/custom.
-		buffer[target]=ca; buffer[target+1]=-sa; buffer[target+2]=0.; buffer[target+3]=_records[source]
-		buffer[target+4]=sa; buffer[target+5]=ca; buffer[target+6]=0.; buffer[target+7]=_records[source+1]
-		buffer[target+8]=_records[source+5]; buffer[target+9]=_records[source+6]; buffer[target+10]=_records[source+7]; buffer[target+11]=1.
-		buffer[target+12] = _records[source+4]
+		buffer[target]=ca; buffer[target+1]=-sa; buffer[target+2]=0.; buffer[target+3]=records[source]
+		buffer[target+4]=sa; buffer[target+5]=ca; buffer[target+6]=0.; buffer[target+7]=records[source+1]
+		buffer[target+8]=records[source+5]; buffer[target+9]=records[source+6]; buffer[target+10]=records[source+7]; buffer[target+11]=1.
+		buffer[target+12] = records[source+4]
 		buffer[target+13] = axis.x
 		buffer[target+14] = axis.y
 		buffer[target+15] = 0.
@@ -180,6 +199,6 @@ func get_debug_stats() -> Dictionary:
 		if chunk.node != null: uploaded_instances += int(chunk.count)
 	return {"active":active,"total_instances":instance_count,"chunks":_chunks.size(),
 		"visible_chunks":visible_chunks,"visible_instances":visible_instances,
-		"mesh_builds":mesh_builds,"tree_alpha":tree_alpha,"record_bytes":_records.size()*4,
+		"mesh_builds":mesh_builds,"tree_alpha":tree_alpha,"record_bytes":0,"source_bytes":instance_count*RECORD_BYTES,
 		"uploaded_instance_bytes":uploaded_instances*64,"atlas_rgba_mip_bytes":1398100 if _texture != null else 0,
 		"per_tree_nodes":0,"view_zoom":view_zoom,"crown_scale":_crown_scale}

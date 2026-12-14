@@ -17,6 +17,7 @@ var _preview := ""
 var _active := {}
 var _footprints := {}
 var drawings := {}
+var _cliffs := {}
 var _bounds := Rect2()
 var _region := Rect2i()
 
@@ -25,6 +26,7 @@ func configure(data, clearance: Clearance) -> void:
 		node.hide()
 		node.queue_free()
 	drawings.clear()
+	_cliffs.clear()
 	for node: Node in lanes.values():
 		node.hide()
 		node.queue_free()
@@ -110,6 +112,7 @@ func _draw_site(id: String) -> void:
 	if not drawings.has(id):
 		var plan: Dictionary = Clearance.mine_sites[id]
 		var camp := Site.new()
+		camp.cliffs = _cliffs
 		camp.name="Mine_"+id
 		camp.position=center(id)
 		camp.rotation=float(plan.angle)

@@ -53,12 +53,12 @@ func verify() -> void:
 		for active in [false,true]:
 			if active != Detail.enabled: map.toggle_closeup()
 			await settle()
-			var near: bool = active and map.zoom > 7.0
+			var near: bool = active and map.zoom > 3.43
 			check(map.countryside.is_visible_in_tree() == near, "Landscape detail gating")
 			if near:
 				check(not map.countryside._active.is_empty(), "Visible countryside batches")
 				check(map.background_layer._elevations != null, "Ground uses elevation grid")
-			var traffic: bool = active and map.zoom > 10.0
+			var traffic: bool = active and map.zoom > 4.9
 			check(map.carts.is_visible_in_tree() == traffic, "Carts only at close zoom")
 			if traffic:
 				check(map.carts.multimesh != null and map.carts.multimesh.instance_count > 0, "Road paths loaded")
@@ -71,6 +71,32 @@ func verify() -> void:
 			if out.is_empty() or DisplayServer.get_name() == "headless": continue
 			var file: String = shot[0] + ("-detail.png" if active else "-original.png")
 			check(root.get_texture().get_image().save_png(out.path_join(file)) == OK, "Save " + file)
+	map.zoom=3.1
+	map.offset=map.size*.5-Vector2(1973,804)*map.zoom
+	map._apply_camera()
+	check(map._passage.visible and map._passage._blossom.visible,"Sakura in Hirosaki at intermediate zoom")
+	check(not map.countryside.visible,"Countryside still hidden below 3.43")
+	map.zoom=4.1
+	map.offset=map.size*.5-Vector2(1973,804)*map.zoom
+	map._apply_camera()
+	check(map.countryside.visible and map.background_layer._elevations != null,"Farms at intermediate zoom")
+	check(not map.carts.visible,"Carts stay hidden below 4.9")
+	map.zoom=5.8
+	map.offset=map.size*.5-Vector2(1973,804)*map.zoom
+	map._apply_camera()
+	check(map.carts.visible,"Road traffic remains visible after zooming out")
+	map.zoom=22.
+	map.offset=map.size*.5-Vector2(1309.8,1771.4)*map.zoom
+	map._apply_camera()
+	check(map._whales.visible and map._whales._live.size()==2,"Kumano adult and calf")
+	check(not map._passage._blossom.visible,"No distant petal batch in Kumano")
+	map.set_map_mode("Population")
+	check(not map._whales.visible and not map._passage.visible,"Analytical mode hides wildlife")
+	map.set_map_mode("Political")
+	map.set_closeup(false)
+	check(not map._whales.visible and not map._passage.visible,"Classic mode hides wildlife")
+	map.set_closeup(true)
+	check(map._whales.visible and map._passage.visible,"Restored coastal detail")
 	map.focus_province(cap, 21.)
 	await settle()
 	var count: int = map.countryside.get_child_count()
