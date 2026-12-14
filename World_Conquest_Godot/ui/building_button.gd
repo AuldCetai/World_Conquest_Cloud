@@ -15,6 +15,29 @@ var units: Array = []
 var get_preview: Callable
 var _source_icon: Texture2D
 var _remembered := false
+var _resource_shortage := false
+var _availability_stamp: Array = []
+
+func update_availability(view: Dictionary, category_visible: bool) -> void:
+	var shown: bool = category_visible and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
+	var blocked: bool = not view.get("can_build",false)
+	var short: bool = view.get("availability","") == "resources"
+	var stamp := [shown,blocked,short]
+	if stamp==_availability_stamp: return
+	_availability_stamp=stamp
+	visible=shown
+	disabled=blocked
+	_resource_shortage=short
+	queue_redraw()
+
+func _draw() -> void:
+	if _resource_shortage: draw_style_box(_shortage_style(),Rect2(Vector2.ZERO,size))
+
+func _shortage_style() -> StyleBoxFlat:
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(1,.26,.25,.20)
+	box.set_corner_radius_all(4)
+	return box
 
 func set_japan_style(enabled: bool) -> void:
 	if not _remembered:

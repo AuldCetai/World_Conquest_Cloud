@@ -178,6 +178,7 @@ inline void nation_promote_estates(json& c,const std::string& culture,const std:
 }
 inline json nation_change_acceptance_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day,const json* shares=nullptr) {
     using namespace nation_detail;
+    if(str(world,"id","")=="japan_1400")return result(false,"Culture status is fixed on the Japan branch.");
     if(!known(world,tag)||(direction!=1&&direction!=-1)||
        !(shares ? shares->contains(culture) : nation_culture_shares(world,tag).contains(culture)))
         return result(false,"Choose a culture present in your country.");

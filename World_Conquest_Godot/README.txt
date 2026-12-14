@@ -1,3 +1,40 @@
+JAPAN BRANCH v252 - Japan-only UI, roads and battle simulator (2026-12-14)
+Git `Not-main` is the Japan branch. Continue using Play_World_Conquest.cmd.
+Only Japan appears in campaign setup and can be started/loaded for play.
+World/North America remain available in the map editor; their multi-map build
+is preserved on v251-regional-baseline. Applicable map graphics changes alone
+are synchronized there; Japan UI/gameplay changes are not.
+
+Nation Management hides Values and Cultures, uses a fixed1120x740 size bounded
+by the current viewport, and preserves its position when changing pages.
+Culture acceptance/primary-culture changes are also blocked by the native API.
+Buildings retain the province image/environment icons. Invalid sites/locked
+technologies hide build buttons; resource/workforce shortages tint disabled
+buttons light red. Existing/queued levels stay inspectable/removable normally.
+Road purchases are in Buildings, using the same icon style, native quotes and
+sequential validation. Hover for cost/upkeep/movement/supply/trade effects.
+Roads cannot be removed. The old road popup entry is commented out for reuse.
+Roads mapmode: brown Dirt,cyan Stone,gold Post Road,violet Imperial Highway.
+Provinces mapmode has stronger ownership colors; Political keeps its old tint.
+
+Editor: urban/rural counters and population total; Elite/Nomad profile shares;
+climate/starting-weather overrides (`Automatic` removes an override); road grade;
+expanded mapmodes. Private configurations, validation and undo/redo remain.
+Unchanged default population is not silently authored when editing other facts.
+
+Separate combat laboratory: Run_Battle_Simulator.cmd. Uses the current native
+Japan resolver (three days Fire/three days Shock), not a new combat system.
+Choose troops/counts,strength,morale,fortitude,professionalism,tradition,funding,
+general skills,terrain,vegetation,weather,defender/fort,seed and day cap.
+All21 native troop types may be tested regardless of research. Max60 regiments
+per side and180 days. Export JSON for rolls,casualties,formations and survivors.
+It runs in another process and builds only disposable combat state.
+
+Focused evidence:reports/VALIDATION_V252.txt and reports/japan_v252/.
+No province geometry/IDs or save envelope changes; user storage identity retained.
+
+Previous consolidated documentation follows.
+
 GODOT PORT v250 - unrest floor, contextual windows and sidebar/estate refinements (2026-12-11)
 Applied in place to the v241 Windows x64 package. Use the same launcher.
 

@@ -32,10 +32,17 @@ static func fit(dialog: AcceptDialog) -> void:
 	var content := body.get_combined_minimum_size()
 	var dimensions := Vector2i(minf(maxf(560, content.x + 32), available.x - 40),
 		minf(maxf(available.y / 3.0, content.y + 70), available.y - 56))
+	if dialog.has_meta("fixed_content_size"):
+		var requested: Vector2 = dialog.get_meta("fixed_content_size")
+		dimensions = Vector2i(requested.min(available - Vector2(40,56)))
 	# AcceptDialog wraps its controls and otherwise shrinks a ScrollContainer
 	# back to its scrollbar-only minimum after the first layout pass.
 	dialog.min_size = dimensions
-	dialog.popup_centered(dimensions)
+	if dialog.visible and dialog.has_meta("fixed_content_size"):
+		dialog.size = dimensions
+		dialog.position = dialog.position.clamp(Vector2i.ZERO,Vector2i(available)-dimensions)
+	else:
+		dialog.popup_centered(dimensions)
 
 static func show_body(body: VBoxContainer) -> void:
 	fit(body.get_meta("dialog"))

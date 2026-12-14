@@ -28,7 +28,7 @@ const DAY_INTERVALS := [4.0, 2.0, 2.0 / 3.0, 0.08]
 const MAX_SPEED_BATCH_MS := 250.0
 const MAX_SPEED_BATCH_DAYS := 8
 const NATIVE_MAP_MODES := ["Local Culture", "Primary Culture", "Religion", "Development",
-	"Claims", "Authority", "Unrest", "Relations", "Economy"]
+	"Claims", "Authority", "Unrest", "Relations", "Economy", "Roads"]
 
 var scenarios: Array = []
 var current_scenario: Dictionary = {}
@@ -111,6 +111,8 @@ var _binding_button: Button
 var _bindings_dialog: AcceptDialog
 var _battle_dialog: AcceptDialog
 var _road_menu: Control
+var _road_builder: VBoxContainer
+var _building_category := "all"
 var _battle_province: String=""
 var _peace_dialog: AcceptDialog
 var _peace_target: String=""
@@ -141,6 +143,7 @@ var _files := preload("res://ui/campaign_files.gd").new()
 
 
 func _ready() -> void:
+	get_window().title = "World Conquest - Japan v252"
 	TranslationServer.set_locale("en")
 	Keybindings.install()
 	set_process(false)
@@ -152,7 +155,7 @@ func _ready() -> void:
 	_preferences.apply(self,_preferences.values)
 	resized.connect(_resize_economy_window)
 	rule_data = Native.rules()
-	scenarios = Native.read_json("res://data/scenarios/index.json").get("scenarios", [])
+	scenarios = Native.read_json("res://data/scenarios/index.json").get("scenarios", []).filter(func(entry: Dictionary): return entry.get("id", "") == "japan_1400")
 	if not Native.invoke("ping").get("ok", false):
 		_message("The C++ library could not be loaded. Rebuild it with tools/build_native.cmd.")
 		return
@@ -462,7 +465,7 @@ func _build_interface() -> void:
 		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, _open_options, _show_title, _request_exit])
 	var mode_names := ["Political", "Provinces", "Terrain", "Vegetation", "Trade goods", "Areas", "Regions",
 		"Markets", "Local Culture", "Primary Culture", "Religion", "Development", "Claims", "Authority", "Unrest",
-		"Relations", "Economy"]
+		"Relations", "Economy", "Roads"]
 	var mode_actions: Array = []
 	mapmode_menu = OptionButton.new()
 	mapmode_menu.name = "MapmodeSelector"
@@ -626,6 +629,9 @@ func _build_interface() -> void:
 	_irrigation.setup(self)
 	building_page.add_child(_mine_sites)
 	_mine_sites.setup(self)
+	_road_builder = preload("res://ui/japan_road_builder.gd").new()
+	building_page.add_child(_road_builder)
+	_road_builder.setup(self)
 	var filters := HBoxContainer.new()
 	filters.name = "BuildingFilters"
 	filters.add_theme_constant_override("separation",1)
@@ -765,6 +771,7 @@ func _toggle_labels(key: String) -> void:
 
 
 func _choose_map_mode(mode: String) -> void:
+	mapmode_menu.tooltip_text = "Roads: brown Dirt / cyan Stone / gold Post Road / violet Imperial Highway" if mode=="Roads" else "Map mode"
 	current_map_mode = mode
 	for index in range(mapmode_menu.item_count):
 		if mapmode_menu.get_item_text(index) == mode:
@@ -965,9 +972,10 @@ func _show_setup(preferred_map: String = "") -> void:
 	difficulty.select(["Easy", "Normal", "Hard"].find(_difficulty))
 	difficulty.item_selected.connect(func(index: int): _difficulty = difficulty.get_item_text(index))
 	body.add_child(difficulty)
-	_label(body, "Campaign map")
+	# Keep internal setup metadata, without offering another playable map.
 	scenario_menu = OptionButton.new()
 	body.add_child(scenario_menu)
+	scenario_menu.hide()
 	var first_ready := -1
 	for entry in scenarios:
 		var i := scenario_menu.item_count
@@ -1126,6 +1134,9 @@ func _setup_country_selected(index: int) -> void:
 
 
 func start_campaign(entry: Dictionary, country: String) -> bool:
+	if entry.get("id","") != "japan_1400":
+		_message("Only the Japan campaign is playable on this branch.")
+		return false
 	if not entry.get("ready", false):
 		_message("This scenario requires its original province geometry.")
 		return false
@@ -1718,6 +1729,9 @@ func _render_inspection(province: String) -> void:
 	_province_inspector.show_province(view)
 	_irrigation.sync()
 	_mine_sites.sync()
+	if _province_inspector.buildings_selected():
+		_road_builder.sync()
+		_filter_buildings(_building_category)
 	_update_province_roster(view)
 	_update_project_actions(view)
 
@@ -1726,7 +1740,7 @@ func _update_province_roster(view: Dictionary) -> void:
 	if not _province_roster.visible or not view.has("province"): return
 	var tabs := _province_inspector._tabs
 	var recruiting := tabs.get_current_tab_control() == _province_inspector.page_body("Recruitment").get_parent()
-	_province_inspector._preview.visible = not recruiting and not _province_inspector.buildings_selected()
+	_province_inspector._preview.visible = not recruiting
 	if recruiting:
 		_province_roster.show_province(state.military, view.province)
 
@@ -1811,9 +1825,10 @@ func _map_context(id: String, diplomatic: bool = false, road_id: String = "") ->
 		else:
 			_act("move", {"army": selected_army, "province": id})
 		return
-	if not diplomatic and not road_id.is_empty():
-		_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
-		return
+	# Retained for a future road inspector; construction now lives in Buildings.
+	# if not diplomatic and not road_id.is_empty():
+	#	_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
+	#	return
 	var tag: String = state.territory_owner.get(id, "Neutral")
 	if diplomatic and tag != "Neutral":
 		if state.id == "japan_1400":
@@ -1868,7 +1883,10 @@ func _open_nation_management(section: String = "Society", tag: String = "") -> v
 	if not is_instance_valid(_nation_dialog) or _nation_dialog.is_queued_for_deletion():
 		var body := _dialog("Nation Management")
 		_nation_dialog = body.get_meta("dialog")
+		_nation_dialog.set_meta("fixed_content_size", Vector2(1120,740))
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		_nation_panel = NationManagement.new()
+		_nation_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		body.add_child(_nation_panel)
 		_nation_panel.configure(self, str(state.player_tag))
 		_nation_dialog.confirmed.connect(_flush_nation_finance)
@@ -2229,10 +2247,11 @@ func _open_army_commands() -> void:
 
 
 func _filter_buildings(category:String) -> void:
+	_building_category = category
 	var grid := find_child("BuildingIcons",true,false)
 	for child in grid.get_children():
 		if child is BuildingButton:
-			child.visible = category=="all" or child.category==category
+			child.update_availability(_province_inspector.building_preview(child.building), category=="all" or child.category==category)
 
 func _open_editor() -> void:
 	if is_instance_valid(editor_view):

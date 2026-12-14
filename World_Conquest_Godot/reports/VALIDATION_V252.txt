@@ -1,0 +1,44 @@
+JAPAN v252 VALIDATION - 2026-12-14
+
+Windows x64,Godot4.7.2 OpenGL3.3 Compatibility,Intel Iris Xe.
+Native DLL:C++20 O2 DNDEBUG static,llvm-mingw-20261202.
+Focused C++ regression:C++20 O1 static.21 checks PASS.
+Actual native GUI regression:44 checks PASS (final log:v252_ui.log).
+These are automated GUI flows/screenshots,not a long manual playthrough.
+
+Native checks:campaign startup,culture API block,typed construction blockers,
+technology priority,valid-but-poor previews,inland harbor,road upgrade ordering,
+no downgrade,save/load,road colors,all21 units,seeded simulator repeatability,
+casualty conservation,force limits,unknown units,and unchanged live save state.
+GUI checks:Japan-only setup,hidden map selector,sidebar artwork/icons,tech/site
+filtering,resource overlay,category interaction,road controls/icon/tooltips,
+removed road-click popup,Roads mapmode,stronger Provinces tint,fixed Nation
+Management size across7 sections,hidden Values/Cultures,editor counters/edits/
+validation/undo/redo/configuration output,and actual simulator invocation before any campaign exists.
+Full application screenshot evidence:reports/japan_v252/.
+
+Current simulator rules are read from the shipped catalogs:3day Fire/3day Shock,
+current formation/reserve/retreat/stratagem logic.No new combat formulas.
+
+New failures found and fixed
+Typed resource-preview eligibility initially used the wrong string helper
+ overload;focused regression caught it.The flag is corrected and native checks
+pass.A simulator preview had poor text contrast;paper background added and
+screenshots inspected.An initial baseline graphics probe did not initialize
+all map layers;replaced it with full normal scenario loading/nonempty checks.
+A discarded UI fixture reserialized a save through Godot JSON and was correctly
+rejected by existing HUD accounting validation.It was replaced with a genuine
+starting-game unaffordable Academy check;no save-validation bypass was added.
+
+Existing environment warnings
+Blocked user:// log/editor-settings/shader-cache writes and root-certificate
+store errors also occur in previous runs.They are separate from implementation
+failures.Final probes have no script/parse errors and exit0.
+
+Compatibility/scope
+Source scenario map/geometry files unchanged.All IDs,ownership,demographics,
+links/markets and save envelope retained.No automatic old-save migration.
+New research gates affect future purchases;existing completed/queued buildings
+remain.Other campaign gameplay/UI is not ported onto the baseline branch.
+No broad old suite,turn-speed target or GT510 acceptance is claimed. No new
+province meshes/textures were added by the tint;retained mesh IDs were checked.

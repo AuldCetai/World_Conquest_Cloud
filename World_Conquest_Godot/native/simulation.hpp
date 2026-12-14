@@ -21,6 +21,7 @@
 #include "actors.hpp"
 #include "hud_monthly.hpp"
 #include "japan_infrastructure.hpp"
+#include "battle_simulator.hpp"
 #include "japan_research.hpp"
 #include "japan_events.hpp"
 #include "japan_maritime.hpp"
@@ -31,7 +32,7 @@ class Simulation {
 public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 250}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 252}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -42,6 +43,11 @@ public:
             }
             return {{"ok",true},{"entries",entries}};
         }
+        if (command == "battle_simulator_catalog") {
+            json units=json::array();for(const auto& u:japan_units::all)units.push_back({{"id",u.id},{"name",u.name},{"group",u.group}});
+            return {{"ok",true},{"units",units}};
+        }
+        if (command == "battle_simulate") return battle_simulator::run(in);
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if (state.empty()) return fail("Start or load a campaign first.");
@@ -776,6 +782,9 @@ private:
                 int level = p.at("development").at("Infrastructure");
                 for (const auto& count : p.at("buildings")) if (count > 0) ++level;
                 result[id] = level >= 5 ? "#1d4ed8" : level >= 3 ? "#60a5fa" : level >= 1 ? "#fbbf24" : "#9ca3af";
+            } else if (mode == "Roads") {
+                const int grade=japan_roads::level(p);
+                result[id]=grade==2?"#a568d5":grade==1?"#e1ac36":japan_roads::paved(p)?"#63b5ce":"#977550";
             } else if (mode == "Authority") {
                 const double a=p.value("authority",0.);result[id]=a>=80?"#15803d":a>=60?"#65a30d":a>=40?"#eab308":a>=20?"#f97316":"#b91c1c";
             } else if (mode == "Unrest") {

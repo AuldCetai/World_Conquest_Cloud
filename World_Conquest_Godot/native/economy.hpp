@@ -1107,7 +1107,7 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
 }
 inline json construction_check(const json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,const json& construction_rules,bool event_grant=false) {
     using namespace economy_detail;
-    auto fail=[](const std::string& s){return json{{"ok",false},{"message",s}};};
+    auto fail=[](const std::string& s,const char* kind="local"){return json{{"ok",false},{"message",s},{"availability",kind}};};
     const auto& provinces=object(world,"provinces");
     const auto p=provinces.find(id);
     if(p==provinces.end())return fail("Unknown province.");
@@ -1117,7 +1117,11 @@ inline json construction_check(const json& world,const json& config,const std::s
     const auto& catalog=object(config,"buildings");
     const auto spec=catalog.find(building);
     if(spec==catalog.end())return fail("Unknown building.");
-    if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.");
+    if(spec->contains("requires") && spec->at("requires").is_array())for(const auto& tech:spec->at("requires")) {
+        const auto& known=object(object(world,"countries"),tag).value("technologies",json::array());
+        if(std::find(known.begin(),known.end(),tech)==known.end())return fail("Research "+tech.get<std::string>()+" first.","technology");
+    }
+    if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.","busy");
     if(spec->contains("group")){
         if(str(world,"id","")!="japan_1400")return fail("This building belongs to the Japan campaign.");
         const auto reason=japan_site_blocker(world,config,*p,id,building);
@@ -1131,17 +1135,17 @@ inline json construction_check(const json& world,const json& config,const std::s
         if(academy_slots_used(world,tag)>=5) return fail("National limit of five Academies, including those under construction.");
     }
     if(building=="Fort"&&num(levels(*p),building)>0) return fail("Fort already exists.");
-    auto error=economy_workforce_message(world,config,id,building);if(!error.empty()) return fail(error);
     const auto& countries=object(world,"countries");
     if(!countries.contains(tag))return fail("Unknown country.");
     const auto minimum=integer(*spec,"minimum_development");
     if(state_finance::development(*p)<minimum)return fail("Requires "+std::to_string(minimum)+" total development.");
     if(num(*spec,"max_level",1.e9)<=num(levels(*p),building))return fail("Building maximum level reached.");
+    auto error=economy_workforce_message(world,config,id,building);if(!error.empty()) return fail(error,"resources");
     // The event option, not the normal construction price, funds a free level.
     if(event_grant && str(world,"id","")=="japan_1400")return {{"ok",true}};
     const double cost=construction_cost(world,tag,building,*spec,integer(levels(*p),building));
     if(num(countries.at(tag),"treasury")<cost)
-        return fail("Insufficient treasury. Available gold: "+json(economy_money(num(countries.at(tag),"treasury"))).dump()+".");
+        return fail("Insufficient treasury. Available gold: "+json(economy_money(num(countries.at(tag),"treasury"))).dump()+".","resources");
     return {{"ok",true},{"cost",cost},{"days",construction_term(world,tag,config,building,construction_rules)}};
 }
 
@@ -1203,7 +1207,8 @@ inline json construction_previews(const json& world,const json& config,const jso
         const auto eligibility=construction_check(world,config,id,building,tag,construction_rules);
         const auto removal=construction_removal_blocker(world,id,building,tag);
         auto delta=[&](const std::string& key){return economy_money(num(after,key)-num(before,key));};
-        previews[building]={{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
+        previews[building]={{"availability",str(eligibility,"availability",flag(eligibility,"ok")?"ready":"local")},
+            {"eligible",flag(eligibility,"ok")||str(eligibility,"availability","")=="resources"},{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
             {"cost",construction_cost(world,tag,building,spec,level+queued)},{"days",construction_term(world,tag,config,building,construction_rules)},
             {"level",level+1+queued},{"gross",delta("gross")},{"upkeep",delta("operating")},{"net",delta("net")},
             {"workers",integer(spec,"workers")},{"workforce",str(spec,"workforce","urban")},

@@ -34,6 +34,9 @@ func sync() -> void:
 	var own: bool = _app.state.territory_owner.get(id,"")==_app.state.player_tag
 	var view: Dictionary = _app._province_inspector.building_preview("Mine")
 	_show.disabled = not own or not layer.has_site(id) or int(view.get("max_level",0))<=0
+	_show.visible = not _show.disabled
+	_next.visible = not _show.disabled
+	_capacity.visible = not _show.disabled
 	_show.text = "Hide plan" if layer.is_previewing(id) else "Show mine"
 	if _show.disabled:
 		_capacity.text = "No mine site" if own else "Outside your lands"

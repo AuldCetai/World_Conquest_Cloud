@@ -1,0 +1,43 @@
+#include "native_test_support.hpp"
+namespace md=wc::military_detail;
+int main(){try{
+    auto input=rules();input["command"]="start";
+    wc::Simulation sim;check(sim.request(input).at("ok"),"Japan starts");
+    const auto saved=sim.request({{"command","save"}});
+    auto world=saved.at("state");const auto capital=world["countries"]["JASH"]["capital"].get<std::string>();
+    check(sim.request({{"command","culture_status"},{"culture","Japanese"},{"direction",1}}).at("message")=="Culture status is fixed on the Japan branch.","Culture changes blocked on Japan branch");
+    auto config=input.at("economy_rules");wc::economy_japan_buildings(config);
+    world["countries"]["JASH"]["treasury"]=0.;world["provinces"][capital]["buildings"]["Market"]=0;
+    auto q=wc::construction_check(world,config,capital,"Market","JASH",input["construction_rules"]);
+    check(!q.at("ok")&&q.at("availability")=="resources","Unaffordable valid building has resource reason");
+    config["buildings"]["Market"]["requires"]=json::array({"JP_TEST_REQUIRED"});
+    q=wc::construction_check(world,config,capital,"Market","JASH",input["construction_rules"]);
+    check(q.at("availability")=="technology","Technology lock takes priority over resource shortage");
+    config["buildings"]["Market"].erase("requires");
+    auto previews=wc::construction_previews(world,config,world["provinces"][capital],capital,"JASH",input["construction_rules"]);
+    check(previews["Market"].at("eligible")&&!previews["Market"].at("can_build"),"Valid unaffordable buildings remain visible");
+    check(!previews["Harbor"].at("eligible"),"Inland harbor is hidden");
+    world["countries"]["JASH"]["treasury"]=10000.;world["provinces"][capital]["road_upgrade"]=0;
+    check(wc::japan_roads::purchase(world,"JASH",capital,1).at("ok"),"Post Road purchase");
+    check(!wc::japan_roads::purchase(world,"JASH",capital,0).at("ok"),"Road downgrade/removal rejected");
+    check(wc::japan_roads::purchase(world,"JASH",capital,2).at("ok"),"Highway purchase");
+    check(!wc::japan_roads::quote(world,"JASH",capital).at("can_upgrade"),"Maximum road grade");
+    auto load=rules();load["command"]="load";load["save"]={{"format","world-conquest-godot-1"},{"state",world}};
+    check(sim.request(load).at("ok"),"Existing save envelope restores road upgrades");
+    check(sim.request({{"command","map_layer"},{"mode","Roads"}})["colors"][capital]=="#a568d5","Road mapmode highest tier");
+    auto experiment=rules();experiment["command"]="battle_simulate";experiment["seed"]=252;experiment["days"]=120;
+    experiment["sides"]=json::array({{{"units",{{"infantry",3},{"artillery",1}}}},{{"units",{{"infantry",4}}}}});
+    const auto before=sim.request({{"command","save"}});
+    const auto battle=sim.request(experiment);
+    check(battle.at("ok")&&battle.at("model")=="japan_phases","Simulator uses the current Japan resolver");
+    check(battle==sim.request(experiment),"Seeded simulator is reproducible");
+    check(sim.request({{"command","save"}})==before,"Simulator cannot mutate a live campaign");
+    check(!battle["battle"]["history"].empty(),"Simulator exports real daily combat history");
+    for(const auto& side:battle["summary"])check(side.at("initial").get<int>()>=side.at("survivors").get<int>()&&side.at("losses").get<int>()>=0,"Casualty conservation");
+    experiment["sides"][0]["units"]={{"infantry",61}};
+    check(!sim.request(experiment).at("ok"),"Simulator rejects excessive forces");
+    experiment["sides"][0]["units"]={{"unknown_unit",1}};
+    check(!sim.request(experiment).at("ok"),"Simulator rejects unknown units");
+    check(sim.request({{"command","battle_simulator_catalog"}}).at("units").size()==21,"Simulator offers actual native roster");
+    std::cout<<"PASS "<<checks<<" Japan v252 checks\n";
+}catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}}

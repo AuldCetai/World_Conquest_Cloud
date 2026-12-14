@@ -38,19 +38,9 @@ func configure(host: Control, tag: String) -> void:
 		populate(SECTIONS[index]))
 
 func _size_technology() -> void:
-	if current_tab==SECTIONS.find("Country") and app.map_catalog.get("id","")=="japan_1400":
-		var space: Vector2 = app.get_window().get_visible_rect().size - Vector2(90,148)
-		custom_minimum_size = space.clamp(Vector2(720,440),Vector2(1120,707))
-		return
-	if current_tab==SECTIONS.find("Diplomacy") and app.map_catalog.get("id","")=="japan_1400":
-		var room: Vector2 = app.get_window().get_visible_rect().size - Vector2(90,148)
-		custom_minimum_size = room.clamp(Vector2(710,410),Vector2(855,565))
-		return
-	if current_tab != SECTIONS.find("Technology"):
-		custom_minimum_size = Vector2(700,420)
-		return
-	var room: Vector2 = app.get_window().get_visible_rect().size - Vector2(84,140)
-	custom_minimum_size = room.clamp(Vector2(930,520),Vector2(1440,940))
+	custom_minimum_size = Vector2(700,420)
+	if is_instance_valid(app._nation_dialog):
+		app._nation_dialog.set_meta("fixed_content_size", Vector2(1120,740))
 
 func show_section(section: String, tag: String = "") -> void:
 	if not tag.is_empty() and tag != target:

@@ -35,6 +35,9 @@ func sync() -> void:
 	var view: Dictionary = _app._province_inspector.building_preview("River Dam")
 	var limit := int(view.get("irrigation_limit",0))
 	_show.disabled = not own or limit <= 0
+	_show.visible = not _show.disabled
+	_next.visible = not _show.disabled
+	_capacity.visible = not _show.disabled
 	_complete = limit > 0 and view.get("rice_levels",0) == limit
 	_show.text = "Hide plan" if _app.world_map.waterworks.is_previewing(id) and not _complete else "Show site"
 	_show.tooltip_text = "Centre the completed river works." if _complete else "Gold outlines mark proposed works. The blue pool is upstream of the dam."

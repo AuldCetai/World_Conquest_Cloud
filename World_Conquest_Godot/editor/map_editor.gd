@@ -29,6 +29,9 @@ var undo_stack: Array = []
 var redo_stack: Array = []
 var fields: Dictionary = {}
 var development_fields: Dictionary = {}
+var population_fields: Dictionary = {}
+var population_total: Label
+var _economy_rules: Dictionary = {}
 var demographic_fields: Dictionary = {}
 var list_ids: Array[String] = []
 var _province_labels: Dictionary = {}
@@ -71,6 +74,7 @@ var _discard_action: Callable
 func _ready() -> void:
 	if use_source_theme:
 		theme = _source_theme()
+	_economy_rules = _read_dictionary("res://data/content/trade_type_1.json")
 	_build_ui()
 	var catalog := _read_dictionary("res://data/content/trade_goods.json")
 	natural_goods = catalog.get("natural_goods", [])
@@ -233,6 +237,9 @@ func _build_ui() -> void:
 	_line_field(location, "resource", "Primary resource")
 	_line_field(location, "terrain", "Terrain")
 	_line_field(location, "vegetation", "Vegetation")
+	_line_field(location, "climate", "Climate")
+	_line_field(location, "weather", "Starting weather")
+	_population_field(location,"road_upgrade","Road upgrade (0 base,1 post,2 highway)",2)
 	for key: String in ["habitable", "impassable"]:
 		var check := CheckBox.new()
 		check.text = "Inhabited / supports population" if key == "habitable" else "Impassable"
@@ -253,6 +260,14 @@ func _build_ui() -> void:
 		spin.value_changed.connect(func(_value: float): _mark_form_dirty())
 		row.add_child(spin)
 		development_fields[key] = spin
+	var people := _scroll_tab(tabs, "Population")
+	population_total = _label(people,"Population: 0")
+	population_total.name = "PopulationTotal"
+	_population_field(people,"urban","Urban population",1000000000)
+	_population_field(people,"rural","Rural population",1000000000)
+	_population_field(people,"elite_percent","Elite share (%)",1.5,.1)
+	_population_field(people,"nomad_percent","Nomad share (%)",100,.1)
+	_label(people,"Counters use authored population, or the same starting defaults as the campaign. Elite/Nomad shares partition the population; they do not add people. Neutral provinces use 100% Nomads.").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var society := _scroll_tab(tabs, "Culture / Religion")
 	var help := _label(society, "One entry per line: Name = percentage\nEach inhabited province distribution must total 100%.")
 	help.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -298,7 +313,7 @@ func _build_ui() -> void:
 	map_panel.add_child(map_toolbar)
 	_label(map_toolbar, "Map mode")
 	var modes := OptionButton.new()
-	for mode: String in ["Political", "Terrain", "Ownership (polygons)"]:
+	for mode: String in ["Political", "Provinces", "Terrain", "Vegetation", "Religion", "Trade goods", "Areas", "Regions", "Markets", "Roads"]:
 		modes.add_item(mode)
 	modes.item_selected.connect(func(index: int): map_view.set_map_mode(modes.get_item_text(index)))
 	map_toolbar.add_child(modes)
@@ -498,8 +513,8 @@ func select_province(id: String) -> void:
 	var province: Dictionary = document["provinces"][id]
 	selection_label.text = "%s • %s\n(%0.2f, %0.2f) • %s / %s" % [id, "Water" if province.get("water", false) else "Land", float(province.get("x", 0)), float(province.get("y", 0)), str(province.get("region", "")), str(province.get("area", ""))]
 	_updating = true
-	for key: String in ["name", "resource", "terrain", "vegetation"]:
-		fields[key].text = str(province.get(key, ""))
+	for key: String in ["name", "resource", "terrain", "vegetation", "climate", "weather"]:
+		fields[key].text = str(province.get(key,"Automatic" if key in ["climate","weather"] else ""))
 	for key: String in ["owner", "controller"]:
 		var tag := str(province.get(key, province.get("owner", "Neutral")))
 		fields[key].select(maxi(0, country_tags.find(tag)))
@@ -507,6 +522,13 @@ func select_province(id: String) -> void:
 		fields[key].button_pressed = bool(province.get(key, false))
 	for key: String in development_fields:
 		development_fields[key].value = float(province.get("development", {}).get(key, 0))
+	var initial := starting_population(province)
+	for key: String in ["urban","rural"]: population_fields[key].value = initial[key]
+	population_fields.road_upgrade.value = province.get("road_upgrade",0)
+	var profile: Dictionary = province.get("demographics",{}).get("social_profile",{})
+	population_fields.elite_percent.value = 100.0*float(profile.get("elite_share",.015))
+	population_fields.nomad_percent.value = 100.0*float(profile.get("nomad_share",0))
+	_update_population_total()
 	for group: String in demographic_fields:
 		demographic_fields[group].text = _format_distribution(province.get("demographics", {}).get(group, {}))
 	_updating = false
@@ -519,7 +541,7 @@ func select_province(id: String) -> void:
 func _reset_inspector() -> void:
 	_updating = true
 	selection_label.text = "Select a province on the map or in the list"
-	for key: String in ["name", "resource", "terrain", "vegetation"]:
+	for key: String in ["name", "resource", "terrain", "vegetation", "climate", "weather"]:
 		fields[key].text = ""
 	for key: String in ["habitable", "impassable"]:
 		fields[key].button_pressed = false
@@ -528,6 +550,8 @@ func _reset_inspector() -> void:
 	for key: String in demographic_fields:
 		demographic_fields[key].text = ""
 	_updating = false
+	for counter: SpinBox in population_fields.values(): counter.value = 0
+	_update_population_total()
 	_form_dirty = false
 	_membership_dirty = false
 	_refresh_membership_ui()
@@ -560,8 +584,9 @@ func _apply_form() -> bool:
 	if selected_id.is_empty():
 		return false
 	var changes: Dictionary = {}
-	for key: String in ["name", "resource", "terrain", "vegetation"]:
+	for key: String in ["name", "resource", "terrain", "vegetation", "climate", "weather"]:
 		changes[key] = fields[key].text.strip_edges()
+		if key in ["climate","weather"] and changes[key] in ["Automatic",""]: changes[key]=null
 	for key: String in ["owner", "controller"]:
 		changes[key] = country_tags[fields[key].selected]
 	for key: String in ["habitable", "impassable"]:
@@ -569,7 +594,13 @@ func _apply_form() -> bool:
 	changes["development"] = {}
 	for key: String in development_fields:
 		changes["development"][key] = int(development_fields[key].value)
+	var original: Dictionary = document.provinces[selected_id]
+	var initial := starting_population(original)
+	for key: String in ["urban","rural"]:
+		if original.has(key) or int(population_fields[key].value)!=int(initial[key]): changes[key]=int(population_fields[key].value)
+	changes["road_upgrade"]=int(population_fields.road_upgrade.value)
 	changes["demographics"] = document["provinces"][selected_id].get("demographics", {}).duplicate(true)
+	changes.demographics["social_profile"] = {"elite_share":population_fields.elite_percent.value/100.0,"nomad_share":population_fields.nomad_percent.value/100.0}
 	for group: String in demographic_fields:
 		var parsed := _parse_distribution(demographic_fields[group].text, group.capitalize())
 		if parsed.has("error"):
@@ -588,8 +619,9 @@ func apply_changes(id: String, changes: Dictionary) -> Array[String]:
 	var before: Dictionary = document["provinces"][id].duplicate(true)
 	var after := before.duplicate(true)
 	for key: Variant in changes:
-		if str(key) in ["name", "owner", "controller", "resource", "terrain", "vegetation", "habitable", "impassable", "development", "demographics"]:
-			after[key] = changes[key]
+		if str(key) in ["name", "owner", "controller", "resource", "terrain", "vegetation", "habitable", "impassable", "development", "demographics", "urban", "rural", "road_upgrade", "climate", "weather"]:
+			if key in ["climate","weather"] and changes[key]==null: after.erase(key)
+			else: after[key] = changes[key]
 	if str(after.get("name", "")).strip_edges().is_empty():
 		errors.append("Displayed province name cannot be empty.")
 	for key: String in ["owner", "controller"]:
@@ -629,6 +661,23 @@ func apply_changes(id: String, changes: Dictionary) -> Array[String]:
 				total += float(value)
 		if (bool(after.get("habitable", false)) or not distribution.is_empty()) and absf(total - 100.0) > 0.01:
 			errors.append(group.capitalize() + " must total 100%; current total: " + str(total))
+	for key: String in ["urban","rural"]:
+		if not after.has(key): continue
+		var count: Variant = after[key]
+		if not (count is int or count is float) or not is_finite(float(count)) or float(count)<0 or float(count)!=floor(float(count)):
+			errors.append(key+" must be a nonnegative integer.")
+		elif float(count)>1000000000: errors.append(key+" exceeds the editor limit.")
+	if after.get("impassable",false) or after.get("water",false) or not after.get("habitable",false):
+		if float(after.get("urban",0))+float(after.get("rural",0))>0: errors.append("Uninhabitable provinces cannot contain population.")
+	var road: Variant = after.get("road_upgrade",0)
+	if not (road is int or road is float) or float(road)!=floor(float(road)) or float(road)<0 or float(road)>2: errors.append("Road grade must be 0,1 or2.")
+	var profile: Dictionary = after.get("demographics",{}).get("social_profile",{})
+	for key: String in ["elite_share","nomad_share"]:
+		var share := float(profile.get(key,0))
+		if not is_finite(share) or share<0 or share>(.015 if key=="elite_share" else 1.0): errors.append("Invalid "+key)
+	var environment := _read_dictionary("res://data/content/world_systems.json")
+	if after.has("climate") and not environment.get("climates",{}).has(after.climate): errors.append("Unknown climate.")
+	if after.has("weather") and not environment.get("weather_names",[]).has(after.weather): errors.append("Unknown starting weather.")
 	if not errors.is_empty():
 		return errors
 	if before == after:
@@ -989,3 +1038,28 @@ func _create_country_from_dialog() -> void:
 		tag_dialog.hide()
 	else:
 		tag_error_label.text = "\n".join(errors)
+
+func _population_field(parent: Control, key: String, caption: String, maximum: float, increment := 1.0) -> void:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := _label(row,caption)
+	label.size_flags_horizontal = SIZE_EXPAND_FILL
+	var counter := SpinBox.new()
+	counter.name = key.to_pascal_case()
+	counter.max_value = maximum
+	counter.step = increment
+	counter.custom_minimum_size.x = 135
+	row.add_child(counter)
+	population_fields[key] = counter
+	counter.value_changed.connect(func(_value: float): _mark_form_dirty(); _update_population_total())
+
+func starting_population(province: Dictionary) -> Dictionary:
+	var inhabited: bool = province.get("habitable",false) and not province.get("water",false) and not province.get("impassable",false)
+	var old: Dictionary = province.get("trade_type_1",{})
+	var development: Dictionary = province.get("development",{})
+	return {"urban":province.get("urban",old.get("urban",int(_economy_rules.get("initial_urban",2000))+int(development.get("Commerce",0))*1000 if inhabited else 0)),
+		"rural":province.get("rural",old.get("rural",int(_economy_rules.get("initial_rural",20000))+int(development.get("Agriculture",0))*1000 if inhabited else 0))}
+
+func _update_population_total() -> void:
+	if not is_instance_valid(population_total): return
+	population_total.text = "Population: %d (Urban %d / Rural %d)" % [population_fields.urban.value+population_fields.rural.value,population_fields.urban.value,population_fields.rural.value]

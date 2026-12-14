@@ -114,6 +114,7 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 		var color := _color_for_mode(id) if thematic else data.country_color(data.owner(id))
 		color.a = 0.20 if data.owner(id).to_lower() == "neutral" else 0.62
 		if natural: color.a = .11 if data.owner(id).to_lower() == "neutral" else .38
+		if mode == "Provinces": color.a = .32 if data.owner(id).to_lower() == "neutral" else .72
 		if thematic:
 			color.a = 1.0
 		item.modulate = color
@@ -138,6 +139,11 @@ func _color_for_mode(id: String) -> Color:
 	if p.get("impassable", false):
 		return Color("#50524e")
 	var value := str(mode_values.get(id, ""))
+	if mode == "Roads" and value.is_empty():
+		var tier := int(p.get("road_upgrade",0))
+		var dev := 0.0
+		for n: Variant in p.get("development",{}).values(): dev += float(n)
+		return Color("#a568d5" if tier==2 else "#e1ac36" if tier==1 else "#63b5ce" if dev>=6 else "#977550")
 	if mode == "Terrain":
 		return Color({"Marshland": "#5d9691", "Savanna": "#c2b36a", "Plains": "#b9c78a", "Mountains": "#8c8174",
 			"Highlands": "#8e9b61", "Hills": "#a7a06c", "Desert": "#d6b66b"}.get(p.terrain, "#9ca3af"))

@@ -1,3 +1,21 @@
+World Conquest Japan v252 - 2026-12-14
+
+- Continue Not-main as the Japan branch; hide campaign-map selection and guard
+  start/load paths so only Japan plays. Preserve the multi-map baseline branch.
+- Hide Values/Cultures,freeze native culture status changes,stabilize Nation
+  Management size/position across tab changes,and restore Buildings sidebar art.
+- Add typed construction blockers and red resource-shortage overlays. Gate
+  Yari School/Armory/Military Academy/Gunsmith/Foundry by their matching existing
+  troop research. Preserve completed buildings/queued work from older saves.
+- Add Roads mapmode and a persistent sidebar road builder; preserve native road
+  costs/upkeep/benefits. Disable the old road-click popup entry,retain its code.
+- Strengthen Provinces ownership tint and apply this graphics-only change to
+  World/North America on v251-regional-baseline,without their gameplay/UI changes.
+- Extend editor population/environment/road fields,mapmodes,validation,undo/redo.
+- Add isolated standalone native battle simulator with configurable forces and
+  JSON reports. Same combat resolver,seeded reproducibility,no campaign mutation.
+- Focused compilation/native/GUI evidence in reports/VALIDATION_V252.txt.
+
 World Conquest Godot v250 packaged update - 2026-12-11
 
 - Floor loaded province unrest at0, retain reducing modifiers/Neutral exemption.

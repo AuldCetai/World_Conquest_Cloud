@@ -4,7 +4,7 @@
   Labels/RichTextLabels and tooltips in parchment dialogs. Never inherit dark
   parchment Label colors into a tooltip. Test both supported themes.
 - Left-drag selects own armies; Ctrl-drag adds. Right/middle drag pans.
-- Retain the package location/launcher; active release is v250.
+- Retain the package location/launcher; active Japan release is v252 on `Not-main`.
 
 - Preserve historical person provenance internally; do not show approximate-age markers or age uncertainty notes in the UI.
 - Person death chances are hidden unless show_person_chances is enabled. Revealing
@@ -35,3 +35,17 @@
   never recreate Crown wealth/embellishment from diets, gifts or settlements.
 - Loyalty colours: red below33, green above66, normal33..66 inclusive.
   Current loyalty stays visible; equilibrium/monthly drift belong in tooltip.
+
+## Japan branch policy and UI v252
+
+- `Not-main` means Japan branch. Only Japan is playable. Future work focuses
+  here. Keep World/North America on v251-regional-baseline; synchronize only
+  applicable map graphics with before/after images and narrow native checks.
+- Hide Values/Cultures in Nation Management. Native Japan culture status is
+  fixed for AI/player alike. Keep other save content intact.
+- Nation Management has one viewport-bounded size; do not resize/recenter for tabs.
+- Province artwork/environment icons remain visible on Buildings. Use typed
+  availability categories; preserve built/queued levels and white tooltips.
+- Road builder belongs in Buildings. Never offer road removal; keep the old
+  click popup entry commented for possible future reuse.
+- Battle simulator is standalone and uses native combat in a disposable world.
