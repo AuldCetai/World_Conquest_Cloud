@@ -1,0 +1,66 @@
+SHARED UI v254 VALIDATION - 2026-12-16
+Branch:Not-main, based on c42af781f2b6526b8fb1401b2888d0cfe81ecd6f
+
+Build/environment
+Windows x64, Godot4.7.2, OpenGL3.3 Compatibility, Intel Iris Xe.
+Native extension compiled C++20/O2/DNDEBUG/shared/static with LLVM MinGW.
+Focused C++ test compiled O0/static and run on Japan source:30 checks PASS across
+Japan/World/North America. Initial/new people, nondefault save round-trip,
+old saves without the field, initialization preservation, invalid saved bounds.
+Baseline's own DLL was rebuilt from its branch source and used in its GUI run.
+Godot import/script compilation and final native GUI exits0.
+
+Final focused GUI:50 assertions,0 failures (v254_final_ui.log).
+Japan branch also passed26 final Japan-only label/pixel/retention assertions
+(v254_japan_labels_final.log). Baseline's full72-check run (v254_full_ui.log)
+includes the sidebar pixel invariance checks. The final50-check runs additionally
+cover translated dynasty captions retaining raw family keys. These are native GUI flows,
+not long manual playthroughs. All three maps were exercised independently.
+
+Coverage
+- Main setup flag/name/ruler; infobar short name, exact cell rectangles under
+  13-digit values, viewport fit, province/army corner placement/close action.
+- Correct country display names and unchanged selector metadata/BBCode targets;
+  editor inputs retain identifiers. Existing Japan-only play policy unchanged.
+- Native person legitimacy, Household display, Court column for all roles.
+- Sekuya curved glyph angles, nonempty labels actually drawn, retained once-built
+  geometry across map modes, completed asynchronous builds and before/after views.
+- Pixel-exact sidebar header stability across label methods and Country popup
+  closure. Selective flag mipmaps retain full source dimensions. Source art unchanged.
+
+Evidence:reports/ui_v254/:Japan labels_before/labels_after and area labels; all3 army
+sidebars,selected realm/ruler; metrics.json. World/North America label evidence
+is in baseline/ from v251-regional-baseline. Screenshots visually inspected.
+
+Limited graphics sample (24 frames per method at a fixed camera,not a benchmark)
+japan_1400: straight=39.400ms curved=39.158ms; drawn names=10; retained builds=1
+These are complete GUI frame waits,include driver/vsync/scheduling,not isolated
+label CPU cost or whole-game acceptance. Earlier samples varied (Japan roughly
++2.7ms in one run). Curved per-glyph drawing can add cost; no speedup is claimed,
+no graphics budget was raised,and GT510/turn-speed testing was not performed.
+One-time build_usec includes cooperative frame yields; it is not CPU-only time.
+
+Failures separated from existing warnings
+New development failures caught/corrected: duplicate popup signal registration;
+the initial multi-map port missed Court/Household display hunks (6 dependent
+checks failed); popup font-atlas growth left stale sidebar glyph commands.
+Connection guards,completed port and one-time text repaint resolve them. Final
+logs have no assertion,GDScript,signal or missing-resource errors.
+Discarded fixtures:an early save test used Japan rules for another map's load;
+corrected to use the matching map. An early screenshot run did not await the
+asynchronous static-label build; assertions now require completion/nonempty draw.
+A first fresh import exceeded its240s limit; reuse of matching existing import
+artifacts completed preparation. Baseline initially lacked37 old imported cache
+artifacts; its own existing matching artifacts were restored without source edits.
+Existing sandbox warnings:user:// logs/editor settings/root-certificate access,
+and GLES shader-cache writes are blocked. They also occur in previous releases.
+
+Compatibility
+No maintained map/province/geometry/country data edits. Branch-specific SHA256
+manifests retained in BASELINE_V254.json. All IDs,metadata,save envelope and user
+directory identity preserved. Old per-person records gain only the optional
+legitimacy default on load. No Legacy files,release ZIPs or generated executables
+from tests are included. The native runtime DLL is included.
+
+Reproduce focused GUI: --script res://tools/regression_ui_v254.gd -- --smoke --quick-ui
+Full labels/pixels: omit --quick-ui; add --map=japan_1400 to focus one map.

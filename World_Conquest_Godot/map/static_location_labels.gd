@@ -19,12 +19,7 @@ func build(overlay: Control, budget = null) -> void:
 	builds += 1
 	provinces.clear(); areas.clear()
 	if font == null:
-		var serif := SystemFont.new()
-		serif.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman"])
-		if overlay.data.scenario.get("id","")=="japan_1400":
-			serif.subpixel_positioning=TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-			serif.hinting=TextServer.HINTING_LIGHT
-		font = serif
+		font = load("res://assets/fonts/Sekuya-Regular.ttf") as Font
 	var groups: Dictionary = {}
 	var height: float = font.get_height(BASE_PIXELS)
 	var ascent: float = font.get_ascent(BASE_PIXELS)
@@ -60,7 +55,15 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float, heigh
 		if overlay.data.bounds[id].get_area() > overlay.data.bounds[anchor].get_area(): anchor = id
 	var box: Rect2 = overlay.data.bounds[anchor]
 	var metric: Vector2 = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS)
-	var fit := minf(box.size.x * .8 / maxf(metric.x, 1), box.size.y * .6 / maxf(height, 1))
+	var glyphs := curved_glyphs(text,height,ascent)
+	var painted := Rect2()
+	for glyph: Dictionary in glyphs:
+		var transform := Transform2D(float(glyph.angle),glyph.point)
+		var rect := Rect2(Vector2(-glyph.advance/2,-height/2),Vector2(glyph.advance,height)).grow(2)
+		var bounds := transform * rect
+		painted = bounds if painted.size==Vector2.ZERO else painted.merge(bounds)
+	var fitting_size := Vector2(maxf(metric.x,painted.size.x),maxf(height,painted.size.y))
+	var fit := minf(box.size.x * .8 / maxf(fitting_size.x, 1), box.size.y * .6 / maxf(fitting_size.y, 1))
 	if maxf(threshold, MIN_SCREEN_PIXELS / maxf(BASE_PIXELS * fit, .001)) > 16:
 		return {}
 	overlay._label_geometry(anchor)
@@ -80,15 +83,30 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float, heigh
 		for attempt in range(10):
 			var minimum := maxf(threshold, MIN_SCREEN_PIXELS / maxf(BASE_PIXELS * fit, .001))
 			if minimum > 16 or fit <= float(best.get("scale", 0)): break
-			var extent := Vector2(metric.x + 2, height + 2) * fit
+			var extent := (fitting_size+Vector2.ONE*4) * fit
 			var rect := Rect2(point - extent / 2, extent)
 			var quad := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
 			if overlay.country_layout.covered(quad, support):
-				best = {"text": text, "point": point, "scale": fit, "size": metric, "ascent": ascent, "height": height, "min_zoom": minimum, "ids": ids.duplicate()}
+				best = {"text": text, "point": point, "scale": fit, "size": fitting_size, "ascent": ascent, "height": height, "glyphs":glyphs, "min_zoom": minimum, "ids": ids.duplicate()}
 				break
 			fit *= .8
 		if float(best.get("scale", 0)) >= initial: break
 	return best
+
+func curved_glyphs(text: String, height: float, _ascent: float) -> Array[Dictionary]:
+	var result: Array[Dictionary]=[]
+	var width:=font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,BASE_PIXELS).x
+	var sag:=minf(height*.32,width*.055)
+	var previous:=0.0
+	for i in text.length():
+		var end:=font.get_string_size(text.substr(0,i+1),HORIZONTAL_ALIGNMENT_LEFT,-1,BASE_PIXELS).x
+		var advance:=end-previous
+		var x:float=(previous+end)/2-width/2
+		var y:=4*sag*x*x/maxf(width*width,1)-sag/2
+		var angle:=atan(8*sag*x/maxf(width*width,1))
+		result.append({"character":text[i],"advance":advance,"point":Vector2(x,y),"angle":angle})
+		previous=end
+	return result
 
 func _index(records: Array) -> Dictionary:
 	var cells: Dictionary = {}
@@ -128,12 +146,13 @@ func draw(overlay: Control, records: Array, opacity := 1.0, blockers: Array[Rect
 		if blockers.any(func(other: Rect2): return other.intersects(box)) or placed.any(func(other: Rect2): return other.intersects(box)): continue
 		placed.append(box)
 		drawn_records.append({"text": record.text, "ids": record.ids, "rect": box, "opacity": opacity, "pixel_size": BASE_PIXELS * factor})
-		overlay.draw_set_transform(point, 0, Vector2.ONE * factor)
-		var baseline := Vector2(-record.size.x / 2, record.ascent - record.height / 2)
 		var outline := Color("#14232a") if subtle else Color("#eee6d4")
 		var ink := Color("#e9e3ce") if subtle else Color("#242b31")
 		outline.a = opacity * (.45 if subtle else 1.0)
 		ink.a = opacity
-		overlay.draw_string_outline(font, baseline, record.text, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, 1, outline)
-		overlay.draw_string(font, baseline, record.text, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, ink)
+		for glyph: Dictionary in record.glyphs:
+			overlay.draw_set_transform(point+glyph.point*factor, glyph.angle, Vector2.ONE*factor)
+			var baseline:=Vector2(-glyph.advance/2,record.ascent-record.height/2)
+			overlay.draw_string_outline(font, baseline, glyph.character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, 1, outline)
+			overlay.draw_string(font, baseline, glyph.character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, ink)
 		overlay.draw_set_transform(Vector2.ZERO)

@@ -263,10 +263,10 @@ func _role(p: Dictionary) -> String:
 
 func _origin(p: Dictionary) -> String:
 	match p.get("provenance","generated"):
-		"generated": return "Fictional"
+		"generated": return "Household record"
 		"authored_historical": return "Historical"
-		"imported_scenario_unverified": return "Scenario record · unverified"
-	return "Scenario record"
+		"imported_scenario_unverified": return "Household record"
+	return "Household record"
 
 func _age(p: Dictionary) -> String:
 	return ("Age %d" if p.get("alive",true) else "Died at %d") % int(p.get("age",0))
@@ -283,7 +283,7 @@ func _life(p: Dictionary) -> String:
 func _bio(id: String) -> String:
 	var p: Dictionary = persons[id]
 	var lines := PackedStringArray([p.name + "   ·   " + _role(p),_life(p) + "   ·   " + _age(p),
-		"House of " + str(p.get("dynasty","Unknown")),_skills(p)])
+		"House of " + str(p.get("dynasty","Unknown")),_skills(p),"Legitimacy: %.1f%%" % p.get("legitimacy",100)])
 	var tag: String = p.get("branch","")
 	if app and not tag.is_empty():
 		lines.append("Branch   " + str(app.state.get("countries",{}).get(tag,{}).get("name",tag)))

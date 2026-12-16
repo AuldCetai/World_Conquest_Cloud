@@ -155,7 +155,7 @@ func _member(entry: Dictionary, index: int) -> void:
 	var tip := role + "   ·   " + title
 	if not p.is_empty():
 		tip += "\nAge %d   ·   %s" % [int(p.get("age",0)),stats]
-		if p.get("provenance") == "generated": tip += "\nFictional character"
+		tip += "\nLegitimacy: %.1f%%" % p.get("legitimacy",100)
 	if not note.is_empty(): tip += "\n"+note
 	var portrait := _art(member,Art.portrait(p),Vector2(41,41))
 	portrait.tooltip_text = tip

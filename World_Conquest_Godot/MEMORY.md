@@ -4,7 +4,7 @@
   Labels/RichTextLabels and tooltips in parchment dialogs. Never inherit dark
   parchment Label colors into a tooltip. Test both supported themes.
 - Left-drag selects own armies; Ctrl-drag adds. Right/middle drag pans.
-- Retain the package location/launcher; active Japan release is v253 on `Not-main`.
+- Retain the package location/launcher; active Japan release is v254 on `Not-main`.
 
 - Preserve historical person provenance internally; do not show approximate-age markers or age uncertainty notes in the UI.
 - Person death chances are hidden unless show_person_chances is enabled. Revealing
@@ -60,3 +60,21 @@
   tooltip, resource-shortage tint, no removal, native authority unchanged.
 - Retain province art/environment icons on Recruitment as well as Buildings.
 - Environment SVG sources192px, display30px; editable per category/value.
+
+## Shared UI and character fields v254
+
+- Explicit user request applies this release's common presentation/legitimacy
+  changes to Japan, World and North America. Preserve each branch's gameplay
+  and map-choice policy; keep Japan-only UI/features out of the multi-map branch.
+- Sidebar close controls belong on frame corners. Fixed infobar cells must not
+  resize with values. Show the ruling realm's short name beside its flag.
+- Province/Area names: Sekuya, gentle curves, retained geometry/metrics. Country
+  label position invalidates only on existing ownership/geography causes.
+- Visible country IDs become short names through realm_text; never change
+  metadata, save IDs, action payloads, BBCode link targets or editor input.
+- Normal presentation uses historical chronicle terminology. Preserve storage
+  identity/internal source provenance; hide missing-image filenames in normal UI.
+- People: optional saved legitimacy0..100, default100 for old/new persons. No
+  invented balance effects. Preserve nondefault values through save/load.
+- Flag mipmaps must not change text filtering. On popup close repaint cached
+  visible text once to handle font-atlas changes; retain widgets/layout.

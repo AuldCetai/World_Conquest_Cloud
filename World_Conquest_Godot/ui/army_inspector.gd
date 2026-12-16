@@ -247,7 +247,8 @@ func show_selection(selected: Array) -> void:
 		else:
 			image.texture = Province._asset(path) if not path.is_empty() else null
 	missing_image.visible=image.texture==null
-	missing_image.text="Missing image:\nassets/ui/armies/"+expected_art(int(app.state.date.year),region)
+	missing_image.text=""
+	missing_image.tooltip_text=""
 	image.tooltip_text="Army of "+tag+" | Capital region: "+region
 	frame.get_theme_stylebox("panel").border_color=Color("#d9ad62") if app.dark_theme else Color("#78634c")
 	_replenish.text="Replenish lead"

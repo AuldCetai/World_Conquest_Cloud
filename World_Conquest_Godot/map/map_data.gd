@@ -304,6 +304,7 @@ func flag(tag: String) -> Texture2D:
 	return flag_cache[tag] as Texture2D
 
 func load_texture(path: String) -> Texture2D:
+	if path.begins_with("res://assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
 	if path.is_empty():
 		return null
 	# Normal editor/export builds use imported textures. Direct source launches

@@ -1,0 +1,2 @@
+Shared UI evidence rendered on v251-regional-baseline, Japan/World/North America maintained separately.
+These World/North America views use the baseline map/runtime; the public Japan branch remains Japan-only.

@@ -25,13 +25,13 @@ func configure(host: Control) -> void:
 		admiral.tooltip_text = "Hire an admiral for your court. Maritime commands are available in Japan."
 	app._button(actions, "Hire general", func(): await app._act("hire_general"))
 	roster = Tree.new(); roster.name = "CourtRoster"; roster.custom_minimum_size = Vector2(660,310)
-	roster.columns = 7; roster.column_titles_visible = true; roster.hide_root = true
-	for i in 7:
-		roster.set_column_title(i,["Person / role","Age","ADM","DIP","MIL","House","Death/month"][i])
-		roster.set_column_expand(i,i in [0,5]); roster.set_column_custom_minimum_width(i,[200,45,36,36,36,95,95][i])
+	roster.columns = 8; roster.column_titles_visible = true; roster.hide_root = true
+	for i in 8:
+		roster.set_column_title(i,["Person / role","Age","ADM","DIP","MIL","House","Death/month","Legitimacy"][i])
+		roster.set_column_expand(i,i in [0,5]); roster.set_column_custom_minimum_width(i,[185,40,32,32,32,90,90,80][i])
 	roster.item_activated.connect(_open_selected_family); add_child(roster)
 	root_item=roster.create_item()
-	app._label(self,"Double-click a person to open their dynasty.\nSkills are gameplay assessments. Generated courts/families are explicitly identified; mortality is hidden unless enabled in Developer Options.").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	app._label(self,"Double-click a person to open their dynasty. Legitimacy records their recognized standing within the household.").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	refresh()
 
 func _process(_delta: float) -> void:
@@ -64,10 +64,11 @@ func refresh() -> void:
 		row.set_text(1,str(int(person.age)))
 		for i in 3: row.set_text(i+2,str(int(person.skills[["administrative","diplomatic","military"][i]])))
 		row.set_text(5,str(person.get("dynasty","")))
+		row.set_text(7,"%.1f%%" % person.get("legitimacy",100))
 		row.set_text(6,"%.3f%%" % [100.0*float(person.monthly_death_chance)] if person.has("monthly_death_chance") else "Hidden")
 		row.set_metadata(0,str(person.get("dynasty","")))
-		var tooltip: String=str(person.get("provenance",""))+"\nBirth: "+str(person.birth_year)+"\n"+str(person.get("source","Simulated person; skills are generated."))
-		for i in 7: row.set_tooltip_text(i,tooltip)
+		var tooltip: String="Birth: %s\nLegitimacy: %.1f%%" % [person.birth_year,person.get("legitimacy",100)]
+		for i in 8: row.set_tooltip_text(i,tooltip)
 
 func _open_ports() -> void:
 	var current := app.get_node_or_null("MaritimeCommand") as Window

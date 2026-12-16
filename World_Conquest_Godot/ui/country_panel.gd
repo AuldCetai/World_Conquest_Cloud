@@ -35,6 +35,7 @@ func configure(host: Control) -> void:
 	for role: String in ["ruler", "heir", "consort"]:
 		app._label(overview, role.capitalize())
 		household_labels[role] = app._label(overview)
+		household_labels[role].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_show_household(persons)
 	overview.move_child(household_tabs, overview.get_child_count()-1)
 	overview.add_child(HSeparator.new())
@@ -84,17 +85,19 @@ func configure(host: Control) -> void:
 
 func _legacy_tree(dynasties: VBoxContainer, persons: Dictionary, country: Dictionary) -> void:
 	app._label(dynasties,"Dynasties and family connections")
-	var picker:=OptionButton.new();dynasties.add_child(picker)
+	var picker:=OptionButton.new();picker.name="DynastyPicker";dynasties.add_child(picker)
 	var houses: Array=[]
 	for person: Dictionary in persons.get("persons",{}).values():
 		var house: String=person.get("dynasty","")
 		if not house.is_empty() and not house in houses: houses.append(house)
 	houses.sort()
-	for house: String in houses: picker.add_item(house)
+	for house: String in houses:
+		picker.add_item(house)
+		picker.set_item_metadata(picker.item_count-1,house)
 	var own: int=houses.find(str(country.get("dynasty","")))
 	if own>=0: picker.select(own)
 	app._button(dynasties,"Open dynasty",func():
-		if picker.selected>=0: preload("res://ui/dynasty_window.gd").open(app,picker.get_item_text(picker.selected)))
+		if picker.selected>=0: preload("res://ui/dynasty_window.gd").open(app,str(picker.get_item_metadata(picker.selected))))
 	app._label(dynasties,"Includes parents, children and cross-household spouses. Imported scenario rulers and generated families are marked.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func _process(_delta: float) -> void:
@@ -116,5 +119,5 @@ func _show_household(data: Dictionary) -> void:
 			household_labels[role].text = "None recorded"
 			continue
 		var skills: Dictionary = person.get("skills", {})
-		household_labels[role].text = "%s | age %d | ADM %d / DIP %d / MIL %d" % [
-			person.name, person.age, skills.get("administrative", 0), skills.get("diplomatic", 0), skills.get("military", 0)]
+		household_labels[role].text = "%s | age %d | ADM %d / DIP %d / MIL %d | Legitimacy %.1f%%" % [
+			person.name, person.age, skills.get("administrative", 0), skills.get("diplomatic", 0), skills.get("military", 0),person.get("legitimacy",100)]

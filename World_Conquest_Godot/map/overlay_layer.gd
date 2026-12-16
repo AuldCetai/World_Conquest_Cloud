@@ -75,6 +75,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 		system_font.subpixel_positioning=TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
 		system_font.hinting=TextServer.HINTING_LIGHT
 	font = system_font
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var font_path := str(data.scenario.get("font_path", ""))
 	if not font_path.is_empty() and ResourceLoader.exists(font_path):
 		font = load(font_path) as Font

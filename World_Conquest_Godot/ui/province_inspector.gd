@@ -631,7 +631,8 @@ func _update_preview(province: Dictionary) -> void:
 		_image.texture = _asset(path) if not path.is_empty() else null
 	if _missing_image==null:_missing_image=missing_art_label(_image)
 	_missing_image.visible=_image.texture==null
-	_missing_image.text="Missing image:\nassets/ui/terrain/"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
+	_missing_image.text=""
+	_missing_image.tooltip_text=""
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
 
 func _update_environment_icons(province: Dictionary) -> void:

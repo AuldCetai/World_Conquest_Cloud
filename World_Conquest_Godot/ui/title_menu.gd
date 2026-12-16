@@ -3,7 +3,7 @@ extends Control
 ## scale and accessibility remain usable on every aspect ratio.
 const Ink = preload("res://ui/title_style.gd")
 const WALL := "res://assets/backgrounds/japan_menu_dawn.png"
-const CAPTIONS := {"Continue":"Continue", "NewCampaign":"New Campaign", "LoadCampaign":"Load Campaign", "Options":"Options", "ExitGame":"Exit Game"}
+const CAPTIONS := {"Continue":"Continue", "NewCampaign":"Begin Chronicle", "LoadCampaign":"Open Chronicle", "Options":"Options", "ExitGame":"Leave"}
 var host: Control
 var buttons := {}
 var art := TextureRect.new()

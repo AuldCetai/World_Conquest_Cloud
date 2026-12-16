@@ -17,7 +17,7 @@ inline void add(json& array,const std::string& id){if(!array.is_array())array=js
 inline std::string create(json& w,const std::string& tag,const std::string& name,const std::string& role,int birth,const std::string& dynasty,const std::string& sex="male"){
     auto& m=w["people"];const auto id="person-"+std::to_string(m["next_id"].get<int>());m["next_id"]=m["next_id"].get<int>()+1;
     json skills=json::object();for(const auto key:{"administrative","diplomatic","military"})skills[key]=std::min(6,static_cast<int>(random(w)*7));
-    m["records"][id]={{"id",id},{"name",name},{"country",tag},{"branch",tag},{"roles",json::array({role})},{"birth_year",birth},{"birth_month",1},{"birth_day",1},{"birth_precision","estimated"},{"alive",true},{"dynasty",dynasty},{"sex",sex},{"parents",json::array()},{"partner",""},{"skills",skills},{"provenance","generated"}};
+    m["records"][id]={{"id",id},{"name",name},{"country",tag},{"branch",tag},{"roles",json::array({role})},{"birth_year",birth},{"birth_month",1},{"birth_day",1},{"birth_precision","estimated"},{"alive",true},{"dynasty",dynasty},{"sex",sex},{"parents",json::array()},{"partner",""},{"skills",skills},{"provenance","generated"},{"legitimacy",100.0}};
     return id;
 }
 inline void authored(json& w,const std::string& id,std::set<std::string>& loading){
@@ -59,6 +59,7 @@ inline void validate(const json& w){
     const auto& model=obj(w,"people");if(model.value("version",0)!=1||!model.contains("records")||!model["records"].is_object()||!model.contains("rng_state")||!model["rng_state"].is_number_unsigned()||!model.contains("next_id")||!model["next_id"].is_number_integer()||model["next_id"].get<int>()<1)throw std::invalid_argument("Invalid saved person model.");
     if(!model.contains("last_month")||!model["last_month"].is_number_integer()||model["last_month"].get<int>() < -1)throw std::invalid_argument("Invalid person monthly receipt.");
     const auto& records=model["records"];for(const auto& item:records.items()){const auto& p=item.value();if(item.key().rfind("person-",0)==0&&std::stoll(item.key().substr(7))>=model["next_id"].get<int>())throw std::invalid_argument("Person sequence would reuse an ID.");if(!p.is_object()||text(p,"id")!=item.key()||!p.contains("alive")||!p["alive"].is_boolean()||!p.contains("parents")||!p["parents"].is_array()||!p.contains("roles")||!p["roles"].is_array()||!p.contains("birth_year")||!p["birth_year"].is_number_integer()||num(p,"birth_year")>year(w)||num(p,"birth_month",1)<1||num(p,"birth_month",1)>12||num(p,"birth_day",1)<1||num(p,"birth_day",1)>31)throw std::invalid_argument("Invalid saved person.");
+        if(p.contains("legitimacy")&&(!p["legitimacy"].is_number()||!std::isfinite(num(p,"legitimacy"))||num(p,"legitimacy")<0||num(p,"legitimacy")>100))throw std::invalid_argument("Person legitimacy must be 0..100.");
         for(const auto key:{"administrative","diplomatic","military"})if(!obj(p,"skills").contains(key)||!p["skills"][key].is_number_integer()||num(p["skills"],key)<0||num(p["skills"],key)>6)throw std::invalid_argument("Person skills must be integers 0..6.");
         for(const auto& parent:p["parents"])if(!parent.is_string()||!records.contains(parent.get<std::string>())||parent==item.key()||num(records[parent.get<std::string>()],"birth_year")>=num(p,"birth_year"))throw std::invalid_argument("Invalid person ancestry.");
         const auto spouse=text(p,"partner");if(!spouse.empty()&&(!records.contains(spouse)||spouse==item.key()||text(records[spouse],"partner")!=item.key()))throw std::invalid_argument("Invalid spouse connection.");
@@ -69,8 +70,8 @@ inline void notify(json& w,const std::string& tag,const std::string& message);
 #include "japan_house.inc.hpp"
 inline void initialize(json& w){
     const bool upgrade=!w.contains("people");if(upgrade)w["people"]={{"version",1},{"next_id",1},{"rng_state",std::uint64_t(247123)},{"last_month",-1},{"records",json::object()}};else validate(w);
-    house::validate_clans(w);ensure_active(w);house::setup(w);std::vector<std::string> leaders;for(const auto& g:obj(obj(w,"nation"),"leaders").items())leaders.push_back(g.key());for(const auto& g:leaders)link_general(w,g);sync_households(w);
-    if(upgrade)w["log"].push_back("Person model v1 initialized: scenario rulers and sourced households; uncertain dates/families explicitly marked.");
+    house::validate_clans(w);ensure_active(w);house::setup(w);std::vector<std::string> leaders;for(const auto& g:obj(obj(w,"nation"),"leaders").items())leaders.push_back(g.key());for(const auto& g:leaders)link_general(w,g);for(auto& person:w["people"]["records"])if(!person.contains("legitimacy"))person["legitimacy"]=100.0;sync_households(w);
+    if(upgrade)w["log"].push_back("The ruling households and their family records have been assembled.");
 }
 inline void notify(json& w,const std::string& tag,const std::string& message){if(tag==text(w,"player_tag")){w["log"].push_back(message);if(w["log"].size()>150)w["log"].erase(w["log"].begin());}}
 inline void kill(json& w,const std::string& id){auto& p=w["people"]["records"][id];if(!alive(p))return;p["alive"]=false;p["death_year"]=year(w);p["death_day"]=w.at("day");p["age_at_death"]=age(w,p);notify(w,text(p,"country"),text(p,"name")+" has died.");
