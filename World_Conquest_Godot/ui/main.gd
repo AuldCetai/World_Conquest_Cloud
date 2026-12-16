@@ -51,6 +51,9 @@ var war_banner_bar: HFlowContainer
 var _war_banner_buttons: Dictionary = {}
 var _campaign_tabs: TabContainer
 var _hud_frames: Dictionary = {}
+var realm_name: Label
+var _realm_text: Node
+var _setup_identity: Label
 var country_flag: TextureRect
 var date_label: Label
 var treasury_label: Label
@@ -141,7 +144,10 @@ var _files := preload("res://ui/campaign_files.gd").new()
 
 
 func _ready() -> void:
-	get_window().title = "World Conquest v" + str(ProjectSettings.get_setting("application/config/version","251"))
+	_realm_text = preload("res://ui/realm_text.gd").new()
+	add_child(_realm_text)
+	_realm_text.setup(self)
+	get_window().title = "World Conquest"
 	TranslationServer.set_locale("en")
 	Keybindings.install()
 	set_process(false)
@@ -380,6 +386,11 @@ func _hud_stat(parent: HBoxContainer, text: String, symbol: String) -> Label:
 	var label := _label(group, text)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size", 15)
+	label.custom_minimum_size = Vector2(102 if symbol=="manpower" else 78,40)
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	group.custom_minimum_size = Vector2(127 if symbol=="manpower" else 103,42)
+	group.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	return label
 
@@ -387,7 +398,7 @@ func _hud_stat(parent: HBoxContainer, text: String, symbol: String) -> Label:
 func _set_hud_tooltip(label: Label, text: String) -> void:
 	# The entire stat (including its emblem) is one hover target.
 	label.tooltip_text = text
-	label.get_parent().tooltip_text = text
+	label.get_parent().tooltip_text = label.text + "\n" + text
 
 
 func _hud_signed_change(field: String, change: float) -> String:
@@ -485,7 +496,9 @@ func _build_interface() -> void:
 	var panel := _hud_frame("strip")
 	root.add_child(panel)
 	var strip := HBoxContainer.new()
-	strip.add_theme_constant_override("separation", 8)
+	strip.add_theme_constant_override("separation", 4)
+	strip.name = "FixedInfobar"
+	panel.custom_minimum_size.y = 56
 	panel.add_child(strip)
 	country_flag = TextureRect.new()
 	country_flag.name = "NationManagementFlag"
@@ -499,6 +512,13 @@ func _build_interface() -> void:
 	country_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	country_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	strip.add_child(country_flag)
+	realm_name = _label(strip, "")
+	realm_name.name = "PlayerRealmName"
+	realm_name.custom_minimum_size = Vector2(102,42)
+	realm_name.clip_text = true
+	realm_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	realm_name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	realm_name.add_theme_font_size_override("font_size",15)
 	treasury_label = _hud_stat(strip, "Gold —", "income")
 	_hud_divider(strip)
 	manpower_label = _hud_stat(strip, "Manpower —", "manpower")
@@ -524,6 +544,8 @@ func _build_interface() -> void:
 	menu_button.custom_minimum_size = Vector2(80, 39)
 	date_label = _label(strip, "1 Jan 1400")
 	date_label.name = "CampaignDate"
+	date_label.custom_minimum_size = Vector2(108,42)
+	date_label.clip_text = true
 	date_label.add_theme_font_size_override("font_size", 16)
 	date_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	speed = SpeedControl.new()
@@ -616,6 +638,9 @@ func _build_interface() -> void:
 	location.add_child(_province_inspector)
 	var building_page := _province_inspector.page_body("Buildings")
 	var goods_page := _province_inspector.page_body("Goods")
+	_mount_sidebar_close(province_heading.get_node("CloseSelection"), _province_inspector._preview)
+	province_heading.reparent(_province_inspector.page_body("Details"))
+	_province_inspector.page_body("Details").move_child(province_heading,0)
 	var focus := HBoxContainer.new()
 	focus.name = "DevelopmentFocus"
 	goods_page.add_child(focus)
@@ -717,9 +742,10 @@ func _build_interface() -> void:
 	_army_sidebar=ScrollContainer.new();_army_sidebar.name="ArmySidebar";_army_sidebar.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED;map_stage.add_child(_army_sidebar)
 	world_map.set_meta("army_inspector", _army_sidebar)
 	var army_content:=VBoxContainer.new();army_content.size_flags_horizontal=Control.SIZE_EXPAND_FILL;_army_sidebar.add_child(army_content)
-	_sidebar_close(army_content)
+	var army_heading := _sidebar_close(army_content)
 	var army_panel:=PanelContainer.new();army_panel.theme=CampaignStyle.parchment_theme();army_content.add_child(army_panel)
 	_army_inspector=preload("res://ui/army_inspector.gd").new();army_panel.add_child(_army_inspector);_army_inspector.configure(self);_army_sidebar.hide()
+	_mount_sidebar_close(army_heading.get_node("CloseSelection"),army_panel)
 	for button: Button in _army_order_buttons:button.disabled=true
 	var status_bar := _hud_frame("status")
 	root.add_child(status_bar)
@@ -748,6 +774,7 @@ func _build_interface() -> void:
 func _texture(path: String) -> Texture2D:
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return null
+	if path.begins_with("res://assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
 	if FileAccess.file_exists(path + ".import") and ResourceLoader.exists(path):
 		var texture = load(path)
 		if texture is Texture2D:
@@ -937,8 +964,8 @@ func _show_setup(preferred_map: String = "") -> void:
 	_theme_dialog(setup_window)
 	# An exclusive child suppresses the title bar's close request on Windows.
 	setup_window.exclusive = false
-	setup_window.title = "World Conquest Setup"
-	setup_window.ok_button_text = "Start Game"
+	setup_window.title = "Choose a Realm"
+	setup_window.ok_button_text = "Begin"
 	var dialog := setup_window
 	dialog.canceled.connect(func():
 		if setup_window == dialog:
@@ -961,7 +988,7 @@ func _show_setup(preferred_map: String = "") -> void:
 		dark_theme = index == 0
 		_apply_theme())
 	body.add_child(colors)
-	_label(body, "AI difficulty")
+	_label(body, "Rival rulers")
 	var difficulty := OptionButton.new()
 	difficulty.name = "DifficultySelector"
 	for value: String in ["Easy", "Normal", "Hard"]: difficulty.add_item(value)
@@ -991,6 +1018,10 @@ func _show_setup(preferred_map: String = "") -> void:
 	setup_flag.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	setup_flag.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	country_row.add_child(setup_flag)
+	_setup_identity = _label(country_row)
+	_setup_identity.name = "ChosenRealmIdentity"
+	_setup_identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_setup_identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	recommended_flags = HFlowContainer.new()
 	recommended_flags.name = "RecommendedFlags"
 	body.add_child(recommended_flags)
@@ -1040,6 +1071,7 @@ func _setup_map_selected(index: int) -> void:
 	_setup_catalog = parsed if parsed is Dictionary else {}
 	_prepare_setup_map(entry)
 	_setup_all_countries = _setup_catalog.get("countries", {})
+	_realm_text.configure(_setup_all_countries)
 	var active: Dictionary = {}
 	for province: Dictionary in _setup_catalog.get("provinces", {}).values():
 		if province.get("habitable", false) and not province.get("water", false) and str(province.get("terrain", "")) not in ["Ocean", "Sea Zone"] and not province.get("impassable", false): active[str(province.owner)] = int(active.get(str(province.owner), 0)) + 1
@@ -1056,7 +1088,7 @@ func _setup_map_selected(index: int) -> void:
 		if tag not in eligible: continue
 		var country: Dictionary = _setup_all_countries[tag]
 		var i := country_menu.item_count
-		country_menu.add_item("%s - %s" % [tag, country.name])
+		country_menu.add_item(str(country.get("short_name",country.name)))
 		country_menu.set_item_metadata(i, country)
 		var flag := preload("res://ui/nation_flag_button.gd").new()
 		flag.icon = _texture(str(country.get("flag_texture", "")))
@@ -1124,6 +1156,7 @@ func _close_nation_picker() -> void:
 func _setup_country_selected(index: int) -> void:
 	var country: Dictionary = country_menu.get_item_metadata(index)
 	setup_flag.texture = _texture(country.get("flag_texture", ""))
+	_setup_identity.text = "%s\nRuler: %s" % [country.get("short_name",country.get("name","")),country.get("starting_ruler","Not recorded")]
 	for button: Button in recommended_flags.get_children(): button.set_pressed_no_signal(button.nation.tag == country.tag)
 	# Retain the complete country record so the flag and current tag stay in sync.
 
@@ -1178,6 +1211,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
+	_realm_text.configure(map_catalog.get("countries",{}))
 	var japan : bool = map_catalog.get("id","") in ["japan_1400","world_1400","north_america"]
 	_quick_bar.visible = map_catalog.get("id","")=="japan_1400"
 	var building_grid := find_child("BuildingIcons",true,false)
@@ -1460,6 +1494,8 @@ func _render_state(next: Dictionary) -> void:
 	var date: Dictionary = state.date
 	date_label.text = "%d %s %d" % [date.day, MONTHS[int(date.month) - 1], date.year]
 	var country: Dictionary = state.countries[state.player_tag]
+	realm_name.text = str(country.get("short_name",country.get("name","")))
+	realm_name.tooltip_text = realm_name.text
 	treasury_label.text = "Gold\n%.2f" % country.get("treasury", 0.0)
 	stability_label.text = "Stability\n%d" % country.get("stability", 0)
 	var gold_lines := PackedStringArray(["Treasury balance. Actual net changes include spending, loans and events."])
@@ -2731,6 +2767,18 @@ func _sidebar_close(body: Control) -> HBoxContainer:
 		var style:=StyleBoxFlat.new();style.bg_color=Color("#756b59") if state_name=="normal" else Color("#99866a");style.border_color=Color("#d9c8a9");style.set_border_width_all(1);style.set_corner_radius_all(14);button.add_theme_stylebox_override(state_name,style)
 	button.add_theme_color_override("font_color",Color.WHITE)
 	return row
+
+func _mount_sidebar_close(button: Button, panel: Control) -> void:
+	var overlay := Control.new()
+	overlay.name = "CornerControls"
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(overlay)
+	button.reparent(overlay)
+	button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	button.offset_left = -32
+	button.offset_right = -4
+	button.offset_top = 4
+	button.offset_bottom = 32
 
 func _choose_claim_advisor() -> void:
 	if selected_province.is_empty():return

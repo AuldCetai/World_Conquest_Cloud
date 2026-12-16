@@ -1,3 +1,45 @@
+WORLD CONQUEST v254 - Historical simulation UI (2026-12-16)
+Branch: v251-regional-baseline
+
+World, North America and Japan remain playable here. No Japan-only v252/v253 UI
+or subsequent Japan atlas/gameplay features were merged by this update.
+
+Province and army close controls are mounted on their sidebar frame corners.
+The province owner-diplomacy row belongs inside Details, keeping the image/frame
+at the top for owned and foreign locations. Existing diplomacy actions remain.
+Infobar statistics/date have fixed, clipped cells independent of numeric text.
+The ruling realm's short name appears beside its flag; full values are available
+in hover text. Large treasury/manpower values cannot move the remaining controls.
+
+Province/Area map labels use the bundled Sekuya font with gentle per-letter
+curvature, interior containment and overlap checks. Geometry/glyph metrics are
+built once per map and retained across camera/mode/day changes. Country label
+ownership invalidation remains unchanged. Before/after images:reports/ui_v254/.
+
+ui/realm_text.gd translates visible country IDs to short names and replaces
+scenario/game/campaign terminology with historical-setting/chronicle wording.
+Actions, save keys, IDs, OptionButton/Tree metadata, BBCode URL targets, paths and
+editor inputs remain unchanged. Internal person provenance is retained; court
+views omit technical source/fictional-character notes. Missing artwork keeps
+its blank area instead of showing an asset filename. Tooltips remain white.
+Chosen realm and starting ruler are shown beside the selected setup flag.
+
+All tracked people have saved legitimacy (0..100), initially100. Existing saves
+without the optional field initialize it to100 on load; explicit values persist
+and invalid saved ranges/types are rejected. Household, Court and family/council
+tooltips show it. It has no new succession, AI or economic effect in this release.
+Newly born/hired/generated people use the same person factory/default.
+
+Flags retain their existing original artwork/resolution and gain lossless cached
+mipmaps, with a64-entry shared cache and selective UI/map filtering. This improves
+small-scale presentation; it does not invent detail or replace historical designs.
+Text uses normal filtering. Closing a popup refreshes cached visible text drawing
+once to handle shared system-font atlas growth, preserving widgets and layout.
+
+Native DLL rebuilt with static Windows x64 C++20/O2 (LLVM MinGW). User storage
+identity, province IDs, all geography/scenario data and save envelope are retained.
+See reports/VALIDATION_V254.txt. GT510/whole-turn acceptance was not established.
+
 GODOT v251 - World / North America regional upgrade (2026-12-14)
 Continue using Play_World_Conquest.cmd in this cloud project.
 

@@ -1,3 +1,19 @@
+World Conquest v254 - 2026-12-16
+
+- Mount province/army close X on the sidebar corner; move the owner-diplomacy
+  row into Details so foreign selections keep the same top corner.
+- Stabilize infobar geometry for changing values and add the player's short name.
+- Add cached, contained curved Sekuya Province/Area labels to all maintained maps.
+- Resolve visible country IDs to short names without rewriting machine references,
+  metadata or editor input; use historical chronicle terminology in the interface.
+- Add chosen realm/ruler next to the setup flag; remove technical art/provenance
+  text from normal views while preserving internal diagnostics/person records.
+- Add optional saved per-person legitimacy, default100, including future people,
+  old-save initialization, bounds validation and Court/Household/family display.
+- Cache lossless full-source flag mipmaps, bounded64; keep filtering selective.
+- Preserve sidebar glyph drawing when closing popups without rebuilding the UI.
+- Focused native/GUI/pixel evidence and before/after images in reports/ui_v254/.
+
 World Conquest Godot v251 regional update - 2026-12-14
 
 - Preserve the multi-map release on v251-regional-baseline. Future work

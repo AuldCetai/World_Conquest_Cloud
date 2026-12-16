@@ -1,0 +1,52 @@
+{
+  "version": 254,
+  "branch": "v251-regional-baseline",
+  "source_commit": "d65c017226b060408a63e1c7021c94a4c56e1d23",
+  "save_format": "world-conquest-godot-1",
+  "optional_person_legitimacy": {
+    "version": 1,
+    "minimum": 0,
+    "maximum": 100,
+    "old_save_default": 100,
+    "new_person_default": 100,
+    "balance_effects": false
+  },
+  "gui_checks": 50,
+  "native_cpp_checks": "shared-field tests run on Japan source; baseline DLL exercised by GUI",
+  "playable_maps": [
+    "world_1400",
+    "north_america",
+    "japan_1400"
+  ],
+  "native_dll_sha256": "3fb8349895975689e1f7b184643bc42dee2a60601fb95d5833ec8a40b6b4c77c",
+  "scenario_sha256": {
+    "japan_1400": {
+      "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1",
+      "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
+      "render_triangles.json": "83e6527626a17b720a35f75906a82b91ed2e9a674075e19336c90a4eb0448c87"
+    },
+    "world_1400": {
+      "borders.bin": "47e5957223b4942da70e7419ed958a05d50e30e0e6d82c534d0dcfd060988964",
+      "geometry.bin": "f12f720ccc5b1a170642952b4b8edc57670dda935036bab574f930f44d92fe85",
+      "map.json": "16e3252edc750ea134f896904f22e4854d32160a8550a4866e0043cac3f46404",
+      "polygons.json": "efbe10f96a62396f64bbdba298de7ca11bf0ae7d4079b7eb12a75b3232216621"
+    },
+    "north_america": {
+      "borders.bin": "fc470a7546de4599e3cb65124b983b832a0dae6c24dfead7fbd0e32d3ffb91e1",
+      "geometry.bin": "0ac4dea96cd8dd32e9ff130b35c2fd7e8dd06824b7dd2ba3200d7b83d8bd7604",
+      "map.json": "7e370ba439212f5274c2eb08f32b846b1b9d55b4bf9018d9b38d8dabfd6f53dd",
+      "polygons.json": "564521661c38cfdcdce84d9f319e6d647427032e5f1abcc61a8cf3b420b89e42"
+    }
+  },
+  "flag_cache_limit": 64,
+  "font": "assets/fonts/Sekuya-Regular.ttf",
+  "graphics_budgets_raised": false,
+  "user_storage_identity_preserved": true,
+  "validation": "reports/VALIDATION_V254.txt",
+  "gui_checks_full": 72,
+  "gui_checks_full_maps": [
+    "japan_1400",
+    "world_1400",
+    "north_america"
+  ]
+}

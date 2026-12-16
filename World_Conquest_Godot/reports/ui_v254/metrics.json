@@ -1,0 +1,23 @@
+{
+	"japan_1400": {
+		"cached_builds": 1,
+		"curved_frame_median_ms": 43.166,
+		"drawn_names": 10,
+		"old_frame_median_ms": 43.919,
+		"static_build_us": 4950823
+	},
+	"north_america": {
+		"cached_builds": 1,
+		"curved_frame_median_ms": 40.737,
+		"drawn_names": 8,
+		"old_frame_median_ms": 40.04,
+		"static_build_us": 20442764
+	},
+	"world_1400": {
+		"cached_builds": 1,
+		"curved_frame_median_ms": 64.034,
+		"drawn_names": 35,
+		"old_frame_median_ms": 62.466,
+		"static_build_us": 58344896
+	}
+}

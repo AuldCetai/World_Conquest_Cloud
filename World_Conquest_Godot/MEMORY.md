@@ -62,3 +62,21 @@ Development scope (2026-12-14)
   graphics changes only; do not merge Japan-only UI/gameplay systems.
 - Provinces mode now uses stronger ownership tint on World/North America, with
   retained mesh IDs and unchanged Political tint. See reports/VALIDATION_MAP_GRAPHICS_V252.txt.
+
+## Shared UI and character fields v254
+
+- Explicit user request applies this release's common presentation/legitimacy
+  changes to Japan, World and North America. Preserve each branch's gameplay
+  and map-choice policy; keep Japan-only UI/features out of the multi-map branch.
+- Sidebar close controls belong on frame corners. Fixed infobar cells must not
+  resize with values. Show the ruling realm's short name beside its flag.
+- Province/Area names: Sekuya, gentle curves, retained geometry/metrics. Country
+  label position invalidates only on existing ownership/geography causes.
+- Visible country IDs become short names through realm_text; never change
+  metadata, save IDs, action payloads, BBCode link targets or editor input.
+- Normal presentation uses historical chronicle terminology. Preserve storage
+  identity/internal source provenance; hide missing-image filenames in normal UI.
+- People: optional saved legitimacy0..100, default100 for old/new persons. No
+  invented balance effects. Preserve nondefault values through save/load.
+- Flag mipmaps must not change text filtering. On popup close repaint cached
+  visible text once to handle font-atlas changes; retain widgets/layout.
