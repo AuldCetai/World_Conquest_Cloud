@@ -1,3 +1,66 @@
+WORLD CONQUEST JAPAN v255 - Ronin and imperial service (2026-12-16)
+Branch: Not-main. Multi-map baseline is unchanged.
+
+Military / Ronins lists displaced companies and your hired companies. Defeated
+peace parties receive mutual -100 diplomatic ties (other opinion circumstances
+still apply). A fully annexed clan supplies floor(population * 10% * ruler
+legitimacy% / 200) whole infantry regiments, plus surviving field/fort regiments.
+The levy is deducted from the former provinces' actual residents. Surviving hired
+ronin retain their own origin instead of becoming troops of the defeated employer.
+Companies retain regiment IDs, wounds, morale, origin and a family commander.
+Paid and promise contracts muster at the hirer's owned, controlled capital.
+
+Base hire:10 gold per 200 men. Add +4% per negative opinion point (+400% at -100)
+and +5% per Infamy to the base price; these modifiers add, rather than multiply.
+No price discount for positive opinion. Promises require nonnegative opinion.
+Holding an origin core starts a12-calendar-month restoration pledge; its calendar
+anniversary clamps to the last day of a shorter month. Restore the pledged core
+to the origin clan to fulfill it. Breach recalls surviving company regiments,
+including detachments, to market with mutual -100 ties; it never heals/refills.
+Family command survives detachments; incompatible family companies stay separate.
+New campaigns include simulated Nitta600/Kusunoki400 bands and dormant origin
+cores. These troop counts and cadet leaders are design values,not historical facts.
+
+Country / Imperial Court shows the tracked Emperor and each landed clan's support.
+Audience:25 base gold and5 prestige, once/3 months; support gain10+DIP-0.1*Infamy,
+minimum2. Support fades0.5/month. Petition:60 support,10 above incumbent,25 prestige
+available,cost20. At least12 months between appointments. Ownership of Kyoto is also required (temporary occupation is insufficient).
+Configured via country_governance.json / ronin_court.require_kyoto=true. The opening
+Ashikaga title is retained. Appointment governs shogunal bonuses/tariffs; military
+occupation never transfers the office. Later imperial succession is simulated.
+AI uses the same validated actions: paid companies with a treasury reserve,
+promises only with an already negotiable occupied core, priority liberation in
+AI peace,and imperial audiences/investiture when affordable/eligible.
+
+Right-click people in Household,Court,Council,family cards,general/army details,
+Ronins and Imperial Court for one character window. Family,consort,children,
+traits and personal ambition are in one column; retainers in the other. Personal
+ambitions are descriptive for now. Modifiers have replaceable medallion icons
+on Province Details,Household,and character cards; views use actual existing
+weather,Authority,religious,event,council and trait stores without reapplying them.
+Agents have given names and no dynasty. New generals cost10 ruler legitimacy
+in Japan,with a named member of a dynasty that rules no active clan. Non-Japan
+rules remain in the shared code but are not changed on the multi-map branch.
+
+Ordinary Japanese choices are separated by at least12 months; existing12 branched
+five-stage chains remain supported and retain their saved due choices/contexts.
+Choices show full effects and probabilities in white-text tooltips. Result-only
+windows are removed; the chronicle keeps results. Historical/succession/diplomatic
+notices remain distinct and can still occur between ordinary random choices.
+
+Compatibility: optional ronin_court schema1 in the existing save envelope. Older
+saves explicitly initialize an empty market,no free opening troops. New dormant
+origins/cores require a new campaign; existing provinces,ownership,geometry,IDs,
+terrain,links and caches are preserved. Person ambitions/retainer lists are
+additive defaults; authored names and nondefault legitimacy remain intact.
+Decisions:remove Russia/government-form decisions. Form Japan requires the
+shogunate and75% of Japanese habitable land provinces (sea/impassable excluded).
+Formation is one-time,changes the display name to Japan,preserves clan IDs and
+all existing diplomatic/person references. AI uses the same requirement checks.
+Remove the duplicate Household actions subtab; Court/Council/Dynasties remain
+direct Country tabs,with clan/quick-bar links retargeted to them.
+Validation and limitations:reports/VALIDATION_V255.txt.
+
 WORLD CONQUEST v254 - Historical simulation UI (2026-12-16)
 Branch: Not-main
 

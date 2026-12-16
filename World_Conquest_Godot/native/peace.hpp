@@ -3,6 +3,7 @@
 // Every preview is read-only. Commit prepares a complete JSON copy, then publishes
 // it only after validation, ownership, finances and military repatriation succeed.
 #include "military.hpp"
+#include "japan_ronin_court.hpp"
 #include "economy.hpp"
 #include "social_status.hpp"
 #include <functional>
@@ -168,6 +169,15 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         }
         if(std::abs(result_score)>=10){systems::reputation(staged,result_score>0?a:b,5,0);systems::reputation(staged,result_score>0?b:a,-5,0);}
         if(staged.contains("world_systems"))systems::refresh_religion(staged);
+        if(jp_service::enabled(staged)){
+            const double net=real(preview,"net_demand");
+            if(std::abs(net)>.001||std::abs(result_score)>=10){const auto victor=std::abs(net)>.001?(net>0?a:b):(result_score>0?a:b);jp_service::defeat(staged,w,victor,victor==a?b:a);}
+            // Secondary parties can be annexed by core returns/liberations too.
+            for(const auto& loser:parties)if(jp_service::owns(w,loser)&&!jp_service::owns(staged,loser)){
+                std::map<std::string,int> gains;for(const auto& [id,p]:w["provinces"].items())if(str(p,"owner")==loser)++gains[str(staged["provinces"][id],"owner")];
+                std::string victor;int greatest=0;for(const auto& [tag,n]:gains)if(tag!=loser&&tag!="Neutral"&&n>greatest){victor=tag;greatest=n;}if(!victor.empty())jp_service::defeat(staged,w,victor,loser);
+            }
+        }
         military_reconcile_capitals(staged);
         military_cleanup_inactive_countries(staged, &parties);
         prepare_military(staged,w,ended,parties);
@@ -194,7 +204,16 @@ inline json peace_pay_reparations(json& w,int month_index){
 }
 
 inline json peace_build_ai_offer(const json& w,const std::string& winner,const std::string& loser,bool unconditional=false){
-    using namespace peace_detail;json offer=peace_empty_offer(winner,loser);std::vector<std::pair<double,std::string>> choices;const auto& ps=object(w,"provinces");
+    using namespace peace_detail;json offer=peace_empty_offer(winner,loser);
+    if(jp_service::enabled(w))for(const auto& company:object(object(w,"ronin_court"),"companies")){
+        const auto origin=str(company,"origin");if(str(company,"employer")!=winner||str(company,"contract")!="promise"||company.value("restored",false))continue;
+        const auto candidates=core_candidates(w,loser);
+        const bool possible=object(candidates,"dormant").contains(origin);
+        if(!possible)continue;
+        auto release=offer;release["concessions"][loser]["liberate"].push_back(origin);
+        if(peace_preview(w,release,unconditional,false,false).value("accepted",false))return release;
+    }
+    std::vector<std::pair<double,std::string>> choices;const auto& ps=object(w,"provinces");
     for(const auto& item:ps.items())if(str(item.value(),"owner")==loser&&(controller(item.value())==winner||(unconditional&&controller(item.value())==loser))){const auto& p=item.value();const double dev=development(p),income=real(p,"base_income")+dev;bool adjacent=false;for(const auto& nv:array(p,"neighbors"))if(nv.is_string()&&str(object(ps,nv.get<std::string>()),"owner")==winner)adjacent=true;const auto good=str(p,"resource","food");const double desire=income*3.+dev*4.+building_count(p)*3.+8.*adjacent+20.*(capital(w,loser)==item.key())+real(prices(w),good,1.)*std::max(0.,8.-real(object(object(object(w,"countries"),winner),"resources"),good))/8.;choices.push_back({desire,item.key()});}
     std::sort(choices.begin(),choices.end(),[](const auto& a,const auto& b){return a.first!=b.first?a.first>b.first:a.second<b.second;});auto& terms=offer["concessions"][loser];
     // Internal bids only need acceptance. The final commit still builds and

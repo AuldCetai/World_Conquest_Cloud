@@ -1379,7 +1379,21 @@ inline json military_merge(json& w,const std::string& tag,const std::vector<std:
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(keys.size()<2)return result(false,"Select at least two stationary armies.");
     std::set<std::string> seen;std::string province;
     for(const auto& key:keys){if(!seen.insert(key).second||!as.contains(key)||str(as[key],"owner")!=tag||str(as[key],"status")!="stationed")return result(false,"Merge requires distinct stationary armies you control.");const auto p=str(as[key],"province");if(province.empty())province=p;if(p!=province||controller(w["provinces"][p])!=tag)return result(false,"Armies must be in the same controlled province.");}
-    auto& host=as[keys.front()];for(std::size_t i=1;i<keys.size();++i){auto& other=as[keys[i]];for(const auto& r:other["regiments"])host["regiments"].push_back(r);other["regiments"]=json::array();other["status"]="merged";other["merged_into"]=keys.front();other["men"]=0;other["composition"]={{"infantry",0},{"cavalry",0},{"artillery",0}};}update(host);auto out=result(true,"Armies merged without changing regiment identities.");out["army_id"]=keys.front();return out;
+    std::string family,ronin_leader;
+    for(const auto& key:keys)for(const auto& r:array(as[key],"regiments")){
+        const auto& company=object(object(object(w,"ronin_court"),"companies"),str(r,"ronin_company"));
+        if(company.empty())continue;
+        const auto f=str(company,"family",str(object(object(w,"countries"),str(company,"origin")),"dynasty"));
+        if(!family.empty()&&family!=f)return result(false,"Ronin companies of different families retain separate commands.");
+        family=f;ronin_leader=str(as[key],"general_id",str(company,"leader"));
+    }
+    auto& host=as[keys.front()];for(std::size_t i=1;i<keys.size();++i){auto& other=as[keys[i]];for(const auto& r:other["regiments"])host["regiments"].push_back(r);other["regiments"]=json::array();other["status"]="merged";other["merged_into"]=keys.front();other["men"]=0;other["composition"]={{"infantry",0},{"cavalry",0},{"artillery",0}};}update(host);
+    if(!ronin_leader.empty()){
+        for(const auto& key:keys)w["nation"]["assignments"].erase(key);
+        host["general_id"]=ronin_leader;host["leader_skills"]=object(object(object(w,"nation"),"leaders"),ronin_leader).value("skills",json::object());
+        w["nation"]["assignments"][keys.front()]=ronin_leader;
+    }
+    auto out=result(true,"Armies merged without changing regiment identities.");out["army_id"]=keys.front();return out;
 }
 
 inline json military_split(json& w,const std::string& tag,const std::string& key,const json& counts) {

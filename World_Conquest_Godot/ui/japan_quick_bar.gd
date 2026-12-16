@@ -96,7 +96,7 @@ func _execute(action: String, generation: int) -> void:
 			app._open_nation_management("Country")
 			var panel = app._nation_panel.bodies.Country.get_child(0)
 			panel.current_tab = 0
-			panel.household_tabs.current_tab = 2
+			panel.current_tab = panel.get_node("Dynasties").get_index()
 			app.PopupLayout.fit(app._nation_dialog)
 		"army": _next_army()
 		_: _province_page("Details" if action == "capital" else Keys.TITLES[action])

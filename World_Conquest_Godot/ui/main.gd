@@ -636,6 +636,7 @@ func _build_interface() -> void:
 	location.name = "Location Details"
 	tabs.add_child(location)
 	_province_inspector = ProvinceInspector.new()
+	_province_inspector.host = self
 	_province_inspector.name = "ProvinceInspector"
 	_province_inspector.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_province_inspector.nation_focus.connect(func(tag: String):
@@ -1270,7 +1271,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
-	_realm_text.configure(map_catalog.get("countries",{}))
+	_realm_text.configure(response.get("countries",map_catalog.get("countries",{})))
 	var japan : bool = map_catalog.get("id","")=="japan_1400"
 	_quick_bar.visible = japan
 	_title_audio.set_music_active(japan)
@@ -1399,6 +1400,7 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command in ["royal_marriage","clan_order"]: _nation_panel.invalidate("Diplomacy")
 			if command in ["take_loan","repay_loan","bankruptcy","hire_person","hire_general","developer_option","reform","government","royal_marriage","advisor","decision","agent_task"]: _nation_panel.invalidate("Country")
 		_render_state(Native.invoke("snapshot"))
+		if command == "decision":_realm_text.configure(state.countries)
 		if is_instance_valid(_nation_panel):
 			var section: String=NationManagement.SECTIONS[_nation_panel.current_tab]
 			if not _nation_panel.built.has(section):
@@ -2029,7 +2031,7 @@ func _update_diplomacy_button(province: String) -> void:
 	if not _province_diplomacy.visible or _province_diplomacy.get_meta("owner_tag","") == tag: return
 	_province_diplomacy.set_meta("owner_tag",tag)
 	_province_diplomacy.icon = world_map.data.flag(tag)
-	var clan := str(map_catalog.countries.get(tag,{}).get("short_name",state.countries[tag].get("name",tag)))
+	var clan := str(state.countries[tag].get("short_name",state.countries[tag].get("name",tag)))
 	_province_diplomacy.text = "Diplomacy   ·   " + clan
 	_province_diplomacy.tooltip_text = "Open diplomacy with %s, the owner of this province." % clan
 
@@ -2176,7 +2178,7 @@ func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
 
 
 func _nation_flag(parent: Node, tag: String) -> Button:
-	var name := str(map_catalog.get("countries", {}).get(tag, {}).get("short_name", state.get("countries", {}).get(tag, {}).get("name", tag)))
+	var name := str(state.get("countries", {}).get(tag, {}).get("short_name",state.get("countries", {}).get(tag, {}).get("name",tag)))
 	var button := _button(parent, name, func():
 		var capital := str(world_map.data.countries.get(tag, {}).get("capital", ""))
 		if not capital.is_empty(): world_map.focus_province(capital))
@@ -2275,13 +2277,14 @@ func _open_generals() -> void:
 	if state.is_empty():
 		return
 	var body := _dialog("Generals")
-	_button(body, "Hire General (50 gold)", func(): _act("hire_general"))
+	_button(body, "Hire General (10 ruler legitimacy)" if state.id=="japan_1400" else "Hire General (50 gold)", func(): _act("hire_general"))
 	var summary: Dictionary = Native.invoke("society").get("nation", {})
 	for key in summary.get("leaders", {}):
 		var leader: Dictionary = summary.leaders[key]
 		if leader.get("owner") != state.player_tag or leader.get("retired", false): continue
 		if leader.has("jp_command"): preload("res://ui/battle_command.gd").add_card(body,leader.jp_command)
-		_label(body, "%s - skills %s - service until day %s" % [leader.get("name", key), leader.get("skills", {}), leader.get("until_day", "Unknown")])
+		var person_label: Label = _label(body, "%s - skills %s - service until day %s" % [leader.get("name", key), leader.get("skills", {}), leader.get("until_day", "Unknown")])
+		preload("res://ui/character_card.gd").bind_person(person_label,self,str(leader.get("person_id","")))
 		_button(body, "Assign " + leader.get("name", str(key)), func():
 			_act("assign_general", {"leader": key, "army": selected_army}), false)
 	PopupLayout.show_body(body)
@@ -2302,6 +2305,12 @@ func _open_military(body: VBoxContainer = null) -> void:
 	if body == null:
 		_open_nation_management("Military")
 		return
+	var pages:=TabContainer.new();body.add_child(pages)
+	var armies_page:=VBoxContainer.new();armies_page.name="Armies";pages.add_child(armies_page)
+	var ronins:=preload("res://ui/ronin_panel.gd").new();pages.add_child(ronins);ronins.configure(self)
+	_open_military_overview(armies_page)
+
+func _open_military_overview(body: VBoxContainer) -> void:
 	_label(body, "Army tradition: %.1f" % state.countries[state.player_tag].get("tradition", 0))
 	_label(body, "Soldiers %d / %d · base monthly upkeep %.2f" % [state.military.get("men", 0), state.military.get("army_capacity", 0), state.countries[state.player_tag].get("monthly_army_upkeep", 0)])
 	_button(body, "Generals", _open_generals)

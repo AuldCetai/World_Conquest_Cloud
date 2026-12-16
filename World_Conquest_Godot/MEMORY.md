@@ -78,3 +78,29 @@
   invented balance effects. Preserve nondefault values through save/load.
 - Flag mipmaps must not change text filtering. On popup close repaint cached
   visible text once to handle font-atlas changes; retain widgets/layout.
+
+## Japan service systems v255
+
+- Maintain ronin logic separately in native/japan_ronin_court.hpp. Preserve origin
+  and regiment provenance through hire,detachments,annexation and contract failure.
+- Civilian levy is at most10% * ruler legitimacy%,rounded down to200-man regiments;
+  deduct actual provincial population. Preserve surviving wounds/morale/IDs.
+- Mutual -100 diplomatic ties on defeat/broken promise are one saved bilateral
+  value; do not stack a daily penalty. Other opinion circumstances still apply.
+- Hire price modifiers are additive:4%/negative opinion point +5%/Infamy. Promises
+  need nonnegative opinion;12 calendar months from first held origin core.
+- Imperial appointment requires support,prestige AND ownership of Kyoto,per the
+  latest user answer. Occupation alone cannot satisfy it. AI uses shared rules.
+- No new starting troops on old-save load. Opening dormant origins are a new-
+  campaign data addition. Keep model versioning/validation and retained save IDs.
+- Events:annual floor for ordinary choices,existing saved multi-stage chains,
+  white full-effect tooltips,no extra consequence-only popup. Results in chronicle.
+- Right-click character identity must use stable person IDs,not localized captions.
+  Personal ambition is descriptive. Agents have names/no dynasty;Japan general
+  appointments cost ruler legitimacy and select a non-ruling family.
+- Modifier medallions project authoritative active stores; never reapply balance
+  effects during UI refresh. Keep tooltip text white and panels viewport-bounded.
+
+- Decisions on Japan:Form Japan at75% habitable land plus shogunate,one-time,
+  stable clan ID. No Russia/government-form decisions. No Household actions
+  inner tab; clan/quick-bar navigation targets direct Country tabs.

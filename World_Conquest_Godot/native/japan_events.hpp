@@ -188,9 +188,8 @@ public:
         const auto& target=object(item,"context");
         const double mean=real(item,"income");
         auto close=[&](const string& description){
-            queue.front()={{"type","jp_outcome"},{"id",id},{"title",item.at("title")},{"heading","Consequences"},
-                {"category",item.at("category")},{"chain",str(item,"chain")},{"place",item.at("place")},{"description",description}};
-            copy_art(item,queue.front());
+            queue.erase(queue.begin());
+            (void)description;
             return json{{"ok",true}};
         };
         if(!ids_.count(id) || !eligible_date(get(id),history,year,month) ||
@@ -228,7 +227,7 @@ public:
             if(military_detail::neutral(tag) || !active.count(tag) || country.value("eliminated",false))continue;
             if(tag==human && !rng.at("pending").empty())continue;
             auto& history=rng["jp"][tag];
-            if(month-number(history,"last",-100)<number(rules_,"minimum_month_index_gap",3))continue;
+            if(month-number(history,"last",-100)<std::max(12,number(rules_,"minimum_month_index_gap",12)))continue;
             auto& due=history["due"];
             if(!due.is_array())due=json::array();
             std::sort(due.begin(),due.end(),[](const auto& a,const auto& b){

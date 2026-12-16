@@ -1,13 +1,34 @@
 {
   "version": 1,
   "commands": {
-    "battle_simulator_catalog": {"kind":"interface","implementation":"List available units and options for the standalone battle simulator"},
-    "battle_simulate": {"kind":"interface","implementation":"Run a standalone battle preview without issuing campaign orders"},
-    "clan_origins": {"kind":"interface","implementation":"Preview Japanese household traditions during campaign setup"},
-    "clan": {"kind":"interface","implementation":"Dynastic line, house register, eligibility and annual benefits"},
-    "clan_order": {"kind":"planner","implementation":"people::house::plan uses the shared treasury and transition checks for clan affairs"},
-    "maritime": {"kind":"interface","implementation":"Port command eligibility, fleet duties and costs"},
-    "maritime_order": {"kind":"planner","implementation":"jp_maritime::month assigns AI port commands and settles monthly costs"},
+    "battle_simulator_catalog": {
+      "kind": "interface",
+      "implementation": "List available units and options for the standalone battle simulator"
+    },
+    "battle_simulate": {
+      "kind": "interface",
+      "implementation": "Run a standalone battle preview without issuing campaign orders"
+    },
+    "clan_origins": {
+      "kind": "interface",
+      "implementation": "Preview Japanese household traditions during campaign setup"
+    },
+    "clan": {
+      "kind": "interface",
+      "implementation": "Dynastic line, house register, eligibility and annual benefits"
+    },
+    "clan_order": {
+      "kind": "planner",
+      "implementation": "people::house::plan uses the shared treasury and transition checks for clan affairs"
+    },
+    "maritime": {
+      "kind": "interface",
+      "implementation": "Port command eligibility, fleet duties and costs"
+    },
+    "maritime_order": {
+      "kind": "planner",
+      "implementation": "jp_maritime::month assigns AI port commands and settles monthly costs"
+    },
     "road_quote": {
       "kind": "interface",
       "implementation": "Japan provincial road tiers, bonuses and purchase checks"
@@ -291,6 +312,30 @@
     "decision": {
       "kind": "planner",
       "implementation": "actors::ai expands agents and forms eligible Russia; government decisions use shared gate"
+    },
+    "ronins": {
+      "kind": "interface",
+      "implementation": "Read-only service/person/modifier projection; no decision to automate."
+    },
+    "character": {
+      "kind": "interface",
+      "implementation": "Read-only service/person/modifier projection; no decision to automate."
+    },
+    "modifiers": {
+      "kind": "interface",
+      "implementation": "Read-only service/person/modifier projection; no decision to automate."
+    },
+    "imperial_court": {
+      "kind": "interface",
+      "implementation": "Read-only service/person/modifier projection; no decision to automate."
+    },
+    "hire_ronin": {
+      "kind": "planner",
+      "implementation": "jp_service::ai uses shared paid hire with reserve; promises only with an already occupied origin core and at least80 warscore against AI. peace_build_ai_offer prioritizes the promised liberation."
+    },
+    "imperial_order": {
+      "kind": "planner",
+      "implementation": "jp_service::court_ai uses the same influence and petition validation on monthly country updates."
     }
   },
   "automatic": [

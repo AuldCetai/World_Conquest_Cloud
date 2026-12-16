@@ -471,7 +471,11 @@ inline json nation_daily(json& world,const json& rules,int day) {
 // cannot reroll the next general. Randomness is intentionally native, not Python.
 inline json nation_hire_general(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
     using namespace nation_detail;nation_initialize(world,rules);if(!known(world,tag))return result(false,"Unknown country.");
-    auto& c=world["countries"][tag];double cost=state_finance::price(world,tag,num(rules,"general_cost",50.));if(num(c,"treasury")<cost)return result(false,"Insufficient treasury.");
+    auto& c=world["countries"][tag];const bool japan=systems::text(world,"id")=="japan_1400";
+    const auto ruler=systems::text(object(c,"household_people"),"ruler");
+    const double legitimacy_cost=systems::num(object(object(world,"country_rules"),"ronin_court"),"general_legitimacy_cost",10.);
+    if(japan&&(!object(object(world,"people"),"records").contains(ruler)||num(world["people"]["records"][ruler],"legitimacy",100)<legitimacy_cost))return result(false,"The ruler lacks legitimacy to appoint a general.");
+    double cost=japan?0.:state_finance::price(world,tag,num(rules,"general_cost",50.));if(num(c,"treasury")<cost)return result(false,"Insufficient treasury.");
     if(!rolls.is_null()&&(!rolls.is_array()||rolls.size()!=4))return result(false,"General skills need four0..2 rolls.");
     if(rolls.is_array())for(const auto& v:rolls)if(!v.is_number_integer()||num(v)<0||num(v)>2)return result(false,"General rolls must be whole0..2.");
     auto& n=world["nation"];int number=integer(n,"next_leader",1);n["next_leader"]=number+1;
@@ -484,6 +488,7 @@ inline json nation_hire_general(json& world,const json& rules,const std::string&
         skills[stat]=std::min(6,base+roll);++index;
     }
     c["treasury"]=economy_money(num(c,"treasury")-cost);
+    if(japan)world["people"]["records"][ruler]["legitimacy"]=std::max(0.,num(world["people"]["records"][ruler],"legitimacy",100)-legitimacy_cost);
     n["leaders"][id]={{"owner",tag},{"name","General "+digits},{"skills",skills},{"hired_day",day},{"until_day",day+integer(rules,"general_service_days",7300)},{"retired",false}};
     people::link_general(world,id);
     military_detail::japan_command::init(world,id);
@@ -494,6 +499,11 @@ inline json nation_assign_general(json& world,const json& rules,const std::strin
     if(!object(object(world,"military"),"armies").contains(army)||!n["leaders"].contains(leader))return result(false,"Choose your available general and a stationary army.");
     auto& a=world["military"]["armies"][army];const auto& g=n["leaders"][leader];auto status=str(a,"status","");
     if(owner(a)!=tag||owner(g)!=tag||(status!="stationed"&&status!="visiting")||flag(g,"retired"))return result(false,"Choose your available general and a stationary army.");
+    for(const auto& regiment:military_detail::array(a,"regiments")){
+        const auto& company=object(object(object(world,"ronin_court"),"companies"),str(regiment,"ronin_company"));
+        const auto& person=object(object(object(world,"people"),"records"),str(g,"person_id"));
+        if(!company.empty()&&str(person,"dynasty")!=str(company,"family",str(object(object(world,"countries"),str(company,"origin")),"dynasty")))return result(false,"A ronin company must retain a general of its origin family.");
+    }
     for(auto it=n["assignments"].begin();it!=n["assignments"].end();)if(str(it.value())==leader) {
         if(object(object(world,"military"),"armies").contains(it.key())) {auto& previous=world["military"]["armies"][it.key()];previous["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};previous.erase("general_id");}
         it=n["assignments"].erase(it);

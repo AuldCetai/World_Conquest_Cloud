@@ -1409,60 +1409,6 @@
     }
   },
   "decisions": {
-    "government_tribal_council": {
-      "name": "Establish Tribal Council",
-      "government": "tribal_council",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "A flexible traditional government. Normal income and +1 manpower recovery per turn. Clears selected reforms, preserves Values."
-    },
-    "government_merchant_republic": {
-      "name": "Establish Merchant Republic",
-      "government": "merchant_republic",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "Trade-focused government. +20% gross income. Clears selected reforms, preserves Values."
-    },
-    "government_military_dictatorship": {
-      "name": "Establish Military Dictatorship",
-      "government": "military_dictatorship",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "Military-focused government. -10% gross income and +3 manpower recovery per turn. Clears selected reforms, preserves Values."
-    },
-    "government_feudal_monarchy": {
-      "name": "Establish Feudal Monarchy",
-      "government": "feudal_monarchy",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "Centralized rule. +10% gross income and +1 manpower recovery per turn. Clears selected reforms, preserves Values."
-    },
-    "government_council_republic": {
-      "name": "Establish Council Republic",
-      "government": "council_republic",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "A representative state. +5% gross income and +2 manpower recovery per turn. Clears selected reforms, preserves Values."
-    },
-    "government_theocracy": {
-      "name": "Establish Theocracy",
-      "government": "theocracy",
-      "gold": 100,
-      "prestige": 10,
-      "min_owned": 3,
-      "requires_values": {},
-      "description": "Ecclesiastical government. +5% gross income. Clears selected reforms, preserves Values."
-    },
     "expand_agent_corps": {
       "name": "Expand agent corps",
       "gold": 200,
@@ -1470,23 +1416,40 @@
       "min_owned": 3,
       "description": "+1 maximum Adventurer, Merchant and Priest."
     },
-    "form_russia": {
-      "name": "Form Russia",
-      "gold": 200,
-      "prestige": 25,
-      "min_owned": 12,
-      "tags": [
-        "MOSC",
-        "NOVG",
-        "TVER",
-        "RYAZ",
-        "YARO"
-      ],
-      "owned_provinces": [
-        "WLD-001216",
-        "WLD-001209"
-      ],
-      "description": "Unite Moscow and Novgorod under Russia. Keeps the stable internal country ID."
+    "form_japan": {
+      "name": "Form Japan",
+      "gold": 0,
+      "prestige": 0,
+      "map": "japan_1400",
+      "min_land_fraction": 0.75,
+      "requires_shogun": true,
+      "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers."
     }
+  },
+  "ronin_court": {
+    "general_legitimacy_cost": 10,
+    "gold_per_regiment": 10,
+    "starting_companies": [
+      {
+        "origin": "JNIT",
+        "name": "Nitta",
+        "dynasty": "Nitta",
+        "regiments": 3,
+        "cores": [
+          "JPN-000424"
+        ]
+      },
+      {
+        "origin": "JKUS",
+        "name": "Kusunoki",
+        "dynasty": "Kusunoki",
+        "regiments": 2,
+        "cores": [
+          "JPN-000409"
+        ]
+      }
+    ],
+    "notes": "Opening bands are simulated displaced retainers, not documented troop counts. Origin claims are stored in the separate service ledger. Existing saves initialize an empty market.",
+    "require_kyoto": true
   }
 }

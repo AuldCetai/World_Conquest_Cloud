@@ -15,6 +15,8 @@ static var _texture_cache: Dictionary = {}
 static var _art_cache: Dictionary = {}
 static var _asset_loads := 0
 
+var host: Control
+var _modifiers: HFlowContainer
 var _built := false
 var _last_view: Dictionary = {}
 var _last_message := ""
@@ -88,6 +90,10 @@ func show_province(view: Dictionary) -> void:
 	if not view.get("ok", true) or province.is_empty():
 		clear_details(str(view.get("message", "Select a location on the map.")))
 		return
+	if host!=null:
+		if _modifiers==null:
+			_modifiers=preload("res://ui/modifier_strip.gd").new();_pages.Details.add_child(_modifiers)
+		_modifiers.configure(host,"province",str(province.get("id","")))
 	var prior: Dictionary = _last_view.get("province", {})
 	var same_location := str(prior.get("id", prior.get("name", ""))) == str(province.get("id", province.get("name", "")))
 	var position := _scroll.scroll_vertical if same_location else 0

@@ -1,3 +1,19 @@
+World Conquest Japan v255 - 2026-12-16
+
+- Add provenance-preserving ronin companies, annexation levies/survivors, paid and
+  restoration contracts, family command,AI hiring and promised-liberation planning.
+- Add imperial audiences/support and shogunal investiture,requiring support,
+  prestige and legal ownership of Kyoto,with shared AI actions.
+- Replace Russia/government-form decisions with Form Japan (75% habitable land
+  and shogunate); remove duplicate Household actions and fix Country shortcuts.
+- Add right-click character cards,personal ambitions,retainers,active modifier
+  medallions,proper agent names and legitimacy-funded non-ruling-family generals.
+- Keep existing branched event chains; enforce an annual gap for ordinary choices,
+  show complete effect tooltips,and log outcomes without a second outcome window.
+- Add dormant Nitta/Kusunoki origins for new Japan campaigns only. Existing saves
+  get an empty optional market; geography,IDs,ownership and save envelope retained.
+- Focused native/GUI evidence:reports/VALIDATION_V255.txt and reports/ui_v255/.
+
 World Conquest v254 - 2026-12-16
 
 - Patch: white Country/Area/Province label ink, retaining dark outlines.

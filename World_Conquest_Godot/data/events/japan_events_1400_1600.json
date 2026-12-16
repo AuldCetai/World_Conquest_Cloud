@@ -112,7 +112,7 @@
       "at_war": 16
     },
     "gate_combination": "maximum",
-    "minimum_month_index_gap": 3,
+    "minimum_month_index_gap": 12,
     "max_unresolved_windows": 1,
     "selection": "weighted_random_after_full_eligibility",
     "prefer_never_seen_eligible_pool_events": true,

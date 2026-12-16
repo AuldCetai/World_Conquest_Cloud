@@ -4,7 +4,6 @@ var app: Control
 var household_labels: Dictionary = {}
 var household_stamp := ""
 var household_pending := false
-var household_tabs := TabContainer.new()
 
 func _page(tabs: TabContainer, title: String) -> VBoxContainer:
 	var page := VBoxContainer.new()
@@ -19,13 +18,11 @@ func configure(host: Control) -> void:
 	var country: Dictionary = response.get("country", {})
 	var rules: Dictionary = response.get("rules", {})
 	var overview := _page(self, "Household")
-	household_tabs.name = "HouseholdActions"
-	overview.add_child(household_tabs)
-	household_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
-	var shortcuts := _page(household_tabs, "Household actions")
 	var court_page := _page(self, "Court")
 	var dynasties := _page(self, "Dynasties")
 	var council_page := _page(self, "Council")
+	var imperial_page := _page(self, "Imperial Court")
+	var imperial := preload("res://ui/imperial_court.gd").new();imperial_page.add_child(imperial);imperial.configure(app)
 	var values := _page(self, "Values")
 	set_tab_hidden(values.get_index(), true) # Japan branch does not expose Values.
 	var page := _page(self, "Laws")
@@ -36,8 +33,8 @@ func configure(host: Control) -> void:
 		app._label(overview, role.capitalize())
 		household_labels[role] = app._label(overview)
 		household_labels[role].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var modifiers := preload("res://ui/modifier_strip.gd").new();overview.add_child(modifiers);modifiers.configure(app,"country",str(app.state.player_tag))
 	_show_household(persons)
-	overview.move_child(household_tabs, overview.get_child_count()-1)
 	overview.add_child(HSeparator.new())
 	var council := preload("res://ui/council_panel.gd").new()
 	council_page.add_child(council)
@@ -72,12 +69,6 @@ func configure(host: Control) -> void:
 		var ledger:=preload("res://ui/japan_clan.gd").new()
 		dynasties.add_child(ledger)
 		ledger.configure(app)
-		var bar:=HBoxContainer.new()
-		shortcuts.add_child(bar)
-		app._button(bar,"Manage dynasty",func(): current_tab=dynasties.get_index())
-		app._button(bar,"Court and ports",func(): current_tab=court_page.get_index())
-		app._button(bar,"National modifiers",func(): current_tab=council_page.get_index())
-		app._label(bar, "House of "+str(persons.get("dynasty","")))
 	else:
 		_legacy_tree(dynasties, persons, country)
 	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";reforms.add_child(government);government.configure(app)
@@ -101,7 +92,7 @@ func _legacy_tree(dynasties: VBoxContainer, persons: Dictionary, country: Dictio
 	app._label(dynasties,"Includes parents, children and cross-household spouses. Imported scenario rulers and generated families are marked.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or current_tab!=0 or household_tabs.current_tab!=0 or household_pending: return
+	if not is_visible_in_tree() or current_tab!=0 or household_pending: return
 	var stamp:=str(app.state.get("day",0))
 	if stamp==household_stamp: return
 	household_pending=true;app._after_day(self,_refresh_household)
@@ -118,6 +109,7 @@ func _show_household(data: Dictionary) -> void:
 		if person.is_empty():
 			household_labels[role].text = "None recorded"
 			continue
+		preload("res://ui/character_card.gd").bind_person(household_labels[role],app,str(person.id))
 		var skills: Dictionary = person.get("skills", {})
 		household_labels[role].text = "%s | age %d | ADM %d / DIP %d / MIL %d | Legitimacy %.1f%%" % [
 			person.name, person.age, skills.get("administrative", 0), skills.get("diplomatic", 0), skills.get("military", 0),person.get("legitimacy",100)]

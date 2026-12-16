@@ -1,0 +1,37 @@
+extends HFlowContainer
+const Native=preload("res://ui/native_campaign.gd")
+static var textures: Dictionary={}
+var app: Control
+var scope: String
+var entity: String
+var last_day:=-1
+var queued:=false
+func configure(host: Control, kind: String, id: String) -> void:
+ app=host;scope=kind;entity=id;name="ActiveModifiers";refresh()
+func _process(_delta: float) -> void:
+ if is_visible_in_tree() and not queued and int(app.state.get("day",0))!=last_day:
+  queued=true;app._after_day(self,refresh)
+static func texture(icon: String) -> Texture2D:
+ if textures.has(icon):return textures[icon]
+ var path: String="res://assets/ui/modifiers/"+icon+".svg"
+ if not FileAccess.file_exists(path):path="res://assets/ui/modifiers/modifier.svg"
+ var image:=Image.new()
+ if image.load_svg_from_string(FileAccess.get_file_as_string(path))!=OK:return null
+ textures[icon]=ImageTexture.create_from_image(image);return textures[icon]
+func refresh() -> void:
+ queued=false;last_day=int(app.state.get("day",0))
+ if entity.is_empty():return
+ var result:=Native.invoke("modifiers",{"scope":scope,"id":entity})
+ var stamp:=JSON.stringify(result.get("modifiers",[]))
+ if get_meta("stamp","")==stamp:return
+ set_meta("stamp",stamp)
+ for child in get_children():remove_child(child);child.queue_free()
+ for modifier: Dictionary in result.get("modifiers",[]):
+  var button:=Button.new();button.name="Modifier_"+str(modifier.id).validate_node_name();button.icon=texture(str(modifier.get("icon","modifier")));button.expand_icon=true
+  button.custom_minimum_size=Vector2(36,36);button.add_theme_constant_override("icon_max_width",28)
+  var notes:=PackedStringArray([str(modifier.get("name",modifier.id)).replace("_"," ").capitalize()])
+  for key: String in modifier:
+   if key not in ["id","name","icon"]:notes.append(key.replace("_"," ").capitalize()+": "+str(modifier[key]))
+  button.tooltip_text="\n".join(notes);add_child(button)
+ if get_child_count()==0:
+  var empty:=Label.new();empty.text="No active modifiers";add_child(empty)

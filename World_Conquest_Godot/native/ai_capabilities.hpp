@@ -2,6 +2,7 @@
 #include "nation.hpp"
 #include "military.hpp"
 #include "country_actions.hpp"
+#include "japan_ronin_court.hpp"
 namespace wc::actors { inline json decision(json&,const json&,const std::string&,const std::string&); }
 namespace wc {
 
@@ -124,7 +125,7 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
         ai_receipt(w,tag,"replenishment",military_replenish(w,tag,key));
         const auto& p=w["provinces"][systems::text(a,"province")];const auto formation=systems::effect(p,"battle")<.9?"skirmish":"line";
         if(systems::text(a,"formation")!=formation)ai_receipt(w,tag,"formation",military_set_formation(w,tag,key,formation));
-        if(military_detail::men(a)>2400&&num(p,"religious_supply",1)*systems::effect(p,"supply")<.8){json split=json::object();for(const auto& r:a["regiments"])split[systems::text(r,"unit")]=integer(split,systems::text(r,"unit"))+1;for(auto& v:split)v=v.get<int>()/2;ai_receipt(w,tag,"split",military_split(w,tag,key,split));break;}
+        if(military_detail::men(a)>2400&&num(p,"religious_supply",1)*systems::effect(p,"supply")<.8){json split=json::object();for(const auto& r:a["regiments"])split[systems::text(r,"unit")]=integer(split,systems::text(r,"unit"))+1;for(auto& v:split)v=v.get<int>()/2;ai_receipt(w,tag,"split",jp_service::split(w,tag,key,split));break;}
     }
     if(num(c,"treasury")<0&&!c.value("recruitment_queue",json::array()).empty())ai_receipt(w,tag,"recruitment_cancel",military_cancel_recruitment(w,tag));
     if(num(c,"treasury")<-50)for(const auto& id:owned){bool removed=false;for(const auto& building:object(w["provinces"][id],"buildings").items())if(num(object(object(economy,"buildings"),building.key()),"upkeep")>num(object(object(economy,"buildings"),building.key()),"output")&&building.key()!="Fort"&&building.key()!="Artificial Island"){

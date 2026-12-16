@@ -23,13 +23,14 @@ func configure(host: Control) -> void:
 	else:
 		var admiral: Button = app._button(actions,"Hire admiral",func(): await app._act("hire_person",{"role":"admiral"}))
 		admiral.tooltip_text = "Hire an admiral for your court. Maritime commands are available in Japan."
-	app._button(actions, "Hire general", func(): await app._act("hire_general"))
+	var hire_general: Button=app._button(actions, "Hire general", func(): await app._act("hire_general"))
+	hire_general.tooltip_text="Appoint a general from a non-ruling dynasty. Costs 10 ruler legitimacy in Japan."
 	roster = Tree.new(); roster.name = "CourtRoster"; roster.custom_minimum_size = Vector2(660,310)
 	roster.columns = 8; roster.column_titles_visible = true; roster.hide_root = true
 	for i in 8:
 		roster.set_column_title(i,["Person / role","Age","ADM","DIP","MIL","House","Death/month","Legitimacy"][i])
 		roster.set_column_expand(i,i in [0,5]); roster.set_column_custom_minimum_width(i,[185,40,32,32,32,90,90,80][i])
-	roster.item_activated.connect(_open_selected_family); add_child(roster)
+	roster.item_activated.connect(_open_selected_family);roster.item_mouse_selected.connect(_person_context); add_child(roster)
 	root_item=roster.create_item()
 	app._label(self,"Double-click a person to open their dynasty. Legitimacy records their recognized standing within the household.").autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	refresh()
@@ -67,6 +68,7 @@ func refresh() -> void:
 		row.set_text(7,"%.1f%%" % person.get("legitimacy",100))
 		row.set_text(6,"%.3f%%" % [100.0*float(person.monthly_death_chance)] if person.has("monthly_death_chance") else "Hidden")
 		row.set_metadata(0,str(person.get("dynasty","")))
+		row.set_metadata(7,id)
 		var tooltip: String="Birth: %s\nLegitimacy: %.1f%%" % [person.birth_year,person.get("legitimacy",100)]
 		for i in 8: row.set_tooltip_text(i,tooltip)
 
@@ -80,3 +82,10 @@ func _open_ports() -> void:
 func _open_selected_family() -> void:
 	var row:=roster.get_selected()
 	if row!=null: preload("res://ui/dynasty_window.gd").open(app,str(row.get_metadata(0)))
+
+func _person_context(position: Vector2, button: int) -> void:
+	if button!=MOUSE_BUTTON_RIGHT:return
+	var row:=roster.get_item_at_position(position)
+	if row!=null:
+		var id: String=str(row.get_metadata(7))
+		app._after_day(self,func():preload("res://ui/character_card.gd").open(app,id))

@@ -21,6 +21,7 @@ func configure(app: Control) -> void:
 		var active: bool=id in data.employed
 		var row:=HBoxContainer.new();add_child(row)
 		var label: Label=app._label(row,"%s | age %d | ADM %d DIP %d MIL %d\n%s%s" % [p.name,p.age,p.skills.administrative,p.skills.diplomatic,p.skills.military,str(p.get("advisor_trait","Unemployed")).capitalize()," | Assigned: "+str(p.advisor_task) if p.has("advisor_task") else ""])
+		preload("res://ui/character_card.gd").bind_person(label,app,id)
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var button: Button=app._button(row,"Fire" if active else "Employ",func():await app._act("advisor",{"action":"fire" if active else "employ","person":id}))
 		button.disabled=not active and data.employed.size()>=3

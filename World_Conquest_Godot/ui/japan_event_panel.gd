@@ -142,6 +142,7 @@ static func _choice(host: Control, parent: Control, option: Dictionary, index: i
 		var foot := _copy(body,follow,16,Ink.GOLD)
 		foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 		notes.append(follow)
+	button.tooltip_text = "\n".join(notes)
 	button.accessibility_description = "\n".join(notes)
 	return button
 

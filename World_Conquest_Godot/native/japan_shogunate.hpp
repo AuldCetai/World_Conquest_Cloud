@@ -18,6 +18,13 @@ inline std::string holder(const json& world) {
     const auto provinces=world.find("provinces");
     const auto countries=world.find("countries");
     if(provinces==world.end() || countries==world.end())return {};
+    const auto model=world.find("ronin_court");
+    if(model!=world.end() && model->contains("court") && model->at("court").contains("title_holder")){
+        const auto tag=model->at("court").value("title_holder",std::string{});
+        if(tag.empty()||!countries->contains(tag))return {};
+        for(const auto& p:*provinces)if(p.value("habitable",false)&&!p.value("water",false)&&p.value("owner",std::string{})==tag)return tag;
+        return {};
+    }
     const auto seat=provinces->find(kyoto);
     if(seat==provinces->end() || !seat->value("habitable",false))return {};
     const auto tag=seat->value("owner",std::string{});

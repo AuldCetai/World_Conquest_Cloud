@@ -222,8 +222,7 @@ inline json acknowledge(json& world, int option_index, const json& prices) {
         const auto player = world.at("player_tag").get<std::string>();
         const auto outcome = apply(world["countries"][player], effect, prices, world.at("day"));
         pending.erase(pending.begin());
-        pending.insert(pending.begin(), json{{"type", "notice"}, {"heading", "Event Outcome"},
-            {"title", option.value("label", std::string("Event Outcome"))}, {"description", description + "\n\n" + outcome}});
+        world["log"].push_back(option.value("label",std::string("Decision"))+": "+description+" "+outcome);
     } else {
         pending.erase(pending.begin());
     }

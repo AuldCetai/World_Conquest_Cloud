@@ -6,7 +6,6 @@ var target := ""
 var bodies: Dictionary = {}
 var built: Dictionary = {}
 var country_tab := 0
-var household_tab := 0
 
 func configure(host: Control, tag: String) -> void:
 	app = host
@@ -58,7 +57,6 @@ func invalidate(section: String) -> void:
 	for child: Node in bodies[section].get_children():
 		if section == "Country":
 			country_tab = child.current_tab
-			household_tab = child.household_tabs.current_tab
 		bodies[section].remove_child(child)
 		child.queue_free()
 
@@ -75,7 +73,6 @@ func _populate_ready(section: String) -> void:
 		"Country":
 			var panel := preload("res://ui/country_panel.gd").new(); body.add_child(panel); panel.configure(app)
 			panel.current_tab = country_tab
-			panel.household_tabs.current_tab = household_tab
 		"Society": app._open_society(body)
 		"Finance": app._open_finance(body)
 		"Military": app._open_military(body)

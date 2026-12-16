@@ -1,0 +1,64 @@
+JAPAN SERVICES v255 VALIDATION - 2026-12-16
+Branch:Not-main; parent22f6cbab9d7234f7e1fbbb9169ce025692728f77
+
+Windows x64,Godot4.7.2,OpenGL3.3 Compatibility,Intel Iris Xe.
+C++20 O2/DNDEBUG/static shared DLL,LLVM MinGW. All native source hashes in the
+frozen build were compared to the edited source before copying the release DLL.
+Focused C++ suite compiled O0/static:67 PASS,exit0 (v255_native.log).
+Focused actual native GUI:21 PASS,exit0 (v255_ui_final.log).
+Godot main/dependency script compilation passed. AI registry:84 classified commands.
+These are focused flows and isolated fixtures,not a long manual playthrough.
+
+Native coverage
+- Opening Nitta/Kusunoki market,tracked emperor,read-only views,exact additive
+  opinion/Infamy prices,paid hire,capital/status,one-time debit,no duplicate hire.
+- Detachment family command,actual save/load,legacy empty-market upgrade,
+  invalid sequence rejection,nonnegative-opinion promise gate,held origin core,
+  exact calendar deadline,fulfilled pledge and breach with surviving troop recall.
+- Actual full-annexation peace transaction:legitimacy-scaled200-man levy,civilian
+  deduction,surviving original regiments,mutual -100 ties,valid person/service state.
+- Paid AI hire,AI promise,AI peace liberation and fulfillment;retained origin when
+  the employer is defeated;imperial audience AI;prestige/support/Kyoto ownership
+  gates (occupation insufficient);occupation cannot transfer imperial office.
+- Legitimacy-funded generals from non-ruling dynasties,named dynasty-free agents,
+  expired modifiers omitted without effects replay,annual choices,existing five-
+  stage chains,actual eligible catalogue choice and no result-only extra popup.
+- Russia/government decisions absent;75% land threshold and shogunate for Form
+  Japan,actual one-time execution with stable clan IDs and changed display name.
+
+GUI coverage / evidence (reports/ui_v255/)
+- Actual Military/Ronins tab,cards,paid hire button/native contract,stationed army
+  at the capital,white TooltipLabel style,loadable original clan crest sources.
+- Country/Imperial Court,tracked ruler identity,right-click character window,
+  one character-card window at a time,national and visible Province Details
+  modifier strips,removed Household actions,Form Japan/replaced decisions.
+- Captures:ronin_market.png,imperial_court.png,character_card.png,decisions.png,
+  province_modifiers.png. Images inspected for legibility and placement.
+
+Compatibility and map guards
+Save envelope retained;optional model1 has validation and explicit additive load
+handling. Older saves receive no opening companies. New Japan campaign adds two
+non-playable dormant origin definitions and cores only at JPN-000409/JPN-000424.
+Province IDs/counts,ownership,controllers,links,terrain,demographics,markets,
+Areas/Regions,geometry,borders and caches unchanged. Other maps/baseline unchanged.
+Personal ambition/retainers are additive fields;authored identities persist.
+
+Performance limit / workload warning
+Opening fixture has344 tracked people and116 field regiments. JAIN has1523000
+residents:the requested10% levy can create761 regiments at100 legitimacy,before
+surviving troops. This exceeds the opening military workload. No graphics budget
+was raised;large-company combat,whole-turn/GT510 performance is not accepted by
+these functional checks. Do not describe this release as a speed improvement.
+
+Failures separated
+Development regressions caught and corrected:zero-count army remained destroyed
+on hire,namespace qualifier/indentation errors,and missing-metadata warning.
+Probe-only setup-window timing/harness issues were corrected. The final focused
+runs have no new product/script failures. Existing environment warnings remain:
+denied user:// log writes and inaccessible root certificate store. Historical
+unrelated suites were not rerun and no new passing claim is made for them.
+
+Reproduce
+clang++ -std=c++20 -O0 -static -I native/vendor tools/regression_ronin_court_v255.cpp -o reports/regression_ronin_court_v255.exe
+reports/regression_ronin_court_v255.exe
+engine/Godot.exe --path . --script res://tools/regression_services_v255.gd
