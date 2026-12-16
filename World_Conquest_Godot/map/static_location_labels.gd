@@ -146,8 +146,8 @@ func draw(overlay: Control, records: Array, opacity := 1.0, blockers: Array[Rect
 		if blockers.any(func(other: Rect2): return other.intersects(box)) or placed.any(func(other: Rect2): return other.intersects(box)): continue
 		placed.append(box)
 		drawn_records.append({"text": record.text, "ids": record.ids, "rect": box, "opacity": opacity, "pixel_size": BASE_PIXELS * factor})
-		var outline := Color("#14232a") if subtle else Color("#eee6d4")
-		var ink := Color("#e9e3ce") if subtle else Color("#242b31")
+		var outline := Color("#14232a")
+		var ink := Color.WHITE
 		outline.a = opacity * (.45 if subtle else 1.0)
 		ink.a = opacity
 		for glyph: Dictionary in record.glyphs:
