@@ -1,5 +1,6 @@
 World Conquest v254 - 2026-12-16
 
+- Patch: white Country/Area/Province label ink, retaining dark outlines.
 - Mount province/army close X on the sidebar corner; move the owner-diplomacy
   row into Details so foreign selections keep the same top corner.
 - Stabilize infobar geometry for changing values and add the player's short name.

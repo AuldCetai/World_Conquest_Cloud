@@ -377,7 +377,7 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	var zoom: float = map_view.zoom
 	var scale_factor: float = zoom * float(record.font_scale)
 	var outline := Color("#16232d"); outline.a = opacity
-	var ink := Color("#e1e6e1"); ink.a = opacity
+	var ink := Color.WHITE; ink.a = opacity
 	for glyph: Dictionary in record.glyphs:
 		if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): continue
 		var screen: Vector2 = point + glyph.offset * zoom

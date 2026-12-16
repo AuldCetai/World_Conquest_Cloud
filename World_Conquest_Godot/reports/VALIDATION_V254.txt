@@ -64,3 +64,13 @@ from tests are included. The native runtime DLL is included.
 
 Reproduce focused GUI: --script res://tools/regression_ui_v254.gd -- --smoke --quick-ui
 Full labels/pixels: omit --quick-ui; add --map=japan_1400 to focus one map.
+
+White-label patch - 2026-12-16
+Country, Area and Province map labels now use white ink with dark outlines.
+Opacity fades, retained geometry and ownership invalidation are unchanged.
+Godot headless script compilation passed. Isolated native OpenGL sample passed:
+317 near-white glyph pixels,101 darker outline pixels,1 retained label drawn.
+Sample before/after: reports/ui_v254/white_labels_before.png and
+white_labels_after.png. These are synthetic rendering samples,not whole-map
+GUI/performance acceptance. Existing denied user-log/certificate warnings remain.
+Reproduce with engine/Godot.exe --path . --script res://tools/check_white_labels.gd
