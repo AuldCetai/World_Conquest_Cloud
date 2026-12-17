@@ -16,11 +16,12 @@ var _settlements: MeshInstance2D
 var _towns := {}
 var _ledger := {}
 var _snapshot := []
+var _fishing: MeshInstance2D
 var _points := PackedVector2Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 
-func configure(data) -> void:
+func configure(data, ambient: Dictionary = {}) -> void:
 	_data = data
 	active = false
 	mesh_builds = 0
@@ -36,6 +37,10 @@ func configure(data) -> void:
 	if not FileAccess.file_exists(path): return
 	_source = data._read_json(path)
 	if int(_source.get("schema",0)) != 1 or _source.get("map_id") != data.scenario.id: return
+	_fishing = preload("res://map/japan_fishing.gd").new()
+	_fishing.use_default_sites = false
+	_fishing.spots = ambient.get("fishing",{})
+	add_child(_fishing)
 	_static = Node2D.new()
 	_static.name = "DryFarmlandRoadsAndRelief"
 	add_child(_static)
@@ -145,14 +150,21 @@ func apply_snapshot(state: Dictionary, sight := false) -> void:
 			_quad(_xy(row.point),.5,.12,Color("#b99966"))
 	_publish(_settlements)
 	object_uploads += 1
+	var harbors := {}
+	for pid: String in _fishing.spots:
+		if int(_data.visibility.get(pid,0)) == 2:
+			harbors[pid] = int(buildings.get(pid,{}).get("Harbor",0))
+	_fishing.refresh(_data,harbors)
 
 func set_camera(value: float, _offset: Vector2, _size: Vector2, mode: String) -> void:
 	_zoom = value
 	_mode = mode
-	visible = active and mode in MODES
+	visible = active
 	if not active: return
-	_static.visible = Detail.enabled and _zoom >= 5.5
+	_static.visible = Detail.enabled and _zoom >= 5.5 and mode in MODES
 	_settlements.visible = _zoom >= 4.0 and show_locations
+	_fishing.set_zoom(_zoom)
+	_fishing.visible = _fishing.visible and show_locations
 
 func get_debug_stats() -> Dictionary:
 	return {"active":active,"mesh_builds":mesh_builds,"object_uploads":object_uploads,

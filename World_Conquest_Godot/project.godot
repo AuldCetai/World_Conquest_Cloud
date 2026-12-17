@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="World Conquest v250 — Godot"
-config/version="256"
+config/version="257"
 run/main_scene="res://ui/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 

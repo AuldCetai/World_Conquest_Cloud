@@ -1,4 +1,20 @@
-WORLD CONQUEST v256 - Shared character presentation and language (2026-12-17)
+WORLD CONQUEST v257 - Sea and animated overlays in every mapmode (2026-12-17)
+
+Water/clouds, gulls, whales, local road traffic, river water, developed fishing
+harbors and workshop smoke no longer disappear when switching to analytical
+mapmodes. Existing fog, sight, detail preference and zoom thresholds still apply;
+no province or simulation data is rebuilt for animation. Land pattern textures
+retain their analytical-mode restrictions so category colours remain readable.
+
+World and North America receive their own coverage masks, coastal wildlife,
+fishing anchors and road routes on the multi-map baseline. They use ordinary
+farmland; Japanese blossom groves, waterworks and bespoke shore meshes remain
+Japan-specific. Edited/custom charts reject placements baked for other geometry.
+Not-main remains Japan-only. Existing saves and the v256 native library are kept.
+
+Evidence, before/after images, measured scope and limitations:
+reports/VALIDATION_V257.txt and reports/AMBIENT_OVERLAYS_V257.md.
+Additional effects have a GPU cost; these probes do not certify GT510 performance.
 
 English remains primary. Options / Display / Language offers English and Magyar;
 Apply saves this desktop preference separately from campaigns. Existing controls,

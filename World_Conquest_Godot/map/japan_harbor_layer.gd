@@ -3,7 +3,6 @@ extends Node2D
 ## largest sea and land footprints and supplies a road-aligned driveway.
 const DATA := "res://data/scenarios/japan_1400/harbors.json"
 const FEATHER := 0.065
-const MODES := ["Political", "Provinces", "Ownership (polygons)", "Terrain", "Connections"]
 var records: Array[Dictionary] = []
 var levels := {}
 var islands := {}
@@ -99,7 +98,7 @@ func set_zoom(zoom: float) -> void:
 
 func _update_visibility() -> void:
 	var opacity := smoothstep(2.0,6.0,_zoom)
-	visible = active and (not levels.is_empty() or not islands.is_empty()) and _mode in MODES and opacity > .001
+	visible = active and (not levels.is_empty() or not islands.is_empty()) and opacity > .001
 	modulate = Color(1,1,1,opacity)
 	if is_instance_valid(_fishing): _fishing.set_zoom(_zoom)
 

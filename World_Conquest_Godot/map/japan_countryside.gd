@@ -3,7 +3,6 @@ extends Node2D
 ## zoom never reads the instance data. Roads, rivers and farms are independent.
 const Closeup = preload("res://map/japan_closeup.gd")
 const PATH := "res://data/scenarios/japan_1400/countryside.bin"
-const NATURAL := ["Political", "Provinces", "Terrain"]
 var _japan := false
 var _ready_data := false
 var _plots: ShaderMaterial
@@ -105,8 +104,8 @@ func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
 	add_child(layer)
 	return layer
 
-func set_camera(zoom: float, offset: Vector2, viewport: Vector2, mode: String) -> void:
-	visible = _japan and Closeup.enabled and mode in NATURAL and zoom > 7.0
+func set_camera(zoom: float, offset: Vector2, viewport: Vector2, _mode: String) -> void:
+	visible = _japan and Closeup.enabled and zoom > 7.0
 	if not visible: return
 	if not _ready_data: _read_batches()
 	modulate.a = smoothstep(7.0, 12.5, zoom)

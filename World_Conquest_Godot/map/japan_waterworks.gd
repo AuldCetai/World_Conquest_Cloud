@@ -129,5 +129,5 @@ func set_map_mode(mode: String) -> void:
 	_visibility()
 
 func _visibility() -> void:
-	visible = _japan and not drawings.is_empty() and _mode in MODES and _zoom>2.5
+	visible = _japan and not drawings.is_empty() and _zoom>2.5
 	if visible: modulate.a = smoothstep(2.5,5.75,_zoom)

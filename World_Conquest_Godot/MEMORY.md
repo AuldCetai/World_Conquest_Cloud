@@ -103,3 +103,20 @@ Development scope (2026-12-14)
 - Keep ronins/imperial investiture/Japan formation isolated to the Japan branch.
   Shared baseline defeat ties are a single bilateral -100 value, not daily stacks.
 - Focused evidence:reports/VALIDATION_V256.txt. No map/performance-budget change.
+
+## Shared ambient overlays v257 - 2026-12-17
+
+- User explicitly requested every mapmode, plus World and North America on the
+  multi-map branch. Keep Not-main Japan-only; preserve regional gameplay gates.
+- SeaPassage/whales/cart routes use local ambient.json on regional maps. Do not
+  transplant Japanese blossoms or surveyed coordinates. Nature is beneath fog;
+  live harbors/traffic still require current sight. Army intelligence is unchanged.
+- Bake regional masks/routes offline with tools/prepare_ambient_scenery.py. Source
+  hashes plus live scenario identity reject stale/custom geometry; no runtime bake.
+- Water materials, river/province meshes and waypoint uploads survive mode switches.
+  Land-pattern draw gating is independent of river children. Do not restore parent
+  visibility gates that also hide animated children in analytical mapmodes.
+- Godot JSON arrays hold float values: compare extents numerically, convert bird
+  flock counts to int before looping/modulo. Keep white tooltips/storage identity.
+- Focused native GL evidence and limits:reports/VALIDATION_V257.txt. Effects add
+  draw calls; no GT510 or whole-campaign performance certification, no budget rise.

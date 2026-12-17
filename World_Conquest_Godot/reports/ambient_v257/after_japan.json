@@ -1,0 +1,20 @@
+{
+  "checks": 14,
+  "failures": 0,
+  "measurements": {
+    "japan_1400": {
+      "draw_calls": 38.0,
+      "frame_ms_median": 2.949,
+      "frame_ms_p95": 4.31,
+      "fx_disabled_frame_ms_median": 1.311,
+      "fx_disabled_frame_ms_p95": 3.576,
+      "fx_draw_call_delta": 10.0,
+      "view_center": [
+        1315.0,
+        1778.0
+      ],
+      "vram_bytes": 110954219.0,
+      "zoom": 6.0
+    }
+  }
+}

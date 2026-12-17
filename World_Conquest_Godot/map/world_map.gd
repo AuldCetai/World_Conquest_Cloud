@@ -2,6 +2,8 @@ class_name WCWorldMap
 extends Control
 const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
+const SeaPassage = preload("res://map/passage.gd")
+const WhalePod = preload("res://map/japan_whales.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
@@ -54,6 +56,9 @@ var _selection_additive := false
 var _fitted := false
 var _previous_size := Vector2.ZERO
 var _japan := false
+var _ambient: Dictionary = {}
+var _passage: SeaPassage
+var _whales: WhalePod
 var _preview: PanelContainer
 var _applied_zoom := -1.0
 var _hover_after_pan: Timer
@@ -216,6 +221,10 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 		_finish_scenario()
 
 func _begin_scenario(candidate: MapData) -> void:
+	if _passage != null:
+		world.remove_child(_passage); _passage.queue_free(); _passage = null
+	if _whales != null:
+		world.remove_child(_whales); _whales.queue_free(); _whales = null
 	data = candidate
 	_applied_zoom = -1.0
 	_japan = data.scenario.get("id","") == "japan_1400"
@@ -233,18 +242,19 @@ func _begin_scenario(candidate: MapData) -> void:
 	building_layer.configure(data)
 	_territory_snapshot.clear()
 	_scenery_snapshot = []
+	_ambient = preload("res://map/ambient_scenery_data.gd").load_for(data)
 	mountains.configure(data)
 	landscape_layer.configure(data)
-	regional_scenery.configure(data)
+	regional_scenery.configure(data,_ambient)
 	waterworks.configure(data)
 	mines.configure(data,waterworks.clearance)
 	countryside.configure(data,waterworks.clearance)
-	carts.configure(_japan)
+	carts.configure(data,_ambient)
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
 	tree_layer.configure(data,waterworks.clearance)
-	atmosphere_layer.configure(data)
+	atmosphere_layer.configure(data,_ambient)
 	if landscape_layer.base_texture != null:
 		# Replace the Japan illustration reference instead of retaining two
 		# full-map backgrounds. Analytical colours remain opaque as before.
@@ -260,14 +270,33 @@ func _set_scenery_mode(mode: String) -> void:
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
 	countryside.set_camera(zoom, offset, size, mode)
-	carts.set_view(_japan, zoom, mode)
+	carts.set_view(true, zoom, mode)
 	road_layer.set_map_mode(mode)
 	bridge_layer.set_map_mode(mode)
 	harbor_layer.set_map_mode(mode)
 	waterworks.set_map_mode(mode)
 	tree_layer.set_map_mode(mode)
 	atmosphere_layer.set_map_mode(mode)
+	_set_passage_view(mode)
 	border_layer.set_physical_coast(atmosphere_layer.visible and atmosphere_layer.has_natural_shoreline())
+
+func _set_passage_view(mode: String) -> void:
+	if not _japan and _ambient.is_empty(): return
+	if _whales == null:
+		_whales = WhalePod.new()
+		world.add_child(_whales)
+		world.move_child(_whales,atmosphere_layer.get_index()+1)
+		_whales.setup(data.map_size,_ambient)
+	_whales.set_camera(zoom,offset,size,mode)
+	# Keep the strategic map light. Flight and mist layers sit beneath the
+	# political outlines, fog of war, and the interactive markers.
+	if _passage == null:
+		if not SeaPassage.in_range(zoom,mode): return
+		_passage = SeaPassage.new()
+		world.add_child(_passage)
+		world.move_child(_passage,border_layer.get_index())
+		_passage.setup(data.map_size,_ambient)
+	_passage.set_camera(zoom,offset,size,mode)
 
 func _finish_scenario() -> void:
 	_refresh_overlay_options()
@@ -483,6 +512,7 @@ func apply_state(state: Dictionary) -> void:
 		overlay_layer.queue_redraw()
 
 func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development: bool) -> void:
+	if sight: carts.refresh_sight()
 	regional_scenery.apply_snapshot(state,sight or ownership)
 	# All six Japanese layers consume the same immutable public snapshot.
 	# Compare the building ledger just once on unchanged simulation ticks.
@@ -581,7 +611,7 @@ func _apply_camera() -> void:
 		landscape_layer.set_view_zoom(zoom)
 		road_layer.set_zoom(zoom)
 		bridge_layer.set_zoom(zoom)
-		carts.set_view(_japan, zoom, landscape_layer.mode)
+		carts.set_view(true, zoom, landscape_layer.mode)
 		harbor_layer.set_zoom(zoom)
 		waterworks.set_zoom(zoom)
 		building_layer.set_smoke_zoom(zoom)
@@ -594,6 +624,7 @@ func _apply_camera() -> void:
 	tree_layer.set_camera(zoom, offset, size)
 	regional_scenery.set_camera(zoom, offset, size, landscape_layer.mode)
 	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
+	_set_passage_view(landscape_layer.mode)
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 	view_changed.emit(zoom, offset)

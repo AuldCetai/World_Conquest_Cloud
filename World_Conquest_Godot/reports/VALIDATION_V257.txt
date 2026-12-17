@@ -1,0 +1,57 @@
+SEA / ANIMATED OVERLAYS v257 - 2026-12-17
+Branch:v251-regional-baseline; parent:5d68424ef03d6ab2d980cd2607b2ee7a7f220693.
+
+PASS:54 focused actual native OpenGL renderer assertions; runtime exit0.
+GDScript main dependency check:exit0, no script/parse errors in final logs.
+Offline Python baker compilation passes. No C++/simulation changes; unchanged
+v256 DLL reused. Unrelated historical suites and turn benchmarks were not rerun.
+
+Coverage
+- Normal maintained map/geometry loading, actual retained scene and real GPU draws.
+- Water/gulls/whales/carts remain enabled in 19 tested mapmode keys (including
+  editor/connection modes); existing zoom/detail gates still suppress distant FX.
+- Province/water resources, river nodes and traffic upload count retained across
+  switches. Water and whale animation advances; bird batches contain live instances.
+- Layer order below fog/borders; TI land stays covered. Regional cart activity is
+  sight-filtered. Custom/edited scenario metadata rejects maintained placements.
+- World/America developed Harbor10 synthetic fixture:boats retain meshes in all
+  modes, require current local/sea sight and disappear from fogged source provinces.
+  This is rendering evidence, not proof of AI harbor construction during play.
+
+Isolated performance scope
+Windows x64,Godot4.7.2 Compatibility/OpenGL3.3,Intel Iris Xe,1400x900,6x coastal
+view,simulation stopped,VSYNC disabled. 30 warmup +60 frame intervals,FX on then
+off. These are frame-interval samples,not GPU timer queries or whole-game speed.
+FX off disables atmosphere/flights/whales/carts;existing river/site draws remain.
+japan_1400: FX on median/p95 2.949/4.310ms; FX off 1.311/3.576ms; +10 draw calls; total texture/vertex VRAM monitor 105.8MiB.
+north_america: FX on median/p95 2.276/3.176ms; FX off 1.727/2.083ms; +6 draw calls; total texture/vertex VRAM monitor 151.5MiB.
+world_1400: FX on median/p95 8.930/45.141ms; FX off 8.468/35.643ms; +6 draw calls; total texture/vertex VRAM monitor 216.4MiB.
+The short World tail varies substantially even with FX disabled. No performance
+improvement claim or GT510 acceptance is inferred. Extra overlays cost GPU work;
+keep existing detail/zoom culling and graphics budgets unchanged. No per-frame
+province scan,texture upload or geometry bake was added for water animation.
+
+Before/after captures
+reports/AMBIENT_OVERLAYS_V257.md links real renderer captures. Same map/camera,
+Political and Religion modes;running scenery clocks are not pixel-identical A/B
+inputs. Screenshots are renderer fixtures without the full management interface.
+No image-generation service was used. Campaign geography/IDs/links/ownership,
+capitals/demographics and save format/storage identity remain unchanged.
+
+Development failures separated from existing warnings
+- Initial offline full union was abandoned for a direct raster/spatial-index bake;
+  no runtime union or new dependency was introduced.
+- New guard compared JSON float extents against an int array;fixed numeric Vector2
+  comparison. JSON flock counts also needed an explicit int before modulo logic.
+- New direct boat fixture exposed local sight reliance on the caller;the shared
+  boat layer now enforces local sight itself. Fixed before final passing evidence.
+- Existing environment warnings:denied user log/shader-cache writes and inaccessible
+  root certificates. Final logs have no script,shader compile or missing-resource
+  failures. These warnings also occur in before captures.
+
+Reproduce from the product directory with Godot4.7.2:
+engine/Godot.exe --headless --path . --script res://ui/main.gd --check-only
+engine/Godot.exe --path . --script res://tools/regression_ambient_v257.gd
+engine/Godot.exe --path . --script res://tools/regression_ambient_v257.gd -- --regional
+The regional probe is for the multi-map baseline. Bake after geography changes:
+python tools/prepare_ambient_scenery.py (existing numpy/Pillow/shapely tool env).
