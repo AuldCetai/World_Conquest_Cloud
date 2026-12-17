@@ -470,7 +470,10 @@ inline json nation_daily(json& world,const json& rules,int day) {
 // cannot reroll the next general. Randomness is intentionally native, not Python.
 inline json nation_hire_general(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
     using namespace nation_detail;nation_initialize(world,rules);if(!known(world,tag))return result(false,"Unknown country.");
-    auto& c=world["countries"][tag];double cost=state_finance::price(world,tag,num(rules,"general_cost",50.));if(num(c,"treasury")<cost)return result(false,"Insufficient treasury.");
+    auto& c=world["countries"][tag];
+    const auto ruler=systems::text(object(c,"household_people"),"ruler");
+    const double legitimacy_cost=systems::num(object(object(world,"country_rules"),"people"),"general_legitimacy_cost",10.);
+    if(!object(object(world,"people"),"records").contains(ruler)||num(world["people"]["records"][ruler],"legitimacy",100)<legitimacy_cost)return result(false,"The ruler lacks legitimacy to appoint a general.");
     if(!rolls.is_null()&&(!rolls.is_array()||rolls.size()!=4))return result(false,"General skills need four0..2 rolls.");
     if(rolls.is_array())for(const auto& v:rolls)if(!v.is_number_integer()||num(v)<0||num(v)>2)return result(false,"General rolls must be whole0..2.");
     auto& n=world["nation"];int number=integer(n,"next_leader",1);n["next_leader"]=number+1;
@@ -482,7 +485,7 @@ inline json nation_hire_general(json& world,const json& rules,const std::string&
         else {std::uint64_t state=n.value("rng_state",std::uint64_t(0x2355eed));if(!state)state=1;state^=state<<13;state^=state>>7;state^=state<<17;n["rng_state"]=state;roll=static_cast<int>(state%3);}
         skills[stat]=std::min(6,base+roll);++index;
     }
-    c["treasury"]=economy_money(num(c,"treasury")-cost);
+    world["people"]["records"][ruler]["legitimacy"]=std::max(0.,num(world["people"]["records"][ruler],"legitimacy",100)-legitimacy_cost);
     n["leaders"][id]={{"owner",tag},{"name","General "+digits},{"skills",skills},{"hired_day",day},{"until_day",day+integer(rules,"general_service_days",7300)},{"retired",false}};
     people::link_general(world,id);
     military_detail::japan_command::init(world,id);

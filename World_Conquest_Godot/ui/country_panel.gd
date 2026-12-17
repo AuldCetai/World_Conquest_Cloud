@@ -4,7 +4,6 @@ var app: Control
 var household_labels: Dictionary = {}
 var household_stamp := ""
 var household_pending := false
-var household_tabs := TabContainer.new()
 
 func _page(tabs: TabContainer, title: String) -> VBoxContainer:
 	var page := VBoxContainer.new()
@@ -18,12 +17,11 @@ func configure(host: Control) -> void:
 	var response := Native.invoke("country")
 	var country: Dictionary = response.get("country", {})
 	var rules: Dictionary = response.get("rules", {})
-	household_tabs.name = "Household"
-	add_child(household_tabs)
-	household_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
-	var overview := _page(household_tabs, "Overview")
-	var court_page := _page(household_tabs, "Court")
-	var dynasties := _page(household_tabs, "Dynasties")
+	var overview := _page(self, "Household")
+	var court_page := _page(self, "Court")
+	var dynasties := _page(self, "Dynasties")
+	var council_page := _page(self, "Council")
+	# Imperial investiture remains exclusive to the separate Japan branch.
 	var values := _page(self, "Values")
 	var page := _page(self, "Laws")
 	var reforms := _page(self, "Reforms")
@@ -33,10 +31,11 @@ func configure(host: Control) -> void:
 		app._label(overview, role.capitalize())
 		household_labels[role] = app._label(overview)
 		household_labels[role].autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var modifiers := preload("res://ui/modifier_strip.gd").new();overview.add_child(modifiers);modifiers.configure(app,"country",str(app.state.player_tag))
 	_show_household(persons)
 	overview.add_child(HSeparator.new())
 	var council := preload("res://ui/council_panel.gd").new()
-	overview.add_child(council)
+	council_page.add_child(council)
 	council.configure(app)
 	var board := preload("res://ui/values_board.gd").new()
 	values.add_child(board); board.configure(country.get("values",{}),rules.get("axes",[]))
@@ -60,7 +59,7 @@ func configure(host: Control) -> void:
 	court_page.add_child(court)
 	court.configure(app)
 	if app.map_catalog.get("id","")=="japan_1400":
-		var effects_page := _page(household_tabs,"Council")
+		var effects_page := council_page
 		var effects:=preload("res://ui/japan_council_effects.gd").new()
 		effects.name="CouncilEffects"
 		effects_page.add_child(effects)
@@ -68,13 +67,6 @@ func configure(host: Control) -> void:
 		var ledger:=preload("res://ui/japan_clan.gd").new()
 		dynasties.add_child(ledger)
 		ledger.configure(app)
-		var bar:=HBoxContainer.new()
-		overview.add_child(bar)
-		overview.move_child(bar,0)
-		app._button(bar,"Manage dynasty",func(): household_tabs.current_tab=2)
-		app._button(bar,"Court and ports",func(): household_tabs.current_tab=1)
-		app._button(bar,"National modifiers",func(): household_tabs.current_tab=3)
-		app._label(bar, "House of "+str(persons.get("dynasty","")))
 	else:
 		_legacy_tree(dynasties, persons, country)
 	var government:=preload("res://ui/government_panel.gd").new();government.name="GovernmentReforms";reforms.add_child(government);government.configure(app)
@@ -98,7 +90,7 @@ func _legacy_tree(dynasties: VBoxContainer, persons: Dictionary, country: Dictio
 	app._label(dynasties,"Includes parents, children and cross-household spouses. Imported scenario rulers and generated families are marked.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or current_tab!=0 or household_tabs.current_tab!=0 or household_pending: return
+	if not is_visible_in_tree() or current_tab!=0 or household_pending: return
 	var stamp:=str(app.state.get("day",0))
 	if stamp==household_stamp: return
 	household_pending=true;app._after_day(self,_refresh_household)
@@ -115,6 +107,7 @@ func _show_household(data: Dictionary) -> void:
 		if person.is_empty():
 			household_labels[role].text = "None recorded"
 			continue
+		preload("res://ui/character_card.gd").bind_person(household_labels[role],app,str(person.id))
 		var skills: Dictionary = person.get("skills", {})
 		household_labels[role].text = "%s | age %d | ADM %d / DIP %d / MIL %d | Legitimacy %.1f%%" % [
 			person.name, person.age, skills.get("administrative", 0), skills.get("diplomatic", 0), skills.get("military", 0),person.get("legitimacy",100)]

@@ -397,6 +397,7 @@ func _card(id: String, caption: String, rect: Rect2, color: Color) -> void:
 	var card := Button.new()
 	card.name = "Person_"+id.validate_node_name()
 	card.tooltip_text = _bio(id)
+	preload("res://ui/character_card.gd").bind_person(card,app,id)
 	card.accessibility_name = caption + " " + str(p.name)
 	_skin(card,"normal","header" if id == selected else "card",3)
 	_skin(card,"hover","button_hover",3)

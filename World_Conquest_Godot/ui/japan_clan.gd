@@ -120,7 +120,7 @@ func _header() -> void:
 	_image(header,Art.scene(0),200,81)
 	var names := _column(header)
 	_text(names,"House of "+str(data.dynasty),26,Ink.IVORY,true)
-	var impact:=_button(names,"Council effects   ›",func():app._nation_panel.bodies.Country.get_child(0).household_tabs.current_tab=3)
+	var impact:=_button(names,"Council effects   ›",func():app._nation_panel.bodies.Country.get_child(0).current_tab=app._nation_panel.bodies.Country.get_child(0).get_node("Council").get_index())
 	impact.name="CouncilLink"
 	impact.size_flags_horizontal=SIZE_SHRINK_BEGIN
 	names.move_child(impact,1)
@@ -135,7 +135,7 @@ func _tree() -> void:
 	app._after_day(self,func():preload("res://ui/dynasty_window.gd").open(app,str(data.dynasty)))
 
 func _court() -> void:
-	app._nation_panel.bodies.Country.get_child(0).household_tabs.current_tab=1
+	app._nation_panel.bodies.Country.get_child(0).current_tab=app._nation_panel.bodies.Country.get_child(0).get_node("Court").get_index()
 
 static func _date(n: int) -> String:
 	return "%s %d" % [MONTHS[(n-1)%12],1400+floori((n-1)/12.0)]
@@ -225,7 +225,7 @@ func _commit(action: String, target: String, field: String) -> void:
 	if reply.get("ok",false):
 		app._render_state(Native.invoke("snapshot"))
 		app._nation_panel.bodies.Country.get_child(0).household_stamp=""
-		var roster=app._nation_panel.bodies.Country.get_child(0).household_tabs.get_child(1).get_child(0)
+		var roster=app._nation_panel.bodies.Country.get_child(0).get_node("Court").get_child(0)
 		roster.stamp=""
 		for key in ["Diplomacy","Finance","Society"]:
 			app._nation_panel.invalidate(key)

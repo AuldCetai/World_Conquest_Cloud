@@ -25,13 +25,14 @@
 #include "japan_events.hpp"
 #include "japan_maritime.hpp"
 #include "japan_relations_view.inc.hpp"
+#include "modifier_view.hpp"
 
 namespace wc {
 class Simulation {
 public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 251}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 256}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -141,6 +142,8 @@ public:
         if(command=="maritime")return jp_maritime::view(state,player,economy_rules,construction_rules);
         if(command=="maritime_order")return record(jp_maritime::order(state,player,economy_rules,in));
         if(command=="hire_person" && campaign_features::enabled(state) && in.value("role",std::string{})=="admiral")return record(jp_maritime::hire(state,player,economy_rules));
+        if(command=="character")return modifier_view::person(state,in.value("person",std::string{}));
+        if(command=="modifiers")return {{"ok",true},{"modifiers",modifier_view::rows(state,in.value("scope",std::string("country")),in.value("id",player))}};
         if(command=="persons")return people::court_view(state,in.value("country",player));
         if(command=="dynasty")return people::dynasty_view(state,in.value("dynasty",economy_detail::str(state["countries"][player],"dynasty","")));
         if(command=="royal_marriage")return record(people::royal_marriage(state,player,in.value("country",std::string{})),people::house::japan(state));
@@ -403,6 +406,7 @@ private:
         }
         for (auto& country : incoming["countries"]) if (!country.contains("index")) country["index"] = country_index++;
         const auto campaign_seed = in.value("seed", 235u);
+        incoming["person_seed"]=campaign_seed;
         if (campaign_features::enabled(incoming)) incoming["settlement_layout_seed"] = campaign_seed;
         campaign_features::stamp(incoming,false);
         std::mt19937 random(campaign_seed);

@@ -321,12 +321,17 @@ func show_selection(selected: Array) -> void:
 			if not leader.is_empty():
 				general=leader
 				for person: Dictionary in Native.invoke("persons",{"country":army.owner}).get("persons",{}).values():
-					if person.get("leader_id")==leader:general=str(person.name)+" (age %d)" % person.age;break
+					if person.get("leader_id")==leader:
+						general=str(person.name)+" (age %d)" % person.age
+						preload("res://ui/character_card.gd").bind_person(rows[id].label,app,str(person.id))
+						break
 			lines.append("General: "+general)
 			for regiment: Dictionary in army.get("regiments", []):
 				var display := JapanUnitRoster.display_name(app.state.military, regiment.unit)
 				lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
-		else:lines.append("Troops: Unknown\nComposition: Unknown\nGeneral: Unknown")
+		else:
+			rows[id].label.set_meta("character_id","")
+			lines.append("Troops: Unknown\nComposition: Unknown\nGeneral: Unknown")
 		rows[id].label.text="\n".join(lines)
 	for id: String in rows.keys():
 		if not active.has(id):rows[id].panel.queue_free();rows.erase(id)

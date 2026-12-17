@@ -16,3 +16,8 @@ Play_World_Conquest.cmd; preserve the existing user storage identity.
 - Run focused checks for changed behavior; do not rerun unrelated historical
   suites. Distinguish isolated measurements from full-game/GT510 acceptance.
 - Exclude Legacy and historical release ZIPs from releases/uploads.
+
+- v256 explicit scope expansion:shared character/language/modifier and applicable
+  service mechanics also belong on the multi-map baseline. Keep Not-main Japan-only;
+  preserve regional feature gates, Values/culture policies and data on the baseline.
+  Ronins, imperial investiture and Form Japan stay Japan-specific.

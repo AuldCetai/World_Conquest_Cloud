@@ -168,6 +168,9 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         }
         if(std::abs(result_score)>=10){systems::reputation(staged,result_score>0?a:b,5,0);systems::reputation(staged,result_score>0?b:a,-5,0);}
         if(staged.contains("world_systems"))systems::refresh_religion(staged);
+        // A defeat stores one shared bilateral tie, without stacking daily penalties.
+        const double net=real(preview,"net_demand");
+        if(std::abs(net)>.001||std::abs(result_score)>=10){const auto victor=std::abs(net)>.001?(net>0?a:b):(result_score>0?a:b);staged["military"]["relations"][pair(victor,victor==a?b:a)]["opinion"]=-100;}
         military_reconcile_capitals(staged);
         military_cleanup_inactive_countries(staged, &parties);
         prepare_military(staged,w,ended,parties);

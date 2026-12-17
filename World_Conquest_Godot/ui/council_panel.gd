@@ -9,7 +9,7 @@ func configure(app: Control) -> void:
 	var data:=Native.invoke("actors");stamp=_signature(data)
 	app._label(self,"Council - up to three employed advisors")
 	if app.map_catalog.get("id","")=="japan_1400":
-		app._label(self,"Stewards raise revenue, negotiators reduce infamy and quartermasters lower army upkeep. Open Council for each person’s contribution. A regent temporarily sets aside specialist duties.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		app._label(self,"Stewards raise revenue, negotiators reduce infamy and quartermasters lower army upkeep. Individual contributions appear below. A regent temporarily sets aside specialist duties.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	else:
 		app._label(self,"Steward: +1% income per ADM+1. Negotiator: extra 0.05 Infamy decay per DIP+1/month. Quartermaster: -1% army upkeep per MIL+1. Bonuses apply while employed, including during assignments.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var hire: Button=app._button(self,"Hire advisor",func():await app._act("advisor",{"action":"hire"}))
@@ -21,6 +21,7 @@ func configure(app: Control) -> void:
 		var active: bool=id in data.employed
 		var row:=HBoxContainer.new();add_child(row)
 		var label: Label=app._label(row,"%s | age %d | ADM %d DIP %d MIL %d\n%s%s" % [p.name,p.age,p.skills.administrative,p.skills.diplomatic,p.skills.military,str(p.get("advisor_trait","Unemployed")).capitalize()," | Assigned: "+str(p.advisor_task) if p.has("advisor_task") else ""])
+		preload("res://ui/character_card.gd").bind_person(label,app,id)
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var button: Button=app._button(row,"Fire" if active else "Employ",func():await app._act("advisor",{"action":"fire" if active else "employ","person":id}))
 		button.disabled=not active and data.employed.size()>=3

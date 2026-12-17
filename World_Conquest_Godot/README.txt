@@ -1,3 +1,46 @@
+WORLD CONQUEST v256 - Shared character presentation and language (2026-12-17)
+
+English remains primary. Options / Display / Language offers English and Magyar;
+Apply saves this desktop preference separately from campaigns. Existing controls,
+tabs, trees and tooltips update without restarting; switching back restores their
+English sources. The editable data/localization/hu.json catalogue translates the
+interface and recognized phrases. Uncatalogued authored narrative remains English;
+this is an interface translation pass, not a fully translated event/story archive.
+Names, IDs, metadata, BBCode action URLs and asset paths remain independent of it.
+The map-mode selector and battle-simulator choices submit stable English keys.
+
+Character names omit parenthetical historical commentary; existing notes remain
+available internally in name_notes/source fields. Unknown/collective rulers receive
+saved personal names, with campaign-seeded name pools editable under people in
+country_governance.json. Known individual historical names and regnal numbers,
+person IDs, family links, skills and nondefault legitimacy are retained. The name
+normalizer also handles older anonymous representatives once; repeat loading does
+not reroll them. Dormant realms acquire a household when they become active.
+
+Right-click cards have separate Character, Retainers, Traits and Modifiers columns.
+Country/Household, Province/Details and character modifier icons have labelled,
+bordered Modifiers panels. Traits are no longer duplicated as character modifiers.
+Views project authoritative stores without applying effects during rendering.
+Outside Japan, missing portrait art stays blank instead of reusing Japanese art.
+
+The multi-map reference now also has shared person/card/modifier services, named
+agents/courtiers, legitimacy-funded non-ruling-family general appointments (10 ruler
+legitimacy, no gold), mutual -100 defeat ties in peace, and generic event effects in
+tooltips with outcomes logged instead of a second result-only popup. Existing
+research, population, local recruitment, road supply, maritime services, phased
+combat, cultural acceptance, Values and regional decisions are preserved there.
+Ronins, the Japanese imperial court and Form Japan remain Japan-branch content.
+Ordinary generic national events already have a two-year interval, so their
+cadence is retained. No Japanese event chains are injected into other settings.
+
+Compatibility: save envelope world-conquest-godot-1 retained. Names/notes/trait
+defaults are additive, not a geography migration. Existing saved people stay the
+same actors. General appointment pricing changes apply only to future appointments.
+All province/scenario data, geometry, IDs, ownership, demographics and caches are
+unchanged. No full map layer is rebuilt for language changes. No graphics budget
+or whole-turn/GT510 performance claim is made. Focused evidence:
+reports/VALIDATION_V256.txt and reports/ui_v256/.
+
 WORLD CONQUEST v254 - Historical simulation UI (2026-12-16)
 Branch: v251-regional-baseline
 

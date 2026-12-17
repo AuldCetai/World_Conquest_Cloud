@@ -222,6 +222,8 @@ func _build() -> void:
 	controls.clear()
 	_key_labels.clear()
 	var display := _page()
+	_pick(display,"language","Language",["en","hu"],["English","Hungarian"])
+	controls.language.tooltip_text="This setting changes interface text. Historical names remain unchanged."
 	_pick(display,"window_mode","Display mode",[0,1,2],["Windowed","Borderless fullscreen","Exclusive fullscreen"])
 	var sizes: Array = host._preferences.resolutions()
 	_pick(display,"resolution","Window size",sizes,sizes.map(func(s:Vector2i):return "%d × %d" % [s.x,s.y]))

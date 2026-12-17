@@ -1,0 +1,49 @@
+World Conquest v256 focused validation - 2026-12-17
+
+Native Windows x64, C++20/O2/static DLLs rebuilt independently for both branches.
+tools/regression_characters_v256.cpp: person-name cleanup/notes, historical names,
+whole-word placeholder handling, saved identity/skills/legitimacy, idempotent loads,
+seeded generated rulers, read-only views, traits versus modifiers, general pricing
+including debt/insufficient legitimacy, save/load, regional-model preservation,
+actual peace defeat ties and non-Japanese council aggregate projection.
+Japan executable:19 checks. Multi-map executable:67 checks across Japan/World/
+North America. Existing focused ronin/court regression:67 checks on the rebuilt
+Japan source. These counts include overlapping checks in separate branch builds.
+
+tools/regression_ui_v256.gd runs the real Godot/native UI, OpenGL3.3 Compatibility,
+Intel Iris Xe. Japan:25 checks; multi-map World/North America:40 checks. Exercises
+Options language selector, isolated preference persistence/normalization, English/
+Hungarian/English switching in existing menus/cards/tabs, stable node/action IDs,
+map-mode selection under Hungarian, viewport-bounded four-column character cards,
+national/province modifier frames, no Japanese imperial court outside Japan,
+event-effect/chance tooltip text, asset paths and BBCode links. Screenshots in
+reports/ui_v256 inspected for placement, contrast and readable Hungarian accents.
+Missing non-Japanese portrait art is intentionally blank. UI assertions do not
+constitute full campaign, GT510 or performance acceptance.
+
+Failures separated
+- Development-only:trait was a reserved GDScript identifier; renamed it. Dark card
+  fills conflicted with parchment text; retained readable parchment fills. Empty
+  modifier text wrapped vertically; bounded its width. Corrected Hungarian accents
+  affected by the temporary PowerShell patch pipeline, and guarded displayed paths.
+- Newly strict save/load fixture found a prior optional-traits default on fresh
+  ronin/court people; the shared person factory now initializes traits immediately.
+- Review caught narrowed regional command/culture guards while porting a shared
+  header; restored the baseline's wider rules before its final build.
+- First multi-map GUI run overlapped a fresh importer and could not read some
+  not-yet-imported images. Final GUI run followed import completion. No missing
+  resources or script failures in the final UI logs.
+- Environment warnings remain:denied user:// log/editor-settings/shader-cache
+  writes and inaccessible root certificate store. The headless editor completed
+  imports then exited abnormally while saving restricted editor settings; this is
+  not counted as a passing editor run. Focused runtime checks exited0.
+- Historical unrelated suites were not rerun. No map geometry or GPU budget changed.
+
+Reproduce from the product directory with the corresponding branch DLL/source:
+clang++ -std=c++20 -O0 -static -I native/vendor tools/regression_characters_v256.cpp -o reports/characters.exe
+reports/characters.exe --japan-only     [Japan branch]
+reports/characters.exe                  [multi-map branch]
+engine/Godot.exe --path . --script res://tools/regression_ui_v256.gd
+engine/Godot.exe --path . --script res://tools/regression_ui_v256.gd -- --regional
+The GUI probe writes preference fixtures only below reports/ui_v256; user bindings
+and actual desktop preferences are not saved/overwritten by the fixture.
