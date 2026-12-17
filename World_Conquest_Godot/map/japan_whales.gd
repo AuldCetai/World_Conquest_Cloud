@@ -46,12 +46,18 @@ var _art: Texture2D
 var _seconds := 0.
 var _fade := 0.
 
-func setup(extent: Vector2) -> void:
+func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 	name = "WhalePassage"
 	hide()
 	set_process(false)
-	if extent != Vector2(3000,2400): return
-	for pod in PODS:
+	var pods: Array = PODS if extent == Vector2(3000,2400) else []
+	if not ambient.is_empty():
+		pods = []
+		for row: Array in ambient.get("whale_pods",[]):
+			var pod := row.duplicate()
+			pod[0] = Vector2(row[0][0],row[0][1])
+			pods.append(pod)
+	for pod in pods:
 		_routes.append([pod,false])
 		if pod[6]: _routes.append([pod,true])
 	_whales.resize(_routes.size())
@@ -73,8 +79,8 @@ func _new_whale() -> Sprite2D:
 	add_child(sprite)
 	return sprite
 
-func set_camera(zoom: float, shift: Vector2, dimensions: Vector2, mode: String) -> void:
-	_fade = smoothstep(2.,5.,zoom) if Detail.enabled and mode in ["Political","Terrain","Provinces"] else 0.
+func set_camera(zoom: float, shift: Vector2, dimensions: Vector2, _mode: String) -> void:
+	_fade = smoothstep(2.,5.,zoom) if Detail.enabled else 0.
 	for i in _live: _whales[i].hide()
 	_live.clear()
 	if _fade > 0.:

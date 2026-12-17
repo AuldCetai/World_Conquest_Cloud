@@ -39,7 +39,7 @@ func set_wave_preview(enabled: bool, seconds: float = -1.0) -> void:
 			layer.material.set_shader_parameter("preview_fx",enabled)
 			layer.material.set_shader_parameter("preview_clock",seconds)
 
-func configure(data) -> void:
+func configure(data, ambient: Dictionary = {}) -> void:
 	if _surf != null:
 		remove_child(_surf)
 		_surf.queue_free()
@@ -54,12 +54,14 @@ func configure(data) -> void:
 		_basins = null
 	_shore = null
 	material = null
-	if str(data.scenario.get("id", "")) == "japan_1400":
-		_shore = data.load_texture(COVERAGE)
+	var japan := str(data.scenario.get("id", "")) == "japan_1400"
+	var coverage := COVERAGE if japan else str(ambient.get("coverage",""))
+	if not coverage.is_empty():
+		_shore = data.load_texture(coverage)
 		var pattern: Texture2D = data.load_texture(NOISE)
 		if _shore != null and pattern != null:
 			_extent = Rect2(Vector2.ZERO, data.map_size)
-			_add_lake_beds(data, pattern)
+			if japan: _add_lake_beds(data, pattern)
 			var surface := ShaderMaterial.new()
 			surface.shader = load(SURFACE)
 			surface.set_shader_parameter("pattern", pattern)
@@ -110,7 +112,7 @@ func _add_lake_beds(data, pattern: Texture2D) -> void:
 
 func set_map_mode(value: String) -> void:
 	_mode = value
-	visible = material != null and _mode in ["Political", "Provinces", "Terrain"]
+	visible = material != null
 
 func set_zoom(value: float) -> void:
 	_zoom = value

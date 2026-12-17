@@ -28,7 +28,7 @@ void vertex() {
 	mat2 bearing = mat2(axis, vec2(-axis.y,axis.x));
 	VERTEX = direct + bearing*(VERTEX*vec2(1.34,.67) + vec2(0.,.027));
 	float fade = smoothstep(.015,.09,min(progress,1.-progress));
-	tint = vec4(mix(vec3(.94,.84,.68),vec3(1.,1.,.98),seed),fade*COLOR.a);
+	tint = vec4(mix(vec3(.94,.84,.68),vec3(1.,1.,.98),seed),fade*COLOR.a*INSTANCE_CUSTOM.a);
 }
 
 void fragment() {

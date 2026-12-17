@@ -131,15 +131,16 @@ func _configure_landscape(config: Dictionary) -> void:
 
 func set_map_mode(value: String) -> void:
 	mode = value
-	visible = active and mode in NATURAL_MODES
-	# Sparse textures retain the political hue underneath; thematic/number
-	# maps are completely unobstructed. Terrain keeps its category palette.
+	visible = active
+	queue_redraw()
+	# Land patterns retain their mode gate; river children remain visible.
+	# Province palettes and terrain category colours are unchanged.
 	self_modulate = Color(1, 1, 1, .84 if mode == "Terrain" else .72)
 	for child: Node in get_children():
 		if child is CanvasItem: child.modulate.a = .88 if mode == "Terrain" else .78
 
 func _draw() -> void:
-	if _landscape != null:
+	if _landscape != null and mode in NATURAL_MODES:
 		draw_texture_rect(_landscape, _world_rect, false)
 
 # Add a short, tangent-continuous bend between original samples. Never move a

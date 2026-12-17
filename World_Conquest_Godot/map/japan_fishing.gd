@@ -12,6 +12,7 @@ const SAIL := '<path d="M50 56V112M27 89L73 85" stroke="#503423" stroke-width="3
 const OARS := '<path d="M21 112L44 92M79 112L56 92" stroke="#58361e" stroke-width="3.5"/><path d="M20 113L28 106M80 113L72 106" stroke="#e0b370" stroke-width="4"/>'
 const NET := '<path d="M42 77H58V90H42Z" fill="#344e52"/><path d="M43 80H57M43 85H57M47 77V90M53 77V90" stroke="#b9c9ad" stroke-width="1.5"/>'
 static var _boats: Texture2D
+var use_default_sites := true
 var spots := {}
 var shown := {}
 var _track_offsets := {}
@@ -69,12 +70,13 @@ func _load_tracks() -> void:
 	_track_offsets = offsets
 
 func refresh(data, levels: Dictionary) -> void:
-	if not levels.is_empty() and spots.is_empty() and FileAccess.file_exists(SITES):
+	if use_default_sites and not levels.is_empty() and spots.is_empty() and FileAccess.file_exists(SITES):
 		var chart: Dictionary = data._read_json(SITES)
 		if chart.get("schema") == 1: spots = chart.get("sites",{})
 		if not spots.is_empty(): _load_tracks()
 	var next := {}
 	for pid: String in levels:
+		if int(data.visibility.get(pid,0)) != 2: continue
 		var options: Array = spots.get(pid,[])
 		var count := 0
 		# Open the first surveyed anchorage as soon as the landing is built.

@@ -1,3 +1,13 @@
+World Conquest v257 - 2026-12-17
+
+- Retain sea/animated scenery in all mapmodes, below borders, fog and tactical UI.
+- Separate animated rivers from mode-gated land textures; keep site/sight gates.
+- Add offline, source-checked World/America coverage and local fauna/traffic/boats.
+- Reuse water materials, river/province meshes and traffic waypoints across modes.
+- Guard JSON numeric route counts and extent comparisons; suppress harbor activity
+  when the source province is fogged. No gameplay, save, geography or budget change.
+- Focused native renderer checks and before/after evidence:reports/VALIDATION_V257.txt.
+
 World Conquest v256 - 2026-12-17
 
 - Clean person names; save historical annotations separately and generate named

@@ -490,8 +490,8 @@ func configure(value) -> void:
 	_kinds.sort()
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
-func set_display(show_locations: bool, mode: String) -> void:
-	visible = show_locations and mode in ["Political", "Ownership (polygons)", "Provinces", "Terrain", "Connections"]
+func set_display(show_locations: bool, _mode: String) -> void:
+	visible = show_locations
 
 func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 	if _road_state!=null:_road_state.apply_snapshot(state,visibility_changed)

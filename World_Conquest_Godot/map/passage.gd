@@ -36,14 +36,16 @@ var _mist: Polygon2D
 var _blossom: Blossom
 var _birds: MultiMesh
 var _flights: Array = []
+var _routes: Array = []
+var _regional := false
 var _region := Rect2i()
 var _view := Rect2()
 var _opacity := 0.0
 var _used := 0
 var _seconds := 0.0
 
-static func in_range(scale_factor: float, mode: String) -> bool:
-	return Detail.enabled and Detail.visual_zoom(scale_factor) > 5.5 and mode in ["Political","Terrain","Provinces"]
+static func in_range(scale_factor: float, _mode: String) -> bool:
+	return Detail.enabled and Detail.visual_zoom(scale_factor) > 5.5
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:
@@ -54,7 +56,15 @@ func _process(delta: float) -> void:
 	var fog := smoothstep(.18,.95,cos((_seconds-15.)*TAU/43.))
 	show_time(_seconds,fog)
 
-func setup(extent: Vector2) -> void:
+func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
+	_regional = not ambient.is_empty()
+	_routes = FLIGHTS.duplicate(true)
+	if _regional:
+		_routes.clear()
+		for row: Array in ambient.get("bird_flights",[]):
+			var route := row.duplicate()
+			route[0] = Vector2(row[0][0],row[0][1])
+			_routes.append(route)
 	name = "SeaPassage"
 	var im := Image.new()
 	if im.load_svg_from_string(SVG) != OK: push_error("Could not draw gull plumage")
@@ -69,9 +79,10 @@ func setup(extent: Vector2) -> void:
 	_birds.custom_aabb = AABB(Vector3(-20.,-20.,-1.), Vector3(extent.x+40.,extent.y+40.,2.))
 	_birds.mesh = _wing_mesh()
 	_shadows = _batch(art,true)
-	_blossom = Blossom.new()
-	add_child(_blossom)
-	_blossom.setup(extent)
+	if not _regional:
+		_blossom = Blossom.new()
+		add_child(_blossom)
+		_blossom.setup(extent)
 	_mist = Polygon2D.new()
 	_mist.name = "ValleyMist"
 	_mist.polygon = PackedVector2Array([Vector2.ZERO,Vector2(extent.x,0),extent,Vector2(0,extent.y)])
@@ -122,7 +133,7 @@ func set_camera(scale_factor: float, shift: Vector2, dimensions: Vector2, mode: 
 	_opacity = smoothstep(5.5,10.5,Detail.visual_zoom(scale_factor))
 	visible = in_range(scale_factor,mode) and _opacity>0.001
 	if not visible: return
-	_blossom.set_camera(scale_factor,shift,dimensions)
+	if _blossom != null: _blossom.set_camera(scale_factor,shift,dimensions)
 	_view = Rect2(-shift / scale_factor,dimensions / scale_factor).grow(4.)
 	_seabirds.modulate.a = _opacity
 	_shadows.modulate.a = _opacity
@@ -132,14 +143,15 @@ func set_camera(scale_factor: float, shift: Vector2, dimensions: Vector2, mode: 
 	if chunk == _region: return
 	_region = chunk
 	_flights.clear()
-	for f in FLIGHTS:
+	for f in _routes:
 		if _view.grow(310).has_point(f[0]): _flights.append(f)
+	if _regional: return # Baked coastal routes only, never transplant Japan groves.
 	for y in range(first.y-1,last.y+2):
 		for x in range(first.x-1,last.x+2):
 			var seed_num := absi(hash(Vector2i(x,y))%10007)
 			var mark := Vector2((x+.5)*155.,(y+.5)*99.)
 			var used := false
-			for r in FLIGHTS:
+			for r in _routes:
 				if mark.distance_to(r[0])<92.: used=true
 			if used: continue
 			var phi := seed_num*.00852
@@ -157,7 +169,7 @@ func _flock(f: Array,t: float) -> void:
 	# Cycle ends are outside the route. Fade a distant group across the seam.
 	var weight := smoothstep(.0,3.,float(f[5])*.5-absf(age))
 	if weight < .02: return
-	for i in f[4]:
+	for i in int(f[4]):
 		if _used>=LIMIT: return
 		var seed_value: float = i*13.987+phase*7.61
 		var rank := float((int(i)+1)>>1)
@@ -180,7 +192,7 @@ func _flock(f: Array,t: float) -> void:
 
 func show_time(t: float, fog: float) -> void:
 	if not visible: return
-	if _blossom.visible: _blossom.show_time(t)
+	if _blossom != null and _blossom.visible: _blossom.show_time(t)
 	_mist.material.set_shader_parameter("density",fog*_opacity)
 	_mist.material.set_shader_parameter("light_strength",_opacity)
 	_mist.material.set_shader_parameter("local_time",t)
