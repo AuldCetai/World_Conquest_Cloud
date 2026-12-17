@@ -65,6 +65,16 @@ func configure(data, ambient: Dictionary = {}) -> void:
 			var surface := ShaderMaterial.new()
 			surface.shader = load(SURFACE)
 			surface.set_shader_parameter("pattern", pattern)
+			if "korea" in ambient.get("region_ids",[]):
+				var raw := FileAccess.get_file_as_bytes("res://data/regions/korea/terrain_mask.bin")
+				var coverage_bytes := raw.decompress(1792*7680,FileAccess.COMPRESSION_DEFLATE)
+				if coverage_bytes.size() == 1792*7680:
+					var mask := Image.create_from_data(1792,7680,false,Image.FORMAT_R8,coverage_bytes)
+					surface.set_shader_parameter("peninsula",ImageTexture.create_from_image(mask))
+					surface.set_shader_parameter("peninsula_enabled",true)
+				else:
+					push_error("Missing or damaged Korean coastline mask.")
+			surface.set_shader_parameter("ambient_clouds",not japan)
 			surface.set_shader_parameter("world_size", data.map_size)
 			surface.set_shader_parameter("view_zoom", _zoom)
 			material = surface

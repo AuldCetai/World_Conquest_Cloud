@@ -386,6 +386,9 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 		material.set_shader_parameter("rim_width", 0.95)
 	elif _japan and label == "Provinces":
 		color = Color("#1a29308d")
+	elif _japan and label == "Water" and not data.modules.is_empty():
+		material.set_shader_parameter("outer_sectors",true)
+		material.set_shader_parameter("world_size",data.map_size)
 	material.set_shader_parameter("stroke_color", color)
 	material.set_shader_parameter("stroke_width", width)
 	material.set_shader_parameter("view_zoom", view_zoom)

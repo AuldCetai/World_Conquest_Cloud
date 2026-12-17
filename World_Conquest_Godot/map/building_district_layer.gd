@@ -389,6 +389,8 @@ var _data
 var _levels := {}
 var _districts := {}
 var _approaches := {}
+var _island_towns := {}
+var _island_mines := {}
 var _sites_loaded := false
 var _kinds: Array = []
 var _layouts: Array = []
@@ -413,6 +415,8 @@ func configure(value) -> void:
 	_levels = {}
 	_districts = {}
 	_approaches = {}
+	_island_towns = {}
+	_island_mines = {}
 	_sites_loaded = false
 	_plans.clear()
 	_town_batches.clear()
@@ -448,6 +452,10 @@ func configure(value) -> void:
 		_annexes.queue_free()
 	_annexes = null
 	if _japan:
+		for region: Dictionary in _data.modules:
+			if region.id != "ryukyu": continue
+			_island_towns = region.get("towns", {})
+			_island_mines = region.get("mines", {})
 		_residential = ResidentialBatch.new()
 		_residential.name = "ResidentialCourts"
 		_residential.show_behind_parent = true
@@ -507,9 +515,12 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 	var counts := {}
 	for id: String in levels:
 		if int(_data.visibility.get(id, 0)) != 2: continue
+		if _data.provinces[id].get("region_pack","") == "korea": continue
 		var province := {}
 		for kind: String in levels[id]:
-			if _japan and kind=="Mine" and preload("res://map/japan_terrain_clearance.gd").mine_sites.has(id):
+			if _japan and kind=="Fort" and preload("res://map/japan_terrain_clearance.gd").fort_sites.has(id):
+				continue
+			if _japan and kind=="Mine" and (_island_mines.has(id) or preload("res://map/japan_terrain_clearance.gd").mine_sites.has(id)):
 				continue
 			if _japan and kind == "Academy" and int(levels[id][kind]) > 0:
 				province[kind] = 1
@@ -521,6 +532,9 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 				if level >= threshold: count += 1
 			if count: province[kind] = count
 		if not province.is_empty(): counts[id] = province
+	# The market path remains usable even with no industrial lots occupied.
+	for pid: String in _island_towns:
+		if int(_data.visibility.get(pid,0)) == 2 and not counts.has(pid): counts[pid] = {}
 	if not new_seed and counts == placed_counts: return
 	if not _sites_loaded and not counts.is_empty():
 		_sites_loaded = true
@@ -528,6 +542,11 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		var path := "res://data/scenarios/%s/building_districts.json" % id
 		if FileAccess.file_exists(path): _districts = _data._read_json(path)
 		if _japan: _approaches = _data._read_json("res://data/scenarios/japan_1400/district_approaches.json")
+		# The two pads sit on different branches of the same public network.
+		# Point the growing industrial quarter at its own surveyed junction.
+		for pid: String in _island_towns:
+			_districts[pid] = _island_towns[pid].district
+			_approaches[pid] = _island_towns[pid].entry
 	if texture == null and not counts.is_empty():
 		texture = _data.load_texture(ATLAS)
 		_atlas_texel = Vector2.ONE / texture.get_size() if texture != null else Vector2.ZERO
@@ -588,12 +607,18 @@ func _plan(id: String) -> Dictionary:
 	var widths := PackedFloat32Array()
 	var addresses := PackedVector2Array()
 	var cottages: Array = []
+	# Reserve the mature compound before assigning any lots. Every layout
+	# offers 72 candidates for the 56 streetside addresses, so houses and
+	# workshops can share one deterministic plan at all development levels.
+	const Landmarks = preload("res://map/japan_landmarks.gd")
+	var court := .365 * float(Landmarks.WIDTH.get(id,0.)) if _japan else 0.
 	for lot_index in layout.lots.size():
 		var lot: Array = layout.lots[lot_index]
 		var local := Vector2(lot[0],lot[1]) * mirror
 		var point := center + local.rotated(heading) * radius
 		# Keep the front door open where the original town meets its quarter.
 		if point.distance_to(town) < minf(3.2, radius * .32): continue
+		if court>0. and point.distance_to(town)<court+.51*float(lot[2])*radius: continue
 		plots.append(point)
 		angles.append(heading + float(lot[3]) * mirror.y)
 		widths.append(float(lot[2]) * radius)
@@ -604,6 +629,7 @@ func _plan(id: String) -> Dictionary:
 			for unit: Array in layout.cottages[lot_index]:
 				var pos := center + (Vector2(unit[0],unit[1])*mirror).rotated(heading)*radius
 				if pos.distance_to(town) < minf(3.2,radius*.32): continue
+				if court>0. and pos.distance_to(town)<court+.51*float(unit[2])*radius: continue
 				additions.append({"point":pos, "width":float(unit[2])*radius, "angle":heading+float(unit[3])*mirror.y,
 						"cell":Vector2(2+int(unit[4]),7)})
 		cottages.append(additions)
@@ -738,15 +764,21 @@ func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width:
 	var start := vertices.size()
 	var color: Color = _road_state.encoded(id)
 	var end := mini(last, lane.size()-1)
+	var joins_island_road := _island_towns.has(id) and station == 0.
 	for i in range(end+1):
 		if i > 0:
 			station += lane[i-1].distance_to(lane[i])
 		var tangent := lane[mini(i+1,end)] - lane[maxi(0,i-1)]
 		var normal := tangent.normalized().orthogonal() * half_width
+		var center := lane[i]
+		if i == 0 and joins_island_road:
+			# Retain the true hub for picking. Hide the few pixels of alley
+			# that would otherwise paint over the middle of a paved trunk.
+			center = center.move_toward(lane[1],minf(.128,center.distance_to(lane[1])*.8))
 		# Keep the entire connecting path full width. Only free ends taper.
 		var fade := 1.0 if i <= junction else minf(1., .50 + float(end-i)*.30)
-		vertices.append(lane[i] - normal * fade)
-		vertices.append(lane[i] + normal * fade)
+		vertices.append(center - normal * fade)
+		vertices.append(center + normal * fade)
 		uv.append(Vector2(-1,station))
 		uv.append(Vector2(1,station))
 		colors.append(color)
@@ -853,6 +885,13 @@ class TownBatch:
 		residents.append_array(town.residents)
 
 func _append_town(id: String, batch: TownBatch) -> void:
+	if _island_towns.has(id):
+		var spur := PackedVector2Array()
+		for xy: Array in _island_towns[id].spur:
+			spur.append(Vector2(xy[0], xy[1]))
+		_add_live_lane(id, spur, spur.size()-1, .083, 0., -1, batch.lane_vertices,
+			batch.lane_uv, batch.lane_colors, batch.lane_indices, batch.streets)
+		batch.local_lane_count += 1
 	var objects := _objects(id, placed_counts[id])
 	if objects.is_empty(): return
 	var plan := _plan(id)

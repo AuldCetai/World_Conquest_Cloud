@@ -47,33 +47,58 @@ static func _atlas() -> Texture2D:
 	_boats = ImageTexture.create_from_image(pixels)
 	return _boats
 
-func _load_tracks() -> void:
+const ROW_BYTES := 97 * 8
+
+func _base_tracks() -> PackedByteArray:
 	# If the original anchor chart is edited or the optional pack is missing,
 	# keep the original anchored craft instead of following incorrect paths.
-	if not FileAccess.file_exists(TRACKS): return
+	if not FileAccess.file_exists(TRACKS): return PackedByteArray()
 	var src := FileAccess.open(TRACKS,FileAccess.READ)
-	if src == null or src.get_length() < 40: return
-	if src.get_buffer(4).get_string_from_ascii() != "JFS1": return
+	if src == null or src.get_length() < 40: return PackedByteArray()
+	if src.get_buffer(4).get_string_from_ascii() != "JFS1": return PackedByteArray()
 	# Check the same chart on Windows and LF-only checkouts.
 	var digest := FileAccess.get_file_as_string(SITES).replace("\r\n","\n").sha256_text()
-	if src.get_buffer(32).hex_encode() != digest: return
+	if src.get_buffer(32).hex_encode() != digest: return PackedByteArray()
 	var rows := src.get_32()
 	var count := 0
 	var offsets := {}
 	for pid: String in spots:
 		offsets[pid] = count
 		count += spots[pid].size()
-	if rows != count or rows < 1 or rows > 4096 or src.get_length() != 40 + rows * 97 * 8: return
-	var img := Image.create_from_data(97, rows, false, Image.FORMAT_RGF, src.get_buffer(rows * 97 * 8))
+	if rows != count or rows < 1 or rows > 4096 or src.get_length() != 40 + rows * ROW_BYTES:
+		return PackedByteArray()
+	_track_offsets = offsets
+	return src.get_buffer(rows * ROW_BYTES)
+
+func _load_tracks(data) -> void:
+	# All regions share the original one-texture draw. Each port carries its
+	# own rows, so JSON ordering cannot scramble another region's routes.
+	var bytes := _base_tracks()
+	var rows := bytes.size() / ROW_BYTES
+	for region: Dictionary in data.modules:
+		var sites: Dictionary = region.get("fishing_sites", {})
+		var routes: Dictionary = region.get("fishing_tracks", {})
+		for pid: String in sites:
+			if spots.has(pid) or not data.provinces.has(pid): continue
+			var options: Array = sites[pid]
+			if options.is_empty() or options.size() > 3 or rows + options.size() > 4096: continue
+			var block := Marshalls.base64_to_raw(str(routes.get(pid,"")))
+			if block.size() != options.size() * ROW_BYTES: continue
+			spots[pid] = options
+			_track_offsets[pid] = rows
+			bytes.append_array(block)
+			rows += options.size()
+	if rows == 0: return
+	var img := Image.create_from_data(97, rows, false, Image.FORMAT_RGF, bytes)
 	if img == null or img.is_empty(): return
 	material.set_shader_parameter("waypoints",ImageTexture.create_from_image(img))
-	_track_offsets = offsets
 
 func refresh(data, levels: Dictionary) -> void:
-	if use_default_sites and not levels.is_empty() and spots.is_empty() and FileAccess.file_exists(SITES):
-		var chart: Dictionary = data._read_json(SITES)
-		if chart.get("schema") == 1: spots = chart.get("sites",{})
-		if not spots.is_empty(): _load_tracks()
+	if use_default_sites and not levels.is_empty() and spots.is_empty():
+		if FileAccess.file_exists(SITES):
+			var chart: Dictionary = data._read_json(SITES)
+			if chart.get("schema") == 1: spots = chart.get("sites",{})
+		_load_tracks(data)
 	var next := {}
 	for pid: String in levels:
 		if int(data.visibility.get(pid,0)) != 2: continue

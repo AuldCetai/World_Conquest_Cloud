@@ -25,6 +25,9 @@ inline json run(const json& input) {
     json w={{"id","japan_1400"},{"player_tag","LEFT"},{"day",1},{"battle_rules",rules},
         {"log",json::array()},{"military",{{"initial_armies_seeded",true},{"ai_war_enabled",false}}}};
     auto p=map["provinces"][field];
+    // The test battlefield connects only to its two synthetic camps.
+    p.erase("travel_neighbors");
+    p["neighbors"]=json::array();
     p["owner"]=p["controller"]=input.value("defended",true)?"RGHT":"Neutral";
     p["terrain"]=input.value("terrain",str(p,"terrain"));
     p["vegetation"]=input.value("vegetation",str(p,"vegetation"));

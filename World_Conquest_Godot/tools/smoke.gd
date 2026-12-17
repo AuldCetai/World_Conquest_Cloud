@@ -45,7 +45,7 @@ func _verify() -> void:
 	app.setup_window.hide()
 	await process_frame
 	await process_frame
-	if app.state.day != 1 or app.state.player_tag != "JASH" or app.state.territory_owner.size() != 663:
+	if app.state.day != 1 or app.state.player_tag != "JASH" or app.state.territory_owner.size() != int(scenario.locations) or app.world_map.data.province_ids.size() != int(scenario.locations):
 		fail("Unexpected starting campaign state")
 		return
 	var inspected := Native.invoke("inspect", {"province": "JPN-000632"})
@@ -60,14 +60,34 @@ func _verify() -> void:
 		fail("The five-level clock or Space pause did not work")
 		return
 	var budget := Native.invoke("budget", {"kind": "taxation", "value": 55})
-	var project := Native.invoke("build", {"province": "JPN-000632", "building": "Armory"})
+	# The Armory requires JP_IND_04. Pick an affordable project that will
+	# still be in the queue when we reload and advance to day 37.
+	var previews: Dictionary = Native.invoke("inspect",{"province":"JPN-000632","building_previews":true}).building_previews
+	var project_name := ""
+	for name: String in previews:
+		if not previews[name].can_build or previews[name].days<=36: continue
+		if project_name.is_empty() or previews[name].cost<previews[project_name].cost: project_name = name
+	if project_name.is_empty():
+		fail("No available long-term construction project in Kyoto")
+		return
+	var project := Native.invoke("build", {"province": "JPN-000632", "building": project_name})
 	var subject := Native.invoke("society")
 	if not budget.get("ok", false) or not project.get("ok", false) or subject.get("cultures", {}).is_empty():
 		fail("Finance, construction, or society action failed: " + str(project))
 		return
-	await app.advance(35)
+	# A diplomatic or Japanese event may stop the clock before the month ends.
+	for i in 64:
+		if not app.state.get("events",[]).is_empty():
+			var pending: Dictionary = app.state.events[0]
+			var option := 0
+			if pending.type == "jp_choice" and not pending.options[0].enabled: option = 1
+			if is_instance_valid(app.event_dialog): app._event_answer(option)
+			else: app._render_state(Native.invoke("event",{"option":option}))
+		elif int(app.state.day)<36:
+			await app.advance(36-int(app.state.day))
+		else: break
 	if app.state.day != 36 or app.state.countries.JASH.treasury == start_gold:
-		fail("Native monthly simulation did not advance: " + app.notice.text)
+		fail("Native monthly simulation stopped on day " + str(app.state.day) + " " + app.notice.text)
 		return
 	var saved := Native.invoke_raw("save")
 	var payload := Native.rules()
@@ -82,7 +102,7 @@ func _verify() -> void:
 		fail("Loaded simulation did not continue: " + str(continued.get("message", "")))
 		return
 	var axes := Native.invoke("inspect", {"province": "JPN-000632"})
-	if not axes.get("jobs", {}).has("Armory"):
+	if not axes.get("jobs", {}).has(project_name):
 		fail("Construction project did not survive the campaign save")
 		return
 	var wars := Native.invoke("war_options", {"country": "JHOS"})

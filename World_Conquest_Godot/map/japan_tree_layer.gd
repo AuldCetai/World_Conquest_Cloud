@@ -44,7 +44,7 @@ func set_canopy(enabled: bool) -> void:
 	for chunk: Dictionary in _chunks:
 		if chunk.node!=null: chunk.node.texture = _texture
 
-func configure(data, clearance: Clearance = null) -> void:
+func configure(data, clearance: Clearance = null, clearings: Dictionary = {}) -> void:
 	_clearance = clearance
 	active = false
 	instance_count = 0
@@ -92,6 +92,31 @@ func configure(data, clearance: Clearance = null) -> void:
 		if start < 0 or count <= 0 or start > instance_count - count: continue
 		_chunks.append({"rect":Rect2(rect[0],rect[1],rect[2],rect[3]).grow(.6),
 			"offset":start,"count":count,"node":null})
+	for region: Dictionary in data.modules:
+		var canopy: Dictionary = region.get("canopy",{})
+		if canopy.is_empty(): continue
+		var source := FileAccess.open(str(canopy.path),FileAccess.READ)
+		var total := int(canopy.count)
+		var permanent: Array = region.get("scenery",{}).get("town_clearings",[])
+		if source == null or source.get_length() != total * RECORD_BYTES:
+			push_error("Missing or incomplete region canopy in " + str(region.id))
+			continue
+		for entry: Dictionary in canopy.chunks:
+			var b: Array = entry.rect
+			var count := int(entry.count)
+			var start := int(entry.offset)
+			if b.size()!=4 or count<=0 or start<0 or start>total-count: continue
+			var chunk := {"rect":Rect2(b[0],b[1],b[2],b[3]).grow(.6),
+				"offset":start,"count":count,"node":null,"stream":source,"group":str(region.id)+":trees"}
+			for key in ["town_gaps","gaps"]:
+				var skip: Array = permanent if key == "town_gaps" else clearings.get(region.id,[])
+				for tree in skip:
+					var local := int(tree) - start
+					if local >= 0 and local < count:
+						if not chunk.has(key): chunk[key] = []
+						chunk[key].append(local)
+			_chunks.append(chunk)
+			instance_count += count
 	active = instance_count > 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_update_visibility()
@@ -144,6 +169,10 @@ func _update_visibility() -> void:
 	for chunk: Dictionary in _candidates:
 		var showing: bool = bounds.intersects(chunk.rect)
 		var node: MultiMeshInstance2D = chunk.node
+		if showing and node != null and chunk.has("gaps") and chunk.detailed != preload("res://map/japan_closeup.gd").enabled:
+			# Restore the original crowns when the player switches to classic terrain.
+			node.queue_free()
+			node = null
 		if showing and node == null:
 			node = _build_chunk(chunk)
 			chunk.node = node
@@ -156,11 +185,17 @@ func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
 	# Consume just this chunk. The MultiMesh and sparse clearance bindings
 	# retain everything needed after upload, including its original offsets.
 	var count := int(chunk.count)
-	_source.seek(int(chunk.offset) * RECORD_BYTES)
-	var records := _source.get_buffer(count * RECORD_BYTES).to_float32_array()
+	var stream: FileAccess = chunk.get("stream",_source)
+	stream.seek(int(chunk.offset) * RECORD_BYTES)
+	var records := stream.get_buffer(count * RECORD_BYTES).to_float32_array()
 	if records.size() != count * 8: return null
 	var buffer := PackedFloat32Array()
 	buffer.resize(count*16)
+	# Only the original woodland survey has a spare margin around the crown.
+	# The detailed shader may use it, but never expand past the reserved disk.
+	# A negative margin selects the original island style. Zero is reserved for
+	# the mainland riverside copses, which use the new light at their true size.
+	var margin := -1. if chunk.has("stream") else minf(.17,1./_crown_scale-1.)
 	for i in count:
 		var source := i*8
 		var target := i*16
@@ -176,15 +211,22 @@ func _build_chunk(chunk: Dictionary) -> MultiMeshInstance2D:
 		buffer[target+12] = records[source+4]
 		buffer[target+13] = axis.x
 		buffer[target+14] = axis.y
-		buffer[target+15] = 0.
+		buffer[target+15] = margin
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_2D
 	batch.use_colors = true
 	batch.use_custom_data = true
 	batch.mesh = _quad
 	batch.instance_count = count
+	if chunk.has("town_gaps"):
+		for local: int in chunk.town_gaps: buffer[local*16+11] = 0.
+	if chunk.has("gaps"):
+		chunk.detailed = preload("res://map/japan_closeup.gd").enabled
+		if chunk.detailed:
+			for local: int in chunk.gaps: buffer[local*16+11] = 0.
+	if not chunk.has("stream"): Clearance.fit_shore("trees",int(chunk.offset),buffer)
 	batch.buffer = buffer
-	if _clearance!=null: _clearance.bind_batch("trees",int(chunk.offset),batch,buffer)
+	if _clearance!=null: _clearance.bind_batch(chunk.get("group","trees"),int(chunk.offset),batch,buffer)
 	var node := MultiMeshInstance2D.new()
 	node.texture = _texture
 	node.material = _shader

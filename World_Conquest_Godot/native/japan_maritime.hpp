@@ -41,8 +41,8 @@ inline json hire(json& w,const string& tag,const json& config){
         constexpr const char* houses[]={"Kawana","Mizuno","Hoshino","Kuroda","Shimizu","Fukuda","Arai","Morita","Okabe","Kagawa","Asano"};
         constexpr const char* names[]={"Hidemasa","Yoshitsugu","Tadayori","Motonobu","Harunaga","Masayuki","Sadayoshi","Nobuhisa","Terumasa","Katsumori","Yoritsune","Takayoshi","Harumasa"};
         const auto n=int(num(w.at("people"),"next_id"));
-        const string family=houses[n%11];
-        p["name"]=family+" "+names[n%13];
+        const string family=tag=="JJOS"?people::service_family(w,tag):houses[n%11];
+        p["name"]=family+" "+(tag=="JJOS"?people::service_name(w,tag,"admiral"):string(names[n%13]));
         p["dynasty"]=family;
     }
     response["message"]=text(p,"name")+" has joined your court as an admiral.";

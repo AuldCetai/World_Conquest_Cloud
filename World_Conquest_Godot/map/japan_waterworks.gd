@@ -20,6 +20,10 @@ static func capacities() -> Dictionary:
 	if int(catalog.get("version",0))!=1:
 		push_error("Incompatible irrigation plans for Japan.")
 		return _limits
+	const KOREA := "res://data/regions/korea/irrigation.json"
+	if FileAccess.file_exists(KOREA):
+		var regional: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KOREA))
+		catalog.sites.merge(regional.sites)
 	for key: String in catalog.sites:
 		var plan: Dictionary = catalog.sites[key]
 		var count := int(plan.get("capacity",0))

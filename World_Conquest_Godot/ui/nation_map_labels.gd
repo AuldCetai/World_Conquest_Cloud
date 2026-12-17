@@ -179,6 +179,16 @@ func layout(rect: Rect2, size: Vector2, preview: Dictionary, catalog: Dictionary
 		else:
 			external.append(row)
 	if detailed:
+		# On narrow islands even at maximum zoom the name may be wider
+		# than the land. Keep a clickable label over nearby water.
+		for row in external:
+			var seat: String = catalog.countries[row.tag].get("capital_province","")
+			if not catalog.provinces.get(seat,{}).has("region_pack"): continue
+			var label := _outside(row, anchors, bounds, owner_at)
+			if label.has_area():
+				row.box = label
+				row.callout = true
+				labels.append(row)
 		_province_names(preview.get("province_label_sites", {}), catalog.provinces, bounds, province_at)
 		return
 	if external.size() > 19 and rect.size.y <= size.y * 1.12:

@@ -13,6 +13,7 @@ uniform vec4 camera_view = vec4(0.,0.,1.,0.);
 uniform vec3 groves[9];
 varying float bloom;
 varying float ivory;
+varying float woodland;
 
 void vertex() {
 	float cell=floor(INSTANCE_CUSTOM.r+.5);
@@ -33,10 +34,29 @@ void vertex() {
 	tint.rgb=min(tint.rgb,vec3(1.48,1.19,1.12));
 	bloom=0.;
 	ivory=0.;
+	woodland=0.;
 	if (camera_view.w > 5.5) {
 		// Integral cycles per hour keep the breeze continuous at TIME rollover.
 		float phase = TIME * (TAU / 3600.);
 		vec2 stand = (MODEL_MATRIX[3].xy - camera_view.xy)/camera_view.z;
+		// Adjacent trees share a cool, sheltered or sun-warmed palette. Use
+		// stable map coordinates, so a grove never changes as the camera pans.
+		if(INSTANCE_CUSTOM.a>=0.) {
+			woodland = smoothstep(5.5,10.,camera_view.w);
+			VERTEX *= 1.+woodland*INSTANCE_CUSTOM.a;
+			// On the river banks, keep the warm maple clusters but soften
+			// the former amber tint to match the surrounding mixed woodland.
+			tint.rgb=mix(tint.rgb,vec3(1.),.29*woodland);
+			// Recover a little of the transparent border in the profile atlas.
+			UV -= (p*vec2(.125,-.125))*(.063*woodland);
+			float hill=sin(dot(stand,vec2(.194,.227))+1.2*sin(stand.y*.347));
+			float wood=.5+.3*hill+.2*sin(dot(stand,vec2(-.42,.51))+hill);
+			vec3 grove=mix(vec3(.156,.371,.224),vec3(.415,.553,.202),wood);
+			vec3 species=cell<4. ? vec3(.34,.522,.182) :
+				cell<8. ? vec3(.165,.405,.237) :
+				cell<12. ? vec3(.514,.581,.219) : vec3(.211,.43,.229);
+			pigment=mix(pigment,mix(species,grove,.39)+vec3(.045,.018,-.012)*(warm-.4),woodland);
+		}
 		// Existing tree positions supply the irregular edges. A few dark
 		// evergreens punctuate the pink and ivory deciduous canopies.
 		for(int i=0;i<9;i++){
@@ -51,6 +71,10 @@ void vertex() {
 			bloom=max(bloom,density);
 		}
 		if(bloom>.002){
+			// A flowering cedar silhouette would look like a pink star.
+			// For dense blossoms use its broadleaf neighbour in the same
+			// atlas column. Retain the evergreen accents and edge trees.
+			if (INSTANCE_CUSTOM.a>=0. && bloom>.42 && mod(floor(cell/4.),2.)>.5) UV.y -= .25;
 			ivory=clamp(.43+.31*sin(dot(stand,vec2(.61,.34)))+.23*axis.x+.14*sin(cell*4.),0.,1.);
 			tint.rgb=mix(tint.rgb,vec3(1.),bloom*.84);
 		}
@@ -61,7 +85,10 @@ void vertex() {
 			float pulse = (gust+.22)*smoothstep(7.,15.,camera_view.w);
 			sun_local += vec2(.15,-.09)*pulse*(1.+.45*tremble);
 			// The perimeter and the trunk stay seated while the upper leaves shift.
-			canopy -= vec2(.045,-.013)*pulse;
+			if (INSTANCE_CUSTOM.a<0.) canopy -= vec2(.045,-.013)*pulse;
+			// Gusts move the tips by a fraction of a leaf cluster. The tree
+			// transform, clearance and contact shadow stay fixed.
+			UV += vec2(axis.x,-other.x)*(.0043*woodland*pulse*(.66+.34*tremble));
 			tint.rgb *= 1.+.098*pulse*(.65+.35*tremble);
 		}
 	}
@@ -72,12 +99,14 @@ void fragment() {
 	vec2 normal=leaf.rg*2.-1.;
 	float sun=dot(normal,sun_local);
 	float lit=clamp(.055+leaf.b*.77+sun*.38+dot(canopy,SUN)*.27,0.,1.);
-	vec3 deep=vec3(.07,.135,.062);
+	vec3 deep=mix(vec3(.07,.135,.062),vec3(.109,.192,.095),woodland);
+	lit=mix(lit,.116+lit*.845,woodland);
 	vec3 rgb=mix(deep,pigment,smoothstep(.02,.85,lit));
 	rgb+=vec3(.20,.163,.076)*smoothstep(.59,1.,lit);
 	if(bloom>.002){
 		vec3 petals=mix(vec3(.94,.49,.59),vec3(1.,.844,.815),ivory);
 		vec3 centre=mix(vec3(.285,.123,.163),vec3(.53,.295,.316),ivory);
+		centre+=woodland*vec3(.065,.053,.041);
 		vec3 sakura=mix(centre,petals,smoothstep(.075,.64,lit));
 		sakura=mix(sakura,vec3(1.,.962,.906),smoothstep(.59,.986,lit)*.94);
 		rgb=mix(rgb,sakura,bloom);
@@ -86,7 +115,16 @@ void fragment() {
 	float cast=texture(TEXTURE,UV+sun_local*.015).a*(1.-smoothstep(.82,1.,length(canopy)));
 	float ground=1.-smoothstep(.34,.84,length(canopy+.14*SUN));
 	float shade=cast*.47+ground*.23;
+	if(woodland>.001) {
+		// Taper both the rim and penumbra to zero within the surveyed radius.
+		float radius=length(canopy);
+		float rim=1.-smoothstep(.85,1.,radius);
+		float contact=1.-smoothstep(.26,.975,length(canopy+.155*SUN));
+		shade=mix(shade,(cast*.23+contact*.49)*rim,woodland);
+		leaf.a*=rim;
+	}
 	float alpha=leaf.a+(1.-leaf.a)*shade;
-	vec3 composite=mix(vec3(.067,.080,.039),rgb,leaf.a/max(.0001,alpha));
+	vec3 earth=mix(vec3(.067,.080,.039),vec3(.086,.145,.072),woodland);
+	vec3 composite=mix(earth,rgb,leaf.a/max(.0001,alpha));
 	COLOR=vec4(composite,alpha)*tint;
 }

@@ -15,7 +15,9 @@ var _textures: Array[Texture2D] = []
 var texture_loads := 0
 var _elevations: ImageTexture
 var _meadow: ImageTexture
+var _understory: ImageTexture
 var _atlas: Node2D
+var _regions: Node2D
 var atlas_weight := 0.0
 const ATLAS_PATH := "res://assets/terrain/japan_atlas.png"
 
@@ -75,6 +77,25 @@ func _bind_meadow() -> void:
 	_meadow = ImageTexture.create_from_image(field)
 	_detail_material.set_shader_parameter("meadow",_meadow)
 	_detail_material.set_shader_parameter("has_meadow",true)
+	_bind_understory()
+
+func _bind_understory() -> void:
+	# The survey covers only the original chart. The island modules have
+	# their own vegetation, relief and coastal fields.
+	var path := "res://data/scenarios/japan_1400/understory.bin"
+	if data.map_size!=Vector2(3000,2400) or not FileAccess.file_exists(path): return
+	var file := FileAccess.open(path,FileAccess.READ)
+	if file == null or file.get_length()<=12: return
+	var width := file.get_32()
+	var height := file.get_32()
+	if width!=3000 or height!=2400 or file.get_32()==0: return
+	var cover := file.get_buffer(file.get_length()-12).decompress(width*height,FileAccess.COMPRESSION_DEFLATE)
+	if cover.size()!=width*height: return
+	var field := Image.create_from_data(width,height,false,Image.FORMAT_R8,cover)
+	_understory = ImageTexture.create_from_image(field)
+	_detail_material.set_shader_parameter("understory",_understory)
+	_detail_material.set_shader_parameter("brush",load("res://assets/terrain/forest_topdown_tile.png"))
+	_detail_material.set_shader_parameter("has_understory",true)
 
 func _bind_elevations() -> void:
 	var file := FileAccess.open("res://data/scenarios/japan_1400/relief.bin", FileAccess.READ)
@@ -90,6 +111,7 @@ func _bind_elevations() -> void:
 
 func set_view_zoom(value: float) -> void:
 	view_zoom = value
+	if _regions: _regions.set_view(view_zoom,_map_mode)
 	if _detail_material != null:
 		var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(value)
 		_detail_material.set_shader_parameter("view_zoom", detail_zoom)
@@ -101,6 +123,10 @@ func set_view_zoom(value: float) -> void:
 			_detail_material.set_shader_parameter("elevations", null)
 			_detail_material.set_shader_parameter("has_meadow", false)
 			_detail_material.set_shader_parameter("meadow", null)
+			_detail_material.set_shader_parameter("has_understory",false)
+			_detail_material.set_shader_parameter("understory",null)
+			_detail_material.set_shader_parameter("brush",null)
+			_understory = null
 			_meadow = null
 			_elevations = null
 		elif detail_zoom > 7.0 and close_detail and _elevations == null:
@@ -111,6 +137,7 @@ func set_view_zoom(value: float) -> void:
 
 func set_map_mode(value: String) -> void:
 	_map_mode = value
+	if _regions: _regions.set_view(view_zoom,_map_mode)
 	if _detail_material != null: _detail_material.set_shader_parameter("detail_enabled", value in NATURAL_MODES)
 	_update_atlas()
 
@@ -119,6 +146,10 @@ func set_detail_strength(value: float) -> void:
 	if _detail_material != null: _detail_material.set_shader_parameter("detail_strength", _detail_strength)
 
 func configure(value: MapData, landscape_texture: Texture2D = null) -> void:
+	if _regions:
+		remove_child(_regions)
+		_regions.queue_free()
+		_regions = null
 	if _atlas:
 		remove_child(_atlas)
 		_atlas.queue_free()
@@ -129,12 +160,18 @@ func configure(value: MapData, landscape_texture: Texture2D = null) -> void:
 	material = null
 	_detail_material = null
 	_elevations = null
+	_understory = null
 	_meadow = null
 	_textures.clear()
 	texture_loads = 0
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if landscape != null else CanvasItem.TEXTURE_FILTER_LINEAR
 	if data != null and str(data.scenario.get("id", "")) == "japan_1400" and landscape != null:
 		_configure_detail()
+	if data != null and not data.modules.is_empty():
+		_regions = preload("res://map/region_landscape.gd").new()
+		add_child(_regions)
+		_regions.configure(data)
+		_regions.set_view(view_zoom,_map_mode)
 	queue_redraw()
 
 func _load_texture(path: String) -> Texture2D:

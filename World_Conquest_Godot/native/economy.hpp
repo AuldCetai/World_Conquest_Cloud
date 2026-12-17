@@ -543,6 +543,20 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
 
 inline jp_land_use::Site japan_land_site(const json& p,const std::string& id) {
     using namespace economy_detail;
+    // Expansion charts carry their survey with the province. The original
+    // mainland continues to use its compiled elevation table.
+    const auto& survey=object(p,"island_survey");
+    if(!survey.empty()) {
+        const int farms=std::clamp(integer(survey,"arable"),1,35);
+        const int mines=std::clamp(integer(survey,"quarries"),0,12);
+        const int agriculture=std::clamp(integer(object(p,"development"),"Agriculture"),0,5);
+        const auto label=str(p,"region_pack","")=="korea" ?
+            (mines>=6 ? "Korean highlands" : str(p,"terrain","")=="Hills" ? "Korean foothills" : "Korean lowlands") :
+            (farms<9 ? "Coastal islet" : mines>=6 ? "Island uplands" : "Island lowlands");
+        return {label,
+                farms+agriculture, std::min(5,1+farms/6), mines, 0,
+                mines>0 && !jp_land_use::has_deposit(str(p,"resource","")), mines==0};
+    }
     return jp_land_use::survey(id,str(p,"terrain",""),str(p,"vegetation","")=="Farmlands",
                                integer(object(p,"development"),"Agriculture"),str(p,"resource",""));
 }
@@ -667,7 +681,11 @@ inline json economy_model(const json& world,const json& config,const std::string
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
         if(japan && dutch::founded(p))v["dutch_bonus"]=dutch::bonus(p);
         if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
-        if(p.contains("service_vacancies")){v["service_vacancies"]=p["service_vacancies"];v["levy_cooldown_until"]=p["levy_cooldown_until"];}
+        if(p.contains("service_vacancies")){
+            if(!p.contains("levy_cooldown_until"))throw std::invalid_argument("Missing provincial service date.");
+            v["service_vacancies"]=p.at("service_vacancies");
+            v["levy_cooldown_until"]=p.at("levy_cooldown_until");
+        }
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
         if(p.contains("weather_effects"))v["weather_effects"]=p["weather_effects"];

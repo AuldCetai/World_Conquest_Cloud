@@ -21,6 +21,11 @@ inline unsigned hash_id(const string& s){
     unsigned value=2166136261u;for(unsigned char ch:s)value=(value^ch)*16777619u;return value;
 }
 inline string given(const string& key,bool female){
+    if(key.ends_with("JJOS")){
+        static constexpr const char* women[]={"Hwa","Yeon","Gyeong","Eun","Jeong","Hui","Ok","Suk","Wol","Sun","Myeong","Bok"};
+        static constexpr const char* men[]={"Do","Bang-gan","Jun","Gye","Hwan","Yeong","In","Jeong","Gil","Jong","Seong","Suk"};
+        return (female?women:men)[hash_id(key)%12];
+    }
     static constexpr const char* women[]={"Chiyo","Yae","Haru","Kame","Aya","Matsu","Suzu","Kiyo","Tama","Taki","Chika","Fuyu","Yuki","Hana","Nao","Hatsu","Saki","Kinu","Kiku","Natsu","Tsuru","Ume","Hisa","Tomo","Koharu","Yori","Miyo","Tsuki","Rin","Sayo","Sada","Nene"};
     static constexpr const char* first[]={"Taka","Nobu","Hisa","Yoshi","Mitsu","Tomo","Haru","Kiyo","Mori","Yasu","Katsu","Sada","Yori","Masa","Tane","Moto"};
     static constexpr const char* last[]={"tada","yuki","nori","masa","mitsu","hisa","yoshi","take","mori","hiko","sada","tomo","kazu","suke","ie","teru"};
@@ -28,10 +33,12 @@ inline string given(const string& key,bool female){
     return female?string(women[n%32]):string(first[(n>>7)%16])+last[n%16];
 }
 inline string surname(const json& c,const string& tag){
+    if(tag=="JJOS")return "Yi";
     const auto title=text(c,"short_name",tag);
     return tag=="JKAM"?"Ashikaga":title;
 }
 inline string origin(const string& tag){
+    if(tag=="JJOS")return "Scholars";
     if(tag=="JASH"||tag=="JKAM"||tag=="JHAT"||tag=="JSIB"||tag=="JISS")return "Stewards";
     if(tag=="JSOU"||tag=="JHOS"||tag=="JOUC"||tag=="JKON"||tag=="JAND"||tag=="JSHM"||tag=="JITO")return "Mariners";
     if(tag=="JUES"||tag=="JTAK"||tag=="JDAT"||tag=="JNAN"||tag=="JASN"||tag=="JAIN")return "Wardens";
@@ -115,7 +122,7 @@ inline void reconcile(json& w,const string& tag){
     if(underage){
         auto adults=regents(w,tag);
         if(std::find(adults.begin(),adults.end(),text(h,"regent"))==adults.end()){
-            if(adults.empty())adults.push_back(family_member(w,tag,"Kondo","advisor",35,false));
+            if(adults.empty())adults.push_back(family_member(w,tag,tag=="JJOS"?"Sim":"Kondo","advisor",35,false));
             h["regent"]=adults.front();
             journal(w,tag,1,name(w,adults.front())+" governs until "+name(w,ruler)+" turns 16.");
         }
@@ -180,7 +187,8 @@ inline void setup(json& w){
                       raw.starts_with("Child of ")||wears(p,"advisor")){
                 if(birth_house.starts_with("Reconstructed ")||birth_house.starts_with("Generated ")){
                     static constexpr const char* houses[]={"Arai","Kondo","Ogawa","Sakai","Inoue","Ono","Kaji","Fujiwara","Toda","Mizuno","Hori","Abe"};
-                    p["dynasty"]=houses[hash_id(id+tag)%12];
+                    static constexpr const char* korean[]={"Han","Sim","Choe","Min","Kim","Jeong","Yun","Pak","Seo","Jo","Kwon","Kang"};
+                    p["dynasty"]=(tag=="JJOS"?korean:houses)[hash_id(id+tag)%12];
                 }
                 p["name"]=text(p,"dynasty")+" "+given(id+tag,text(p,"sex")=="female");
             }
@@ -270,7 +278,7 @@ inline json wed(json& w,const string& t,const string& other){
     }
     // A simulated adult from a collateral branch joins this court. Neither
     // country loses a ruler, and a child follows the host dynasty.
-    const string family=local?(text(c,"dynasty")=="Arai"?"Ogawa":"Arai"):text(dest,"dynasty");
+    const string family=local?(t=="JJOS"?(text(c,"dynasty")=="Kim"?"Min":"Kim"):(text(c,"dynasty")=="Arai"?"Ogawa":"Arai")):text(dest,"dynasty");
     auto mate=family_member(w,t,family,"envoy",std::clamp(age(w,p)-2,18,34),text(p,"sex")!="female");
     p["partner"]=mate;r[mate]["partner"]=id;r[mate]["home"]=other;
     r[mate]["source"]=local?"Simulated member of a local family":"Simulated marriage envoy from "+text(dest,"name");

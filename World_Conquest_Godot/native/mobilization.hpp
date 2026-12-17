@@ -14,6 +14,20 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
  if(num(p,"rural")<(impress?100:200))return "Not enough rural inhabitants.";
  return "";
 }
+// A monthly Japanese census already counts absent soldiers in the total
+// shortfall. Between censuses, move an existing rural gap by the *delta*
+// only. Adding both counters during validation would count levies twice.
+inline void rural_service(json& p,int called){
+ p["rural"]=int(num(p,"rural"))-called;
+ const int absent=int(num(obj(p,"service_vacancies"),"rural"));
+ p["service_vacancies"]["rural"]=std::max(0,absent+called);
+ const int missing=int(num(obj(p,"jp_vacancies"),"rural"));
+ if(missing<=0)return;
+ auto& gaps=p["jp_vacancies"];
+ if(missing+called>0)gaps["rural"]=missing+called;
+ else gaps.erase("rural");
+ if(gaps.empty())p.erase("jp_vacancies");
+}
 inline json raise(json& w,const std::string& tag,const std::string& id,bool impress){
  const auto why=block(w,tag,id,impress);if(!why.empty())return systems::result(false,why);
  const int today=int(num(w,"day")),expiry=today+1825,men=impress?100:200;auto& p=w["provinces"][id];
@@ -22,8 +36,8 @@ inline json raise(json& w,const std::string& tag,const std::string& id,bool impr
  army["name"]=std::string(impress?"Impressed peasants of ":"Peasant levy of ")+text(p,"name",id);military_detail::update(army);
  w["peasant_service_tags"][tag]=true;
  if(!w.contains("peasant_service_provinces"))w["peasant_service_provinces"]=json::array();auto& sources=w["peasant_service_provinces"];if(std::find(sources.begin(),sources.end(),id)==sources.end())sources.push_back(id);
- p["service_vacancies"]["rural"]=int(num(obj(p,"service_vacancies"),"rural"))+men;
- p["rural"]=int(num(p,"rural"))-men;p["levy_cooldown_until"]=expiry;p["levy_production_multiplier"]=.85;
+ rural_service(p,men);
+ p["levy_cooldown_until"]=expiry;p["levy_production_multiplier"]=.85;
  if(!p.contains("authority_modifiers"))p["authority_modifiers"]=json::array();p["authority_modifiers"].push_back({{"name","Peasant service"},{"amount",-15},{"expires_day",expiry}});
  p["modifiers"]["peasant_service"]={{"name","Peasant service"},{"description","Production -15%, local Authority -15. Neither local levy nor impressment may be repeated for five years."},{"expires_day",expiry},{"icon","manpower"}};
  if(impress)w["impress_area_until"][area(p,id)]=expiry;
@@ -37,7 +51,13 @@ inline void daily(json& w,const std::set<std::string>& ended={}){
  std::set<std::string> returning;for(const auto& item:obj(w,"peasant_service_tags").items())if(!fighting(w,item.key(),ended))returning.insert(item.key());
  if(returning.empty())return;
  for(auto& a:w["military"]["armies"]){if(!military_detail::live(a)||!returning.count(text(a,"owner")))continue;
-  bool changed=false;json kept=json::array();for(const auto& r:military_detail::array(a,"regiments")){const auto home=text(r,"levy_home");if(home.empty()){kept.push_back(r);continue;}changed=true;if(w["provinces"].contains(home)){auto& p=w["provinces"][home];const int survivors=std::max(0,int(num(r,"men")));p["rural"]=int(num(p,"rural"))+survivors;p["service_vacancies"]["rural"]=std::max(0,int(num(obj(p,"service_vacancies"),"rural"))-survivors);}}
+  bool changed=false;json kept=json::array();
+  for(const auto& r:military_detail::array(a,"regiments")){
+   const auto home=text(r,"levy_home");
+   if(home.empty()){kept.push_back(r);continue;}
+   changed=true;
+   if(w["provinces"].contains(home))rural_service(w["provinces"][home],-std::max(0,int(num(r,"men"))));
+  }
   if(changed){a["regiments"]=std::move(kept);military_detail::update(a);if(military_detail::men(a)==0){a["status"]="disbanded";w["nation"]["assignments"].erase(text(a,"army_id"));}}
  }
  for(const auto& tag:returning)w["peasant_service_tags"].erase(tag);

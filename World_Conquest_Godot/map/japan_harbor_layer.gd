@@ -50,6 +50,10 @@ func configure(data) -> void:
 			for row: Dictionary in source.harbors:
 				if data.provinces.has(row.province):
 					records.append(row)
+		for region: Dictionary in data.modules:
+			for row: Dictionary in region.get("harbors", []):
+				if data.provinces.has(row.province):
+					records.append(row)
 	active = not records.is_empty()
 	_update_visibility()
 
@@ -278,7 +282,7 @@ func _plan(row: Dictionary, level: int, island: bool = false, stage: int = 0) ->
 	_tier = level
 	_frame = Transform2D.IDENTITY
 	var board := Transform2D.IDENTITY
-	_shore(row,level)
+	_shore(row,level,island)
 	if island:
 		board = _trading_island(row.narrow,stage)
 	elif level>0:
@@ -287,11 +291,73 @@ func _plan(row: Dictionary, level: int, island: bool = false, stage: int = 0) ->
 	return {"level":level, "island":island, "stage":stage, "board":board,
 		"vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}
 
-func _shore(row: Dictionary, level: int) -> void:
+# Module quays have a permanent .295-wide public road with .06 shoulders.
+# Fit roofs to its actual approach inside the dry yard surveyed by port_bounds.
+# This runs once when a retained plan changes, never during pan or zoom.
+func _quay_stores(row: Dictionary, level: int, island: bool) -> Array[Rect2]:
+	var stores: Array[Rect2] = []
+	if level < 2 or row.narrow: return stores
+	var size := float(row.scale)
+	var origin := Vector2(row.point[0], row.point[1])
+	var pad := FEATHER / size
+	var clearance := .23 / size # .2075 plus space for joins on the curved strip
+	var back := -1.58
+	var front := -.74 if island else -.45 # clear the trading island guardhouse
+	var left := -.36 - pad
+	var right := .43 + pad
+	var town := Vector2.ZERO
+	var a := Vector2.ZERO
+	for i in row.connector.size():
+		var xy: Array = row.connector[i]
+		var b := (Vector2(xy[0], xy[1]) - origin).rotated(-float(row.angle)) / size
+		if i == 0:
+			town = b
+		elif maxf(a.y, b.y) >= back-clearance and minf(a.y, b.y) <= front+clearance:
+			# Clip oblique segments before projecting their occupied horizontal
+			# interval. The rest of a long approach lies well outside this yard.
+			var x0 := a.x
+			var x1 := b.x
+			if absf(b.y-a.y) > .00001:
+				x0 = lerpf(a.x,b.x,clampf((back-clearance-a.y)/(b.y-a.y),0.,1.))
+				x1 = lerpf(a.x,b.x,clampf((front+clearance-a.y)/(b.y-a.y),0.,1.))
+			left = minf(left,minf(x0,x1)-clearance)
+			right = maxf(right,maxf(x0,x1)+clearance)
+		a = b
+	# Keep the town end of very short island approaches free of new roofs.
+	var core := minf(2.5/size,.60*town.length())
+	var dy := absf(town.y-clampf(town.y,back,front))
+	if dy < core:
+		var dx := sqrt(core*core-dy*dy)
+		left = minf(left,town.x-dx)
+		right = maxf(right,town.x+dx)
+	# _warehouse extends .025 past the top/left and its shadow .15 past
+	# the bottom/right. Both have a fixed world-space antialias margin.
+	var trim := .175 + 2.*pad
+	var minimum := trim + .39
+	var bays := [Vector2(-2.28,left),Vector2(right,2.28)]
+	if 2.28-right > 2.28+left: bays.reverse()
+	var second: Vector2 = bays[1]
+	var split := level >= 7 or (level >= 4 and second.y-second.x < minimum)
+	for i in 2:
+		var bay: Vector2 = bays[i]
+		var available := bay.y-bay.x
+		if available < minimum or (i == 1 and level < 4): continue
+		var count := 2 if i == 0 and split and available >= 2.*minimum+.015 else 1
+		var step := available/count
+		var w := minf(1.48,step-trim-(.015 if count == 2 else 0.))
+		var h := minf(front-back-trim,.36+w*.42)
+		for slot in count:
+			var center := Vector2(bay.x+(slot+.5)*step,(front+back)*.5)-Vector2.ONE*.0625
+			var extent := Vector2(w,h)
+			stores.append(Rect2(center-extent*.5,extent))
+	return stores
+
+func _shore(row: Dictionary, level: int, island: bool = false) -> void:
 	var size := float(row.scale)
 	var lane := .15 * minf(1.,size*1.35)
-	_strip(row.connector,lane+.02,Color("#72553196"))
-	_strip(row.connector,lane*.75,Color("#d0b386"))
+	if not row.get("public_road",false):
+		_strip(row.connector,lane+.02,Color("#72553196"))
+		_strip(row.connector,lane*.75,Color("#d0b386"))
 	for span: Array in row.spans:
 		_strip(span,.34,Color("#64432c"))
 		_strip(span,.22,Color("#c4985f"))
@@ -303,12 +369,19 @@ func _shore(row: Dictionary, level: int) -> void:
 		var w := minf(4.44,1.52+.58*level)
 		_rect(0,-.42,w,.84,Color("#967044b5"))
 		_rect(0,-.39,w-.12,.64,Color("#c9ae80"))
-		if level >= 2:
-			_warehouse(-1.22,-.83,1.36,.79,false)
-		if level >= 4:
-			_warehouse(1.30,-.91,1.58,.95,level>=8)
-		if level >= 7:
-			_warehouse(-.06,-1.23,.71,.60,true)
+		if row.get("public_road",false):
+			var stores := _quay_stores(row,level,island)
+			for i in stores.size():
+				var rect := stores[i]
+				var center := rect.get_center()
+				_warehouse(center.x,center.y,rect.size.x,rect.size.y,i==2 or (i==1 and level>=8))
+		else:
+			if level >= 2:
+				_warehouse(-1.22,-.83,1.36,.79,false)
+			if level >= 4:
+				_warehouse(1.30,-.91,1.58,.95,level>=8)
+			if level >= 7:
+				_warehouse(-.06,-1.23,.71,.60,true)
 		for i in mini(6,level):
 			var x := -.52-.26*(i%3)
 			var y := -.32+.21*floorf(i/3.)

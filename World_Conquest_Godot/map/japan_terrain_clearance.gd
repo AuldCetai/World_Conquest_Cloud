@@ -8,6 +8,35 @@ static var _indices: Dictionary
 static var mine_sites: Dictionary
 const MINE_PLANS := "res://data/scenarios/japan_1400/mine_sites.json"
 const MINE_KEY := "mine:"
+const FORT_KEY := "fort:"
+const JAPAN_SITES := "res://data/scenarios/japan_1400/fort_sites.json"
+const FORT_CLEARINGS := "res://data/scenarios/japan_1400/fort_clearance.json"
+const ISLAND_SITES := "res://data/regions/ryukyu/fort_sites.json"
+static var fort_sites: Dictionary
+const SHORE_PATH := "res://data/scenarios/japan_1400/shore_gaps.json"
+static var _shore: Dictionary
+
+# These sparse adjustments are independent of construction and keep all
+# instance IDs intact. Apply before uploading a tile and before saving the
+# transforms that are restored after a mine or dam is removed.
+static func fit_shore(key: String, start: int, buffer: PackedFloat32Array) -> void:
+	if _shore.is_empty():
+		_shore = JSON.parse_string(FileAccess.get_file_as_string(SHORE_PATH))
+	if not _shore.has(key): return
+	var changes: Array = _shore[key]
+	for row: Array in changes:
+		var i := (int(row[0])-start)*16
+		if i<0: continue
+		if i>=buffer.size(): break
+		var scale := float(row[1])*.01
+		if scale == 0.:
+			buffer[i+11] = 0.
+		else:
+			# Rice edge and crop scale together in the same quad.
+			buffer[i] *= scale
+			buffer[i+1] *= scale
+			buffer[i+4] *= scale
+			buffer[i+5] *= scale
 
 class Binding:
 	var batch: MultiMesh
@@ -36,6 +65,22 @@ func _init() -> void:
 			_sites[MINE_KEY+id] = stages
 	else:
 		push_error("Missing or invalid Japanese mine survey.")
+	fort_sites = JSON.parse_string(FileAccess.get_file_as_string(JAPAN_SITES))
+	const KOREA := "res://data/regions/korea/fort_sites.json"
+	if FileAccess.file_exists(KOREA):
+		var sites: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(KOREA))
+		fort_sites.merge(sites)
+	var clearings: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FORT_CLEARINGS))
+	for id: String in clearings:
+		_sites[FORT_KEY+id] = [clearings[id]]
+	if FileAccess.file_exists(ISLAND_SITES):
+		var islands: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ISLAND_SITES))
+		for id: String in islands:
+			var site: Dictionary = islands[id]
+			site.island = true
+			fort_sites[id] = site
+			_sites[FORT_KEY+id] = [{"country":{"ryukyu:trees":site.get("trees",[]),
+				"ryukyu:plants:"+id:site.get("plants",[])}}]
 	var by_group := {}
 	for stages: Array in _sites.values():
 		for delta: Dictionary in stages:
@@ -73,6 +118,17 @@ func bind_batch(key: String, start: int, batch: MultiMesh, buffer: PackedFloat32
 		item.original = Transform2D(Vector2(buffer[b],buffer[b+4]),Vector2(buffer[b+1],buffer[b+5]),Vector2(buffer[b+3],buffer[b+7]))
 		if item.covers>0: batch.set_instance_transform_2d(item.local,HIDDEN)
 		pos+=1
+
+func bind_plants(id: String, batch: MultiMesh, records: Array) -> void:
+	var key := "ryukyu:plants:"+id
+	if not _indices.has(key): return
+	for slot: int in _indices[key]:
+		var item := _binding(key,slot)
+		var row: Array = records[slot]
+		item.batch = batch
+		item.local = slot
+		item.original = Transform2D(float(row[3]),Vector2.ONE*float(row[2]),0.,Vector2(row[0],row[1]))
+		if item.covers>0: batch.set_instance_transform_2d(slot,HIDDEN)
 
 func set_stage(id: String, stage: int) -> void:
 	# -1 means no visible works. Stage 0 is the completed reservoir.

@@ -16,6 +16,7 @@ var limits := {}
 var _preview := ""
 var _active := {}
 var _footprints := {}
+var _plans := {}
 var drawings := {}
 var _cliffs := {}
 var _bounds := Rect2()
@@ -44,15 +45,19 @@ func configure(data, clearance: Clearance) -> void:
 	_preview = ""
 	_data = data
 	_clearance = clearance
+	_plans = Clearance.mine_sites.duplicate()
+	if data != null:
+		for region: Dictionary in data.modules:
+			_plans.merge(region.get("mines",{}))
 	_region = Rect2i()
 	_bounds = Rect2()
 	visible = false
 
 func has_site(id: String) -> bool:
-	return _clearance != null and Clearance.mine_sites.has(id) and limits.has(id) and _data.provinces.has(id)
+	return _clearance != null and _plans.has(id) and limits.has(id) and _data.provinces.has(id)
 
 func center(id: String) -> Vector2:
-	var xy: Array = Clearance.mine_sites[id].center
+	var xy: Array = _plans[id].center
 	return Vector2(xy[0],xy[1])
 
 func is_previewing(id: String) -> bool:
@@ -79,7 +84,7 @@ func apply_snapshot(state: Dictionary, sight_changed: bool) -> void:
 	_observer=player
 	for id: String in _active.keys(): _update(id)
 	for id: String in levels:
-		if levels[id].get("Mine",0)>0 and not _active.has(id) and Clearance.mine_sites.has(id):
+		if levels[id].get("Mine",0)>0 and not _active.has(id) and _plans.has(id):
 			_update(id)
 
 func _update(id: String) -> void:
@@ -102,7 +107,7 @@ func _update(id: String) -> void:
 	_active[id]=stamp
 	if not _footprints.has(id):
 		var site := Rect2(center(id),Vector2.ZERO).grow(4.)
-		for xy: Array in Clearance.mine_sites[id].get("road",[]):
+		for xy: Array in _plans[id].get("road",[]):
 			site = site.expand(Vector2(xy[0],xy[1]))
 		_footprints[id]=site
 	if drawings.has(id) or (visible and _bounds.intersects(_footprints[id])):
@@ -110,7 +115,7 @@ func _update(id: String) -> void:
 
 func _draw_site(id: String) -> void:
 	if not drawings.has(id):
-		var plan: Dictionary = Clearance.mine_sites[id]
+		var plan: Dictionary = _plans[id]
 		var camp := Site.new()
 		camp.cliffs = _cliffs
 		camp.name="Mine_"+id

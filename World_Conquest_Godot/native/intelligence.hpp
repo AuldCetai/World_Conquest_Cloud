@@ -349,6 +349,10 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     const auto& ps=object(world,"provinces");
     const auto& seen_owners=object(s,"seen_owners");
     const auto& seen_controllers=object(s,"seen_controllers");
+    // One byte in sorted province ID order, shared by compact and full Japanese
+    // snapshots. A hidden location must not disclose its current weather.
+    std::string weather_codes;
+    if(render_japanese_settlements)weather_codes.reserve(ps.size());
     // All three empty objects are populated in sorted province order.
     auto& visibility=result["visibility"].get_ref<json::object_t&>();
     auto& owners=result["territory_owner"].get_ref<json::object_t&>();
@@ -357,11 +361,15 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const auto& p=it.value();const auto& id=it.key();
         const bool in_sight = visible.count(id) != 0;
         visibility.emplace_hint(visibility.end(),id,in_sight?2:known.count(id)?1:0);
+        if(render_japanese_settlements) {
+            const int index = in_sight ? static_cast<int>(num(p,"weather_index",-1)) : -1;
+            weather_codes.push_back(index>=0 && index<8 ? static_cast<char>('0'+index) : '-');
+        }
         if (render_japanese_settlements && in_sight && flag(p,"habitable")) {
             if(japan_roads::level(p))result["road_upgrades"][id]=japan_roads::level(p);
             // The map and "Next mine" share the construction rule. This is
             // public only in current sight, just like completed levels.
-            const auto site=jp_land_use::survey(id,str(p,"terrain",""),false,0,str(p,"resource",""));
+            const auto site=japan_land_site(p,id);
             if(site.mines>0) result["mine_limits"][id]=site.mines;
             const auto& development = object(p,"development");
             result["settlement_development"][id] = static_cast<int>(
@@ -391,6 +399,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             controllers.emplace_hint(controllers.end(),id,*known_controller);
         else controllers.emplace_hint(controllers.end(),id,str(p,"controller",owner(p)));
     }
+    if(render_japanese_settlements)result["weather_codes"]=std::move(weather_codes);
     military_detail::SupplyAtlas supply;
     for(auto it=object(object(world,"military"),"armies").begin();it!=object(object(world,"military"),"armies").end();++it) {
         const auto& a=it.value();if(!live(a)||!visible_army(world,a,tag,visible,contracts))continue;

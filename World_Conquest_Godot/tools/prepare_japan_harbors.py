@@ -81,7 +81,7 @@ def connector(start, end, dry):
     return None
 
 
-def choose_site(pid, town, region, coast, land, wet, roads, lakes, occupied, allow_bridge=False):
+def choose_site(pid, town, region, coast, land, wet, roads, lakes, occupied, allow_bridge=False, verge=0.):
     # Include the town anchor explicitly. Each driveway terminates exactly
     # on an existing centreline. Use only segments inside the same province.
     channels = [wet.geometries[i] for i in wet.query(region, predicate="intersects")]
@@ -129,6 +129,8 @@ def choose_site(pid, town, region, coast, land, wet, roads, lakes, occupied, all
             drive = connector(np.asarray(paths[k].coords[-1]), ends[i], access)
             if drive is None:
                 continue
+            if verge and not region.covers(LineString(drive).buffer(verge)):
+                continue
             spans = []
             if allow_bridge:
                 crossing = LineString(drive).intersection(shapely.union_all(channels))
@@ -143,7 +145,7 @@ def choose_site(pid, town, region, coast, land, wet, roads, lakes, occupied, all
     # A river may divide the entire province with all roads on the inland
     # bank. Permit only one short timber span, never a lake or sea crossing.
     if not allow_bridge:
-        return choose_site(pid,town,region,coast,land,wet,roads,lakes,occupied,True)
+        return choose_site(pid,town,region,coast,land,wet,roads,lakes,occupied,True,verge)
     raise ValueError(f"No harbor site for {pid}")
 
 

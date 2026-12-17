@@ -27,6 +27,14 @@ var centers: Dictionary = {}
 var cells: Dictionary = {}
 var edges: Array = []
 var map_size := Vector2(3000.0, 2400.0)
+## Original raster size stays constant. Additive charts have their own
+## coordinates and can expand the camera to the west or north of (0,0).
+var world_rect := Rect2(Vector2.ZERO, map_size)
+var modules: Array[Dictionary] = []
+var uncharted_rings: Array[PackedVector2Array] = []
+var uncharted_vertices := PackedVector2Array()
+var uncharted_bounds := Rect2()
+var _uncharted_cells := {}
 var visibility: Dictionary = {}
 var _deferred_background := ""
 var background: Texture2D:
@@ -61,6 +69,10 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 	elif country_source is Dictionary:
 		countries = country_source.duplicate(true)
 	map_size = Vector2(float(scenario.get("width", 3000)), float(scenario.get("height", 2400)))
+	world_rect = Rect2(Vector2.ZERO, map_size)
+	var view: Array = scenario.get("world_rect", [])
+	if view.size() == 4:
+		world_rect = Rect2(view[0],view[1],view[2],view[3])
 	var geometry_path := str(scenario.get("geometry_binary", ""))
 	if not geometry_path.is_empty():
 		if not _load_binary_geometry(geometry_path):
@@ -74,6 +86,10 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 			return false
 	else:
 		edges = scenario.get("render_edges", [])
+	for pack: Dictionary in scenario.get("region_modules", []):
+		if not _append_region(pack):
+			errors.append("Invalid region data: " + str(pack.get("id","")))
+			return false
 	if with_background:
 		if scenario.get("id") == "japan_1400":
 			# The landscape normally supplies a better base before anyone reads
@@ -83,6 +99,71 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		else:
 			load_background()
 	return not bounds.is_empty()
+
+func _append_region(pack: Dictionary) -> bool:
+	var path: String = pack.get("geometry", "")
+	if not path.begins_with("res://data/regions/") or path.contains(".."): return false
+	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != pack.get("sha256"): return false
+	var module := _read_json(path)
+	if module.get("schema") != 1 or module.get("id") != pack.get("id"): return false
+	if module.id == "korea" and not _load_uncharted(): return false
+	if module.has("sea_cutouts"):
+		var cut: Dictionary = module.sea_cutouts
+		if not cut.path.begins_with("res://data/regions/") or cut.path.contains(".."): return false
+		if int(cut.size) <= 0 or int(cut.size) > 16000000 or FileAccess.get_sha256(cut.path) != cut.sha256: return false
+		var raw := FileAccess.get_file_as_bytes(cut.path).decompress(int(cut.size),FileAccess.COMPRESSION_DEFLATE)
+		if raw.size() != int(cut.size): return false
+		for sea_id: String in cut.parts:
+			if not packed_triangles.has(sea_id) or not is_water(sea_id): return false
+			var bounds_bytes: Array = cut.parts[sea_id]
+			var bytes := raw.slice(int(bounds_bytes[0]),int(bounds_bytes[1]))
+			if bytes.is_empty() or bytes.size()%24 != 0: return false
+			var values := bytes.to_float32_array()
+			var clipped := PackedVector2Array()
+			clipped.resize(values.size() >> 1)
+			for j in clipped.size(): clipped[j] = Vector2(values[2*j],values[2*j+1])
+			packed_triangles[sea_id] = clipped
+	if module.id == "ryukyu":
+		module.scenery = _read_json("res://data/regions/ryukyu/scenery.json")
+		module.towns = module.scenery.get("towns",{})
+	var shapes: Dictionary = module.get("polygons", {})
+	var ordered := shapes.keys()
+	ordered.sort()
+	var indices := {}
+	for index in province_ids.size():
+		indices[province_ids[index]] = index
+	for pid: String in ordered:
+		if not provinces.has(pid) or indices.has(pid) or provinces[pid].get("region_pack") != module.id:
+			return false
+		var parts := _packed_parts(shapes[pid])
+		if parts.is_empty(): return false
+		var rect := Rect2(parts[0][0],Vector2.ZERO)
+		for ring in parts:
+			for point in ring:
+				rect = rect.expand(point)
+		if not world_rect.grow(.01).encloses(rect): return false
+		var vertices := PackedVector2Array()
+		for point: Array in module.triangles[pid]:
+			vertices.append(Vector2(point[0],point[1]))
+		if vertices.is_empty() or vertices.size() % 3 != 0: return false
+		indices[pid] = province_ids.size()
+		province_ids.append(pid)
+		outlines[pid] = parts
+		fill_parts[pid] = parts
+		packed_triangles[pid] = vertices
+		_register_bounds(pid,rect)
+	# Match the mainland packed border indices without rebuilding the mainland.
+	for row: Array in module.render_edges:
+		if not indices.has(row[4]) or not indices.has(row[5]): return false
+		if border_rows.is_empty():
+			edges.append(row)
+		else:
+			border_rows.append_array(PackedFloat32Array([row[0],row[1],row[2],row[3],indices[row[4]],indices[row[5]]]))
+	module.erase("triangles")
+	module.erase("polygons")
+	module.erase("render_edges")
+	modules.append(module)
+	return true
 
 func load_background() -> void:
 	background = load_texture(str(scenario.get("background_texture", "")))
@@ -96,7 +177,7 @@ static func geometry_digest(bytes: PackedByteArray) -> PackedByteArray:
 # Baked by tools/prepare_japan_geometry.gd. Keep JSON authoritative for
 # custom scenarios, editor changes, older installations and failed checks.
 func _load_cached_japan(polygon_path: String, map_path: String) -> bool:
-	if map_path != JAPAN_ROOT + "map.json" or polygon_path != JAPAN_ROOT + "polygons.json" \
+	if map_path not in [JAPAN_ROOT + "map.json", JAPAN_ROOT + "campaign.json", JAPAN_ROOT + "campaign_ryukyu.json"] or polygon_path != JAPAN_ROOT + "polygons.json" \
 			or scenario.get("id") != "japan_1400" or scenario.has("render_triangles") \
 			or scenario.has("render_triangles_path") or not FileAccess.file_exists(JAPAN_CACHE):
 		return false
@@ -112,7 +193,8 @@ func _load_cached_japan(polygon_path: String, map_path: String) -> bool:
 	if not baked is Dictionary or not baked.get("borders") is PackedFloat32Array \
 			or baked.borders.is_empty() or baked.borders.size() % 6 != 0: return false
 	var ids: Array[String] = []
-	ids.assign(provinces.keys())
+	for id: String in provinces:
+		if not provinces[id].has("region_pack"): ids.append(id)
 	ids.sort()
 	if baked.get("ids") != ids: return false
 	for key: String in ["rings","fills","triangles","bounds"]:
@@ -319,11 +401,44 @@ func load_texture(path: String) -> Texture2D:
 			return ImageTexture.create_from_image(image)
 	return null
 
+func _load_uncharted() -> bool:
+	# Geographic backdrop only. Never allocate a location, owner, coast,
+	# market, sea connection, pathfinding edge or visibility record.
+	var source := _read_json("res://data/regions/korea/unknown_lands.json")
+	if source.get("schema") != 1 or source.get("bounds",[]).size()!=4: return false
+	var frame: Array = source.bounds
+	uncharted_bounds = Rect2(frame[0],frame[1],frame[2],frame[3])
+	uncharted_rings = _packed_parts(source.rings)
+	var points: Array = source.triangles
+	if points.is_empty() or points.size()%3 != 0: return false
+	uncharted_vertices.resize(points.size())
+	for i in points.size():
+		uncharted_vertices[i] = Vector2(points[i][0],points[i][1])
+		if i%3 != 2: continue
+		var tri := Rect2(uncharted_vertices[i],Vector2.ZERO)
+		tri = tri.expand(uncharted_vertices[i-1]).expand(uncharted_vertices[i-2])
+		if not world_rect.intersects(tri,true): continue
+		tri = world_rect.intersection(tri)
+		for x in range(floori(tri.position.x/GRID_SIZE),floori(tri.end.x/GRID_SIZE)+1):
+			for y in range(floori(tri.position.y/GRID_SIZE),floori(tri.end.y/GRID_SIZE)+1):
+				var cell := Vector2i(x,y)
+				if not _uncharted_cells.has(cell): _uncharted_cells[cell]=[]
+				_uncharted_cells[cell].append(i)
+	return true
+
+func is_uncharted(point: Vector2) -> bool:
+	if uncharted_vertices.is_empty(): return false
+	var cell := Vector2i(floori(point.x/GRID_SIZE),floori(point.y/GRID_SIZE))
+	for i: int in _uncharted_cells.get(cell,[]):
+		if Geometry2D.point_is_inside_triangle(point,uncharted_vertices[i-2],uncharted_vertices[i-1],uncharted_vertices[i]): return true
+	return false
+
 func pick(point: Vector2) -> String:
 	var candidates: Array = cells.get(Vector2i(floori(point.x / GRID_SIZE), floori(point.y / GRID_SIZE)), [])
 	# Preserve the original renderer's hit rule: land wins overlapping sea parts;
 	# later sorted province IDs win ties. Never substitute nearest-centre picking.
 	for water_pass in [false, true]:
+		if water_pass and is_uncharted(point): return ""
 		for index in range(candidates.size() - 1, -1, -1):
 			var id: String = candidates[index]
 			if is_water(id) != water_pass or int(visibility.get(id, 2)) == 0:

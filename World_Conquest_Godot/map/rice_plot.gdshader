@@ -31,12 +31,12 @@ void fragment() {
 	float d = min(bank, (edge.x + edge.y - .15) * .7071);
 	float pixel = max(.01, length(vec2(dFdx(p.x), dFdy(p.x))));
 	float seed = plot.x;
-	vec3 leaf = mix(vec3(.38,.435,.18), vec3(.775,.695,.38), seed);
+	vec3 leaf = mix(vec3(.34,.47,.147), vec3(.86,.724,.326), seed);
 	bool flooded = plot.y > .79;
-	if (flooded) leaf = mix(vec3(.26,.39,.30), vec3(.51,.63,.54), seed);
+	if (flooded) leaf = mix(vec3(.227,.403,.329), vec3(.54,.69,.604), seed);
 	float rows = cos(p.y * (20.0+4.0*seed) + 1.1 * marks.x + .43 * straw.g);
 	float light = marks.y*.28 + marks.x*.21 + straw.y*.16 + straw.r*.10;
-	light += (.026 + .018*seed) * rows * (1.0-smoothstep(.065,.14,pixel));
+	light += (.037 + .027*seed) * rows * (1.0-smoothstep(.065,.14,pixel));
 	if (flooded) light += .12*smoothstep(.22,.38,straw.x+.32*marks.x);
 	if(camera_view.w>7.){
 		// Same wind front and hourly period as japan_canopy.
@@ -54,11 +54,14 @@ void fragment() {
 	// Planted embankments vary with moisture and break up the parcel outline.
 	float verge = smoothstep(.12,.32,straw.r + marks.x*.8) * (1.-smoothstep(.06,.27,d));
 	vec3 col = mix(clay, rice, smoothstep(.06,.15,d));
+	// A thin sun-facing lip and the damp inner edge of the levee.
+	float rim = smoothstep(.005,.042,d)*(1.-smoothstep(.052,.085,d));
+	col += vec3(.16,.135,.073)*rim*(.78+.22*marks.x)*(1.-smoothstep(.069,.15,pixel));
 	col = mix(col, vec3(.28,.35,.13), verge*.66);
 	col *= 1.0 - .13 * smoothstep(.06,.12,d) * (1.0 - smoothstep(.12,.19,d));
 	float stand = smoothstep(-.025,.07+pixel*.35,d);
 	float apron = smoothstep(-.31,-.025,d + .21*marks.g + .13*straw.g);
 	vec3 moss = vec3(.34,.38,.165) + .13*marks.g + .12*straw.r;
 	col = mix(moss,col,stand);
-	COLOR = vec4(col, opacity * mix(.46*apron,.70+.13*straw.r,stand));
+	COLOR = vec4(col, opacity * mix(.48*apron,.79+.13*straw.r,stand));
 }

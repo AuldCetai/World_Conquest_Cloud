@@ -4,17 +4,20 @@ extends MultiMeshInstance2D
 const ROUTES := "res://data/scenarios/japan_1400/wagon_routes.bin"
 const TRAVEL := preload("res://map/japan_carts.gdshader")
 const Detail := preload("res://map/japan_closeup.gd")
+const Caravans := preload("res://map/korea_caravan_art.gd")
 var _data
 var _routes_path := ""
-var _extent := Vector2.ZERO
+var _bounds := Rect2()
 var _route_provinces: Array = []
+var _members := PackedColorArray()
 var loads := 0
 
 func configure(data, ambient: Dictionary = {}) -> void:
 	_data = data
-	_extent = data.map_size
+	_bounds = Rect2(Vector2.ZERO,data.map_size)
 	_routes_path = ROUTES if data.scenario.get("id","") == "japan_1400" else str(ambient.get("cart_routes",""))
-	_route_provinces = ambient.get("cart_provinces",[])
+	_route_provinces = ambient.get("cart_provinces",[]).duplicate()
+	_members.clear()
 	loads = 0
 	visible = false
 	multimesh = null
@@ -36,7 +39,49 @@ func refresh_sight() -> void:
 		if i < _route_provinces.size():
 			for pid: String in _route_provinces[i]:
 				shown = shown and int(_data.visibility.get(pid,0)) == 2
-		multimesh.set_instance_custom_data(i,Color(1.,1.,1.,1. if shown else 0.))
+		var member := _members[i]
+		member.a = 1. if shown else 0.
+		multimesh.set_instance_custom_data(i,member)
+
+# Only called at first close zoom. An instance references a waypoint row, a
+# sprite and its distance behind the lead traveller. Sharing path samples also
+# lets the train bend round corners without stretching a single long sprite.
+func _caravan(row: int, local: int, bytes: PackedByteArray) -> void:
+	var offset := row * 96 * 8
+	var first := Vector2(bytes.decode_float(offset), bytes.decode_float(offset+4))
+	var second := Vector2(bytes.decode_float(offset+8), bytes.decode_float(offset+12))
+	# All 96 stations in a row are sampled at a constant arc length.
+	var length := maxf(first.distance_to(second)*95., .1)
+	var ticket := (local*73 + 19) % 97
+	var pair: Array = _route_provinces[row]
+	var source := str(pair[1] if fposmod(float(row)*.3127,1.) < .5 else pair[0])
+	var good := str(_data.provinces.get(source,{}).get("resource",""))
+	var cargo := ticket % 4
+	match good:
+		"food", "salt": cargo = 0
+		"clay", "fruit": cargo = 1
+		"wood", "livestock": cargo = 2
+		"silk": cargo = 3
+	var group: Array
+	match ticket % 5:
+		0, 1: group = [8, cargo] # drover and loaded ox cart
+		2: group = [8, 4+cargo, 4+(cargo+1)%4] # pack train
+		3: group = [6, 8+((ticket+1)%4), 8+cargo] # laden ox and handlers
+		_: group = [8+cargo, 8+(cargo+2)%4, 8+(cargo+1)%4] # jige porters
+	var previous := 0.
+	var gap := 0.
+	for j in group.size():
+		var tile: int = group[j]
+		var half := .89 if tile < 4 else (.62 if tile < 8 else .42)
+		if j > 0: gap += previous + half + .12
+		if gap > length * .1: break
+		var member := Color(float(row), float(tile), gap / length, 1.)
+		if j == 0:
+			_members[row] = member
+		else:
+			_members.append(member)
+			_route_provinces.append(pair)
+		previous = half
 
 func _load_paths() -> void:
 	var file := FileAccess.open(_routes_path, FileAccess.READ)
@@ -45,20 +90,47 @@ func _load_paths() -> void:
 	var rows := file.get_32()
 	if columns != 96 or rows < 1 or rows > 4096 or file.get_length() != 8 + rows*columns*8: return
 	var bytes := file.get_buffer(file.get_length()-8)
+	var korea_start := 0
+	var korea_count := 0
+	for region: Dictionary in _data.modules:
+		if not region.has("land_traffic"): continue
+		var traffic: Dictionary = region.land_traffic
+		var extra: int = traffic.provinces.size()
+		if rows + extra > 4096 or not traffic.path.begins_with("res://data/regions/") or traffic.path.contains(".."): continue
+		if FileAccess.get_sha256(traffic.path) != traffic.sha256:
+			push_error("Corrupt cart routes for " + str(region.id))
+			continue
+		var samples := FileAccess.get_file_as_bytes(traffic.path)
+		if samples.size() != extra*columns*8: continue
+		if region.get("id","") == "korea":
+			korea_start = rows
+			korea_count = extra
+		while _route_provinces.size() < rows: _route_provinces.append([])
+		_route_provinces.append_array(traffic.provinces)
+		bytes.append_array(samples)
+		rows += extra
+		_bounds = _data.world_rect
 	var routes := Image.create_from_data(columns, rows, false, Image.FORMAT_RGF, bytes)
 	var surface := ShaderMaterial.new()
 	surface.shader = TRAVEL
 	surface.set_shader_parameter("waypoints", ImageTexture.create_from_image(routes))
+	_members.resize(rows)
+	_members.fill(Color(0.,0.,0.,1.))
+	if korea_count > 0:
+		var atlas := Caravans.texture()
+		if atlas != null:
+			surface.set_shader_parameter("caravan",atlas)
+			for j in korea_count: _caravan(korea_start+j, j, bytes)
 	material = surface
 	# Keep the entire batch in one draw. Bounds include all points travelled.
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_2D
 	batch.use_custom_data = true
 	batch.mesh = QuadMesh.new()
-	batch.instance_count = rows
-	batch.custom_aabb = AABB(Vector3(-2,-2,-1),Vector3(_extent.x+4.,_extent.y+4.,2))
+	batch.instance_count = _members.size()
+	batch.custom_aabb = AABB(Vector3(_bounds.position.x-2,_bounds.position.y-2,-1),Vector3(_bounds.size.x+4.,_bounds.size.y+4.,2))
 	var origin := Transform2D.IDENTITY
-	for i in rows: batch.set_instance_transform_2d(i, origin)
+	for i in batch.instance_count: batch.set_instance_transform_2d(i, origin)
 	texture = load("res://assets/terrain/japan_cart.svg")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	multimesh = batch

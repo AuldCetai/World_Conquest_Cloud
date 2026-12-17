@@ -4,6 +4,7 @@ extends RefCounted
 const FOLDER := "res://data/scenarios/japan_1400/"
 const MAX_RETURN_ROUTES := 128
 var _paths := {}
+var _bypasses := {}
 var _network: RoadNetwork
 var _returns := {}
 var _clock: Timer
@@ -15,6 +16,7 @@ var _moving := false
 
 func configure(data) -> void:
 	_paths.clear()
+	_bypasses.clear()
 	_network = null
 	_returns.clear()
 	_starts.clear()
@@ -42,6 +44,17 @@ func configure(data) -> void:
 		for j in size:
 			points[j] = Vector2(xy[2*j], xy[2*j+1])
 		_paths[key] = points
+	# Modules are verified by MapData. The same cache and retreat search
+	# handle both land roads and the unpainted portions of strait crossings.
+	for region: Dictionary in data.modules:
+		_bypasses.merge(region.get("retired_roads", {}))
+		var routes: Dictionary = region.get("march_routes", {})
+		for key: String in routes:
+			var points := PackedVector2Array()
+			for xy: Array in routes[key]:
+				points.append(Vector2(xy[0], xy[1]))
+			if points.size() >= 2 and not _paths.has(key):
+				_paths[key] = points
 
 func enabled() -> bool:
 	return not _paths.is_empty()
@@ -57,11 +70,19 @@ func between(a: String, b: String) -> PackedVector2Array:
 		# A retreat to a distant capital can be a single timed leg. Join
 		# existing roads for display only, always searching in the same direction.
 		if not _returns.has(key):
-			if _network == null:
-				_network = RoadNetwork.new(_paths)
 			if _returns.size() >= MAX_RETURN_ROUTES:
 				_returns.erase(_returns.keys()[0])
-			_returns[key] = _network.join_roads(key, _paths)
+			if _bypasses.has(key):
+				# Old saves can contain a timed march on a retired road.
+				# Keep these display-only joins out of the routing graph.
+				var via: String = _bypasses[key]
+				var joined := between(key.get_slice("|",0), via)
+				joined.append_array(between(via, key.get_slice("|",1)).slice(1))
+				_returns[key] = joined
+			else:
+				if _network == null:
+					_network = RoadNetwork.new(_paths)
+				_returns[key] = _network.join_roads(key, _paths)
 		points = _returns[key]
 	# Callers can reverse a result in place without modifying a cached road.
 	points = points.duplicate()

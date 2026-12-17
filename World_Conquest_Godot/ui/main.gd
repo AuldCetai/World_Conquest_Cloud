@@ -51,6 +51,7 @@ var _borders_only_button: Button
 var _imperial_button: Button
 var _imperial_dialog: AcceptDialog
 var _fog_button: Button
+var _weather_button: Button
 var war_banner_bar: HFlowContainer
 var _war_banner_buttons: Dictionary = {}
 var _campaign_tabs: TabContainer
@@ -249,6 +250,7 @@ func _open_options() -> void:
 
 func _options_closed() -> void:
 	world_map.set_process(true)
+	_sync_weather_button()
 	campaign_interface.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	if _title_visible():
 		_title.set_options_open(false)
@@ -490,7 +492,7 @@ func _build_interface() -> void:
 	var mode_actions: Array = []
 	mapmode_menu = OptionButton.new()
 	mapmode_menu.name = "MapmodeSelector"
-	mapmode_menu.custom_minimum_size = Vector2(220, 32)
+	mapmode_menu.custom_minimum_size = Vector2(164, 32)
 	mapmode_menu.tooltip_text = "Map mode"
 	mapmode_menu.item_selected.connect(func(index: int): _after_day(mapmode_menu, _choose_map_mode.bind(str(mapmode_menu.get_item_metadata(index)))))
 	for mode in mode_names:
@@ -768,6 +770,8 @@ func _build_interface() -> void:
 	root.add_child(status_bar)
 	var status_row := HBoxContainer.new()
 	status_row.name = "BottomBar"
+	# Keep space for the music player and campaign notice at 1280 px.
+	status_row.add_theme_constant_override("separation", 4)
 	status_row.custom_minimum_size.y = 24
 	status_bar.add_child(status_row)
 	status_row.add_child(mapmode_menu)
@@ -775,14 +779,21 @@ func _build_interface() -> void:
 	_borders_only_button.name = "BordersOnly"
 	_borders_only_button.toggle_mode = true
 	_borders_only_button.focus_mode = Control.FOCUS_NONE
-	_borders_only_button.custom_minimum_size = Vector2(135, 32)
+	_borders_only_button.custom_minimum_size = Vector2(116, 32)
 	_borders_only_button.hide()
 	_fog_button = _button(status_row, "Fog: Off", _toggle_fog)
 	_fog_button.name = "FogOfWar"
 	_fog_button.toggle_mode = true
 	_fog_button.focus_mode = Control.FOCUS_NONE
-	_fog_button.custom_minimum_size = Vector2(102, 32)
+	_fog_button.custom_minimum_size = Vector2(84, 32)
 	_fog_button.hide()
+	_weather_button = _button(status_row, "Weather: On", _toggle_weather, false)
+	_weather_button.name = "Weather"
+	_weather_button.toggle_mode = true
+	_weather_button.focus_mode = Control.FOCUS_NONE
+	_weather_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_weather_button.custom_minimum_size = Vector2(124, 32)
+	_weather_button.hide()
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
 	_imperial_button.tooltip_text = "Approach the Emperor, review court support and petition for the shogunate."
@@ -851,6 +862,21 @@ func _sync_fog_button() -> void:
 		return
 	_fog_button.text = caption
 	_fog_button.tooltip_text = "Disable fog of war to reveal the whole map." if fog else "Enable fog of war to hide distant armies and ships."
+
+
+func _sync_weather_button() -> void:
+	var active: bool = world_map.weather_enabled
+	_weather_button.set_pressed_no_signal(active)
+	_weather_button.text = "Weather: On" if active else "Weather: Off"
+	var action := "Hide" if active else "Show"
+	_weather_button.tooltip_text = action + " moving clouds, shadows, rain and snow.\nVisual only. Campaign weather and fog of war stay unchanged."
+
+
+func _toggle_weather() -> void:
+	world_map.set_weather_enabled(not world_map.weather_enabled)
+	_sync_weather_button()
+	if _preferences.save_weather(world_map.weather_enabled) != OK:
+		_message("Weather effects changed for this session. Could not save the setting.")
 
 
 func _toggle_borders_only() -> void:
@@ -1290,7 +1316,9 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_music_bar.visible = japan
 	_borders_only_button.visible = japan
 	_fog_button.visible = japan
-	_imperial_button.visible = japan
+	_imperial_button.visible = japan and response.get("player_tag","") != "JJOS"
+	_weather_button.visible = japan
+	_sync_weather_button()
 	_sync_border_button()
 	var building_grid := find_child("BuildingIcons",true,false)
 	var filter_bar := find_child("BuildingFilters",true,false)
@@ -2761,6 +2789,17 @@ func _load_saved(path: String) -> void:
 	for entry in scenarios:
 		if entry.id != map_id or not entry.ready:
 			continue
+		# Preserve the original boundaries, economy and ownership of campaigns
+		# created before extra regions were added. Never change the menu entry.
+		if entry.has("legacy_map") and (configured_path == entry.legacy_map or (configured_path.is_empty() and not save.state.has("region_modules"))):
+			entry = entry.duplicate()
+			entry.map = entry.legacy_map
+		elif entry.has("ryukyu_map") and configured_path in ["",entry.map,entry.ryukyu_map]:
+			var packs: Array = save.state.get("region_modules",[])
+			if packs.size() == 1 and packs[0].get("id","") == "ryukyu":
+				entry = entry.duplicate()
+				entry.map = entry.ryukyu_map
+				configured_path = entry.map
 		if not configured_path.is_empty() and not configured_path.contains("..") and configured_path != entry.map:
 			var config := Native.read_json(configured_path)
 			var configuration: Dictionary = config.get("configuration", {})

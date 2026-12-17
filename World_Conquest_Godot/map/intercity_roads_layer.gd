@@ -58,7 +58,26 @@ func configure(data) -> void:
 	if file==null or file.get_buffer(4).get_string_from_ascii()!="WRPV" or file.get_32()!=1:return
 	data_loads=1
 	_road_state=State.new()
-	_road_state.configure(data,config.get("province_ids",[]),true)
+	# Preserve every mainland index and add island roads to the same batches,
+	# visibility lookup and click index. A legacy save loads no region modules.
+	var province_ids: Array = config.get("province_ids", [])
+	var roads := {}
+	var ribbons := {}
+	var baked: Array[Dictionary] = []
+	for region: Dictionary in data.modules:
+		var paths: Dictionary = region.get("road_paths", {})
+		var plan: Dictionary = region.get("road_mesh",{})
+		var use_mesh: bool = not plan.is_empty() and FileAccess.get_sha256(plan.path) == plan.sha256
+		if use_mesh:
+			baked.append({"plan":plan,"file":FileAccess.open(plan.path,FileAccess.READ)})
+		for id: String in paths:
+			if not data.provinces.has(id): continue
+			if not province_ids.has(id): province_ids.append(id)
+			roads[id] = paths[id]
+			if not use_mesh: ribbons[id] = paths[id]
+			road_count += paths[id].size()
+			for strip: Array in paths[id]: point_count += strip.size()
+	_road_state.configure(data,province_ids,true)
 	for section: Dictionary in config.get("meshes",[]):
 		file.seek(int(section.offset))
 		var count:=file.get_32()
@@ -66,6 +85,12 @@ func configure(data) -> void:
 		var records:=file.get_buffer(count*24).to_float32_array()
 		var indices:=file.get_buffer(index_count*4).to_int32_array()
 		if records.size()!=count*6 or indices.size()!=index_count:continue
+		var shoulder:=str(section.name)=="shoulders"
+		_append_roads(ribbons, records, indices, shoulder)
+		for batch: Dictionary in baked:
+			_append_clipped(batch.file,batch.plan,section.name,records,indices)
+		count = records.size() / 6
+		index_count = indices.size()
 		var vertices:=PackedVector2Array()
 		var uv:=PackedVector2Array()
 		var colors:=PackedColorArray()
@@ -88,7 +113,6 @@ func configure(data) -> void:
 		shader.shader=load(SURFACE) as Shader
 		shader.set_shader_parameter("province_state",_road_state.texture)
 		shader.set_shader_parameter("province_count",float(_road_state.width))
-		var shoulder:=str(section.name)=="shoulders"
 		if not shoulder:
 			_pick_rows=records
 			_pick_indices=indices
@@ -102,10 +126,40 @@ func configure(data) -> void:
 		mesh_bytes+=count*32+index_count*4
 	if get_child_count()==2:
 		mesh_builds=1;active=true
-		_prepare_atlas(str(config.get("binary_sha256","")))
-	road_count=int(config.get("road_count",0))
-	point_count=int(config.get("point_count",0))
+		_prepare_atlas(str(config.get("binary_sha256","")), roads)
+	road_count+=int(config.get("road_count",0))
+	point_count+=int(config.get("point_count",0))
 	_update_visibility()
+
+# Reuse the two mainland batches and their hit tests. Module indices are
+# local, so a new island chain cannot shift the ownership of an older road.
+func _append_clipped(file: FileAccess, plan: Dictionary, layer: String, records: PackedFloat32Array, indices: PackedInt32Array) -> void:
+	var section: Array = plan[layer]
+	file.seek(int(section[0]))
+	var points := file.get_buffer(int(section[1])*24).to_float32_array()
+	var faces := file.get_buffer(int(section[2])*4).to_int32_array()
+	var start := records.size()/6
+	for i in range(4,points.size(),6):
+		points[i] = _road_state.indices[plan.ids[int(points[i])]]
+	for i in faces.size(): faces[i] += start
+	records.append_array(points)
+	indices.append_array(faces)
+
+# Each station is [x, y, miter_x, miter_y, distance]. At a province seam,
+# both sides use identical vertex positions and UVs, but distinct owners.
+func _append_roads(roads: Dictionary, records: PackedFloat32Array, indices: PackedInt32Array, shoulder: bool) -> void:
+	var radius := .295 * .5 + (SHOULDER if shoulder else 0.)
+	for id: String in roads:
+		var province: int = _road_state.indices[id]
+		for strip: Array in roads[id]:
+			for i in strip.size():
+				var v: Array = strip[i]
+				var k := records.size() / 6
+				for side in [-1., 1.]:
+					records.append_array(PackedFloat32Array([v[0] + side * radius * v[2],
+						v[1] + side * radius * v[3], side, v[4], province, 0.]))
+				if i > 0:
+					indices.append_array(PackedInt32Array([k-2, k-1, k, k, k-1, k+1]))
 
 func apply_snapshot(state: Dictionary, visibility_changed: bool=false) -> void:
 	if _road_state!=null:_road_state.apply_snapshot(state,visibility_changed)
@@ -181,7 +235,7 @@ func _update_visibility() -> void:
 # The regional ribbon is a separate, non-interactive sibling under the same
 # fog and world transform. Detailed road picking and bridge visibility still
 # follow the two full-resolution batches above.
-func _prepare_atlas(digest: String) -> void:
+func _prepare_atlas(digest: String, roads: Dictionary) -> void:
 	if get_parent()==null or not FileAccess.file_exists(ATLAS): return
 	var source := FileAccess.open(ATLAS,FileAccess.READ)
 	if source == null or source.get_buffer(4).get_string_from_ascii()!="JAR1": return
@@ -189,7 +243,18 @@ func _prepare_atlas(digest: String) -> void:
 	var bytes := source.get_length()-source.get_position()
 	if bytes <= 0 or bytes%36 != 0: return
 	var rows := source.get_buffer(bytes).to_float32_array()
-	var count := bytes / 36
+	for id: String in roads:
+		var province: int = _road_state.indices[id]
+		for strip: Array in roads[id]:
+			# One visibility threshold across a land network, including
+			# shared approaches. Only isolated short quay roads fade sooner.
+			var tier := 3 if roads[id].size()==1 and float(strip[-1][4]) < 8. else 2
+			for i in range(1, strip.size()):
+				var a: Array = strip[i-1]
+				var b: Array = strip[i]
+				rows.append_array(PackedFloat32Array([a[0], a[1], a[2], a[3],
+					b[0], b[1], b[2], b[3], province*4+tier]))
+	var count := rows.size() / 9
 	var vertices := PackedVector2Array()
 	var normals := PackedVector2Array()
 	var colors := PackedColorArray()

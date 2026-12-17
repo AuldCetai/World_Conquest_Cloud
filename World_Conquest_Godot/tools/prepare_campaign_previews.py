@@ -1,6 +1,7 @@
 """Offline setup-map assets; never start a campaign or bake runtime caches.
 Run after scenario edits. Japan also has a close-up border overlay and label anchors.
 """
+import argparse
 import colorsys
 import hashlib
 import json
@@ -19,6 +20,26 @@ def color(value):
 
 def is_water(province):
     return province.get('water', False) or province.get('terrain') in ('Ocean', 'Sea Zone')
+
+
+def world_rect(world):
+    """Old background dimensions stay fixed even when the playable map grows."""
+    return world.get('world_rect', [0, 0, world['width'], world['height']])
+
+
+def add_regions(world, geometry):
+    """Validate the same regional sources used to load a live campaign."""
+    for module in world.get('region_modules', []):
+        source = ROOT / module['geometry'].removeprefix('res://')
+        data = source.read_bytes()
+        if hashlib.sha256(data).hexdigest() != module['sha256']:
+            raise ValueError(f'Stale region geometry: {source}')
+        region = json.loads(data)
+        duplicate = geometry.keys() & region['polygons'].keys()
+        if duplicate:
+            raise ValueError(f'Duplicate region polygons in {source}: {sorted(duplicate)}')
+        geometry.update(region['polygons'])
+        world.setdefault('render_edges', []).extend(region.get('render_edges', []))
 
 
 def border_edges(world):
@@ -47,6 +68,7 @@ def country_exterior_edges(world):
 def country_pick_points(world, picks, rows):
     """Visible pixel centres nearest each capital; tiny erased tags use the list."""
     targets = {}
+    left, top, width, height = world_rect(world)
     for pid, p in world['provinces'].items():
         tag = p.get('owner', 'Neutral')
         if tag == 'Neutral' or is_water(p) or p.get('impassable') or not p.get('habitable', False):
@@ -54,7 +76,7 @@ def country_pick_points(world, picks, rows):
         if tag not in world['countries'] or not world['countries'][tag].get('playable', True):
             continue
         if tag not in targets or world['countries'][tag].get('capital') == pid:
-            targets[tag] = (p['x'] / world['width'] * picks.width, p['y'] / world['height'] * picks.height)
+            targets[tag] = ((p['x'] - left) / width * picks.width, (p['y'] - top) / height * picks.height)
     points, distances = {}, {}
     pixels = picks.get_flattened_data() if hasattr(picks, 'get_flattened_data') else picks.getdata()
     for index, rgb in enumerate(pixels):
@@ -145,15 +167,27 @@ def prepare(scenario):
     polygons = ROOT / scenario['polygons'].removeprefix('res://')
     world = json.loads(source.read_text(encoding='utf-8'))
     geometry = json.loads(polygons.read_text(encoding='utf-8'))['polygons']
+    add_regions(world, geometry)
+    left, top, width, height = world_rect(world)
+    # Keep the original pixels per unit for Japan's small provinces.
     scale = min(1280 / world['width'], 720 / world['height'])
     japan = scenario['id'] == 'japan_1400'
     if japan:
         scale *= 2
     palette = japan_palette(world) if japan else {}
-    size = (round(world['width'] * scale), round(world['height'] * scale))
+    size = (round(width * scale), round(height * scale))
+    def project(x, y):
+        return (x - left) * scale, (y - top) * scale
+
     images = {mode: Image.new('RGB', size, '#193443') for mode in ('political', 'terrain', 'religious', 'trade')}
     picks = Image.new('RGB', size)
     pens = {key: ImageDraw.Draw(img) for key, img in images.items()}
+    if any(m['id']=='korea' for m in world.get('region_modules',[])):
+        # Draw on every visible map mode. The hit map stays empty here.
+        unknown=json.loads((ROOT/'data/regions/korea/unknown_lands.json').read_bytes())
+        for ring in unknown['rings']:
+            points=[project(x,y) for x,y in ring]
+            for pen in pens.values():pen.polygon(points,fill='#030507')
     pick = ImageDraw.Draw(picks)
     rows = [None]
     countries = world['countries']
@@ -175,14 +209,14 @@ def prepare(scenario):
         if province.get('impassable'):
             colors['political'] = '#5c6060'
         for ring in geometry.get(pid, []):
-            points = [(x * scale, y * scale) for x, y in ring]
+            points = [project(x, y) for x, y in ring]
             if len(points) < 3: continue
             for mode in images: pens[mode].polygon(points, fill=colors[mode])
             pick.polygon(points, fill=(index & 255, (index >> 8) & 255, (index >> 16) & 255))
     exterior = list(country_exterior_edges(world))
     for ax, ay, bx, by in exterior:
         for pen in pens.values():
-            pen.line((ax * scale, ay * scale, bx * scale, by * scale), fill='#17252b', width=1)
+            pen.line((project(ax, ay), project(bx, by)), fill='#17252b', width=1)
     folder = ROOT / 'assets' / 'campaign_previews' / scenario['id']
     folder.mkdir(parents=True, exist_ok=True)
     for mode, img in images.items(): img.save(folder / (mode + '.png'), optimize=True)
@@ -198,15 +232,15 @@ def prepare(scenario):
         (folder / 'country_colors.json').write_text(
             json.dumps({'colors': colors}, sort_keys=True, indent=2) + '\n', encoding='utf-8')
         manifest['label_sites'] = japan_label_sites(picks, rows, manifest['country_points'], 'owner', 4)
-        centers = {p['id']: (p['x'] / world['width'], p['y'] / world['height'])
+        centers = {p['id']: ((p['x'] - left) / width, (p['y'] - top) / height)
                    for p in world['provinces'].values() if not is_water(p) and p.get('habitable')}
         manifest['province_label_sites'] = japan_label_sites(picks, rows, centers, 'province', 2)
         lines = Image.new('RGBA', size, (0, 0, 0, 0))
         borders = ImageDraw.Draw(lines)
-        for (ax, ay, bx, by), left, right in border_edges(world):
-            a, b = world['provinces'].get(left, {}), world['provinces'].get(right, {})
-            if left != right and a and b and not is_water(a) and not is_water(b) and a.get('owner') == b.get('owner'):
-                borders.line((ax * scale, ay * scale, bx * scale, by * scale), fill=(31, 43, 48, 85))
+        for (ax, ay, bx, by), first, second in border_edges(world):
+            a, b = world['provinces'].get(first, {}), world['provinces'].get(second, {})
+            if first != second and a and b and not is_water(a) and not is_water(b) and a.get('owner') == b.get('owner'):
+                borders.line((project(ax, ay), project(bx, by)), fill=(31, 43, 48, 85))
         lines.save(folder / 'province_borders.png', optimize=True)
     (folder / 'index.json').write_text(json.dumps(manifest, separators=(',', ':')), encoding='utf-8')
     print(scenario['id'], size, len(rows) - 1, 'land IDs; RGBA visible texture bytes <=', size[0] * size[1] * 4)
@@ -215,11 +249,15 @@ def prepare(scenario):
 if __name__ == '__main__':
     catalog_path = ROOT / 'data/scenarios/index.json'
     catalog = json.loads(catalog_path.read_text(encoding='utf-8'))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scenario', choices=[s['id'] for s in catalog['scenarios'] if s.get('ready')],
+                        help='Bake this atlas only, leaving the shared scenario catalog unchanged.')
+    selected = parser.parse_args().scenario
     changed = False
     for entry in catalog['scenarios']:
-        if entry.get('ready'):
+        if entry.get('ready') and (selected is None or entry['id'] == selected):
             digest = prepare(entry)
-            if entry.get('geometry_sha256') != digest:
+            if selected is None and entry.get('geometry_sha256') != digest:
                 entry['geometry_sha256'] = digest
                 changed = True
     if changed:

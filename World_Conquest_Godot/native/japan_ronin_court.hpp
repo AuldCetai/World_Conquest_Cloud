@@ -231,6 +231,7 @@ inline json split(json& w,const std::string& tag,const std::string& army,const j
 }
 inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
 inline std::string court_block(const json& w,const std::string& tag,const std::string& action){
+    if(tag=="JJOS")return "The Joseon court is independent of the shogunate.";
     if(!enabled(w)||!owns(w,tag))return "Only a landed Japanese clan may approach the court.";
     const auto& c=w["countries"][tag];const auto& court=w["ronin_court"]["court"];
     if(action=="influence"){
@@ -277,7 +278,7 @@ inline void court_month(json& w){
 }
 inline json court_view(const json& w,const std::string& tag){
     const auto& court=obj(obj(w,"ronin_court"),"court");json standings=json::array();
-    for(const auto& [id,c]:obj(w,"countries").items())if(id!="Neutral"&&!c.value("eliminated",false)&&owns(w,id))standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"support",support(w,id)}});
+    for(const auto& [id,c]:obj(w,"countries").items())if(id!="Neutral"&&id!="JJOS"&&!c.value("eliminated",false)&&owns(w,id))standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"support",support(w,id)}});
     std::sort(standings.begin(),standings.end(),[](const auto& a,const auto& b){return num(a,"support")>num(b,"support");});
     return {{"ok",true},{"holder",jp_shogunate::holder(w)},{"emperor",text(court,"emperor")},{"support",support(w,tag)},{"standings",standings},{"influence_reason",court_block(w,tag,"influence")},{"petition_reason",court_block(w,tag,"petition")}};
 }

@@ -28,7 +28,7 @@ func _ready() -> void:
 	var settings := HFlowContainer.new(); body.add_child(settings)
 	_number(settings,options,"seed","Seed",252,1,1000000000)
 	_number(settings,options,"days","Max days",120,1,180)
-	var map := Native.read_json("res://data/scenarios/japan_1400/map.json")
+	var map := Native.read_json("res://data/scenarios/japan_1400/campaign.json")
 	var places := OptionButton.new(); places.name="BattleProvince"; options.province=places
 	for id: String in map.provinces:
 		var p: Dictionary = map.provinces[id]
@@ -83,7 +83,7 @@ func _choice(parent: Control, key: String, values: Array, caption: String) -> vo
 
 func simulate() -> void:
 	var input := Native.rules()
-	input.map_json=FileAccess.get_file_as_string("res://data/scenarios/japan_1400/map.json")
+	input.map_json=FileAccess.get_file_as_string("res://data/scenarios/japan_1400/campaign.json")
 	input.province=options.province.get_selected_metadata()
 	input.seed=int(options.seed.value);input.days=int(options.days.value)
 	input.terrain=options.terrain.get_selected_metadata()

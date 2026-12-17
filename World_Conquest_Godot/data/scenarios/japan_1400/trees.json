@@ -2532,7 +2532,7 @@
   ],
   "max_diameter": 1.2000000476837158,
   "source_sha256": {
-    "map.json": "dabd4b8d935df6bc158baf36f82bc7ceab7f24bb2d8939318314c9be83ec3cd1",
+    "map.json": "8fbdaa7a7d0011a5831e9d3463db7922afc898ec4e33650cb123710e99d7635c",
     "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
     "rivers.json": "368061b36bf962f02df3503dc3cf3d0316fc949779f9a5cff05b8130a910e750",
     "building_districts.json": "8ff1548d3d3d0aec9e3d064b2f91eb6f23e7d35c9c0ae12cd5b8345e6522784a",

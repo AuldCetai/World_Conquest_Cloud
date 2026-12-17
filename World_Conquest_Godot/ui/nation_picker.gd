@@ -34,6 +34,22 @@ var province_borders: Texture2D
 var _border_image_read := false
 var _label_map_rect := Rect2()
 
+func _preview_matches(entry: Dictionary) -> bool:
+	if preview.is_empty() or preview.get("map_sha256", "") != FileAccess.get_sha256(entry.map):
+		return false
+	if preview.get("polygons_sha256", "") != FileAccess.get_sha256(entry.polygons):
+		return false
+	for region: Dictionary in catalog.get("region_modules", []):
+		var path := str(region.get("geometry", ""))
+		if path.is_empty() or not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != region.get("sha256", ""):
+			return false
+	return true
+
+func _province_uv(province: Dictionary) -> Vector2:
+	# World coordinates can be negative. Only normalized points enter the atlas.
+	var bounds: Array = catalog.get("world_rect", [0, 0, catalog.width, catalog.height])
+	return (Vector2(province.x, province.y) - Vector2(bounds[0], bounds[1])) / Vector2(bounds[2], bounds[3])
+
 static func playable_tags(data: Dictionary) -> Array[String]:
 	var active: Dictionary = {}
 	for province: Dictionary in data.get("provinces", {}).values():
@@ -55,8 +71,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	prefix = "res://assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
 	custom_minimum_size = Vector2(900, 460)
-	var valid_preview: bool = not preview.is_empty() and preview.get("map_sha256", "") == FileAccess.get_sha256(entry.map) and preview.get("polygons_sha256", "") == FileAccess.get_sha256(entry.polygons)
-	if valid_preview:
+	if _preview_matches(entry):
 		picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))
 		if entry.id == "japan_1400" and preview.has("label_sites") and picks != null:
 			atlas_labels = preload("res://ui/nation_map_labels.gd").new()
@@ -71,6 +86,11 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 			if action == "Fit":
 				zoom = 1.0; center = Vector2(0.5, 0.5); map.queue_redraw()
 			else: zoom_at(map.size / 2.0, 1.3 if action == "+" else 1.0 / 1.3))
+	for region: Dictionary in catalog.get("region_modules",[]):
+		if region.get("focus",[]).size()!=4: continue
+		var focus_button: Button = host._button(bar,str(region.label),_focus_region.bind(region.focus))
+		focus_button.name = "Focus_" + str(region.id)
+		focus_button.tooltip_text = "Show " + str(region.label) + " on the map"
 	map = Control.new()
 	map.name = "NationSelectionMap"
 	map.custom_minimum_size = Vector2(880, 360)
@@ -140,7 +160,7 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 				province = {}
 				for candidate: Dictionary in catalog.provinces.values():
 					if candidate.get("owner", "") == tag and candidate.get("habitable", false) and not candidate.get("impassable", false): province = candidate; break
-			if not province.is_empty(): point = Vector2(float(province.x) / catalog.width, float(province.y) / catalog.height)
+			if not province.is_empty(): point = _province_uv(province)
 	if focus and point.x >= 0:
 		center = point
 		_clamp_center()
@@ -170,6 +190,18 @@ func _mode(value: String) -> void:
 			texture = ImageTexture.create_from_image(image)
 	if is_instance_valid(preview_notice): preview_notice.visible = texture == null or picks == null
 	if is_instance_valid(map): map.queue_redraw()
+
+func _focus_region(bounds: Array) -> void:
+	if texture == null: return
+	var frame: Array = catalog.world_rect
+	var dimensions := Vector2(frame[2],frame[3])
+	var minimum := (Vector2(bounds[0],bounds[1]) - Vector2(frame[0],frame[1])) / dimensions
+	var span := (Vector2(bounds[2],bounds[3]) - Vector2(bounds[0],bounds[1])) / dimensions
+	center = minimum + .5 * span
+	var pixels := (_extent() / zoom * span).max(Vector2.ONE)
+	zoom = clampf(.88 * minf(map.size.x/pixels.x,map.size.y/pixels.y),1.,maximum_zoom)
+	_clamp_center()
+	map.queue_redraw()
 
 func _extent() -> Vector2:
 	if texture == null or not is_instance_valid(map): return Vector2.ZERO

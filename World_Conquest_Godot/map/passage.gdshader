@@ -2,15 +2,18 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform float local_time;
 uniform bool shadow_pass;
+uniform sampler2D crane_wings : source_color, filter_linear_mipmap;
+varying float crane;
 varying float shade;
 
 // Local x is the direction of flight. Each wrist trails the elbow through
 // the downstroke. Primaries fold back in recovery and stretch out to glide.
 void vertex(){
 	float seed = INSTANCE_CUSTOM.r * TAU;
+	crane = 1.-INSTANCE_CUSTOM.a;
 	float t = local_time;
 	float bend = smoothstep(-.40, .52, sin(t * 1.42 + seed*1.6) + .36*sin(t*2.35+seed));
-	float beat = t * (10.4 + 2.5*INSTANCE_CUSTOM.g) + seed;
+	float beat = t * (10.4 + 2.5*INSTANCE_CUSTOM.g) * (1.-.39*crane) + seed;
 	float span = abs(VERTEX.y);
 	float wing = smoothstep(.055,.20,span);
 	float elbow = min(.43,span);
@@ -30,9 +33,10 @@ void vertex(){
 
 void fragment(){
 	if(shadow_pass){
-		COLOR = vec4(.055,.114,.146,textureLod(TEXTURE,UV,3.8).a*COLOR.a*.29);
+		float mask = crane>.5 ? textureLod(crane_wings,UV,3.8).a : textureLod(TEXTURE,UV,3.8).a;
+		COLOR = vec4(.055,.114,.146,mask*COLOR.a*.29);
 	} else {
-		vec4 ink=texture(TEXTURE,UV);
+		vec4 ink = crane>.5 ? texture(crane_wings,UV) : texture(TEXTURE,UV);
 		COLOR = vec4(ink.rgb*shade,ink.a*COLOR.a);
 	}
 }

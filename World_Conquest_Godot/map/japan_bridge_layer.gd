@@ -70,6 +70,10 @@ func configure(data) -> void:
 				if data.provinces.has(str(row.get("province", ""))) and not row.get("deck_paths", []).is_empty():
 					records.append(row)
 					_has_local_lanes = _has_local_lanes or row.get("lane_kind", "intercity") == "local"
+	for region: Dictionary in data.modules:
+		for row: Dictionary in region.get("bridges",[]):
+			if data.provinces.has(row.province) and not row.deck_paths.is_empty():
+				records.append(row)
 	bridge_count = records.size()
 	active = bridge_count > 0
 	_update_styles()

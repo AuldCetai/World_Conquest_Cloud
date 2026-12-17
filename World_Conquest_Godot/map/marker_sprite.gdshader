@@ -6,11 +6,14 @@ uniform vec2 map_offset = vec2(0.0);
 uniform bool capital = false;
 uniform bool illustrated = false;
 uniform bool regional = false;
+uniform sampler2D compounds : source_color, filter_linear_mipmap, repeat_disable;
+varying vec3 court;
 // Local coordinates, relative importance and distant town opacity.
 varying vec4 town;
 
 void vertex() {
 	town = vec4(0.0);
+	court = vec3(0.);
 	vec2 center = VERTEX * map_zoom + map_offset;
 	if (illustrated) {
 		vec2 info = floor(UV * 0.5);
@@ -33,6 +36,9 @@ void vertex() {
 		// At low development use more of the site's safe land area as well.
 		// Small coastal towns can still grow all the way to the inscribed limit.
 		float occupied = mix(0.78125, 1.0, min(level, 40.0) / 40.0);
+		// On the surveyed island pads, use the whole safe disk. The furthest
+		// opaque roof in all 32 cells is .43 of the sprite width from centre.
+		if (COLOR.g < .001) occupied = mix(1.40, 1.58, min(level,40.)/40.);
 		if (regional) {
 			// A capital reads from farther away than a small hamlet. Never
 			// enlarge its footprint beyond the precomputed dry ground.
@@ -45,6 +51,13 @@ void vertex() {
 			occupied = mix(occupied, 1.36, weight * (0.43 + 0.57 * rank));
 			base_size *= 1.0 + weight * (0.28 + 0.37 * rank);
 			town = vec4(corner - 0.5, rank, weight);
+			// Only the hand-selected mainland lots have a blue channel ID.
+			if (COLOR.b < .5) {
+				court.xy = (corner + vec2(tier,round(COLOR.b*255.))) / 4.;
+				court.z = smoothstep(2.6,5.5,map_zoom);
+				float surveyed = round(COLOR.g*255.) / 8. * map_zoom;
+				occupied = min(occupied,surveyed / max(.001,max_width));
+			}
 		}
 		VERTEX = center + local * min(1.25 * base_size * growth, max_width * occupied);
 		COLOR = vec4(1.0);
@@ -55,6 +68,7 @@ void vertex() {
 }
 
 void fragment() {
+	if (court.z > .001) COLOR = mix(COLOR,texture(compounds,court.xy),court.z);
 	if (!illustrated) COLOR *= texture(TEXTURE, UV);
 	if (town.w > 0.0) {
 		// In the regional view each roof is only a pixel or two wide. Use

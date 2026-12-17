@@ -189,5 +189,5 @@ func _press(key: String) -> void:
 		"ExitGame": host._exit_from_title()
 
 func _open_campaign(key: String) -> void:
-	if key == "NewCampaign": host._show_setup("res://data/scenarios/japan_1400/map.json")
+	if key == "NewCampaign": host._show_setup()
 	else: host._file_dialog(false)

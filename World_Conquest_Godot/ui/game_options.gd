@@ -245,6 +245,7 @@ func _build() -> void:
 		detail_hint += "\nPress F10 on the Japan map to switch this setting."
 	_toggle(display,"japan_closeup","Close-up detail (Japan)",detail_hint)
 	_pick(display,"japan_canopy","Trees (Japan)",[true,false],["Detailed","Classic"])
+	_toggle(display,"japan_weather","Weather effects (Japan)","Show passing clouds, shadows, rain and snow on the map. This changes only the visuals.")
 	controls.japan_closeup.toggled.connect(func(_value: bool): _mark_preset())
 	controls.japan_canopy.item_selected.connect(func(_i: int): _mark_preset())
 	_mark_preset()

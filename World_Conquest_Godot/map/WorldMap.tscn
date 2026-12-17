@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://map/world_map.gd" id="1_view"]
 [ext_resource type="Script" path="res://map/background_layer.gd" id="2_background"]
@@ -24,6 +24,7 @@
 [ext_resource type="Script" path="res://map/japan_mountains.gd" id="18_mountains"]
 
 [ext_resource type="Script" path="res://map/japan_mines.gd" id="19_mines"]
+[ext_resource type="Script" path="res://map/japan_forts.gd" id="20_forts"]
 
 [node name="WorldMap" type="Control"]
 layout_mode = 3
@@ -63,6 +64,9 @@ script = ExtResource("15_countryside")
 [node name="MineRoads" type="Node2D" parent="World"]
 visible = false
 
+[node name="FortLanes" type="MeshInstance2D" parent="World"]
+visible = false
+
 [node name="IntercityRoads" type="Node2D" parent="World"]
 script = ExtResource("11_roads")
 
@@ -86,6 +90,10 @@ script = ExtResource("19_mines")
 
 [node name="BuildingDistricts" type="MeshInstance2D" parent="World"]
 script = ExtResource("9_buildings")
+
+[node name="Forts" type="MeshInstance2D" parent="World"]
+visible = false
+script = ExtResource("20_forts")
 
 [node name="Harbors" type="Node2D" parent="World"]
 script = ExtResource("14_harbors")

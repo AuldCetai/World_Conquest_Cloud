@@ -1,5 +1,6 @@
 shader_type canvas_item;
 render_mode unshaded;
+#include "res://map/japan_shore_masks.gdshaderinc"
 
 uniform sampler2D micro_material : filter_linear_mipmap, repeat_enable;
 uniform sampler2D land_coverage : filter_linear_mipmap, repeat_disable;
@@ -17,6 +18,9 @@ uniform sampler2D land_noise : repeat_enable, filter_linear_mipmap;
 uniform sampler2D meadow : repeat_enable, filter_linear_mipmap;
 uniform bool preview_fx = true;
 uniform bool has_meadow = false;
+uniform sampler2D understory : filter_linear, repeat_disable;
+uniform sampler2D brush : source_color, filter_linear_mipmap, repeat_enable;
+uniform bool has_understory = false;
 varying vec2 world_point;
 varying vec4 draw_tint;
 
@@ -51,7 +55,7 @@ void fragment() {
 	// mask (including mip bias) also completely covers the interior. Leave
 	// all mixed shore neighbourhoods and zoom transitions on the full path.
 	float vicinity = 0.;
-	if (detail) vicinity = textureLod(land_coverage, map_uv, 3.0).r;
+	if (detail) vicinity = textureLod(land_coverage, shore_uv(map_uv,8), 3.0).r;
 	bool obscured = false;
 	if (detail && opaque_atlas) {
 		obscured = texture(land_coverage,map_uv,-.18).r >= .81 && vicinity >= .999;
@@ -60,9 +64,12 @@ void fragment() {
 		// In the original terrain bake a few interior province seams were
 		// antialiased as half-water pixels. Fill those hairlines from nearby
 		// soil only where the wider neighbourhood is almost entirely dry.
-		if (preview_fx && close_detail && vicinity > .78 && coverage < .997) {
-			float seam = smoothstep(.78,.92,vicinity)*smoothstep(.055,.34,coverage)
-					*smoothstep(4.,8.,view_zoom);
+		if (preview_fx && close_detail && vicinity > .18 && coverage < .997) {
+			// Match the ocean mask even where an interior edge is one fully
+			// transparent texel wide. Narrow channels stay open on wet banks.
+			float local = textureLod(land_coverage,shore_uv(map_uv,4),1.66).r;
+			float seam = max(smoothstep(.635,.765,local),smoothstep(.69,.85,vicinity))
+					*smoothstep(4.,8.,view_zoom)*smoothstep(.18,.41,vicinity);
 			ground.rgb = mix(ground.rgb, textureLod(TEXTURE,ground_uv,2.).rgb*draw_tint.rgb,
 					seam*smoothstep(.002,.25,1.-coverage));
 			coverage = mix(coverage,1.,seam);
@@ -74,9 +81,16 @@ void fragment() {
 		float wet = smoothstep(.025,.15,ground.b-ground.r);
 		float dry = smoothstep(-.04,.065,ground.g-ground.b);
 		float close = smoothstep(3.0,8.0,view_zoom) * smoothstep(.001,.08,min(vicinity,1.0-vicinity));
-		ground.rgb = mix(ground.rgb, vec3(.296,.54,.56), dry*(1.0-coverage)*close);
+		float wet_side = mix(1.-coverage,shore_wet(coverage),close_detail ? smoothstep(4.,8.,view_zoom) : 0.);
+		ground.rgb = mix(ground.rgb, vec3(.296,.54,.56), dry*wet_side*close);
 		ground.rgb = mix(ground.rgb, vec3(.445,.49,.315), wet*land*close*.91);
 		vec4 biome = texture(biome_mask, map_uv);
+		// A narrow cape can be smaller than a texel of the base painting.
+		// Use the surveyed land coverage to recover the back of the beach.
+		if (close_detail) {
+			float bleed = smoothstep(.042,.153,ground.b-ground.r)*smoothstep(.76,.985,coverage);
+			ground.rgb = mix(ground.rgb,vec3(.46,.51,.302),bleed);
+		}
 		vec2 variation = textureLod(micro_material, world_point / 83.0, 5.0).ra - vec2(0.5);
 		vec2 primary_uv = world_point / world_tile_units + variation * 0.32;
 		vec2 secondary_uv = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * world_point / (world_tile_units * 1.71) + vec2(0.17, 0.61);
@@ -112,7 +126,7 @@ void fragment() {
 			vec2 fleck = texture(land_noise, world_point / 17.0 + folds*.08).rg - .5;
 			light += .048*fleck.y + .042*fleck.x + .069*folds.x;
 			vec3 close_soil = mix(soil, pigment, .28) + vec3(light,light*.96,light*.75);
-			close_soil += vec3(.20,.19,.16)*(grain+micro_light);
+			close_soil += vec3(.10,.10,.08)*(grain+micro_light);
 			float tuft = smoothstep(.19,.37,fleck.x+fleck.y*.44+folds.x*.31);
 			close_soil = mix(close_soil, vec3(.33,.38,.16), .19 * tuft);
 			if (has_elevations) {
@@ -168,6 +182,29 @@ void fragment() {
 					// underlying terrain immediately under the mountain tiles.
 					float meadow_mix = smoothstep(.71,.99,coverage)*(1.-smoothstep(.20,.42,height));
 					close_soil = mix(close_soil,meadow_ground,meadow_mix);
+					if (has_understory) {
+						// Match the floor to the real tree stands. A slightly warped
+						// footprint softens their edge at individual crown scale.
+						vec2 grove_uv = map_uv+(fleck*.69+(clump.rg-.5)*.17)/world_size;
+						float trees = texture(understory,grove_uv).r;
+						float shield = smoothstep(.63,.99,coverage)*(1.-smoothstep(.29,.62,height));
+						float thicket = smoothstep(.022,.49,trees+.036*biome.r-.012+.07*fleck.y);
+						float slopewood = smoothstep(.05,.42,biome.r+.17*mass.x-.16*biome.g);
+						float stand = clamp(.30*slopewood + .85*thicket,0.,1.);
+						vec2 leaf_uv = (world_point + 1.65*folds + 3.6*mass)/31.;
+						vec3 leaves = texture(brush,leaf_uv).rgb;
+						float dawn = clamp(.49+.66*field.g+.18*ridge+.10*fleck.x,.38,1.08);
+						vec3 moss = mix(vec3(.29,.414,.16),vec3(.108,.236,.145),.31+.59*thicket);
+						vec3 coppice = mix(moss,leaves*vec3(.76,.90,.72),.49);
+						coppice = coppice*(.83+.22*faces+.25*(dawn-.77)) + .049*beam+.058*fleck.y;
+						vec3 paddock = mix(vec3(.70,.614,.31),vec3(.315,.477,.183),dew);
+						float growth = smoothstep(-.25,.25,folds.x-.36*mass.x-.3*field.b+.12);
+						paddock += (.092*ridge+.046*tuft_light+.054*fleck.x)*vec3(1.,.94,.57);
+						vec3 lowland = mix(close_soil,paddock,(.24+.15*biome.g)*(.68+.32*growth));
+						lowland *= vec3(1.,1.014,.92);
+						lowland = mix(lowland,coppice,stand*.81);
+						close_soil = mix(close_soil, lowland, shield);
+					}
 				}
 			}
 			soil = mix(soil, close_soil, smoothstep(7.,13.,view_zoom));

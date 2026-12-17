@@ -47,6 +47,12 @@ inline const json& object(const json& j,std::string_view k) {
 inline const json& array(const json& j,std::string_view k) {
     auto it=j.find(k); return it!=j.end() && it->is_array() ? *it : empty_array();
 }
+// Shared borders govern diplomacy and vision. A regional transport chart can
+// independently limit marches, supply and withdrawal to roads and ferries.
+inline const json& travel_neighbors(const json& p) {
+    const auto roads=p.find("travel_neighbors");
+    return roads!=p.end() && roads->is_array() ? *roads : array(p,"neighbors");
+}
 inline int day(const json& w) { return number(object(w,"military"),"current_day",number(w,"day",number(w,"turn",0))); }
 inline bool land(const json& p) {
     return p.value("habitable",true) && !p.value("impassable",false) && !p.value("uninhabited",false)
@@ -390,10 +396,8 @@ inline int travel_days(const json& w,const json& a,const std::string& source,con
     int base=0;for(const auto& r:array(a,"regiments"))if(number(r,"men")>0)base=std::max(base,unit(str(r,"unit")).travel);
     const auto& ps=object(w,"provinces");const int duration=terrain_travel_days(ps.at(source),ps.at(target),base);
     double multiplier=1.;
-    if(str(w,"id")=="japan_1400"){
-        auto speed=[](const json& p){return japan_roads::speed(japan_roads::level(p),japan_roads::paved(p));};
-        multiplier+=(speed(ps.at(source))+speed(ps.at(target)))*.005;
-    }
+    if(str(w,"id")=="japan_1400")
+        multiplier=japan_roads::movement_speed(ps.at(source),target,ps.at(target));
     return std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver"))/multiplier)));
 }
 inline void fatigue(json& a,const json& destination) {
@@ -415,7 +419,7 @@ inline std::vector<std::string> route(const json& w,const std::string& source,co
     std::vector<const std::string*> next;
     while(!todo.empty()) {
         auto cur=std::move(todo.front());todo.pop_front();next.clear();
-        for(const auto& n:array(ps.at(cur),"neighbors"))if(n.is_string())next.push_back(&n.get_ref<const std::string&>());
+        for(const auto& n:travel_neighbors(ps.at(cur)))if(n.is_string())next.push_back(&n.get_ref<const std::string&>());
         std::sort(next.begin(),next.end(),[](const auto* a,const auto* b){return *a<*b;});
         for(const auto* neighbour:next) {
             const auto& n = *neighbour;
@@ -571,7 +575,7 @@ inline void occupations(json& w,const std::string& province,const std::vector<st
     if(!fort(p)){siege["elapsed_days"]=number(siege,"elapsed_days")+1;siege["progress"]=std::min(100.,100.*number(siege,"elapsed_days")/3.);}
     else {
         if(total<1000){siege["status"]="insufficient_manpower";return;}
-        bool supplied=false;for(const auto& n:array(p,"neighbors"))if(n.is_string()&&w["provinces"].contains(n.get<std::string>())&&land(w["provinces"][n.get<std::string>()])&&controller(w["provinces"][n.get<std::string>()])==controller(p))supplied=true;
+        bool supplied=false;for(const auto& n:travel_neighbors(p))if(n.is_string()&&w["provinces"].contains(n.get<std::string>())&&land(w["provinces"][n.get<std::string>()])&&controller(w["provinces"][n.get<std::string>()])==controller(p))supplied=true;
         siege["blockaded"]=!supplied;siege["supply"]=std::clamp(real(siege,"supply",100.)+(supplied?5.:-10.),0.,100.);
         auto gi=m["garrisons"].find(province);if(gi!=m["garrisons"].end()) {
             for(const auto& k:keys)if(str(as[k],"owner")==owner)for(const auto& source:as[k]["regiments"])if(japan_units::battery(str(source,"unit"))&&number(source,"men")>0)
@@ -593,7 +597,7 @@ inline void occupations(json& w,const std::string& province,const std::vector<st
 inline std::set<std::string> network(const json& w,const std::string& tag,const std::set<std::string>* targets=nullptr) {
     const auto cap=capital(w,tag);const auto& ps=object(w,"provinces");if(cap.empty()||controller(ps.at(cap))!=tag)return {};
     std::set<std::string> reached{cap},missing;if(targets){missing=*targets;missing.erase(cap);if(missing.empty())return reached;}
-    std::deque<std::string> q{cap};while(!q.empty()) {const auto p=q.front();q.pop_front();for(const auto& v:array(ps.at(p),"neighbors"))if(v.is_string()) {
+    std::deque<std::string> q{cap};while(!q.empty()) {const auto p=q.front();q.pop_front();for(const auto& v:travel_neighbors(ps.at(p)))if(v.is_string()) {
         const auto n=v.get<std::string>();auto it=ps.find(n);if(it==ps.end()||reached.count(n)||!land(*it))continue;const auto host=controller(*it);
         if(host==tag||(access(w,tag,host)&&!war(w,tag,host))){reached.insert(n);q.push_back(n);if(targets){missing.erase(n);if(missing.empty())return reached;}}
     }}return reached;
@@ -696,8 +700,7 @@ inline json japan_training_sites(const json& w,const std::string& tag,const std:
             for(const auto& from:it->second){
                 if(!reinforcement_transit(w,from,tag))continue;
                 const auto& a=ps.at(from);const auto& b=ps.at(id);
-                const auto speed=[](const json& p){return japan_roads::speed(japan_roads::level(p),japan_roads::paved(p));};
-                const double factor=1.+(speed(a)+speed(b))*.005;
+                const double factor=japan_roads::movement_speed(a,id,b);
                 const int next=cost+std::max(1,static_cast<int>(std::nearbyint(terrain_travel_days(a,b,u->travel)/factor)));
                 if(!dist.count(from)||next<dist.at(from)){dist[from]=next;todo.emplace(next,from);}
             }
@@ -1176,7 +1179,7 @@ inline json military_queue_army_recruits(json& w,const std::string& tag,const st
     std::map<std::string,std::vector<std::string>> incoming;
     const auto& provinces=w.at("provinces");
     for(const auto& [id,province]:provinces.items())
-        for(const auto& neighbour:array(province,"neighbors"))
+        for(const auto& neighbour:travel_neighbors(province))
             if(neighbour.is_string())incoming[neighbour.get_ref<const std::string&>()].push_back(id);
     const auto destination=reinforcement_destination(*army);
     json planned=json::array();
@@ -1361,7 +1364,7 @@ inline json military_replenish(json& w,const std::string& tag,const std::string&
 
 inline json military_retreat(json& w,const std::string& tag,const std::string& key) {
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,str(w,"id")=="japan_1400"?"Only an army in a battle or siege can withdraw.":"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
-    for(const auto& n:array(w["provinces"][p],"neighbors"))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
+    for(const auto& n:travel_neighbors(w["provinces"][p]))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
     const auto origin=str(object(a,"movement"),"source");if(!origin.empty()&&allowed(w,origin,tag)&&!war(w,tag,controller(w["provinces"][origin])))target=origin;
     if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);
     if(str(w,"id")=="japan_1400" && status=="engaged"){
@@ -1484,7 +1487,7 @@ inline void japan_plan_fronts(json& w,const std::string& tag,const CapitalIndex&
     };
     const auto holdings=land_index.controlled.find(tag);
     if(holdings!=land_index.controlled.end() && (!enemies.empty()||rebels)) {
-        for(const auto& id:holdings->second)for(const auto& edge:array(ps.at(id),"neighbors"))if(edge.is_string()) {
+        for(const auto& id:holdings->second)for(const auto& edge:travel_neighbors(ps.at(id)))if(edge.is_string()) {
             const auto& n=edge.get_ref<const std::string&>();
             const auto p=ps.find(n);
             if(p!=ps.end() && !neutral(str(*p,"owner")) && relation(controller(*p)).hostile && can_enter(*p))fronts.try_emplace(n);
@@ -1537,7 +1540,7 @@ inline void japan_plan_fronts(json& w,const std::string& tag,const CapitalIndex&
         std::size_t found=0;
         while(!queue.empty() && found<fronts.size()) {
             const auto [cur,days]=queue.front();queue.pop_front();next.clear();
-            for(const auto& edge:array(ps.at(cur),"neighbors"))if(edge.is_string())next.push_back(edge.get<std::string>());
+            for(const auto& edge:travel_neighbors(ps.at(cur)))if(edge.is_string())next.push_back(edge.get<std::string>());
             std::sort(next.begin(),next.end());
             for(const auto& n:next) {
                 if(!visited.insert(n).second)continue;
@@ -1718,7 +1721,7 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
         army_index.invalidate(tag);
         for(const auto& group:local)if(group.second.size()>1)military_merge(w,tag,group.second);
         if(japan){japan_plan_fronts(w,tag,province_index,army_index);continue;}
-        std::set<std::string> targets;const auto home=province_index.controlled.find(tag);if(home!=province_index.controlled.end())for(const auto& id:home->second)for(const auto& nv:array(w["provinces"][id],"neighbors"))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&war(w,tag,controller(w["provinces"][n])))targets.insert(n);}
+        std::set<std::string> targets;const auto home=province_index.controlled.find(tag);if(home!=province_index.controlled.end())for(const auto& id:home->second)for(const auto& nv:travel_neighbors(w["provinces"][id]))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&war(w,tag,controller(w["provinces"][n])))targets.insert(n);}
         int orders=0;std::set<std::string> assigned;
         for(const auto& target:targets) {
             int defenders=0,committed=0;for(const auto& a:as.items())if(live(a.value())){if(physical(a.value())==target&&war(w,tag,str(a.value(),"owner")))defenders+=men(a.value());if(str(a.value(),"owner")==tag&&a.value().contains("movement")&&str(a.value()["movement"],"target")==target)committed+=men(a.value());}
@@ -1736,7 +1739,7 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
             std::vector<std::string> group;int strength=committed;for(const auto& candidate:candidates){group.push_back(candidate.key);strength+=candidate.men;if(strength>=required)break;}
             std::string rally;bool multiple=false;for(const auto& key:group){const auto p=str(as[key],"province");if(rally.empty())rally=p;else if(rally!=p)multiple=true;}
             if(available<required||(!committed&&multiple)) {
-                if(available<required){rally="";for(const auto& nv:array(w["provinces"][target],"neighbors"))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&controller(w["provinces"][n])==tag&&(rally.empty()||n<rally))rally=n;}}
+                if(available<required){rally="";for(const auto& nv:travel_neighbors(w["provinces"][target]))if(nv.is_string()){const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&controller(w["provinces"][n])==tag&&(rally.empty()||n<rally))rally=n;}}
                 if(rally.empty())continue;for(const auto& candidate:candidates)if(orders<3&&str(as[candidate.key],"province")!=rally&&!route(w,str(as[candidate.key],"province"),rally,tag,true).empty()){if(military_order_move(w,tag,candidate.key,rally).value("ok",false)){assigned.insert(candidate.key);++orders;}}continue;
             }
             if(strength<required||orders+static_cast<int>(group.size())>3)continue;

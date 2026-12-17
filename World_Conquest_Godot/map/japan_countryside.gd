@@ -92,6 +92,7 @@ func _instantiate(entry: Dictionary) -> MultiMeshInstance2D:
 	batch.instance_count = entry.amount
 	_path.seek(entry.offset)
 	var buffer := _path.get_buffer(entry.amount * 64).to_float32_array()
+	Clearance.fit_shore(entry.key,0,buffer)
 	batch.buffer = buffer
 	if _clearance!=null: _clearance.bind_batch(entry.key,0,batch,buffer)
 	var layer := MultiMeshInstance2D.new()

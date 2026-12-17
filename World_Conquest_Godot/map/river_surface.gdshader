@@ -5,6 +5,8 @@ uniform sampler2D pattern : repeat_enable, filter_linear_mipmap;
 uniform bool bank_pass = false;
 uniform float closeup = 0.0;
 uniform float atlas_width = 0.0;
+// Optional for surveyed channels whose final station is zero at the sea.
+uniform bool estuary_fade = false;
 varying vec2 map_point;
 varying float cap_offset;
 
@@ -38,6 +40,10 @@ void fragment() {
 	float aa = clamp(fwidth(edge)*.62,.015,.42);
 	float outline = 1.0-smoothstep(1.0-1.42*aa,1.0+.58*aa,edge);
 	float opacity = COLOR.a;
+	if (estuary_fade) {
+		float tide = smoothstep(-1.48, .04, UV.y);
+		opacity *= 1.0 - (bank_pass ? smoothstep(-2.2,-.42,UV.y) : tide*tide);
+	}
 	if (bank_pass) {
 		// Irregular, stationary damp earth and gravel fade to transparent land.
 		float soak = 1.0-smoothstep(.32+fringe,.99,edge);
@@ -47,8 +53,8 @@ void fragment() {
 			// Everything on the bank uses stationary world-space noise.
 			float edge_fade = 1.0-smoothstep(min(lip+.06,.84),1.0,edge);
 			float tufts_light = smoothstep(.36,.71,grit.r*.56+grit.g*.44);
-			vec3 rush = mix(vec3(.21,.30,.16),vec3(.54,.56,.27),tufts_light);
-			vec3 sand = mix(vec3(.46,.395,.27),vec3(.87,.78,.56),tufts_light);
+			vec3 rush = mix(vec3(.18,.295,.144),vec3(.53,.60,.28),tufts_light);
+			vec3 sand = mix(vec3(.54,.50,.31),vec3(.87,.805,.568),tufts_light);
 			vec3 margin = mix(rush,sand,gravel);
 			float shade = .72+.28*smoothstep(.41,.70,edge);
 			earth = mix(earth,margin * shade,closeup);
@@ -81,10 +87,10 @@ void fragment() {
 			// Speckled gravel bars intrude from one side of the channel.
 			// Restrict the moving highlights to the deeper water.
 			float shoal = smoothstep(.28,.92,edge+gravel*.26-fringe);
-			vec3 stream = mix(vec3(.15,.38,.43),vec3(.34,.565,.54),shoal);
-			vec3 shelf = mix(vec3(.39,.54,.42),vec3(.77,.69,.50),gravel);
-			stream = mix(stream,shelf,shoal*shoal*.68);
-			stream += (.63+.37*core)*(vec3(.28,.34,.31)*glint+vec3(.27,.31,.29)*glimmer);
+			vec3 stream = mix(vec3(.095,.35,.43),vec3(.238,.59,.56),shoal);
+			vec3 shelf = mix(vec3(.42,.60,.442),vec3(.798,.745,.52),gravel);
+			stream = mix(stream,shelf,shoal*shoal*.72);
+			stream += (.5+.5*core)*(vec3(.21,.29,.26)*glint+vec3(.295,.33,.31)*glimmer);
 			stream *= 1.0 + (current-.5)*.20 + (fine_grain-.5)*.10;
 			water = mix(water,stream,closeup);
 			float margin = .78 + fringe*.95 - .13*gravel;

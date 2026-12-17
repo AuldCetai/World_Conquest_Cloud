@@ -390,6 +390,29 @@ private:
         }
     }
 
+    void bind_region_ports(const json& chart) {
+        if(chart.at("id")!="japan_1400" || !chart.contains("region_modules")) return;
+        // Use the installed chart on both start and load. A save cannot
+        // supply routes or extend the set of eligible coastal provinces.
+        auto& trade=economy_rules["_trade_roads"];
+        if(chart.contains("regional_trade_roads") && trade.contains("maps") && trade.at("maps").contains("japan_1400")) {
+            auto& base=trade["maps"]["japan_1400"];
+            const auto& regional=chart.at("regional_trade_roads");
+            base["market_centres"].update(regional.at("market_centres"));
+            base["routes"].update(regional.at("routes"));
+        }
+        const auto& provinces=chart.at("provinces");
+        for(const auto& [id,p]:provinces.items()) {
+            if(!p.contains("region_pack")) continue;
+            const auto zone=economy_detail::str(p,"sea_id","");
+            if(zone.empty() || !p.value("habitable",false) || !provinces.contains(zone) ||
+               !provinces.at(zone).value("water",false)) continue;
+            const auto& adjacent=p.at("neighbors");
+            if(std::find(adjacent.begin(),adjacent.end(),zone)!=adjacent.end())
+                economy_rules["_harbor_sites"][id]=true;
+        }
+    }
+
     json start(const json& in) {
         json incoming = exact_input(in, "map");
         const auto player = in.at("country").get<std::string>();
@@ -398,6 +421,7 @@ private:
             !countries.at(player).value("playable", true) || !campaign_events::owns_land(incoming, player))
             return fail("Choose a playable country.");
         assign_rules(in,incoming.at("id")=="japan_1400");
+        bind_region_ports(incoming);
         bind_irrigation(incoming,in);
         incoming.erase("render_edges");
         incoming["player_tag"] = player;
@@ -481,6 +505,16 @@ private:
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
+        // The Korean frontier is far from the court. Province authority is
+        // only known after the first finance pass, well after the levy seed.
+        // Cap that seed before play, without granting recruits or touching saves.
+        if (state.at("id") == "japan_1400" && state.at("countries").contains("JJOS")) {
+            auto& crown = state["countries"]["JJOS"];
+            const auto [capacity, recovery] = military_detail::limits(state, "JJOS");
+            crown["manpower_capacity"] = capacity;
+            crown["manpower_daily"] = recovery;
+            crown["manpower"] = std::clamp(military_detail::number(crown, "manpower"), 0, capacity);
+        }
         intelligence_update(state);
         remember_active_countries(state);
         economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);military_initialize(state);
@@ -495,6 +529,51 @@ private:
         if (state.at("id") == "japan_1400" && in.value("default_reveal_map", false)
                 && !economy_detail::object(state, "developer").contains("reveal_map"))
             state["developer"]["reveal_map"] = true;
+    }
+
+    // A previous 991-location save may have a road across every border.
+    // Keep ownership, investments, damage, and the timing of the current
+    // march. Only future legs that depended on a retired road need rerouting.
+    static void restore_transport(json& world,const json& chart) {
+        if(chart.at("id")!="japan_1400" || !chart.contains("region_modules"))return;
+        using namespace military_detail;
+        auto& provinces=world.at("provinces");
+        bool revised=false;
+        for(const auto& [id,installed]:chart.at("provinces").items()){
+            auto& saved=provinces.at(id);
+            if(!installed.contains("travel_neighbors")){
+                saved.erase("travel_neighbors");
+                continue;
+            }
+            const auto& roads=installed.at("travel_neighbors");
+            if(!saved.contains("travel_neighbors") || saved.at("travel_neighbors")!=roads){
+                saved["travel_neighbors"]=roads;
+                revised=true;
+            }
+        }
+        if(!revised)return;
+        world["region_modules"]=chart.at("region_modules");
+        if(chart.contains("regional_trade_roads"))world["regional_trade_roads"]=chart.at("regional_trade_roads");
+        for(auto& army:world.at("military").at("armies")){
+            if(!army.contains("movement") || str(army,"status")=="returning")continue;
+            auto& move=army.at("movement");
+            const auto& rest=array(move,"route");
+            if(rest.empty() || !rest.back().is_string())continue;
+            std::string here=str(move,"target");
+            for(const auto& next:rest){
+                if(!next.is_string() || !provinces.contains(here))break;
+                const auto& from=provinces.at(here);
+                const auto& links=travel_neighbors(from);
+                if(from.contains("travel_neighbors") && std::find(links.begin(),links.end(),next)==links.end()){
+                    const auto path=route(world,str(move,"target"),rest.back().get<std::string>(),str(army,"owner"));
+                    json planned=json::array();
+                    for(std::size_t k=1;k<path.size();++k)planned.push_back(path[k]);
+                    move["route"]=std::move(planned);
+                    break;
+                }
+                here=next.get<std::string>();
+            }
+        }
     }
 
     json restore(const json& in) {
@@ -515,6 +594,7 @@ private:
         }
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
+        bind_region_ports(map);
         bind_irrigation(restored,in);
         validate_economy_state(restored, economy_rules);
         military_detail::validate_dutch_units(restored);
@@ -557,6 +637,7 @@ private:
             }
         }
         mobilization::validate(restored);military_initialize(restored);
+        restore_transport(restored,map);
         const auto peace_validation = peace_validate_state(restored);
         if (!peace_validation.value("ok", false)) return peace_validation;
         peace_initialize(restored);

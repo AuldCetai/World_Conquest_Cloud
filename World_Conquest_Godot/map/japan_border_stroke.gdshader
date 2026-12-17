@@ -9,6 +9,7 @@ uniform float stroke_width = 1.0;
 uniform float rim_width = 0.0;
 uniform float view_zoom = 1.0;
 uniform bool clip_inland_water = false;
+uniform bool outer_sectors = false;
 uniform sampler2D land_coverage : repeat_disable, filter_linear;
 uniform vec2 world_size = vec2(1.0);
 varying vec2 world_position;
@@ -48,8 +49,18 @@ void fragment() {
 	rim *= 1.0 - smoothstep(0.0, 0.6, cap);
 	float alpha = ink + rim;
 	vec3 rgb = (stroke_color.rgb * ink + rim_color.rgb * rim) / max(alpha, 0.0001);
-	if (clip_inland_water) {
+	// The original coverage texture ends at Tokara. Region edges are
+	// already clipped to their own islands by the geometry baker.
+	if (clip_inland_water && all(greaterThanEqual(world_position,vec2(0.))) && all(lessThan(world_position,world_size))) {
 		alpha *= smoothstep(0.35, 0.65, texture(land_coverage, world_position / world_size).r);
+	}
+	// Sea sectors are useful locally. At chart scale their straight edges
+	// would trace the rectangular bounds of the extra ocean panels.
+	if (outer_sectors) {
+		vec2 inside = min(world_position,world_size-world_position);
+		if (min(inside.x,inside.y)*view_zoom < 1.5) {
+			alpha *= smoothstep(1.65,3.5,view_zoom);
+		}
 	}
 	COLOR = vec4(rgb, alpha);
 }

@@ -3,6 +3,7 @@ extends Node2D
 const SKY = preload("res://map/passage.gdshader")
 const Detail = preload("res://map/japan_closeup.gd")
 const Blossom = preload("res://map/sakura.gd")
+const Cranes = preload("res://map/japan_cranes.gd")
 const LIMIT := 78
 # The flocks glide across stretches of shore, not around the camera. The times
 # are when the leader flies over each waypoint during an approximately 40 s loop.
@@ -38,6 +39,7 @@ var _birds: MultiMesh
 var _flights: Array = []
 var _routes: Array = []
 var _regional := false
+var _mainland := Rect2()
 var _region := Rect2i()
 var _view := Rect2()
 var _opacity := 0.0
@@ -57,14 +59,21 @@ func _process(delta: float) -> void:
 	show_time(_seconds,fog)
 
 func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
-	_regional = not ambient.is_empty()
+	# World and North America replace the Japanese chart. Island modules extend it.
+	_regional = not ambient.is_empty() and not ambient.has("region_ids")
+	var bounds := Rect2(Vector2.ZERO,extent)
 	_routes = FLIGHTS.duplicate(true)
 	if _regional:
 		_routes.clear()
-		for row: Array in ambient.get("bird_flights",[]):
-			var route := row.duplicate()
-			route[0] = Vector2(row[0][0],row[0][1])
-			_routes.append(route)
+	else:
+		_routes.append_array(Cranes.FLIGHTS)
+		if ambient.has("region_ids"):
+			_mainland = bounds
+			bounds = ambient.get("world_rect", bounds)
+	for row: Array in ambient.get("bird_flights",[]):
+		var route := row.duplicate()
+		route[0] = Vector2(row[0][0],row[0][1])
+		_routes.append(route)
 	name = "SeaPassage"
 	var im := Image.new()
 	if im.load_svg_from_string(SVG) != OK: push_error("Could not draw gull plumage")
@@ -76,7 +85,7 @@ func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 	_birds.use_custom_data = true
 	_birds.instance_count = LIMIT
 	_birds.visible_instance_count = 0
-	_birds.custom_aabb = AABB(Vector3(-20.,-20.,-1.), Vector3(extent.x+40.,extent.y+40.,2.))
+	_birds.custom_aabb = AABB(Vector3(bounds.position.x-20.,bounds.position.y-20.,-1.), Vector3(bounds.size.x+40.,bounds.size.y+40.,2.))
 	_birds.mesh = _wing_mesh()
 	_shadows = _batch(art,true)
 	if not _regional:
@@ -85,7 +94,9 @@ func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 		_blossom.setup(extent)
 	_mist = Polygon2D.new()
 	_mist.name = "ValleyMist"
-	_mist.polygon = PackedVector2Array([Vector2.ZERO,Vector2(extent.x,0),extent,Vector2(0,extent.y)])
+	# Japan's new weather pass owns both the haze and the cloud shadows.
+	_mist.visible = _regional
+	_mist.polygon = PackedVector2Array([bounds.position,Vector2(bounds.end.x,bounds.position.y),bounds.end,Vector2(bounds.position.x,bounds.end.y)])
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("res://map/tidal_mist.gdshader")
 	sky.set_shader_parameter("drift",load("res://assets/terrain/sea_sky_noise.png"))
@@ -125,6 +136,7 @@ func _batch(art: Texture2D, shadow: bool) -> MultiMeshInstance2D:
 	var plume := ShaderMaterial.new()
 	plume.shader = SKY
 	plume.set_shader_parameter("shadow_pass",shadow)
+	if not _regional: plume.set_shader_parameter("crane_wings",Cranes.plumage())
 	b.material = plume
 	add_child(b)
 	return b
@@ -148,8 +160,10 @@ func set_camera(scale_factor: float, shift: Vector2, dimensions: Vector2, mode: 
 	if _regional: return # Baked coastal routes only, never transplant Japan groves.
 	for y in range(first.y-1,last.y+2):
 		for x in range(first.x-1,last.x+2):
-			var seed_num := absi(hash(Vector2i(x,y))%10007)
 			var mark := Vector2((x+.5)*155.,(y+.5)*99.)
+			# No extra procedural flocks over the open sea between island groups.
+			if _mainland.has_area() and not _mainland.has_point(mark): continue
+			var seed_num := absi(hash(Vector2i(x,y))%10007)
 			var used := false
 			for r in _routes:
 				if mark.distance_to(r[0])<92.: used=true
@@ -158,6 +172,7 @@ func set_camera(scale_factor: float, shift: Vector2, dimensions: Vector2, mode: 
 			_flights.append([mark,.56*sin(phi)+PI*float(seed_num%2),4.6+.7*cos(phi),float(seed_num%38),4+seed_num%5,42.+4.*sin(4.*phi),phi])
 
 func _flock(f: Array,t: float) -> void:
+	var crane: bool = f.size()>7 and f[7]=="crane"
 	var age: float = wrapf(t-f[3],-f[5]*.5,f[5]*.5)
 	var velocity: float = f[2]
 	var distance := age*velocity
@@ -185,17 +200,19 @@ func _flock(f: Array,t: float) -> void:
 		if not _view.has_point(pos): continue
 		var heading := tangent.angle()+.085*cos(seed_value+t*.54)
 		var size := (.79+.105*sin(seed_value*5.2))*weight
+		if crane: size *= 1.36
 		var pose := Transform2D(heading,Vector2.ONE*size,0.,pos)
 		_birds.set_instance_transform_2d(_used,pose)
-		_birds.set_instance_custom_data(_used,Color(fposmod(seed_value*.34,1.),.5+.45*cos(seed_value),.5+.5*sin(wave),1.))
+		_birds.set_instance_custom_data(_used,Color(fposmod(seed_value*.34,1.),.5+.45*cos(seed_value),.5+.5*sin(wave),0. if crane else 1.))
 		_used+=1
 
 func show_time(t: float, fog: float) -> void:
 	if not visible: return
 	if _blossom != null and _blossom.visible: _blossom.show_time(t)
-	_mist.material.set_shader_parameter("density",fog*_opacity)
-	_mist.material.set_shader_parameter("light_strength",_opacity)
-	_mist.material.set_shader_parameter("local_time",t)
+	if _mist.visible:
+		_mist.material.set_shader_parameter("density",fog*_opacity)
+		_mist.material.set_shader_parameter("light_strength",_opacity)
+		_mist.material.set_shader_parameter("local_time",t)
 	_seabirds.material.set_shader_parameter("local_time",t)
 	_shadows.material.set_shader_parameter("local_time",t)
 	_used=0

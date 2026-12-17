@@ -5,7 +5,8 @@ const DEFAULTS := {
 	"master": 75.0, "music": 45.0, "effects": 65.0, "muted": false,
 	"pan": 650, "zoom": 1.18, "show_country_names": true, "show_locations": true,
 	"show_capitals": true, "show_armies": true, "show_borders": true, "show_preview": true,
-	"japan_closeup": true, "japan_canopy": true, "dark_theme": true, "difficulty": "Normal", "autosave": 0
+	"japan_closeup": true, "japan_canopy": true, "japan_weather": true,
+	"dark_theme": true, "difficulty": "Normal", "autosave": 0
 }
 const LIMITS := {
 	"master": [0.0, 100.0], "music": [0.0, 100.0], "effects": [0.0, 100.0],
@@ -55,13 +56,21 @@ func save() -> Error:
 
 
 func save_closeup(active: bool) -> Error:
-	# F10 must not persist unrelated session settings or set a first-launch window size.
-	values.japan_closeup = active
+	return _save_map_toggle("japan_closeup", active)
+
+
+func save_weather(active: bool) -> Error:
+	return _save_map_toggle("japan_weather", active)
+
+
+func _save_map_toggle(key: String, active: bool) -> Error:
+	# Live map controls must not persist session settings or a first-launch window size.
+	values[key] = active
 	var file := ConfigFile.new()
 	if FileAccess.file_exists(_path):
 		var error := file.load(_path)
 		if error != OK: return error
-	file.set_value("settings", "japan_closeup", active)
+	file.set_value("settings", key, active)
 	return _write(file)
 
 
@@ -131,6 +140,8 @@ func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	map.wheel_zoom_factor = values.zoom
 	map.set_closeup(values.japan_closeup)
 	map.set_japan_canopy(values.japan_canopy)
+	if map.has_method("set_weather_enabled"):
+		map.set_weather_enabled(values.japan_weather)
 	if map.show_preview != values.show_preview: map.show_preview = values.show_preview
 	var flags := {}
 	for key: String in MAP_FLAGS:

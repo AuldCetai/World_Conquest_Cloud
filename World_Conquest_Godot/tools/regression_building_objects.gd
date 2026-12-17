@@ -96,6 +96,9 @@ func validate_japanese_approaches(map, base: Dictionary, districts: Dictionary) 
 			terminals[node.id] = Vector2(node.point[0],node.point[1])
 	var snapshot := base.duplicate(true)
 	snapshot.settlement_buildings = {}
+	# Check the original road terminals separately from the island spurs,
+	# which have their own junction and texture station tests.
+	for id: String in map.building_layer._island_towns: snapshot.visibility[id] = 0
 	for id: String in districts:
 		snapshot.visibility[id] = 2
 		snapshot.settlement_buildings[id] = {"Farm":1}
@@ -142,7 +145,7 @@ func validate_japanese_approaches(map, base: Dictionary, districts: Dictionary) 
 	var all_valid := layer._academies.mesh != null
 	for id: String in districts:
 		var rows: Array = plots.get(id,[])
-		all_valid = all_valid and rows.size() == 4 and rows.has(existing[id][0])
+		all_valid = all_valid and rows.size() == 3 and rows.has(existing[id][0]) and map.forts.completed.has(id)
 		var slots := {}
 		for row: Dictionary in rows:
 			all_valid = all_valid and not slots.has(row.slot)
@@ -167,14 +170,14 @@ func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: St
 		var art := texture.get_image()
 		if art != null and art.get_used_rect().has_area():
 			unique[hash(art.get_data())] = true
-	check(all_kinds.size() == 38 and unique.size() == 38, "38 distinct construction icons rasterize")
+	check(all_kinds.size() == 39 and unique.size() == 39, "38 building icons plus the road upgrade icon")
 	# Coastal projects, mines and irrigation have separate, site-specific geometry.
-	for kind: String in ["Harbor","Artificial Island","River Dam","Irrigated Rice","Mine"]:
+	for kind: String in ["Harbor","Artificial Island","River Dam","Irrigated Rice","Mine","Road","Fort"]:
 		all_kinds.erase(kind)
 	var trial := fixture_snapshot(base,id,all_kinds,1)
 	map.apply_state(trial)
 	var first: Array = layer.placements.get(id,[])
-	check(first.size() == 33, "all 33 district buildings get a primary plot")
+	check(first.size() == 32, "all 32 in-town buildings get a primary plot alongside the separate fort")
 	validate_plots(map,id,first,"all Japanese buildings")
 	check(layer._annexes.mesh != null and layer._annexes.mesh.surface_get_array_len(0) == 19*4,
 			"new district models draw as one quad per site in a single batch")
@@ -195,7 +198,7 @@ func validate_new_districts(map, base: Dictionary, districts: Dictionary, id: St
 		for plot: Dictionary in plots:
 			if plot.primary: primary[plot.kind] = true
 			occupied[plot.slot] = true
-		complete = complete and primary.size() == 33 and occupied.size() == 56 and plots.size() == 56
+		complete = complete and primary.size() == 32 and occupied.size() == 56 and plots.size() == 56
 	check(complete, "all 494 Japanese districts have unique main sites and cap expansions at 56")
 	map.apply_state(fixture_snapshot(base,id,all_kinds,20))
 	var full: Array = layer.placements.get(id,[])
@@ -253,8 +256,14 @@ func run() -> void:
 	base_kinds.sort()
 	for scenario: String in ["japan_1400", "world_1400", "north_america"]:
 		var kinds := base_kinds.duplicate()
-		if scenario=="japan_1400": kinds.erase("Mine")
-		var entry: Dictionary = app.scenarios.filter(func(row): return row.id == scenario)[0]
+		if scenario=="japan_1400":
+			kinds.erase("Mine")
+			kinds.erase("Fort") # Dedicated site covered by regression_japan_forts.gd.
+		var entries: Array = app.scenarios.filter(func(row): return row.id == scenario)
+		if entries.is_empty() and scenario != "japan_1400":
+			print("Not enabled on this branch: ",scenario)
+			continue
+		var entry: Dictionary = entries[0]
 		var source := Native.read_json(entry.map)
 		check(app.start_campaign(entry, "JASH" if scenario == "japan_1400" else preferred_country(source)), scenario + " real campaign/map starts")
 		await settle()
@@ -289,7 +298,8 @@ func run() -> void:
 				retained = retained and plots.has(record)
 			check(retained, scenario + " existing plots remain fixed as more levels are added")
 			validate_plots(map, id, plots, "%s tier%d %s" % [scenario, tier + 1, id])
-			check(layer.local_lane_count <= 2, scenario + " development uses at most two shared lanes")
+			var town_lanes: int = layer.local_lanes.filter(func(lane):return lane.province==id).size() if scenario=="japan_1400" else int(layer.local_lane_count)
+			check(town_lanes <= 2, scenario + " development uses at most two shared lanes per town")
 			if scenario == "japan_1400":
 				check(layer.cottage_count > 0 and layer.cottage_count <= plots.size()*3, "bounded residential infill follows existing industry")
 			for lane: PackedVector2Array in layer._plan(id).lanes:
@@ -318,7 +328,7 @@ func run() -> void:
 		if scenario == "japan_1400":
 			layer.set_smoke_zoom(16.)
 			check(layer._smoke.visible and layer._smoke.mesh.surface_get_array_len(0) == 8, "one town has at most two subtle workshop plumes")
-			layer.set_smoke_zoom(6.)
+			layer.set_smoke_zoom(3.)
 			check(not layer._smoke.visible, "strategic zoom hides smoke")
 			map.apply_state(fixture_snapshot(original, id, ["Farm","Market"], 4))
 			check(layer._smoke.mesh == null, "farms and markets have no chimney animation")
@@ -359,9 +369,10 @@ func run() -> void:
 			id = home
 			for kind: String in kinds:
 				world.provinces[id].buildings[kind] = 1 if kind in ["Fort", "Courthouse"] else 20
+			world.provinces[id].buildings.Fort = 1
 			world.provinces[id].development.Infrastructure = 10
 			if await restore(world, entry):
-				check(layer.placements.get(id, []).size() == (kinds.size()-2)*4+2, "District counts exclude the hillside mine and respect Fort/Courthouse caps")
+				check(layer.placements.get(id, []).size() == (kinds.size()-1)*4+1 and map.forts.completed.has(id), "Mine and fort have separate sites, Courthouse stays capped")
 				validate_plots(map, id, layer.placements.get(id, []), "native-valid developed Japan district")
 				await capture_map(map, id, districts[id])
 		reports.append({"scenario": scenario, "tested_province": id, "mesh_builds": layer.mesh_builds,

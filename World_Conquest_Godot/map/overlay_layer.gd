@@ -3,6 +3,7 @@ const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 const StaticLabels = preload("res://map/static_location_labels.gd")
 const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
+const Landmarks = preload("res://map/japan_landmarks.gd")
 const Detail = preload("res://map/japan_closeup.gd")
 const ATLAS_MODES := ["Political", "Provinces", "Terrain"]
 ## Screen-space retained overlay layer: original PNG sprites/flags, original
@@ -48,6 +49,8 @@ var settlement_development: Dictionary = {}
 var settlement_layout_seed := 0
 var settlement_atlas: Texture2D
 var settlement_sites: Dictionary = {}
+var compact_towns := {}
+var _island_towns := {}
 const NAME_MODES := ["Political", "Ownership (polygons)", "Connections"]
 const NAME_FADE_START := 5.5
 const NAME_FADE_END := 7.5
@@ -63,6 +66,14 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	set_process(false)
 	settlement_atlas = data.load_texture("res://assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
 	settlement_sites = data._read_json("res://data/scenarios/japan_1400/settlement_sites.json") if settlement_atlas != null else {}
+	_island_towns = {}
+	compact_towns = {}
+	if settlement_atlas != null:
+		for region: Dictionary in data.modules:
+			if region.id != "ryukyu": continue
+			_island_towns = region.get("towns", {})
+			for pid: String in _island_towns:
+				settlement_sites[pid] = _island_towns[pid].site
 	_reset_static_labels()
 	_country_cache.clear()
 	_previous_owners.clear()
@@ -149,6 +160,7 @@ func rebuild_markers() -> void:
 	var towns := PackedStringArray()
 	var capitals := PackedStringArray()
 	for id: String in data.province_ids:
+		if data.provinces[id].get("region_pack","") == "korea": continue
 		if int(data.visibility.get(id, 2)) < 2 or data.is_water(id):
 			continue
 		if seats.has(id):
@@ -204,6 +216,11 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 			point = Vector2(site[2], site[3])
 			# Encode a conservative land clearance in eighths of a map unit.
 			tint.r = clampf(floorf(float(site[4]) * 8.0), 0.0, 255.0) / 255.0
+			if compact_towns.has(id): tint.r = floorf(float(site[4])*2.)/255.
+			if _island_towns.has(id): tint.g = 0.0
+			elif Landmarks.SITES.has(id):
+				tint.b = float(Landmarks.SITES[id]) / 255.
+				tint.g = float(Landmarks.WIDTH[id]) * 8. / 255.
 			var level: int
 			if settlement_development.has(id):
 				level = int(settlement_development[id])
@@ -246,6 +263,7 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 	material.shader = MARKER_SHADER
 	material.set_shader_parameter("capital", is_capital)
 	material.set_shader_parameter("illustrated", japanese)
+	if japanese: material.set_shader_parameter("compounds",Landmarks.texture())
 	var item := MeshInstance2D.new()
 	item.name = label
 	item.mesh = mesh
@@ -500,7 +518,9 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 func army_location(id: String) -> Vector2:
-	if marches.enabled() and settlement_sites.has(id):
+	# Roads and ferry legs meet at the original village junction. Only
+	# its residential roofs are offset to the adjacent surveyed pad.
+	if marches.enabled() and not _island_towns.has(id) and settlement_sites.has(id):
 		var site := settlement_site(id)
 		return map_view.world_to_screen(Vector2(site[2],site[3]))
 	return _point(id)

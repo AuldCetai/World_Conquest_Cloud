@@ -21,14 +21,14 @@ inline std::string holder(const json& world) {
     const auto model=world.find("ronin_court");
     if(model!=world.end() && model->contains("court") && model->at("court").contains("title_holder")){
         const auto tag=model->at("court").value("title_holder",std::string{});
-        if(tag.empty()||!countries->contains(tag))return {};
+        if(tag.empty()||tag=="JJOS"||!countries->contains(tag))return {};
         for(const auto& p:*provinces)if(p.value("habitable",false)&&!p.value("water",false)&&p.value("owner",std::string{})==tag)return tag;
         return {};
     }
     const auto seat=provinces->find(kyoto);
     if(seat==provinces->end() || !seat->value("habitable",false))return {};
     const auto tag=seat->value("owner",std::string{});
-    return tag.empty() || tag=="Neutral" || !countries->contains(tag) ? std::string{} : tag;
+    return tag.empty() || tag=="Neutral" || tag=="JJOS" || !countries->contains(tag) ? std::string{} : tag;
 }
 
 // Each clan gets one field army. The capital's barracks are sized in the
@@ -53,7 +53,8 @@ inline void assess(const json& world,json& owners) {
     long long total=0;
     int count=0;
     for(auto& [clan,row]:owners.items()) {
-        if(clan==tag || clan=="Neutral")continue;
+        // The Korean crown has its own treasury, outside the bakufu levy.
+        if(clan==tag || clan=="Neutral" || clan=="JJOS")continue;
         const auto due=charge_cents(row);
         row["shogun_tariff"]=-due/100.;
         total+=due;
@@ -61,7 +62,7 @@ inline void assess(const json& world,json& owners) {
     }
     owners.at(tag)["shogun_tariff"]=total/100.;
     for(auto& [clan,row]:owners.items()) {
-        if(clan=="Neutral")continue;
+        if(clan=="Neutral" || clan=="JJOS")continue;
         row["shogun_tag"]=tag;
         row["shogun_payers"]=count;
     }
@@ -108,7 +109,7 @@ inline void validate(const json& rows) {
     }
     if(recipient.empty())return;
     for(const auto& [clan,row]:rows.items()) {
-        if(clan!="Neutral" && (!row.contains("shogun_tag") || row.at("shogun_payers")!=count))
+        if(clan!="Neutral" && clan!="JJOS" && (!row.contains("shogun_tag") || row.at("shogun_payers")!=count))
             throw std::invalid_argument("Incomplete shogunate ledger.");
     }
     if(rows.at(recipient).at("shogun_tariff").get<double>()!=total/100.)

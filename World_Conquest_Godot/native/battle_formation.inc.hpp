@@ -86,7 +86,7 @@ inline void battle_rout(json& w,json& b,const std::set<std::string>* present=nul
             // next morning if there is another controlled province to rally in.
             const auto& provinces=object(w,"provinces");
             std::string refuge;
-            for(const auto& neighbor:array(object(provinces,home),"neighbors")){
+            for(const auto& neighbor:travel_neighbors(object(provinces,home))){
                 if(!neighbor.is_string())continue;
                 const auto id=neighbor.get<std::string>();
                 const auto& site=object(provinces,id);

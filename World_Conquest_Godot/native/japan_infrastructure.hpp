@@ -49,7 +49,7 @@ inline void plan(json& w,const std::string& tag,const std::vector<std::string>& 
         const auto& p=w["provinces"].at(id);
         const int next=level(p)+1;
         if(next>2 || controller(p)!=tag || !land(p) || real(nation,"treasury")<state_finance::price(w,tag,cost(next))*3.)continue;
-        const int value=state_finance::development(p)+static_cast<int>(array(p,"neighbors").size())+
+        const int value=state_finance::development(p)+static_cast<int>(travel_neighbors(p).size())+
             (id==str(nation,"capital")?8:0)+(next==1?4:0);
         if(value>score){best=id;score=value;request=next;}
     }

@@ -1,0 +1,188 @@
+{
+  "JHOK": {
+    "tag": "JHOK",
+    "name": "Kingdom of Hokuzan",
+    "starting_ruler": "Hananchi",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Nakijin",
+    "capital_province": "JPN-000664",
+    "capital_provinces": {
+      "japan_1400": "JPN-000664",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      26.691279,
+      127.929023
+    ],
+    "continent": "Asia",
+    "color": "#4ca597",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "The northern court held Nakijin Castle on the Motobu Peninsula. Ming records name Hananchi as king in 1396 and 1405. The opening follows those diplomatic records.",
+    "nomadic": false,
+    "short_name": "Hokuzan",
+    "capital": "JPN-000664",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JHOK.png"
+  },
+  "JCHZ": {
+    "tag": "JCHZ",
+    "name": "Kingdom of Chuzan",
+    "starting_ruler": "Bunei",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Urasoe",
+    "capital_province": "JPN-000665",
+    "capital_provinces": {
+      "japan_1400": "JPN-000665",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      26.246884,
+      127.732005
+    ],
+    "continent": "Asia",
+    "color": "#dcaf58",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "Bunei rules the central kingdom from Urasoe. The court has close ties to Ming China. Shuri becomes the seat of power after the fall of Bunei.",
+    "nomadic": false,
+    "short_name": "Chuzan",
+    "capital": "JPN-000665",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JCHZ.png"
+  },
+  "JNAZ": {
+    "tag": "JNAZ",
+    "name": "Kingdom of Nanzan",
+    "starting_ruler": "Shosatto",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Ozato",
+    "capital_province": "JPN-000666",
+    "capital_provinces": {
+      "japan_1400": "JPN-000666",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      26.128031,
+      127.689121
+    ],
+    "continent": "Asia",
+    "color": "#c46463",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "The southern court at Nanzan Castle in Shimajiri Ozato traded with Ming China through Itoman. The opening follows the Ming record of Shosatto. The succession chronology is uncertain.",
+    "nomadic": false,
+    "short_name": "Nanzan",
+    "capital": "JPN-000666",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JNAZ.png"
+  },
+  "JAMA": {
+    "tag": "JAMA",
+    "name": "Amami communities",
+    "starting_ruler": "Amami community leaders",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Amami-Oshima",
+    "capital_province": "JPN-000668",
+    "capital_provinces": {
+      "japan_1400": "JPN-000668",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      28.287106,
+      129.356622
+    ],
+    "continent": "Asia",
+    "color": "#7287be",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "Amami-Oshima represents communities along the northern island passages. A single playable authority groups the islands before the Ryukyu court established control in the fifteenth century.",
+    "nomadic": false,
+    "short_name": "Amami",
+    "capital": "JPN-000668",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JAMA.png"
+  },
+  "JMYK": {
+    "tag": "JMYK",
+    "name": "Miyako communities",
+    "starting_ruler": "Miyako community leaders",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Miyako",
+    "capital_province": "JPN-000682",
+    "capital_provinces": {
+      "japan_1400": "JPN-000682",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      24.759595,
+      125.324663
+    ],
+    "continent": "Asia",
+    "color": "#8ca75b",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "Miyako represents local island communities. Accounts describe a mission to Chuzan in 1390. Its local leadership and freedom to trade are simplified for play.",
+    "nomadic": false,
+    "short_name": "Miyako",
+    "capital": "JPN-000682",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JMYK.png"
+  },
+  "JYAE": {
+    "tag": "JYAE",
+    "name": "Yaeyama communities",
+    "starting_ruler": "Yaeyama community leaders",
+    "primary_culture": "Ryukyuan",
+    "primary_religion": "Ryukyuan traditions",
+    "capital_name": "Ishigaki",
+    "capital_province": "JPN-000683",
+    "capital_provinces": {
+      "japan_1400": "JPN-000683",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      24.405424,
+      124.202186
+    ],
+    "continent": "Asia",
+    "color": "#a16ca3",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "The Yaeyama islands share a playable administration based at Ishigaki for this scenario. Chuzan received tribute from the islands before the strong assertion of royal authority in 1500.",
+    "nomadic": false,
+    "short_name": "Yaeyama",
+    "capital": "JPN-000683",
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JYAE.png"
+  }
+}

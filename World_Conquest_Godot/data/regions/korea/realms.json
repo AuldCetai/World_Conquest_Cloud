@@ -1,0 +1,34 @@
+{
+  "JJOS": {
+    "tag": "JJOS",
+    "name": "Kingdom of Joseon",
+    "short_name": "Joseon",
+    "starting_ruler": "Jeongjong",
+    "dynasty": "Yi",
+    "primary_culture": "Korean",
+    "primary_religion": "Confucianism",
+    "capital_name": "Kaesong",
+    "capital": "JPN-000697",
+    "capital_province": "JPN-000697",
+    "capital_provinces": {
+      "japan_1400": "JPN-000697",
+      "world_1400": null,
+      "world_1401_1350": null,
+      "europe_1400": null,
+      "north_america": null
+    },
+    "capital_coordinates": [
+      37.982,
+      126.555
+    ],
+    "continent": "Asia",
+    "color": "#438eab",
+    "scenario_only": [
+      "japan_1400"
+    ],
+    "historical_context": "The young Yi dynasty rules from Gaegyeong (Kaesong) once again. Hanyang stands on the Han, southern granaries supply the court, and mountain passes guard the northern frontier.",
+    "nomadic": false,
+    "playable": true,
+    "flag_texture": "res://assets/flags/countries/JJOS.png"
+  }
+}

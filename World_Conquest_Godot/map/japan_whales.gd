@@ -50,13 +50,12 @@ func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 	name = "WhalePassage"
 	hide()
 	set_process(false)
-	var pods: Array = PODS if extent == Vector2(3000,2400) else []
-	if not ambient.is_empty():
-		pods = []
-		for row: Array in ambient.get("whale_pods",[]):
-			var pod := row.duplicate()
-			pod[0] = Vector2(row[0][0],row[0][1])
-			pods.append(pod)
+	var home := ambient.is_empty() or ambient.has("region_ids")
+	var pods: Array = PODS.duplicate() if home and extent == Vector2(3000,2400) else []
+	for row: Array in ambient.get("whale_pods",[]):
+		var pod := row.duplicate()
+		pod[0] = Vector2(row[0][0],row[0][1])
+		pods.append(pod)
 	for pod in pods:
 		_routes.append([pod,false])
 		if pod[6]: _routes.append([pod,true])

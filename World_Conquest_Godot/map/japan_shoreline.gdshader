@@ -42,7 +42,10 @@ void fragment() {
 	vec4 detail = texture(micro_material,world_point/16.0);
 	float shoal = smoothstep(.35,.76,.58*local+.21*grit+.21*coarse);
 	float speck = smoothstep(.32,.68,.26*detail.a+.42*detail.r+.32*grit);
-	d += closeup*((grit-.5)*.11+(local-.5)*.21+(detail.r-.5)*.075);
+	// Fine grain replaces the broad offset near the camera. Stay inside
+	// the .08 world-unit clearance used by quays and opposite shores.
+	float jitter = (grit-.5)*.062+(local-.5)*.065+(detail.r-.5)*.033;
+	d = UV.x - mix(waterline,jitter,closeup);
 	float grain = (detail.r-0.5)*0.10+(detail.a-0.5)*0.12;
 	float alpha;
 	vec3 pigment;
@@ -104,16 +107,22 @@ void fragment() {
 		float wash = smoothstep(.38,.83,grit*.44+local*.56)*(1.0-smoothstep(.0,.31,abs(d+.13)));
 		lagoon += vec3(.115,.108,.092)*wash;
 		if (closeup > 0.0) {
-			// Fine, broken wet-sand highlights, with dark shadows under
-			// rocky outcrops. The animated glints remain offshore.
-			float lip = 1.0-smoothstep(.02,.155,abs(d+.16+.16*shoal));
-			float scatter = smoothstep(.29,.82,.57*speck+.43*local);
-			vec3 shallows_tint = mix(vec3(.33,.56,.52),vec3(.54,.70,.61),shoal*speck);
-			vec3 shallow_water = mix(lagoon,shallows_tint,(1.0-wet)*.67);
-			shallow_water += vec3(.30,.30,.275)*lip*scatter;
-			shallow_water -= (.12-.09*speck)*rock*(1.0-wet);
-			lagoon = mix(lagoon,shallow_water,closeup);
-			bank *= 1.0+closeup*(speck-.5)*(.17+.32*rock);
+			// Sand fans collect in sheltered coves. Where mountains approach
+			// the water, a cooler band of shingle replaces the widest beaches.
+			float cliff = smoothstep(.33,1.1,.78*rock+.30*local+.24*coarse);
+			float shore_width = (.36+.27*local+.20*shoal)*(1.-.29*cliff);
+			float shelf = max(0.,-d)*(.94+.32*cliff+.27*(local-.5));
+			vec3 jade = mix(vec3(.52,.755,.63),vec3(.116,.535,.52),smoothstep(.0,1.62,shelf));
+			jade = mix(jade,vec3(.087,.37,.45),smoothstep(1.25,4.55,shelf));
+			jade += (.068*(coarse-.5)+.058*(local-.5)+.022*(speck-.5));
+			float wrack = cliff*smoothstep(.22,.86,speck)*(1.-smoothstep(.0,.56,shelf));
+			lagoon = mix(lagoon,jade-vec3(.145,.076,.042)*wrack,closeup);
+			vec3 pale = mix(vec3(.898,.820,.562),vec3(.706,.65,.49),cliff);
+			vec3 headland = mix(vec3(.411,.456,.263),base,.17);
+			vec3 beach_paint = mix(pale,headland,smoothstep(.018,shore_width,d));
+			beach_paint += (speck-.5)*(.062+.088*cliff);
+			bank = mix(bank,beach_paint,closeup);
+			grain *= 1.-closeup*.48;
 		}
 		pigment = mix(lagoon*(1.0+.045*(local-.5)),bank*(1.0+grain*1.94),land);
 		float estuary = smoothstep(.015,.39,shore_parameters.b);

@@ -37,10 +37,14 @@ inline std::string service_name(json& w,const std::string& tag,const std::string
     const auto key=std::to_string(w["people"].value("next_id",1))+tag+role;
     unsigned n=2166136261u;for(unsigned char ch:key)n=(n^ch)*16777619u;
     static const char* names[]={"Masayuki","Yoshitada","Nobumori","Tadayoshi","Yasuhisa","Mitsunori","Sadakatsu","Toshimitsu","Yorimasa","Harunobu","Takayasu","Morikazu"};
-    if(text(w,"id")=="japan_1400")return names[n%12];
+    if(text(w,"id")=="japan_1400" && tag!="JJOS")return names[n%12];
     const auto& culture_names=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));if(!culture_names.empty())return culture_names[n%culture_names.size()].get<std::string>();return "Aran";
 }
 inline std::string service_family(json& w,const std::string& tag){
+    if(tag=="JJOS"){
+        static constexpr const char* houses[]={"Han","Sim","Choe","Min","Kim","Jeong","Yun","Pak","Seo","Jo","Kwon","Kang"};
+        return houses[static_cast<unsigned>(random(w)*12)%12];
+    }
     std::set<std::string> ruling;
     for(const auto& c:obj(w,"countries")){const auto id=text(obj(c,"household_people"),"ruler");const auto& p=obj(obj(w["people"],"records"),id);if(!c.value("eliminated",false)&&alive(p))ruling.insert(text(p,"dynasty"));}
     for(const auto& p:obj(w["people"],"records"))if(alive(p))for(const auto& role:military_detail::array(p,"roles"))if(role=="emperor")ruling.insert(text(p,"dynasty"));

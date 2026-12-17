@@ -1,0 +1,55 @@
+{
+  "id": "ryukyu",
+  "title": "Ryukyu Islands",
+  "label": "Ryukyu",
+  "whale_pods": [
+    [[238,2470],1.25,16,8,12,0.96,false],
+    [[201,2658],-0.73,14,8,3,0.94,false],
+    [[25,2710],0.34,11,6,14,0.92,false],
+    [[-180,2893],0.52,10,6.2,5.1,0.97,true],
+    [[-32,2906],-0.84,13,7,9,0.88,false],
+    [[-555,3175],-0.24,14,7.5,6.6,0.95,true],
+    [[-881,3208],0.13,16,9,11,0.92,false]
+  ],
+  "bird_flights": [
+    [[205,2410],1.79,4.7,11.6,5,39,1.75],
+    [[166,2604],-0.36,5.2,6.7,6,42,4.26],
+    [[71,2705],2.45,4.8,24.7,5,44,5.15],
+    [[-13,2796],-1.06,4.4,20.1,4,38,2.51],
+    [[-96,2840],0.22,5.2,7.3,5,46,0.14],
+    [[-138,2912],2.03,4.7,2.6,6,44,4.78],
+    [[-115,2937],-0.54,4.8,27.1,4,39,1.9],
+    [[-245,2915],2.9,5.5,13.4,5,41,3.8],
+    [[-534,3145],-0.24,5.1,4.6,7,40,4.03],
+    [[-752,3180],0.3,4.9,33.6,5,45,2.6],
+    [[-920,3178],-0.74,4.2,10.1,4,35,1.2]
+  ],
+  "bounds": [-960, 0, 3960, 3320],
+  "province_start": 664,
+  "seat_names": ["Nakijin", "Urasoe", "Ozato"],
+  "lords": {"Hokuzan":"JHOK","Chuzan":"JCHZ","Nanzan":"JNAZ","Tokara":"JSHM","Amami":"JAMA","Miyako":"JMYK","Yaeyama":"JYAE"},
+  "ferries": [
+    ["JPN-000602","Tokara"], ["Tokara","Amami-Oshima"], ["Amami-Oshima","Kikai"],
+    ["Amami-Oshima","Tokunoshima"], ["Tokunoshima","Okinoerabu"], ["Okinoerabu","Yoron"],
+    ["Yoron","Kunigami"], ["Iheya","Nakijin"], ["Ie","Nakijin"], ["Kume","Kerama"],
+    ["Kerama","Urasoe"], ["Kerama","Ozato"], ["Kume","Yomitan"], ["Kume","Miyako"],
+    ["Miyako","Ishigaki"], ["Ishigaki","Iriomote"], ["Iriomote","Yonaguni"]
+  ],
+  "market": {"id":"naha","seat":"Urasoe","coordinates":[127.67,26.22],"gateway":"hakata"},
+  "ports": {"Tokara":1, "Amami-Oshima":2, "Tokunoshima":1,"Kikai":1,"Nakijin":3,"Ie":1,"Nago":2,"Yomitan":2,"Katsuren":2,"Urasoe":4,"Ozato":3,"Tamagusuku":2,"Kerama":1,"Kume":2,"Miyako":2,"Ishigaki":2,"Iriomote":1,"Yonaguni":1},
+  "products": {"Kikai":"food","Tokara":"wood","Amami-Oshima":"wood","Tokunoshima":"fruit","Okinoerabu":"food","Yoron":"salt","Iheya":"wood","Ie":"food","Kunigami":"wood","Nago":"fruit","Nakijin":"livestock","Yomitan":"clay","Katsuren":"salt","Urasoe":"spices","Ozato":"food","Tamagusuku":"clay","Kume":"silk","Kerama":"salt","Miyako":"food","Ishigaki":"fruit","Iriomote":"wood","Yonaguni":"livestock"},
+  "seas": [
+    ["Tokara Strait",-350,2400,500,2552],
+    ["Amami Sound",-350,2552,500,2660],
+    ["Yoron Channel",-350,2660,500,2818],
+    ["Okinawa Waters",-350,2818,500,3020],
+    ["Yonaguni Channel",-960,3020,-860,3320],
+    ["Yaeyama Sound",-860,3020,-676,3320],
+    ["Miyako Sound",-676,3020,-350,3320],
+    ["Kerama Gap",-350,3020,500,3320],
+    ["East China Sea",-960,2400,-350,3020],
+    ["Western Outer Sea",-960,0,0,2400],
+    ["Philippine Sea",500,2400,3000,3320]
+  ],
+  "sea_gates":{"Tokara Strait":["JPN-000150","JPN-000637"],"Western Outer Sea":["JPN-000637"],"Philippine Sea":["JPN-000637"]}
+}

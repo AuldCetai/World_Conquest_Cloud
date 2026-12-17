@@ -4,6 +4,8 @@ const MapData = preload("res://map/map_data.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 const SeaPassage = preload("res://map/passage.gd")
 const WhalePod = preload("res://map/japan_whales.gd")
+const RyukyuScenery = preload("res://map/ryukyu_scenery.gd")
+const WeatherLayer = preload("res://map/weather_layer.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
@@ -61,6 +63,15 @@ var borders_only := false
 var _saved_borders := true
 var _passage: SeaPassage
 var _whales: WhalePod
+var _ryukyu: RyukyuScenery
+var _korea: Node2D
+var _korean_rivers: Node2D
+var _korean_fields: Node2D
+var _groves: Node2D
+var _merchant_seas: Node2D
+var _terra_incognita: MeshInstance2D
+var _weather: WeatherLayer
+var weather_enabled := true
 var _preview: PanelContainer
 var _applied_zoom := -1.0
 var _hover_after_pan: Timer
@@ -80,6 +91,7 @@ var _hover_after_pan: Timer
 @onready var tree_layer: Node2D = $World/Trees
 @onready var atmosphere_layer: Node2D = $World/Atmosphere
 @onready var building_layer = $World/BuildingDistricts
+@onready var forts = $World/Forts
 @onready var border_layer: Node2D = $World/Borders
 @onready var highlight_layer: Node2D = $World/Highlights
 @onready var fog_layer: Node2D = $World/Fog
@@ -129,9 +141,9 @@ func _pan(step: Vector2) -> void:
 	if _japan:
 		# Keep at least a strip of the map reachable even on a long drag.
 		var free := visible_map_rect().size
-		var extent := data.map_size * zoom
+		var extent := data.world_rect.size * zoom
 		var margin := free.min(extent) * .28
-		next = next.clamp(margin-extent,free-margin)
+		next = next.clamp(margin-data.world_rect.end*zoom,free-margin-data.world_rect.position*zoom)
 	if next == offset: return
 	offset = next
 	_fitted = false
@@ -222,6 +234,24 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	if borders_only: set_borders_only(false)
+	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas]:
+		if layer != null:
+			world.remove_child(layer)
+			layer.queue_free()
+	_korea = null
+	_korean_rivers = null
+	_korean_fields = null
+	_groves = null
+	_merchant_seas = null
+	_terra_incognita = null
+	if _weather != null:
+		world.remove_child(_weather)
+		_weather.queue_free()
+		_weather = null
+	if _ryukyu != null:
+		world.remove_child(_ryukyu)
+		_ryukyu.queue_free()
+		_ryukyu = null
 	if _whales != null:
 		world.remove_child(_whales)
 		_whales.queue_free()
@@ -253,25 +283,89 @@ func _begin_scenario(candidate: MapData) -> void:
 	mountains.configure(data)
 	landscape_layer.configure(data)
 	waterworks.configure(data)
+	forts.configure(data,waterworks.clearance)
 	mines.configure(data,waterworks.clearance)
 	countryside.configure(data,waterworks.clearance)
 	carts.configure(data,_ambient)
+	if not data.modules.is_empty():
+		_ambient = _ambient.duplicate()
+		_ambient["world_rect"] = data.world_rect
+		_ambient["region_ids"] = data.modules.map(func(region: Dictionary): return str(region.id))
+		for key in ["bird_flights","whale_pods"]:
+			var routes: Array = _ambient.get(key,[]).duplicate()
+			for region: Dictionary in data.modules:
+				routes.append_array(region.get(key,[]))
+			_ambient[key] = routes
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
-	tree_layer.configure(data,waterworks.clearance)
+	if "korea" in _ambient.get("region_ids",[]):
+		_korean_rivers = preload("res://map/korea_rivers.gd").new()
+		world.add_child(_korean_rivers)
+		world.move_child(_korean_rivers,landscape_layer.get_index()+1)
+		_korean_rivers.configure(data)
+		_korean_fields = load("res://map/korea_relief_fields.gd").new()
+		world.add_child(_korean_fields)
+		world.move_child(_korean_fields,countryside.get_index())
+		_korean_fields.configure(data)
+		_korea = preload("res://map/korea_architecture.gd").new()
+		_korea.harbors = harbor_layer
+		world.add_child(_korea)
+		world.move_child(_korea,harbor_layer.get_index()+1)
+		_korea.setup(data)
+		_groves = preload("res://map/korea_groves.gd").new()
+		world.add_child(_groves)
+		world.move_child(_groves,tree_layer.get_index()+1)
+		_groves.setup(data)
+		_merchant_seas = preload("res://map/merchant_seaways.gd").new()
+		world.add_child(_merchant_seas)
+		world.move_child(_merchant_seas,atmosphere_layer.get_index()+1)
+		_merchant_seas.setup(data)
+	var clearings := {}
+	if "ryukyu" in _ambient.get("region_ids",[]):
+		_ryukyu = RyukyuScenery.new()
+		_ryukyu.clearance = waterworks.clearance
+		world.add_child(_ryukyu)
+		# Tuck gate footpaths under the public road, like the mine tracks.
+		world.move_child(_ryukyu,road_layer.get_index())
+		clearings["ryukyu"] = _ryukyu.setup(data)
+	tree_layer.configure(data,waterworks.clearance,clearings)
 	atmosphere_layer.configure(data,_ambient)
 	if landscape_layer.base_texture != null:
 		# Replace the Japan illustration reference instead of retaining two
 		# full-map backgrounds. Analytical colours remain opaque as before.
 		data.background = landscape_layer.base_texture
 	background_layer.configure(data, landscape_layer.base_texture)
+	if _japan:
+		_weather = WeatherLayer.new()
+		world.add_child(_weather)
+		world.move_child(_weather,border_layer.get_index())
+		_weather.setup(data,weather_enabled)
 	political_layer.natural_background = landscape_layer.base_texture
+	if not data.uncharted_vertices.is_empty():
+		# This final world layer stays opaque above atmosphere and weather,
+		# even with campaign fog disabled or in a thematic map mode.
+		_terra_incognita = MeshInstance2D.new()
+		_terra_incognita.name = "TerraIncognita"
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = data.uncharted_vertices
+		var surface := ArrayMesh.new()
+		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		_terra_incognita.mesh = surface
+		var ink := ShaderMaterial.new()
+		ink.shader = preload("res://map/korea_unknown.gdshader")
+		ink.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
+		var frame := data.uncharted_bounds
+		ink.set_shader_parameter("extent",Vector4(frame.position.x,frame.position.y,frame.end.x,frame.end.y))
+		_terra_incognita.material = ink
+		world.add_child(_terra_incognita)
 	_set_scenery_mode(political_layer.mode)
 
 func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
+	if _korean_rivers != null: _korean_rivers.set_map_mode(mode)
 	_balance_atlas(mode)
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
@@ -298,6 +392,12 @@ func _balance_atlas(mode: String) -> void:
 
 func _set_passage_view(mode: String) -> void:
 	if not _japan and _ambient.is_empty(): return
+	if _weather != null: _weather.set_view(zoom,offset,size,mode)
+	if _ryukyu != null: _ryukyu.set_camera(zoom,offset,size,mode)
+	if _korean_fields != null: _korean_fields.set_camera(zoom,offset,size,mode)
+	if _groves != null: _groves.set_camera(zoom,offset,size,mode)
+	if _merchant_seas != null: _merchant_seas.set_view(zoom,mode)
+	if _korea != null: _korea.set_camera(zoom,offset,size,mode if show_locations else "")
 	if _whales == null:
 		_whales = WhalePod.new()
 		world.add_child(_whales)
@@ -324,7 +424,7 @@ func _finish_scenario() -> void:
 func _zoom_floor() -> float:
 	if data == null or data.scenario.get("id", "") != "japan_1400" or size.x < 1.0 or size.y < 1.0:
 		return minimum_zoom
-	return minf(minimum_zoom, .97 * minf(size.x/data.map_size.x, size.y/data.map_size.y))
+	return minf(minimum_zoom, .97 * minf(size.x/data.world_rect.size.x, size.y/data.world_rect.size.y))
 
 func fit_map() -> void:
 	if data == null:
@@ -334,8 +434,8 @@ func fit_map() -> void:
 	_fitted = true
 	if size.x < 1.0 or size.y < 1.0:
 		return
-	zoom = clampf(minf(size.x / data.map_size.x, size.y / data.map_size.y) * 0.97, _zoom_floor(), maximum_zoom)
-	offset = (size - data.map_size * zoom) / 2.0
+	zoom = clampf(minf(size.x / data.world_rect.size.x, size.y / data.world_rect.size.y) * 0.97, _zoom_floor(), maximum_zoom)
+	offset = size * .5 - data.world_rect.get_center() * zoom
 	_apply_camera()
 
 func world_to_screen(point: Vector2) -> Vector2:
@@ -468,6 +568,7 @@ func set_armies(records: Array) -> void:
 func apply_state(state: Dictionary) -> void:
 	if data == null:
 		return
+	if _weather != null: _weather.apply_snapshot(state)
 	var changed: Dictionary = {}
 	var owners_changed := false
 	var capitals_changed := false
@@ -547,13 +648,15 @@ func apply_state(state: Dictionary) -> void:
 			_preview.show_at(_preview._id, _preview._point)
 		elif development_changed or owners_changed:
 			_preview.refresh()
-	if owners_changed or visibility_changed or capitals_changed or development_changed:
+	var resized: bool = overlay_layer.compact_towns != forts.compact_towns
+	if resized: overlay_layer.compact_towns = forts.compact_towns
+	if owners_changed or visibility_changed or capitals_changed or development_changed or resized:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
 
 func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development: bool) -> void:
 	if sight: carts.refresh_sight()
-	# All six Japanese layers consume the same immutable public snapshot.
+	# All Japanese layers consume the same immutable public snapshot.
 	# Compare the building ledger just once on unchanged simulation ticks.
 	# Partial editor updates and observer changes always reach the layers.
 	if _japan and state.has_all(["player_tag","visibility","settlement_buildings","settlement_development","road_upgrades","mine_limits"]):
@@ -565,8 +668,11 @@ func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development
 	road_layer.apply_snapshot(state, sight)
 	bridge_layer.apply_snapshot(state, sight)
 	harbor_layer.apply_snapshot(state, sight)
+	if _merchant_seas != null: _merchant_seas.refresh(data,harbor_layer.levels,sight)
 	waterworks.apply_snapshot(state, sight)
 	mines.apply_snapshot(state, sight or ownership)
+	forts.apply_snapshot(state,overlay_layer.settlement_development)
+	if _korea != null: _korea.apply_snapshot(state,overlay_layer.settlement_development)
 	building_layer.apply_snapshot(state, sight)
 
 func set_display_options(options: Dictionary) -> void:
@@ -613,7 +719,9 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
+	if _korea != null: _korea.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	building_layer.set_display(show_locations, "Political" if borders_only else political_layer.mode)
+	forts.set_view(zoom,show_locations)
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
 		overlay_layer.set(key, get(key))
 	overlay_layer.player_tag = player_tag
@@ -623,6 +731,10 @@ func _refresh_overlay_options() -> void:
 func set_japan_canopy(enabled: bool) -> void:
 	tree_layer.set_canopy(enabled)
 	countryside.set_canopy(enabled)
+
+func set_weather_enabled(active: bool) -> void:
+	weather_enabled = active
+	if _weather != null: _weather.set_enabled(active)
 
 func set_closeup(active: bool) -> void:
 	const Detail = preload("res://map/japan_closeup.gd")
@@ -649,12 +761,14 @@ func _apply_camera() -> void:
 		world.scale = Vector2.ONE * zoom
 		background_layer.set_view_zoom(zoom)
 		landscape_layer.set_view_zoom(zoom)
+		if _korean_rivers != null: _korean_rivers.set_view_zoom(zoom)
 		_balance_atlas(landscape_layer.mode)
 		road_layer.set_zoom(zoom)
 		bridge_layer.set_zoom(zoom)
 		carts.set_view(true, zoom, landscape_layer.mode)
 		harbor_layer.set_zoom(zoom)
 		waterworks.set_zoom(zoom)
+		forts.set_view(zoom,show_locations)
 		building_layer.set_smoke_zoom(zoom)
 		atmosphere_layer.set_zoom(zoom)
 		border_layer.view_zoom = zoom

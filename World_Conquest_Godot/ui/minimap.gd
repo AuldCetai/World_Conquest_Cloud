@@ -6,7 +6,10 @@ var map_view: Control
 var _data: RefCounted
 var _paths: Dictionary = {}
 var _lake_paths: Dictionary = {}
-var _map_to_raster := 1.0
+var _uncharted := ""
+var _world_rect := Rect2()
+var _map_to_raster := Vector2.ONE
+var _draw_order: Array[String] = []
 var _raster_size := Vector2i(384, 192)
 var _texture: ImageTexture
 var _pending := false
@@ -49,13 +52,13 @@ func refresh() -> void:
 	_pending = true
 	_rebuild.call_deferred()
 
-func _path(points: Variant, scale_value: float, precise: bool) -> String:
+func _path(points: Variant, precise: bool) -> String:
 	var result := PackedStringArray()
 	var previous := Vector2i(-2147483647, -2147483647)
 	var count: int = points.size() / 2 if precise else points.size()
 	for index in count:
 		var point := Vector2(points[index * 2], points[index * 2 + 1]) if precise else Vector2(points[index])
-		var pixel := Vector2i((point * scale_value).round())
+		var pixel := Vector2i(((point - _world_rect.position) * _map_to_raster).round())
 		if pixel == previous: continue
 		previous = pixel
 		result.append("%d,%d" % [pixel.x, pixel.y])
@@ -72,8 +75,13 @@ func _rebuild() -> void:
 		_data = data
 		_paths.clear()
 		geometry_builds += 1
-		_map_to_raster = minf(384.0 / data.map_size.x, 192.0 / data.map_size.y)
-		_raster_size = Vector2i((data.map_size * _map_to_raster).ceil()).max(Vector2i.ONE)
+		_world_rect = data.world_rect
+		var fit := minf(384.0 / _world_rect.size.x, 192.0 / _world_rect.size.y)
+		_raster_size = Vector2i((_world_rect.size * fit).ceil()).clamp(Vector2i.ONE, Vector2i(384, 192))
+		_map_to_raster = Vector2(_raster_size) / _world_rect.size
+		_draw_order.clear()
+		var land: Array[String] = []
+		var expanded: bool = data.scenario.has("region_modules")
 		_lake_paths = {}
 		if data.scenario.get("id") == "japan_1400":
 			_lake_paths = data._read_json("res://data/scenarios/japan_1400/lake_beds.json").get("minimap_paths", {})
@@ -81,8 +89,25 @@ func _rebuild() -> void:
 			var parts := PackedStringArray()
 			var precise: bool = data.precise_outlines.has(id)
 			for ring: Variant in data.precise_outlines.get(id, []) if precise else data.outlines.get(id, []):
-				parts.append(_path(ring, _map_to_raster, precise))
+				parts.append(_path(ring, precise))
 			_paths[id] = "".join(parts)
+			if expanded and not data.is_water(id):
+				# Draw the islands over the sea. Keep tiny islands navigable even
+				# when rounding has collapsed the outline to a single pixel.
+				land.append(id)
+				var bounds: Rect2 = data.bounds[id]
+				if _paths[id].is_empty() or (bounds.size * _map_to_raster).length() < 1.5:
+					var dot := (Vector2(data.centers[id]) - _world_rect.position) * _map_to_raster
+					_paths[id] = "M%.2f,%.2fh1.6v1.6h-1.6Z" % [dot.x - .8, dot.y - .8]
+			else:
+				_draw_order.append(id)
+		_draw_order.append_array(land)
+		_uncharted = ""
+		if data.get("uncharted_rings") != null:
+			var unknown := PackedStringArray()
+			for ring: PackedVector2Array in data.uncharted_rings:
+				unknown.append(_path(ring,false))
+			_uncharted = "".join(unknown)
 	if new_geometry: geometry_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	var image := _rasterize_overview(data)
 	if image.is_empty(): return
@@ -96,14 +121,17 @@ func _rebuild() -> void:
 
 func _rasterize_overview(data) -> Image:
 	var svg := PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><rect width="100%%" height="100%%" fill="#08131a"/>' % [_raster_size.x, _raster_size.y]])
-	for id: String in data.province_ids:
+	for id: String in _draw_order:
 		var visibility := int(data.visibility.get(id, 0))
 		if visibility == 0 or _paths[id].is_empty(): continue
 		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))
 		if visibility == 1: color = color.darkened(.45)
 		svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_paths[id], color.to_html(false)])
+	if not _uncharted.is_empty():
+		svg.append('<path d="%s" fill="#030507" fill-rule="evenodd"/>' % _uncharted)
 	if not _lake_paths.is_empty():
-		svg.append('<g transform="scale(%.8f)">' % _map_to_raster)
+		var origin := -_world_rect.position * _map_to_raster
+		svg.append('<g transform="matrix(%.8f 0 0 %.8f %.8f %.8f)">' % [_map_to_raster.x, _map_to_raster.y, origin.x, origin.y])
 		for id: String in _lake_paths:
 			var visibility := int(data.visibility.get(id, 0))
 			if visibility == 0: continue
@@ -120,17 +148,18 @@ func _rasterize_overview(data) -> Image:
 func overview_rect() -> Rect2:
 	if _data == null: return Rect2()
 	var available := (size - Vector2(12, 12)).max(Vector2.ONE)
-	var scale_value: float = minf(available.x / _data.map_size.x, available.y / _data.map_size.y)
-	var extent: Vector2 = _data.map_size * scale_value
+	var scale_value: float = minf(available.x / _world_rect.size.x, available.y / _world_rect.size.y)
+	var extent: Vector2 = _world_rect.size * scale_value
 	return Rect2((size - extent) * .5, extent)
 
 func camera_rect() -> Rect2:
 	if _data == null: return Rect2()
 	var rect := overview_rect()
 	var world_rect := Rect2(map_view.screen_to_world(Vector2.ZERO), map_view.size / map_view.zoom)
-	world_rect = world_rect.intersection(Rect2(Vector2.ZERO, _data.map_size))
+	world_rect = world_rect.intersection(_world_rect)
 	if not world_rect.has_area(): return Rect2()
-	return Rect2(rect.position + world_rect.position / _data.map_size * rect.size, world_rect.size / _data.map_size * rect.size)
+	var scale_value := rect.size / _world_rect.size
+	return Rect2(rect.position + (world_rect.position - _world_rect.position) * scale_value, world_rect.size * scale_value)
 
 func _draw() -> void:
 	draw_style_box(_frame(), Rect2(Vector2.ZERO, size))
@@ -154,7 +183,8 @@ func navigate(point: Vector2) -> void:
 	if _data == null: return
 	var rect := overview_rect()
 	var fraction := ((point - rect.position) / rect.size).clamp(Vector2.ZERO, Vector2.ONE)
-	map_view.offset = map_view.size / 2.0 - fraction * _data.map_size * map_view.zoom
+	var target := _world_rect.position + fraction * _world_rect.size
+	map_view.offset = map_view.size / 2.0 - target * map_view.zoom
 	map_view._fitted = false
 	map_view._apply_camera()
 	map_view.grab_focus()

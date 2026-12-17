@@ -101,7 +101,10 @@ func run() -> void:
 	check(initial.known.size() == initial.visibility.size() and initial.visible.size() == initial.visibility.size(), "Every opening location known and in sight")
 	check(initial.armies.any(func(a): return a.friendly and a.known_strength), "Known friendly strength")
 	check(initial.armies.any(func(a): return not a.friendly and not a.known_strength), "Foreign army contacts without strength disclosure")
-	check(map.harbor_layer.levels.size() == 94, "94 opening ports visible")
+	var opening_ports := 94
+	for region: Dictionary in map.data.modules:
+		if region.id == "ryukyu": opening_ports += 18
+	check(map.harbor_layer.levels.size() == opening_ports, "All opening ports visible")
 	check(app._borders_only_button.get_global_rect().end.x <= app._fog_button.get_global_rect().position.x and app._fog_button.get_global_rect().end.x <= app._music_bar.get_global_rect().position.x, "Fog fits between borders and music")
 	await capture("JapanRevealed")
 	await click(app._fog_button)
@@ -109,7 +112,7 @@ func run() -> void:
 	var hidden := Native.invoke("snapshot")
 	check(hidden.visible.size() < initial.visible.size() and hidden.known.size() >= hidden.visible.size(), "Normal observer sight restored")
 	check(hidden.armies.size() < initial.armies.size(), "Distant armies removed")
-	check(map.harbor_layer.levels.size() < 94, "Distant ports removed")
+	check(map.harbor_layer.levels.size() < opening_ports, "Distant ports removed")
 	check(view == [map.zoom, map.offset], "Camera retained")
 	await capture("JapanFog")
 	var fog_save := Native.invoke_raw("save")
@@ -126,7 +129,7 @@ func run() -> void:
 	var clear_save := Native.invoke_raw("save")
 	await click(app._borders_only_button)
 	var rules := Native.rules()
-	rules.map_json = FileAccess.get_file_as_string("res://data/scenarios/japan_1400/map.json")
+	rules.map_json = FileAccess.get_file_as_string(app.scenario_menu.get_item_metadata(app.scenario_menu.selected).map)
 	rules.japan_events_json = FileAccess.get_file_as_string(app.JP_EVENTS_PATH)
 	rules.country = "JASH"
 	rules.seed = 235

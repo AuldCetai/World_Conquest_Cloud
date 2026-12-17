@@ -57,7 +57,7 @@ inline void clan_envoys(json& w,const json& rules,const std::string& tag,const s
         for(const auto& location:provinces){
             const auto& owner=province_owner(location);
             if(!neighbours.count(owner)||foes.count(owner)||corridors.count(owner))continue;
-            for(const auto& id:array(location,"neighbors"))if(id.is_string()&&
+            for(const auto& id:travel_neighbors(location))if(id.is_string()&&
                 foes.count(province_owner(object(provinces,id.get_ref<const std::string&>())))){corridors.insert(owner);break;}
         }
     }

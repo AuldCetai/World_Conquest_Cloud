@@ -5,6 +5,7 @@ struct SupplyLine {
     int links=0;
     int improved=0;
     std::string capital_id;
+    bool via_ferry=false;
     double morale_gain()const{return ratio>0.? .02*ratio : .003;}
     double rate()const{return ratio*3.;}
     json view()const{
@@ -46,7 +47,7 @@ public:
                 if(cost>costs.at(id))continue;
                 const auto& source=ps.at(id);
                 const double outgoing=japan_roads::delivery(source);
-                for(const auto& road:array(source,"neighbors")){
+                for(const auto& road:travel_neighbors(source)){
                     if(!road.is_string())continue;
                     const auto& neighbor=road.get_ref<const std::string&>();
                     const auto& p=object(ps,neighbor);
@@ -57,7 +58,8 @@ public:
                         if(added)entry->second=!neutral(host)&&!war(w,tag,host)&&access(w,tag,host);
                         if(!entry->second)continue;
                     }
-                    const double candidate=cost+.5/outgoing+.5/japan_roads::delivery(p);
+                    const double ferry=japan_roads::ferry_cost(source,neighbor,p);
+                    const double candidate=ferry>0.?cost+ferry:cost+.5/outgoing+.5/japan_roads::delivery(p);
                     if(costs.count(neighbor) && candidate>=costs[neighbor]-1e-8)continue;
                     costs[neighbor]=candidate;
                     const auto& prev=table.at(id);
@@ -65,7 +67,16 @@ public:
                     // End-to-end capacity is a harmonic mean: a dirt stretch
                     // remains a bottleneck even when the last mile is excellent.
                     const double strength=hops/candidate/(1.+.055*(hops-1));
-                    table[neighbor]={strength,hops,prev.improved+(japan_roads::level(p)>0?1:0),city};
+                    // Count each upgraded district only when the route actually uses
+                    // its roads, including the first road after a sea crossing.
+                    int improved=prev.improved;
+                    if(ferry>0.){
+                        if(prev.links==0)improved=0;
+                    }else{
+                        if(prev.via_ferry && japan_roads::level(source)>0)++improved;
+                        if(japan_roads::level(p)>0)++improved;
+                    }
+                    table[neighbor]={strength,hops,improved,city,ferry>0.};
                     open.emplace(candidate,neighbor);
                 }
             }
