@@ -399,9 +399,14 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         view.erase("replacement_credit");
         if(render_japanese_settlements && owner(a)==tag)view["supply_line"]=supply.line(world,tag,physical).view();
         else view.erase("request_replacements");
+        if(owner(a)==tag){view["replacement_home"]=military_detail::replacement_home(world,a);view["peasant_missing"]=military_detail::japan_missing(a);}
         if(owner(a)!=tag)view.erase("reinforce_army");
         const bool friendly=related(world,owner(a),tag,contracts);const auto& movement=object(a,"movement");
         view["friendly"]=friendly;view["hostile"]=military_detail::war(world,owner(a),tag);view["known_strength"]=friendly||(tag==str(world,"player_tag","")&&flag(object(world,"developer"),"reveal_information"));
+        const auto& commander=object(object(object(world,"nation"),"leaders"),str(a,"general_id",""));
+        const auto& commander_person=object(object(object(world,"people"),"records"),str(commander,"person_id",""));
+        const int command_skill=std::clamp(int(num(object(commander_person,"skills"),"military")),0,6);
+        view["general_stars"]=(!commander.empty()&&!flag(commander,"retired")&&flag(commander_person,"alive",false))?(command_skill+1)/2:0;
         if(view["known_strength"].get<bool>())view["morale"]=military_detail::morale(a);
         if(render_japanese_settlements&&view["known_strength"].get<bool>()&&a.contains("general_id")){
             const auto& leader=object(object(object(world,"nation"),"leaders"),str(a,"general_id",""));

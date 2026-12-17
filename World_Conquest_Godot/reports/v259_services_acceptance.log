@@ -1,0 +1,7 @@
+DIAG unoptimized japan_1400 peasant AI 0.2467ms, tracked wartime service mean 0.0054273ms (1000 calls; not a turn benchmark)
+japan_1400: services verified
+DIAG unoptimized world_1400 peasant AI 1.1364ms, tracked wartime service mean 0.0062495ms (1000 calls; not a turn benchmark)
+world_1400: services verified
+DIAG unoptimized north_america peasant AI 0.2162ms, tracked wartime service mean 0.0056179ms (1000 calls; not a turn benchmark)
+north_america: services verified
+PASS 120 focused service checks; 0 failures

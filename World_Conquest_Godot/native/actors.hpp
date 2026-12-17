@@ -4,6 +4,7 @@
 #include "country_actions.hpp"
 #include "country_systems.hpp"
 #include "intelligence.hpp"
+#include "agent_operations.hpp"
 namespace wc::actors {
 using systems::json;using systems::obj;using systems::num;using systems::text;
 inline const json& rules(const json& w){return obj(obj(w,"country_rules"),"actors");}
@@ -18,7 +19,7 @@ inline bool living_record(const json& records, std::string_view id) {
 inline void release_project(json& w,const std::string& id){auto& ps=w["nation"]["projects"];for(auto it=ps.begin();it!=ps.end();)if(text(it.value(),"advisor")==id)it=ps.erase(it);else ++it;}
 inline std::string create_agent(json& w, const std::string& tag, const std::string& role) {
  auto& people_model = w["people"];
- const auto name = role + " " + std::to_string(people_model["next_id"].get<int>());
+ const auto name = people::service_name(w,tag,"agent");
  const auto id = people::create(w,tag,name,"agent",people::year(w)-25,"Service family of "+tag);
  auto& person = people_model["records"][id];
  person["agent_role"] = role;
@@ -146,7 +147,8 @@ inline json advisor(json& w,const std::string& tag,const std::string& action,con
 }
 inline std::string block(const json& w,const std::string& tag,const std::string& type,const std::string& target){
  const auto& specs=obj(rules(w),"tasks");if(!specs.contains(type))return "Unknown task.";const auto& spec=specs[type];const auto& ps=obj(w,"provinces");const auto& countries=obj(w,"countries");const auto& c=countries[tag];
- if(type=="improve_relations"){if(target==tag||!countries.contains(target)||num(countries[target],"governed_territories")==0||military_detail::war(w,tag,target))return "Choose another active country at peace.";}
+ if(agent_operations::operation(type)){const auto why=agent_operations::block(w,tag,type,target);if(!why.empty())return why;}
+ else if(type=="improve_relations"){if(target==tag||!countries.contains(target)||num(countries[target],"governed_territories")==0||military_detail::war(w,tag,target))return "Choose another active country at peace.";}
  else{
   if(!ps.contains(target)||!state_finance::land(ps[target]))return "Select a land province.";const auto& p=ps[target];const auto owner=text(p,"owner");
   if(!intelligence_explored(w,target,tag))return "Explore the province first.";
@@ -169,20 +171,23 @@ inline json start(json& w,const std::string& tag,const std::string& type,const s
  const int duration=std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role))))));
  const auto key="task-"+std::to_string(w["actors"]["next_id"].get<int>());w["actors"]["next_id"]=w["actors"]["next_id"].get<int>()+1;
  w["actors"]["tasks"][key]={{"id",key},{"owner",tag},{"person",id},{"role",role},{"type",type},{"target",target},{"start_day",w["day"]},{"end_day",static_cast<int>(num(w,"day"))+duration},{"target_owner",text(obj(obj(w,"provinces"),target),"owner")}};
+ if(type=="assassinate_ruler")w["actors"]["tasks"][key]["target_person"]=text(obj(w["countries"][target],"household_people"),"ruler");
  auto& c=w["countries"][tag];c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,num(spec,"gold")));refresh(w,tag);return systems::result(true,"Agent assigned for "+std::to_string(duration)+" days.");
 }
 inline json cancel(json& w,const std::string& tag,const std::string& id){auto& tasks=w["actors"]["tasks"];if(!tasks.contains(id)||text(tasks[id],"owner")!=tag)return systems::result(false,"Unknown assignment.");tasks.erase(id);refresh(w,tag);return systems::result(true,"Assignment cancelled; agent is available. Costs are not refunded.");}
 inline void daily(json& w){
  auto& model=w["actors"];if(num(model,"last_day",-1)>=num(w,"day"))return;model["last_day"]=w["day"];auto& tasks=model["tasks"];
- for(auto it=tasks.begin();it!=tasks.end();){const auto& t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool foreign=type=="improve_relations";
+ for(auto it=tasks.begin();it!=tasks.end();){const auto& t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool intrigue=agent_operations::operation(type),foreign=type=="improve_relations"||intrigue;
   bool valid=living(w,text(t,"person"))&&num(c,"governed_territories")>0;
   if(!foreign)valid=valid&&obj(w,"provinces").contains(target)&&text(w["provinces"][target],"owner")==text(t,"target_owner");
   if(type=="improve_claim")valid=valid&&nation_detail::title(w["provinces"][target],"claims",tag,static_cast<int>(num(w,"day")));
   if(type=="undermine_fort")valid=valid&&military_detail::war(w,tag,text(w["provinces"][target],"owner"));
-  if(foreign)valid=valid&&num(obj(obj(w,"countries"),target),"governed_territories")>0&&!military_detail::war(w,tag,target);
+  if(foreign)valid=valid&&num(obj(obj(w,"countries"),target),"governed_territories")>0&&(intrigue||!military_detail::war(w,tag,target));
+  if(type=="assassinate_ruler")valid=valid&&text(t,"target_person")==text(obj(w["countries"][target],"household_people"),"ruler");
   if(!valid){state_finance::log(w,tag,"Agent assignment cancelled: target or actor is no longer eligible.");it=tasks.erase(it);continue;}
   if(num(w,"day")<num(t,"end_day")){++it;continue;}
-  if(foreign){auto& rel=w["military"]["relations"][military_detail::pair(tag,target)];rel["opinion"]=std::clamp(num(rel,"opinion")+20.,-200.,200.);}
+  if(intrigue){agent_operations::complete(w,t);}
+  else if(foreign){auto& rel=w["military"]["relations"][military_detail::pair(tag,target)];rel["opinion"]=std::clamp(num(rel,"opinion")+20.,-200.,200.);}
   else{auto& p=w["provinces"][target];if(type=="improve_claim"){auto& claim=p["claims"][tag];const int quality=std::min(3,static_cast<int>(num(claim,"quality",2))+1);claim["quality"]=quality;claim["expires_day"]=static_cast<int>(num(w,"day"))+(quality==3?3650:1825);}
    if(type=="undermine_fort")p["agent_fort_weakened_until"]=static_cast<int>(num(w,"day"))+180;
    if(type=="colonize"){p["owner"]=tag;p["controller"]=tag;p["authority"]=0.;p["authority_recovering"]=true;refresh_social_status(p);}
@@ -211,6 +216,11 @@ inline json decision(json& w,const json& content,const std::string& tag,const st
  refresh(w,tag);return systems::result(true,text(spec,"name")+" enacted.");}
 inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();for(auto& opt:options.items())opt.value()["reason"]=block(w,tag,opt.key(),target);for(auto& item:decisions.items())item.value()["reason"]=decision_block(w,tag,item.key());return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions}};}
 inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(w,"player_tag"))return;auto& c=w["countries"][tag];if(num(c,"treasury")>500)for(const auto& dec:obj(obj(w,"country_rules"),"decisions").items())if((dec.key()=="expand_agent_corps"||dec.key()=="form_russia")&&decision_block(w,tag,dec.key()).empty()){decision(w,content,tag,dec.key());break;}
+ if(num(obj(obj(c,"agent_summary"),"adventurer"),"available")>0&&num(c,"treasury")>200){
+  int checked=0;for(const auto& [target,other]:obj(w,"countries").items()){if(++checked>64)break;if(!military_detail::war(w,tag,target)&&military_detail::opinion(w,tag,target)>-50)continue;
+   for(const auto type:{"steal_technology","assassinate_ruler"})if(block(w,tag,type,target).empty()&&start(w,tag,type,target).value("ok",false))return;
+  }
+ }
  int reviewed=0;const auto& ps=obj(w,"provinces");auto it=ps.begin();if(!ps.empty())std::advance(it,static_cast<int>(num(w,"day"))%ps.size());
  for(int n=0;n<64&&n<static_cast<int>(ps.size());++n){if(it==ps.end())it=ps.begin();const auto id=it.key();++it;
   for(const auto type:{"lower_unrest","convert","market_attraction","local_supply","infrastructure","improve_claim","undermine_fort","colonize"}){

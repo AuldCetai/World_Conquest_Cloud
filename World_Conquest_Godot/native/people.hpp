@@ -101,9 +101,16 @@ inline void ensure_active(json& w){
     }
     if(created)sync_households(w);
 }
+inline void general_details(json& w,const std::string& leader){
+ auto& g=w["nation"]["leaders"][leader];const auto id=text(g,"person_id");if(id.empty()||!obj(obj(w,"people"),"records").contains(id)||g.contains("service_talent"))return;
+ auto& p=w["people"]["records"][id];static const char* personalities[]={"bold","patient","cautious","resolute"};static const char* talents[]={"marksman","shock_specialist","pathfinder","besieger"};static const char* stats[]={"fire","shock","maneuver","siege"};
+ const int personality=int(random(w)*4)%4,talent=int(random(w)*4)%4;g["service_talent"]=talents[talent];p["personality"]=personalities[personality];p["talent"]=talents[talent];
+ add(p["traits"],personalities[personality]);add(p["traits"],talents[talent]);g["skills"][stats[talent]]=std::min(6,int(num(obj(g,"skills"),stats[talent]))+1);p["combat_skills"]=g["skills"];
+ for(const auto& [army,general]:obj(obj(w,"nation"),"assignments").items())if(general==leader&&obj(obj(w,"military"),"armies").contains(army))w["military"]["armies"][army]["leader_skills"]=g["skills"];
+}
 inline void link_general(json& w,const std::string& leader){
-    if(!w.contains("people"))return;auto& g=w["nation"]["leaders"][leader];if(g.contains("person_id"))return;const auto tag=text(g,"owner");
-    const auto family=service_family(w,tag);const auto id=create(w,tag,family+" "+service_name(w,tag,"general"),"general",year(w)-25-static_cast<int>(random(w)*25)-static_cast<int>(std::max(0.,num(w,"day")-num(g,"hired_day",num(w,"day")))/365.2425),family);g["name"]=w["people"]["records"][id]["name"];g["person_id"]=id;w["people"]["records"][id]["leader_id"]=leader;w["people"]["records"][id]["combat_skills"]=obj(g,"skills");add(w["countries"][tag]["court_people"],id);
+    if(!w.contains("people"))return;auto& g=w["nation"]["leaders"][leader];if(g.contains("person_id")){general_details(w,leader);return;}const auto tag=text(g,"owner");
+    const auto family=service_family(w,tag);const auto id=create(w,tag,family+" "+service_name(w,tag,"general"),"general",year(w)-25-static_cast<int>(random(w)*25)-static_cast<int>(std::max(0.,num(w,"day")-num(g,"hired_day",num(w,"day")))/365.2425),family);g["name"]=w["people"]["records"][id]["name"];g["person_id"]=id;w["people"]["records"][id]["leader_id"]=leader;w["people"]["records"][id]["combat_skills"]=obj(g,"skills");add(w["countries"][tag]["court_people"],id);general_details(w,leader);
 }
 inline void validate(const json& w){
     const auto& model=obj(w,"people");if(model.value("version",0)!=1||!model.contains("records")||!model["records"].is_object()||!model.contains("rng_state")||!model["rng_state"].is_number_unsigned()||!model.contains("next_id")||!model["next_id"].is_number_integer()||model["next_id"].get<int>()<1)throw std::invalid_argument("Invalid saved person model.");

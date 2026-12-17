@@ -282,7 +282,8 @@ func show_selection(selected: Array) -> void:
 			if requested:
 				var country: Dictionary=app.state.countries.get(army.owner,{})
 				var wait := "Delivering replacements"
-				if not supply.connected: wait="Replacements paused · supply cut off"
+				if not army.get("replacement_home",false): wait="Replacements paused · own core province required"
+				elif not supply.connected: wait="Replacements paused · supply cut off"
 				elif army.status not in ["stationed","visiting"]: wait="Replacements paused · army must rest"
 				elif country.get("manpower",0)<=0: wait="Replacements paused · no manpower"
 				elif country.get("treasury",0)<=0: wait="Replacements paused · no gold"
@@ -328,6 +329,7 @@ func show_selection(selected: Array) -> void:
 			lines.append("General: "+general)
 			for regiment: Dictionary in army.get("regiments", []):
 				var display := JapanUnitRoster.display_name(app.state.military, regiment.unit)
+				if regiment.get("peasant",str(regiment.unit) in ["infantry","militia"]):display+=" [Peasant]"
 				lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
 		else:
 			rows[id].label.set_meta("character_id","")

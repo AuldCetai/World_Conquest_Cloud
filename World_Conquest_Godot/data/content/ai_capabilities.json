@@ -39,7 +39,7 @@
     },
     "assign_general": {
       "kind": "planner",
-      "implementation": "nation_ai_month_ready"
+      "implementation": "nation_ai_month_ready: available unassigned leaders only; native 45-day dismissal cooldown and ronin command lock apply to all callers."
     },
     "budget": {
       "kind": "planner",
@@ -299,7 +299,7 @@
     },
     "agent_task": {
       "kind": "planner",
-      "implementation": "actors::ai bounded monthly target sampling with shared eligibility/actions"
+      "implementation": "actors::ai: bounded monthly provincial tasks and hostile-country Ninja operations using the same actor capacity, eligibility, costs and saved RNG as player commands."
     },
     "decision": {
       "kind": "planner",
@@ -312,13 +312,20 @@
     "modifiers": {
       "kind": "interface",
       "implementation": "Read-only service/person/modifier projection; no decision to automate."
+    },
+    "peasant_levy": {
+      "kind": "planner",
+      "implementation": "mobilization::ai: shared wartime core levy/occupied Area impressment command when manpower is below 400; same population and five-year cooldown guards."
+    },
+    "levy_options": {
+      "kind": "interface",
+      "implementation": "Read-only service eligibility/provenance; no decision to automate."
     }
   },
   "automatic": [
     "recruitment completion",
     "construction completion",
     "sieges and occupation",
-    "Morning/Noon/Dusk combat",
     "rebel suppression/combat and secession",
     "monthly income and estate wealth",
     "climate-constrained monthly weather",
@@ -334,7 +341,11 @@
     "persistent formation slots/reserves/regiment retreat/flank collapse",
     "founding generals and per-phase counterable stratagems",
     "culture estate succession and four-card cap",
-    "law-derived Values and modifiers"
+    "law-derived Values and modifiers",
+    "Regional daily battle resolution; Japan Fire/Shock cycle",
+    "Annual selected-reform grants, once per calendar year",
+    "Authority-weighted population manpower and fractional daily reserve recovery",
+    "Temporary Peasant survivor return on peace, preserving civilian casualties and service penalties"
   ],
   "future_contract": "Every new Simulation command must be classified here. A new mechanic requires an actual planner or explicit automatic/retained policy, a shared validated action, a decision fixture, save/load coverage and measured scheduling cost. Registry presence alone does not establish AI intelligence.",
   "v246_mechanics": [

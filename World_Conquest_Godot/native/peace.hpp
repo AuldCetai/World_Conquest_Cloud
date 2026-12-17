@@ -3,6 +3,7 @@
 // Every preview is read-only. Commit prepares a complete JSON copy, then publishes
 // it only after validation, ownership, finances and military repatriation succeed.
 #include "military.hpp"
+#include "mobilization.hpp"
 #include "economy.hpp"
 #include "social_status.hpp"
 #include <functional>
@@ -153,6 +154,7 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         }
         for(const auto& item:w["provinces"].items()){const auto prior=str(item.value(),"owner"),host=controller(item.value());if((prior==a||prior==b)&&(host==a||host==b))staged["provinces"][item.key()]["controller"]=str(staged["provinces"][item.key()],"owner");}
         for(auto& p:staged["provinces"].items())if(ended.count(pair(str(p.value(),"owner"),controller(p.value()))))p.value()["controller"]=str(p.value(),"owner");
+        mobilization::daily(staged,ended);
         const double result_score=war_score(w,a,b);
         if(str(staged,"id")=="japan_1400"){
             const int today=day(staged);

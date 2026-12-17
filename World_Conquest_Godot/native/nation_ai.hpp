@@ -43,12 +43,12 @@ inline void nation_ai_month_ready(json& world,const json& rules,const std::strin
         for(const auto& id:candidates)if(nation_start_project(world,rules,tag,id,"claim",day).value("ok",false))break;
     }
     std::set<std::string> assigned;
-    for(const auto& assignment:object(object(world,"nation"),"assignments"))assigned.insert(str(assignment));
+    for(const auto& assignment:object(object(world,"nation"),"assignments").items())if(nation_army_active(world,assignment.key()))assigned.insert(str(assignment.value()));
     std::string candidate;int largest=0;
     for(const auto& a:object(object(world,"military"),"armies").items())if(owner(a.value())==tag&&!object(object(world,"nation"),"assignments").contains(a.key())&&(systems::text(a.value(),"status")=="stationed"||systems::text(a.value(),"status")=="visiting")&&military_detail::men(a.value())>largest){candidate=a.key();largest=military_detail::men(a.value());}
     if(candidate.empty())return;
     std::string leader;
-    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag&&!flag(item.value(),"retired")&&!assigned.count(item.key())){leader=item.key();break;}
+    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag&&!flag(item.value(),"retired")&&num(item.value(),"available_after_day",-1)<=day&&!assigned.count(item.key())){leader=item.key();break;}
     if(leader.empty()&&num(country,"treasury")>=250.){auto hired=nation_hire_general(world,rules,tag,day);if(hired.value("ok",false))leader=systems::text(hired,"general","");}
     if(!leader.empty())nation_assign_general(world,rules,tag,candidate,leader);
 }
