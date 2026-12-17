@@ -1,0 +1,3 @@
+DIAG unoptimized japan_1400 peasant AI 0.2566ms, tracked wartime service mean 0.0062539ms (1000 calls; not a turn benchmark)
+japan_1400: services verified
+PASS 44 focused service checks; 0 failures

@@ -1,0 +1,49 @@
+WORLD CONQUEST v259 — VALIDATION (2026-12-17)
+Branch: Not-main; source parent: 5e84b7e4ae6e96b9e20aeaf2824bf7392a5a9a61
+
+Implementation scope
+Shared: visible general stars; validated 45-day dismissal cooldown; active-army
+assignment and merge cleanup; population/Authority/conscription manpower; Peasant
+replacement gates; temporary levy/impressment and peace demobilization; named
+Ninja missions and AI; general talents; ongoing laws and annual reform grants;
+source-guarded vector flag artwork. Optional save fields keep the existing
+world-conquest-godot-1 envelope and user storage identity.
+Japan: estate display names, bottom-bar Imperial Court, own ronin origin flags
+and promise targets, fixed ronin leadership, hidden Values requirements.
+
+Focused automated results
+- Native command/star checks: 26 passed.
+- Native service checks: 44 passed.
+- Actual Windows/OpenGL service UI checks: 12 passed.
+- Vector-flag checks: 321 passed, 106 masters, 32-texture bounded cache.
+- Main-script dependency parse: passed.
+- Actual command/estate/Imperial Court GUI checks: 23 passed.
+- Retained ronin/court/person regression: 67 passed.
+
+Coverage includes real save/load cooldowns and personnel, actual peace transaction
+demobilization, AI command use, native access guards, foreign hidden information,
+talent application once, annual receipts, and graphical star pixel counts.
+Native production DLL rebuilt with clang++ C++20 -O2 -DNDEBUG -static -shared;
+final checksum is recorded in BASELINE_V259.json. Focused native fixtures compile
+without optimization. Unrelated historical suites were not rerun.
+
+Failure accounting and limits
+No remaining failures in the listed checks. During development, command helpers,
+fractional delivery, stale assignments and fixture assumptions failed; these
+were corrected before the final passes. Existing sandbox failures to write
+user://logs and read the Windows root certificate store appear in Godot logs;
+they do not fail these probes. No SCRIPT ERROR, SHADER ERROR or assertion failure
+remains in final evidence. No claim is made about unrelated historical suites.
+
+GUI evidence used actual Godot 4.7.2 Compatibility/OpenGL 3.3 on Intel Iris Xe,
+1400x900. This is focused UI verification, not a full campaign playthrough or
+Nvidia GT510 acceptance test. Isolated unoptimized service diagnostic timings
+are recorded in v259_services_acceptance.log and are not whole-turn benchmarks.
+No graphics budget increase or whole-game speed improvement is claimed.
+
+Data and packaging
+Recorded scenario, geometry, roads, relief, background and cache hashes are
+unchanged. No province IDs, ownership or connections are modified. Original flag
+assets remain; vector overrides retain flat source motifs and improve scaling,
+not a new historical-authenticity claim. Source-folder launcher tested; exported
+PCK not tested. No Legacy, old ZIP, test executables or import churn is published.

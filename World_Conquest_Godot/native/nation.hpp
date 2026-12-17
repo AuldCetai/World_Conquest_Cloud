@@ -144,6 +144,9 @@ inline void nation_initialize(json& world,const json& rules) {
     if(!state.contains("last_day"))state["last_day"]=0;
     if(!state.contains("next_leader"))state["next_leader"]=1;
     state["schema"]=1;
+    for(const auto& leader:state["leaders"])if(leader.contains("available_after_day")&&
+        (!leader["available_after_day"].is_number_integer()||num(leader,"available_after_day")<0||num(leader,"available_after_day")>1000000))
+        throw std::invalid_argument("Invalid saved commander availability.");
     if(str(world,"id","")=="japan_1400")for(const auto& g:state["leaders"].items())
         if(!g.value().contains("jp_command"))military_detail::japan_command::init(world,g.key());
     for(auto& c:world["countries"]) {
@@ -492,20 +495,30 @@ inline json nation_hire_general(json& world,const json& rules,const std::string&
     military_detail::japan_command::init(world,id);
     auto out=result(true,"General hired.");out["general"]=id;out["leader"]=n["leaders"][id];return out;
 }
+inline bool nation_army_active(const json& world,const std::string& id){const auto& army=economy_detail::object(economy_detail::object(economy_detail::object(world,"military"),"armies"),id);const auto status=economy_detail::str(army,"status","");return military_detail::live(army)&&military_detail::men(army)>0&&status!="destroyed"&&status!="retired";}
 inline json nation_assign_general(json& world,const json& rules,const std::string& tag,const std::string& army,const std::string& leader) {
     using namespace nation_detail;nation_initialize(world,rules);auto& n=world["nation"];
     if(!object(object(world,"military"),"armies").contains(army)||!n["leaders"].contains(leader))return result(false,"Choose your available general and a stationary army.");
     auto& a=world["military"]["armies"][army];const auto& g=n["leaders"][leader];auto status=str(a,"status","");
     if(owner(a)!=tag||owner(g)!=tag||(status!="stationed"&&status!="visiting")||flag(g,"retired"))return result(false,"Choose your available general and a stationary army.");
-    for(const auto& regiment:military_detail::array(a,"regiments")){
-        const auto& company=object(object(object(world,"ronin_court"),"companies"),str(regiment,"ronin_company"));
-        const auto& person=object(object(object(world,"people"),"records"),str(g,"person_id"));
-        if(!company.empty()&&str(person,"dynasty")!=str(company,"family",str(object(object(world,"countries"),str(company,"origin")),"dynasty")))return result(false,"A ronin company must retain a general of its origin family.");
-    }
-    for(auto it=n["assignments"].begin();it!=n["assignments"].end();)if(str(it.value())==leader) {
-        if(object(object(world,"military"),"armies").contains(it.key())) {auto& previous=world["military"]["armies"][it.key()];previous["leader_skills"]={{"fire",0},{"shock",0},{"maneuver",0},{"siege",0}};previous.erase("general_id");}
+    const auto previous=str(a,"general_id","");
+    if(previous==leader)return result(true,"General already assigned.");
+    // Contract commands are permanent, including same-family replacements.
+    for(const auto& regiment:military_detail::array(a,"regiments"))
+        if(!str(regiment,"ronin_company","").empty())return result(false,"Ronin commanders cannot be changed.");
+    const int day=integer(world,"day");
+    if(integer(g,"available_after_day",-1)>day)return result(false,"This general is unavailable until day "+std::to_string(integer(g,"available_after_day"))+".");
+    for(const auto& item:n["assignments"].items())if(str(item.value())==leader&&item.key()!=army&&nation_army_active(world,item.key()))
+        return result(false,"This general already commands another army.");
+    const auto& person=object(object(object(world,"people"),"records"),str(g,"person_id",""));
+    if(!person.empty()&&!flag(person,"alive",true))return result(false,"This general is no longer alive.");
+    // A surviving general whose army was destroyed is not an active transfer.
+    // Publish stale-assignment cleanup only after all order checks succeeded.
+    for(auto it=n["assignments"].begin();it!=n["assignments"].end();)if(str(it.value())==leader&&it.key()!=army){
+        if(world["military"]["armies"].contains(it.key()))world["military"]["armies"][it.key()].erase("general_id");
         it=n["assignments"].erase(it);
-    }else++it;
+    }else ++it;
+    if(!previous.empty()&&n["leaders"].contains(previous))n["leaders"][previous]["available_after_day"]=day+45;
     n["assignments"][army]=leader;a["leader_skills"]=g["skills"];a["general_id"]=leader;return result(true,"General assigned.");
 }
 inline void nation_record_combat_tradition(json& world,const std::string& tag,int month,int day,int combat_rounds) {
@@ -548,7 +561,11 @@ inline json nation_resolve_rebellions(json& world,const json& rules,int day) {
 inline json nation_summary(const json& world,const json& rules,const std::string& tag) {
     using namespace nation_detail;const auto& c=object(object(world,"countries"),tag);json domestic=json::object(),foreign=json::object(),projects=json::object();
     json leaders=json::object(),assignments=json::object(),rebellions=json::object();
-    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag)leaders[item.key()]=item.value();
+    for(const auto& item:object(object(world,"nation"),"leaders").items())if(owner(item.value())==tag){
+        auto row=item.value();row["unavailable_days"]=std::max(0,integer(row,"available_after_day",-1)-integer(world,"day"));
+        row["assigned_army"]="";for(const auto& assignment:object(object(world,"nation"),"assignments").items())if(str(assignment.value())==item.key()&&nation_army_active(world,assignment.key()))row["assigned_army"]=assignment.key();
+        leaders[item.key()]=row;
+    }
     for(const auto& item:object(object(world,"nation"),"assignments").items())if(owner(object(object(object(world,"military"),"armies"),item.key()))==tag)assignments[item.key()]=item.value();
     for(const auto& item:object(object(world,"nation"),"rebellions").items())if(owner(item.value())==tag)rebellions[item.key()]=item.value();
     for(auto it=object(c,"estates").begin();it!=object(c,"estates").end();++it){auto row=it.value();row["active"]=active(c,it.key());row["effective_loyalty"]=loyalty(row,it.key(),rules);row["loyalty_equilibrium"]=std::clamp(loyalty_equilibrium(row,it.key(),rules)+num(row,"loyalty_equilibrium_modifier"),0.,100.);domestic[it.key()]=row;}

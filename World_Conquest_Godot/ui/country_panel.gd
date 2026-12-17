@@ -21,8 +21,6 @@ func configure(host: Control) -> void:
 	var court_page := _page(self, "Court")
 	var dynasties := _page(self, "Dynasties")
 	var council_page := _page(self, "Council")
-	var imperial_page := _page(self, "Imperial Court")
-	var imperial := preload("res://ui/imperial_court.gd").new();imperial_page.add_child(imperial);imperial.configure(app)
 	var values := _page(self, "Values")
 	set_tab_hidden(values.get_index(), true) # Japan branch does not expose Values.
 	var page := _page(self, "Laws")
@@ -53,7 +51,7 @@ func configure(host: Control) -> void:
 			button.icon = app._texture("res://assets/ui/laws/"+category+".svg"); button.expand_icon = true
 			button.add_theme_constant_override("icon_max_width",24)
 			button.disabled = active or not preload("res://ui/value_requirements.gd").allowed(country,entry)
-			var text := "%s gold, %s prestige. One change per category every %d days." % [snappedf(float(entry.gold) * (1.0 + float(country.get("inflation", 0)) / 100.0), 0.01), snappedf(float(entry.prestige) * (1.0 + float(country.get("corruption", 0)) / 100.0 + (0.25 if int(country.get("bankrupt_until", -1)) > int(app.state.day) else 0.0)), 0.01), int(rules.get("law_cooldown_days", 365))]
+			var text := "%.2f prestige, %.1f ruler legitimacy. One change per category every %d days." % [float(entry.prestige)*(1.0+float(country.get("corruption",0))/100.0+(0.25 if int(country.get("bankrupt_until",-1))>int(app.state.day) else 0.0)),float(entry.get("legitimacy",5)),int(rules.get("law_cooldown_days",365))]
 			button.tooltip_text = text+preload("res://ui/value_requirements.gd").effects(entry,rules.axes)+preload("res://ui/value_requirements.gd").describe(entry,rules.axes)
 		page.add_child(HSeparator.new())
 

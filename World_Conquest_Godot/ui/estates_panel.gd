@@ -3,6 +3,8 @@ const Native = preload("res://ui/native_campaign.gd")
 var app: Control
 var rules: Dictionary
 var cards: Dictionary = {}
+const JAPAN_NAMES := {"crown": "Ichimon", "nobility": "Buke", "burghers": "Machishu", "clergy": "Jisha", "commoners": "Hyakusho", "clansmen": "Kokujin"}
+const JAPAN_DESCRIPTIONS := {"crown": "Ruling house and kin", "nobility": "Warrior houses", "burghers": "Townspeople and merchants", "clergy": "Temples and shrines", "commoners": "Peasant households", "clansmen": "Local warrior families"}
 
 func configure(controller: Control) -> void:
 	app = controller
@@ -46,10 +48,10 @@ func refresh() -> void:
 			grid.add_child(frame)
 			var card := VBoxContainer.new()
 			frame.add_child(card); cards[group + ":" + name] = card
-			var caption: Label = app._label(card, name.capitalize() + (" (Foreign)" if group == "foreign_estates" else ""))
+			var caption: Label = app._label(card, str(JAPAN_NAMES.get(name, name.capitalize())))
 			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
-			caption.tooltip_text = str(flavor.get(kind, "A recognized estate of this nation."))
+			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			var is_crown: bool=group=="estates" and name=="crown"
 			var stats := HBoxContainer.new()
 			stats.name = "EstateStats"
@@ -112,7 +114,7 @@ func _icon(definition: Dictionary) -> Texture2D:
 	return app._texture("res://" + path) if not path.is_empty() else null
 
 func _picker(estate: String, kind: String, selected: Array) -> void:
-	var body: VBoxContainer = app._dialog("Privileges — " + estate)
+	var body: VBoxContainer = app._dialog("Privileges — " + str(JAPAN_NAMES.get(estate,estate)))
 	var catalog: Dictionary = rules.get("estate_privileges", {}).get(kind, {})
 	if catalog.is_empty(): app._label(body, "No privileges are authored for this estate yet.")
 	for key: String in catalog:

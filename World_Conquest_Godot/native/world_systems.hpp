@@ -26,7 +26,7 @@ inline void reputation(json& w,const std::string& tag,double prestige,double inf
 }
 inline double diplomatic_cost(const json& w,const std::string& action){return num(obj(rules(w),"diplomacy_costs"),action);}
 inline double diplomatic_modifier(const json& w,const std::string& actor){const auto& c=obj(obj(w,"countries"),actor);return num(c,"prestige")*.2-num(c,"infamy")*.6;}
-inline double effect(const json& p,const std::string& kind,double fallback=1.){return num(obj(p,"weather_effects"),kind,fallback);}
+inline double effect(const json& p,const std::string& kind,double fallback=1.){return num(obj(p,"weather_effects"),kind,fallback)*(kind=="production"?num(p,"levy_production_multiplier",1.):1.);}
 inline double random(json& w){auto& state=w["world_systems"];std::uint64_t v=state.value("rng",std::uint64_t(244));if(!v)v=1;v^=v<<13;v^=v>>7;v^=v<<17;state["rng"]=v;return (v>>11)*(1.0/9007199254740992.0);}
 inline std::string season(double latitude,int month){int m=latitude<0?(month+5)%12+1:month;return m==12||m<=2?"Winter":m<=5?"Spring":m<=8?"Summer":"Autumn";}
 inline double latitude(const json& w,const json& p){

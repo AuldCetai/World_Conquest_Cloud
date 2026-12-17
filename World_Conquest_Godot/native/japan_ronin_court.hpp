@@ -37,7 +37,7 @@ inline std::string commander(json& w,const std::string& origin){
         leader="general-"+std::string(std::max(0,5-int(std::to_string(next).size())),'0')+std::to_string(next);
         json skills;for(const auto key:{"fire","shock","maneuver","siege"})skills[key]=int(num(obj(p,"skills"),"military"))/2;
         w["nation"]["leaders"][leader]={{"owner",origin},{"name",text(p,"name")},{"skills",skills},{"person_id",person},{"hired_day",int(num(w,"day"))},{"until_day",1000000},{"retired",false}};
-        p["leader_id"]=leader;military_detail::japan_command::init(w,leader);
+        p["leader_id"]=leader;military_detail::japan_command::init(w,leader);people::general_details(w,leader);
     }
     return leader;
 }
@@ -197,6 +197,17 @@ inline json view(const json& w,const std::string& tag){json rows=json::array();f
     auto row=c;row["person_id"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"person_id");row["origin_name"]=origin_name(w,text(c,"origin"));row["quote"]=quote(w,tag,c);row["men"]=men(c);row["commander"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"name");
     if(!text(c,"employer").empty()){int count=0;for(const auto& a:obj(obj(w,"military"),"armies"))for(const auto& r:military_detail::array(a,"regiments"))if(text(r,"ronin_company")==id)count+=int(num(r,"men"));row["men"]=count;}
     row.erase("regiments");rows.push_back(std::move(row));}return {{"ok",true},{"companies",rows}};}
+inline json army_contracts(const json& w,const std::string& tag,const std::string& army){
+    const auto& a=obj(obj(obj(w,"military"),"armies"),army);json rows=json::array();if(text(a,"owner")!=tag)return systems::result(false,"Choose your own army.");std::set<std::string> seen;
+    for(const auto& r:military_detail::array(a,"regiments")){const auto id=text(r,"ronin_company");const auto& c=obj(obj(obj(w,"ronin_court"),"companies"),id);if(c.empty()||text(c,"employer")!=tag||!seen.insert(id).second)continue;rows.push_back({{"id",id},{"origin",text(c,"origin")},{"origin_name",origin_name(w,text(c,"origin"))},{"contract",text(c,"contract")}});}
+    return {{"ok",true},{"contracts",rows}};
+}
+inline json restoration_targets(const json& w,const std::string& tag,const std::string& army,const std::string& company){
+    const auto contracts=army_contracts(w,tag,army);bool valid=false;for(const auto& row:military_detail::array(contracts,"contracts"))valid|=text(row,"id")==company&&text(row,"contract")=="promise";
+    if(!valid)return systems::result(false,"No restoration contract with this army.");const auto origin=text(w["ronin_court"]["companies"][company],"origin");json provinces=json::array();
+    for(const auto& [id,p]:obj(w,"provinces").items())if(core(w,id,p,origin))provinces.push_back({{"id",id},{"name",text(p,"name",id)}});
+    return {{"ok",true},{"origin_name",origin_name(w,origin)},{"provinces",provinces}};
+}
 inline std::string army_origin(const json& w,const std::string& army){
     const auto& a=obj(obj(obj(w,"military"),"armies"),army);
     for(const auto& r:military_detail::array(a,"regiments")){const auto id=text(r,"ronin_company");if(obj(obj(w,"ronin_court"),"companies").contains(id))return text(w["ronin_court"]["companies"][id],"origin");}return {};
@@ -216,7 +227,7 @@ inline json split(json& w,const std::string& tag,const std::string& army,const j
     auto& p=w["people"]["records"][person];const int n=w["nation"].value("next_leader",1);w["nation"]["next_leader"]=n+1;const auto leader="general-"+std::string(std::max(0,5-int(std::to_string(n).size())),'0')+std::to_string(n);p["leader_id"]=leader;
     json skills={{"fire",int(num(obj(p,"skills"),"military"))/2},{"shock",int(num(obj(p,"skills"),"military"))/2},{"maneuver",0},{"siege",0}};
     w["nation"]["leaders"][leader]={{"owner",tag},{"name",text(p,"name")},{"skills",skills},{"person_id",person},{"hired_day",int(num(w,"day"))},{"until_day",1000000},{"retired",false}};
-    auto& a=w["military"]["armies"][aid];a["general_id"]=leader;a["leader_skills"]=skills;w["nation"]["assignments"][aid]=leader;people::add(w["countries"][tag]["court_people"],person);return out;
+    auto& a=w["military"]["armies"][aid];a["general_id"]=leader;a["leader_skills"]=skills;w["nation"]["assignments"][aid]=leader;people::add(w["countries"][tag]["court_people"],person);people::general_details(w,leader);return out;
 }
 inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
 inline std::string court_block(const json& w,const std::string& tag,const std::string& action){

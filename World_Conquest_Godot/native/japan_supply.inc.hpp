@@ -81,7 +81,7 @@ public:
 };
 inline int japan_missing(const json& a){
     int missing=0;
-    for(const auto& r:array(a,"regiments"))if(number(r,"men")>0)missing+=std::max(0,200-number(r,"men"));
+    for(const auto& r:array(a,"regiments"))if(number(r,"men")>0&&manpower::peasant(r))missing+=std::max(0,manpower::regiment_capacity(r)-number(r,"men"));
     return missing;
 }
 inline void japan_rest(json& w,json& army,SupplyAtlas& atlas){
@@ -91,11 +91,11 @@ inline void japan_rest(json& w,json& army,SupplyAtlas& atlas){
     const auto line=atlas.line(w,tag,str(army,"province"));
     auto& country=w["countries"][tag];
     int budget=0,per=0;
-    if(replacing && line.ratio>0.){
+    if(replacing && replacement_home(w,army) && line.ratio>0.){
         const double raw=line.rate()+real(army,"replacement_credit");
         per=static_cast<int>(raw);
-        for(const auto& r:army["regiments"])if(number(r,"men")>0)
-            budget+=std::min(per,std::max(0,200-number(r,"men")));
+        for(const auto& r:army["regiments"])if(number(r,"men")>0&&manpower::peasant(r))
+            budget+=std::min(per,std::max(0,manpower::regiment_capacity(r)-number(r,"men")));
         budget=std::min(budget,number(country,"manpower"));
         army["replacement_credit"]=raw-std::floor(raw);
         if(budget>0){
@@ -110,8 +110,8 @@ inline void japan_rest(json& w,json& army,SupplyAtlas& atlas){
     const int available=budget;
     for(auto& regiment:army["regiments"])if(number(regiment,"men")>0){
         regiment["morale"]=std::min(1.,real(regiment,"morale",1.)+line.morale_gain());
-        if(budget>0){
-            const int n=std::min({budget,per,std::max(0,200-number(regiment,"men"))});
+        if(budget>0&&manpower::peasant(regiment)){
+            const int n=std::min({budget,per,std::max(0,manpower::regiment_capacity(regiment)-number(regiment,"men"))});
             regiment["men"]=number(regiment,"men")+n;
             budget-=n;
         }

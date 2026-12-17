@@ -50,7 +50,8 @@ static func open(app: Control, id: String) -> void:
  for trait_entry in person.get("traits",[]):
   var row:=HBoxContainer.new();traits.add_child(row)
   var icon:=TextureRect.new();icon.texture=Modifiers.texture("character");icon.custom_minimum_size=Vector2(28,28);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;row.add_child(icon)
-  var label: Label=app._label(row,str(trait_entry).replace("_"," ").capitalize());label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  var label: Label=app._label(row,("Trained Ninja" if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  label.tooltip_text={"marksman":"Talent: +1 Fire (maximum 6).","shock_specialist":"Talent: +1 Shock (maximum 6).","pathfinder":"Talent: +1 Maneuver (maximum 6).","besieger":"Talent: +1 Siege (maximum 6).","bold":"A bold temperament. Personality is descriptive for now.","patient":"A patient temperament. Personality is descriptive for now.","cautious":"A cautious temperament. Personality is descriptive for now.","resolute":"A resolute temperament. Personality is descriptive for now."}.get(str(trait_entry),("Trained Ninja" if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()))
  if person.get("traits",[]).is_empty():app._label(traits,"None recorded")
  var strip:=Modifiers.new();modifier_column.add_child(strip);strip.configure(app,"character",id)
  preload("res://ui/popup_layout.gd").show_body(body)

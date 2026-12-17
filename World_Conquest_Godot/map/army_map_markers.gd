@@ -84,7 +84,7 @@ func build(overlay: Control) -> void:
 			if not record.progress_points.is_empty(): record.anchor = record.progress_points[-1]
 		if not travel.is_empty():
 			if bool(travel.get("paused", false)):
-				record.eta_text = "Ⅱ"
+				record.eta_text = "Ă˘â€¦Ë‡"
 			else:
 				var remaining: Variant = travel.get("days_remaining")
 				var estimated := bool(travel.get("eta_estimated", false))
@@ -147,7 +147,7 @@ func build(overlay: Control) -> void:
 			if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
 		var footprint := body_size + Vector2(eta_width + (4.0 if eta_width > 0 else 0.0), 0)
 		var rect := _place_card(record.anchor, body_size, footprint, overlay.size, placed)
-		placed.append(rect)
+		placed.append(rect.grow_individual(0, 16, 0, 0))
 		record["body_rect"] = Rect2(rect.position, body_size)
 		if eta_width > 0:
 			record.eta_rect = Rect2(Vector2(rect.position.x + body_size.x + 4.0, rect.position.y + 3.0 * scale), Vector2(eta_width, 22.0 * scale))
@@ -187,9 +187,13 @@ func _place_card(anchor: Vector2, body_size: Vector2, footprint: Vector2, viewpo
 		var distance := 17.0 + ring * (body_size.y + 7)
 		var offsets: Array[Vector2] = [Vector2(-body_size.x / 2, -body_size.y - distance), Vector2(-body_size.x / 2, distance), Vector2(distance, -body_size.y / 2), Vector2(-footprint.x - distance, -body_size.y / 2)]
 		for offset: Vector2 in offsets:
-			var candidate := _clamp_label(Rect2(anchor + offset, footprint), anchor, viewport_size)
-			if _free(candidate, placed): return candidate
-	return _clamp_label(rect, anchor, viewport_size)
+			var candidate := _clamp_label(Rect2(anchor + offset - Vector2(0, 16), footprint + Vector2(0, 16)), anchor, viewport_size)
+			if _free(candidate, placed):
+				candidate.position.y += 16; candidate.size.y -= 16
+				return candidate
+	var fallback := _clamp_label(Rect2(rect.position - Vector2(0,16), rect.size + Vector2(0,16)), anchor, viewport_size)
+	fallback.position.y += 16; fallback.size.y -= 16
+	return fallback
 
 func _known_route(overlay: Control, travel: Dictionary, friendly: bool) -> Array[String]:
 	var result: Array[String] = []
@@ -278,6 +282,7 @@ func _draw_card(overlay: Control, record: Dictionary) -> void:
 		var start: Vector2 = record.anchor + direction.normalized() * minf(12, direction.length())
 		overlay.draw_line(start, closest, Color("#12232c"), 3, true)
 		overlay.draw_line(start, closest, color, 1, true)
+	_draw_general_stars(overlay, rect, int(record.army.get("general_stars", 0)), scale)
 	if record.closeup:
 		_badge.paint(overlay, record, color)
 		return
@@ -305,6 +310,20 @@ func _draw_card(overlay: Control, record: Dictionary) -> void:
 		var pixels := roundi(12 * scale)
 		var dimensions: Vector2 = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels)
 		overlay.draw_string(overlay.font, eta.get_center() + Vector2(-dimensions.x / 2, overlay.font.get_ascent(pixels) / 2 - 1), record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, Color("#f4e3ba"))
+
+
+func _draw_general_stars(overlay: Control, rect: Rect2, count: int, scale: float) -> void:
+	count = clampi(count, 0, 3)
+	var radius := 5.0 * scale
+	for index in count:
+		var center := Vector2(rect.get_center().x + (float(index) - float(count - 1) / 2.0) * radius * 2.3, rect.position.y - radius - 2.0)
+		var points := PackedVector2Array()
+		for vertex in 10:
+			var angle := -PI / 2.0 + float(vertex) * TAU / 10.0
+			points.append(center + Vector2(cos(angle), sin(angle)) * radius * (1.0 if vertex % 2 == 0 else .44))
+		overlay.draw_colored_polygon(points, Color("#f6ce55"))
+		points.append(points[0])
+		overlay.draw_polyline(points, Color("#654820"), 1.0, true)
 
 func _draw_swords(overlay: Control, point: Vector2) -> void:
 	overlay.draw_circle(point, 12, Color("#10212a"))

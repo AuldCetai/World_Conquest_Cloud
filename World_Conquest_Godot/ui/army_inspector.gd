@@ -263,6 +263,16 @@ func show_selection(selected: Array) -> void:
 			panel.add_child(content)
 			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;content.add_child(label)
 			rows[id]={"panel":panel,"label":label,"content":content}
+		if army.get("owner")==app.state.player_tag:
+			var origins_signature: Array=[]
+			for regiment: Dictionary in army.get("regiments",[]):
+				var company:=str(regiment.get("ronin_company",""))
+				if not company.is_empty() and not company in origins_signature:origins_signature.append(company)
+			origins_signature.sort()
+			if rows[id].get("origins_signature",null)!=origins_signature:
+				if rows[id].has("origins"):rows[id].content.remove_child(rows[id].origins);rows[id].origins.queue_free()
+				var origins:=preload("res://ui/ronin_origins.gd").new();rows[id].content.add_child(origins);origins.configure(app,id);rows[id].origins=origins;rows[id].origins_signature=origins_signature
+
 		var known: bool=bool(army.get("known_strength",false)) or army.get("owner")==app.state.player_tag
 		var career: Dictionary = army.get("jp_command", {}) if known else {}
 		if rows[id].has("command"):
@@ -282,7 +292,8 @@ func show_selection(selected: Array) -> void:
 			if requested:
 				var country: Dictionary=app.state.countries.get(army.owner,{})
 				var wait := "Delivering replacements"
-				if not supply.connected: wait="Replacements paused · supply cut off"
+				if not army.get("replacement_home",false): wait="Replacements paused · own core province required"
+				elif not supply.connected: wait="Replacements paused · supply cut off"
 				elif army.status not in ["stationed","visiting"]: wait="Replacements paused · army must rest"
 				elif country.get("manpower",0)<=0: wait="Replacements paused · no manpower"
 				elif country.get("treasury",0)<=0: wait="Replacements paused · no gold"
@@ -328,6 +339,7 @@ func show_selection(selected: Array) -> void:
 			lines.append("General: "+general)
 			for regiment: Dictionary in army.get("regiments", []):
 				var display := JapanUnitRoster.display_name(app.state.military, regiment.unit)
+				if regiment.get("peasant",str(regiment.unit) in ["infantry","militia"]):display+=" [Peasant]"
 				lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
 		else:
 			rows[id].label.set_meta("character_id","")

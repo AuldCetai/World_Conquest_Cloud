@@ -1,12 +1,12 @@
-﻿extends VBoxContainer
+extends VBoxContainer
 const Native=preload("res://ui/native_campaign.gd")
 const Gate=preload("res://ui/value_requirements.gd")
 func configure(app: Control) -> void:
 	var data:=Native.invoke("country");var country: Dictionary=data.country;var rules: Dictionary=data.rules
 	app._label(self,"Government: "+str(country.get("government_type","monarchy")).capitalize())
 	var options: Dictionary=Native.invoke("reform_options").get("options",{})
-	for tier in range(1,4):
-		app._label(self,"Reform tier "+str(tier))
+	for tier in range(1,6):
+		app._label(self,"Reform tier %d · unlocks %d" % [tier,1400+(tier-1)*50])
 		var row:=HFlowContainer.new();add_child(row)
 		for id: String in rules.get("government_reforms",{}).get(str(country.government_type),{}).get(str(tier),{}):
 			var spec: Dictionary=rules.government_reforms[country.government_type][str(tier)][id]
@@ -14,5 +14,5 @@ func configure(app: Control) -> void:
 			var button: Button=app._button(row,str(spec.name)+(" (enacted)" if active else ""),func():await app._act("reform",{"tier":tier,"reform":id}))
 			button.name=id;button.disabled=not str(options.get(id,{}).get("reason","")).is_empty()
 			button.icon=app._texture("res://assets/ui/laws/administration.svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",24)
-			button.tooltip_text="%.2f gold / %.2f prestige. One reform per tier; 365-day replacement cooldown.\n%s" % [float(spec.gold)*(1+float(country.get("inflation",0))/100),float(spec.prestige)*(1+float(country.get("corruption",0))/100+(0.25 if int(country.get("bankrupt_until",-1))>int(app.state.day) else 0)),options.get(id,{}).get("reason","")]+Gate.effects(spec,rules.axes)+Gate.describe(spec,rules.axes)
+			button.tooltip_text="Annual reward: %s\n%.2f gold / %.2f prestige. One reform per tier; 365-day replacement cooldown.\n%s" % [str(spec.get("annual_reward",{})),float(spec.gold)*(1+float(country.get("inflation",0))/100),float(spec.prestige)*(1+float(country.get("corruption",0))/100+(0.25 if int(country.get("bankrupt_until",-1))>int(app.state.day) else 0)),options.get(id,{}).get("reason","")]+Gate.effects(spec,rules.axes)+Gate.describe(spec,rules.axes)
 		add_child(HSeparator.new())

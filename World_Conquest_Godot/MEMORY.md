@@ -158,3 +158,65 @@
   for missing/outdated images while the country list remains usable.
 - Preserve existing palette colours when unchanged; no runtime atlas generation,
   Python dependency at launch, geometry/save/native changes for this fix.
+
+## Personnel and command v259 - 2026-12-17
+
+Japan branch only:
+- Estate names: Ichimon (ruling house), Buke (warrior houses), Machishu (townspeople),
+  Jisha (temples/shrines), Hyakusho (peasants). Internal estate/privilege IDs unchanged.
+  These are functional equivalents for this model, not a formal caste code for 1400.
+- Imperial Court moves from Country to the bottom bar, with one viewport-bounded
+  reusable window. Existing support/prestige/Kyoto ownership requirements stay.
+- Own hired ronin display origin flags on the army sidebar. Right-click a promise
+  flag opens current origin-core targets; buttons inspect/centre those provinces.
+  Public contract views reject other owners and paid contracts cannot expose a pledge.
+
+Shared personnel and services:
+- Visible army badges show 0-3 gold stars above their centre. Personal Military
+  0 gives none; 1-2 gives 1; 3-4 gives 2; 5-6 gives 3. No commander/retired/dead gives 0.
+  Foreign strength and commander identity remain hidden; unseen armies stay hidden.
+- Replacing a commander imposes 45 days of unavailability on the dismissed leader.
+  Assigned leaders cannot transfer around that gate. Merges clean assignments and
+  apply the same dismissal rest. Ronin commanders are locked against manual changes;
+  different ronin commanders cannot merge. Death replacement/cadet detachments remain.
+- Reserve maximum = owned, controlled population x conscription fraction x current
+  Authority. Default 2%; editable laws offer 1/2/5/10/20/25%. Reserve recovery takes
+  two years at base rate, with saved fractional credit and integer-person delivery.
+  Existing recruitment continues to spend manpower. This is a reserve eligibility
+  model, not an additional daily population simulation or a new army force limit.
+- Only Peasant infantry/militia receive replacements, on an owned, controlled core.
+  Regional daily supply/replacement behavior is preserved. New regiments have an
+  explicit marker; old basic regiments are recognized without rewriting their IDs.
+- During war: call 200 peasants on an owned core, or impress one 100-person temporary
+  regiment per occupied Area. Deduct rural residents; apply 1825-day local production
+  -15%/Authority-15 and shared local levy/impressment cooldown. Area impressment also
+  has an 1825-day cooldown. At peace survivors return home, casualties stay lost;
+  shortages preserve buildings and their reservations. Penalties do not disappear
+  on demobilization. Peace staging returns survivors before annexation cleanup.
+- Ninja is the displayed Adventurer role; saved keys/person identity stay intact.
+  New assassination/research-theft missions reserve tracked agents, have skill-based
+  saved-RNG outcomes, hostile diplomatic consequences and yearly per-target cooldowns.
+  An assassination ends if the targeted ruler changes. Research theft requires
+  knowledge the target has and pays research points. Existing merchant/priest tasks
+  remain. General personalities are descriptive; saved talents give +1 to one combat
+  specialty, capped 6, applied once. Family-command replacements also gain details.
+- Laws have continuing benefits/downside and cost prestige plus ruler legitimacy,
+  without gold. Reforms pay configured annual grants instead of passive effects;
+  five tiers unlock 1400/1450/1500/1550/1600. Receipts prevent reload/repeat gifts.
+  Existing selected higher-tier reforms are retained; missing receipts start at the
+  current year. Japan ignores/hides Values; regional Values/type gates stay active.
+- Monthly AI uses shared validated commands. Mobilization reuses the ownership
+  scope plus adjacent/army front provinces; temporary daily work tracks sources and
+  returns, without adding a full-map pass when no service exists. Annual grants
+  have a year guard. New commands are covered by the AI integration registry.
+- 106 flat flags have vector masters, including 34 cleaned Japanese mon. Remove
+  printed clan IDs, centre crests and improve contrast; preserve the original motifs.
+  Detailed supplied heraldry and existing SVGs remain. These are stylized artwork,
+  not newly authenticated historical heraldry. Original assets/checksums are kept.
+  Shared loading uses source-hash guards, mipmaps, bounded 256x171 vector uploads and
+  a 32-entry cache. No runtime tracing. A Japanese raster flag gains about 0.03 MiB
+  including mipmaps; wider existing raster/SVG sources keep their former behavior.
+
+- Future tasks must preserve provenance/cooldown and once-only annual receipts.
+- Keep new layers separable: manpower.hpp, mobilization.hpp, agent_operations.hpp.
+- Preserve regional feature gates. No whole-branch merge or Legacy/ZIP uploads.

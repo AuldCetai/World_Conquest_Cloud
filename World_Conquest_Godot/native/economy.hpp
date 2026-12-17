@@ -253,7 +253,9 @@ inline bool valid_labor(const json& p,const json& labor,const std::string& kind,
     const auto gap=num(labor,kind)-num(p,kind);
     if(gap<=0.)return true;
     const auto& vacancies=object(p,"jp_vacancies");
-    return japan && vacancies.contains(kind) && vacancies.at(kind).is_number_integer() && gap<=num(vacancies,kind);
+    const auto& service=object(p,"service_vacancies");
+    return (japan && vacancies.contains(kind) && vacancies.at(kind).is_number_integer() && gap<=num(vacancies,kind)) ||
+        (p.contains("levy_cooldown_until") && service.contains(kind) && service.at(kind).is_number_integer() && num(service,kind)>=0 && gap<=num(service,kind));
 }
 
 // Local result deliberately honors an explicit `active` flag, as in Economy;
@@ -262,7 +264,7 @@ inline json province_economy(const json& province,const json& config,const json&
     using namespace economy_detail;
     double gross=0,operating=0,fixed_upkeep=0,capacity=0,exports=0,crafts=0;
     const auto labor=labor_used(province,config);
-    const bool vacancies=province.contains("jp_vacancies");
+    const bool vacancies=province.contains("jp_vacancies")||province.contains("service_vacancies");
     const auto& catalog=object(config,"buildings");
     for(const auto& key:building_keys(province)) {
         auto spec=catalog.find(key);
@@ -665,10 +667,11 @@ inline json economy_model(const json& world,const json& config,const std::string
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
         if(japan && dutch::founded(p))v["dutch_bonus"]=dutch::bonus(p);
         if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
+        if(p.contains("service_vacancies")){v["service_vacancies"]=p["service_vacancies"];v["levy_cooldown_until"]=p["levy_cooldown_until"];}
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
         if(p.contains("weather_effects"))v["weather_effects"]=p["weather_effects"];
-        v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
+        v["levy_production_multiplier"]=num(p,"levy_production_multiplier",1.);v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
         data["provinces"][it.key()]=v;
     }
     auto scenario=str(world,"scenario",str(world,"scenario_id",str(world,"map_id",str(world,"id","world_1400"))));

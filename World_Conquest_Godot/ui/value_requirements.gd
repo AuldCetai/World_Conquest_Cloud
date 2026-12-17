@@ -1,6 +1,7 @@
-﻿extends RefCounted
+extends RefCounted
 static func allowed(country: Dictionary, spec: Dictionary) -> bool:
 	if spec.has("government_types") and not str(country.get("government_type","")) in spec.government_types:return false
+	if country.get("ignore_values_requirements",false):return true
 	for axis: String in spec.get("requires_values",{}):
 		if not country.get("values",{}).has(axis):return false
 		var limit: float=spec.requires_values[axis];var value: float=country.values[axis]

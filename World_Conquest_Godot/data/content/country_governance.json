@@ -36,10 +36,12 @@
             "authority": -1
           },
           "effects": {
-            "authority_bonus": 5
+            "authority_bonus": 5,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "royal_council": {
           "name": "Royal council",
@@ -48,13 +50,15 @@
             "society": 1
           },
           "effects": {
-            "income_multiplier": 1.05
+            "income_multiplier": 1.0185,
+            "army_upkeep_multiplier": 1.03
           },
-          "gold": 50,
+          "gold": 0,
           "prestige": 5,
           "government_types": [
             "monarchy"
-          ]
+          ],
+          "legitimacy": 5
         },
         "professional_offices": {
           "name": "Professional offices",
@@ -63,13 +67,15 @@
             "authority": 1
           },
           "effects": {
-            "manpower_multiplier": 1.08
+            "manpower_multiplier": 1.08,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
+          "gold": 0,
           "prestige": 5,
           "requires_values": {
             "progress": 1
-          }
+          },
+          "legitimacy": 5
         }
       }
     },
@@ -84,10 +90,12 @@
             "society": -1
           },
           "effects": {
-            "income_multiplier": 1.08
+            "income_multiplier": 1.0476,
+            "army_upkeep_multiplier": 1.03
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "protected_guilds": {
           "name": "Protected guilds",
@@ -96,10 +104,12 @@
             "progress": -1
           },
           "effects": {
-            "army_upkeep_multiplier": 0.92
+            "army_upkeep_multiplier": 0.92,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "closed_ports": {
           "name": "Closed ports",
@@ -111,8 +121,9 @@
             "authority_bonus": 8,
             "income_multiplier": 0.95
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         }
       }
     },
@@ -127,10 +138,12 @@
             "society": -1
           },
           "effects": {
-            "manpower_multiplier": 1.06
+            "manpower_multiplier": 1.06,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "communal_duties": {
           "name": "Communal duties",
@@ -139,10 +152,12 @@
             "authority": 1
           },
           "effects": {
-            "army_upkeep_multiplier": 0.94
+            "army_upkeep_multiplier": 0.94,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "royal_service": {
           "name": "Royal service",
@@ -151,10 +166,12 @@
             "progress": -1
           },
           "effects": {
-            "manpower_multiplier": 1.1
+            "manpower_multiplier": 1.1,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         }
       }
     },
@@ -170,10 +187,12 @@
           },
           "effects": {
             "heretic_tolerance": 2,
-            "heathen_tolerance": 2
+            "heathen_tolerance": 2,
+            "income_multiplier": 0.97
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "confessional_state": {
           "name": "Confessional state",
@@ -185,8 +204,9 @@
             "authority_bonus": 10,
             "heretic_tolerance": -1
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
         },
         "civil_guarantees": {
           "name": "Civil guarantees",
@@ -199,8 +219,81 @@
             "heathen_tolerance": 1,
             "income_multiplier": 0.98
           },
-          "gold": 50,
-          "prestige": 5
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5
+        }
+      }
+    },
+    "conscription": {
+      "name": "Conscription",
+      "icon": "manpower",
+      "laws": {
+        "voluntary": {
+          "name": "Voluntary service",
+          "gold": 0,
+          "prestige": 3,
+          "legitimacy": 3,
+          "effects": {
+            "conscription_fraction": 0.01,
+            "income_multiplier": 1.0,
+            "army_upkeep_multiplier": 1.05
+          }
+        },
+        "limited": {
+          "name": "Limited levies",
+          "gold": 0,
+          "prestige": 5,
+          "legitimacy": 5,
+          "effects": {
+            "conscription_fraction": 0.02,
+            "income_multiplier": 0.98,
+            "army_upkeep_multiplier": 1.0
+          }
+        },
+        "extensive": {
+          "name": "Extensive levies",
+          "gold": 0,
+          "prestige": 8,
+          "legitimacy": 8,
+          "effects": {
+            "conscription_fraction": 0.05,
+            "income_multiplier": 0.94,
+            "army_upkeep_multiplier": 1.05
+          }
+        },
+        "general": {
+          "name": "General conscription",
+          "gold": 0,
+          "prestige": 12,
+          "legitimacy": 10,
+          "effects": {
+            "conscription_fraction": 0.1,
+            "income_multiplier": 0.88,
+            "army_upkeep_multiplier": 1.1
+          }
+        },
+        "total": {
+          "name": "Total mobilization",
+          "gold": 0,
+          "prestige": 18,
+          "legitimacy": 15,
+          "effects": {
+            "conscription_fraction": 0.2,
+            "income_multiplier": 0.75,
+            "army_upkeep_multiplier": 1.2
+          }
+        },
+        "scraping": {
+          "name": "Scraping the barrel",
+          "gold": 0,
+          "prestige": 25,
+          "legitimacy": 20,
+          "effects": {
+            "conscription_fraction": 0.25,
+            "income_multiplier": 0.6,
+            "army_upkeep_multiplier": 1.3
+          }
         }
       }
     }
@@ -1279,87 +1372,115 @@
       "1": {
         "estate_crown": {
           "name": "Crown and estates",
-          "values": {
-            "authority": 1
-          },
-          "effects": {
-            "authority_bonus": 3
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 3
+          }
         },
         "free_charters": {
           "name": "Free subject charters",
-          "values": {
-            "authority": -1
-          },
-          "effects": {
-            "income_multiplier": 1.03
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 40
+          }
         }
       },
       "2": {
         "crown_offices": {
           "name": "Crown offices",
-          "values": {
-            "authority": 1
-          },
-          "effects": {
-            "authority_bonus": 5
-          },
+          "values": {},
           "requires_values": {
             "authority": 1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 6
+          }
         },
         "chartered_diets": {
           "name": "Chartered diets",
-          "values": {
-            "authority": -1
-          },
-          "effects": {
-            "manpower_multiplier": 1.05
-          },
+          "values": {},
           "requires_values": {
             "authority": -1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "manpower": 400
+          }
         }
       },
       "3": {
         "central_chancery": {
           "name": "Central chancery",
-          "values": {
-            "progress": 1
-          },
-          "effects": {
-            "income_multiplier": 1.08
-          },
+          "values": {},
           "requires_values": {
             "authority": 2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 120
+          }
         },
         "constitutional_crown": {
           "name": "Constitutional crown",
-          "values": {
-            "progress": 1
-          },
-          "effects": {
-            "income_multiplier": 1.06
-          },
+          "values": {},
           "requires_values": {
             "authority": -2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 120
+          }
+        }
+      },
+      "4": {
+        "monarchy_treasury_4": {
+          "name": "Expanded treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 160
+          },
+          "values": {}
+        },
+        "monarchy_service_4": {
+          "name": "Expanded service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 800
+          },
+          "values": {}
+        }
+      },
+      "5": {
+        "monarchy_treasury_5": {
+          "name": "Consolidated treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 200
+          },
+          "values": {}
+        },
+        "monarchy_service_5": {
+          "name": "Consolidated service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 1000
+          },
+          "values": {}
         }
       }
     },
@@ -1367,87 +1488,115 @@
       "1": {
         "merchant_council": {
           "name": "Merchant council",
-          "values": {
-            "commerce": -1
-          },
-          "effects": {
-            "income_multiplier": 1.03
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 40
+          }
         },
         "civic_assembly": {
           "name": "Civic assembly",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "manpower_multiplier": 1.03
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "manpower": 200
+          }
         }
       },
       "2": {
         "free_ports": {
           "name": "Free ports",
-          "values": {
-            "commerce": -1
-          },
-          "effects": {
-            "income_multiplier": 1.05
-          },
+          "values": {},
           "requires_values": {
             "commerce": -1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 80
+          }
         },
         "guild_councils": {
           "name": "Guild councils",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "authority_bonus": 4
-          },
+          "values": {},
           "requires_values": {
             "society": 1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 6
+          }
         }
       },
       "3": {
         "commercial_league": {
           "name": "Commercial league",
-          "values": {
-            "progress": 1
-          },
-          "effects": {
-            "income_multiplier": 1.08
-          },
+          "values": {},
           "requires_values": {
             "commerce": -2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 120
+          }
         },
         "civic_commons": {
           "name": "Civic commons",
-          "values": {
-            "progress": 1
-          },
-          "effects": {
-            "manpower_multiplier": 1.08
-          },
+          "values": {},
           "requires_values": {
             "society": 2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "manpower": 600
+          }
+        }
+      },
+      "4": {
+        "republic_treasury_4": {
+          "name": "Expanded treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 160
+          },
+          "values": {}
+        },
+        "republic_service_4": {
+          "name": "Expanded service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 800
+          },
+          "values": {}
+        }
+      },
+      "5": {
+        "republic_treasury_5": {
+          "name": "Consolidated treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 200
+          },
+          "values": {}
+        },
+        "republic_service_5": {
+          "name": "Consolidated service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 1000
+          },
+          "values": {}
         }
       }
     },
@@ -1455,87 +1604,115 @@
       "1": {
         "canon_rule": {
           "name": "Canon rule",
-          "values": {
-            "progress": -1
-          },
-          "effects": {
-            "authority_bonus": 3
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 3
+          }
         },
         "charitable_chapters": {
           "name": "Charitable chapters",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "heathen_tolerance": 1
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "prestige": 3
+          }
         }
       },
       "2": {
         "ecclesial_courts": {
           "name": "Ecclesial courts",
-          "values": {
-            "progress": -1
-          },
-          "effects": {
-            "authority_bonus": 5
-          },
+          "values": {},
           "requires_values": {
             "progress": -1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 6
+          }
         },
         "communal_orders": {
           "name": "Communal orders",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "heretic_tolerance": 1
-          },
+          "values": {},
           "requires_values": {
             "society": 1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "prestige": 6
+          }
         }
       },
       "3": {
         "sacred_chancery": {
           "name": "Sacred chancery",
-          "values": {
-            "authority": 1
-          },
-          "effects": {
-            "income_multiplier": 1.06
-          },
+          "values": {},
           "requires_values": {
             "progress": -2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 120
+          }
         },
         "conciliar_rule": {
           "name": "Conciliar rule",
-          "values": {
-            "authority": -1
-          },
-          "effects": {
-            "heathen_tolerance": 2
-          },
+          "values": {},
           "requires_values": {
             "society": 2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "prestige": 9
+          }
+        }
+      },
+      "4": {
+        "theocracy_treasury_4": {
+          "name": "Expanded treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 160
+          },
+          "values": {}
+        },
+        "theocracy_service_4": {
+          "name": "Expanded service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 800
+          },
+          "values": {}
+        }
+      },
+      "5": {
+        "theocracy_treasury_5": {
+          "name": "Consolidated treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 200
+          },
+          "values": {}
+        },
+        "theocracy_service_5": {
+          "name": "Consolidated service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 1000
+          },
+          "values": {}
         }
       }
     },
@@ -1543,87 +1720,115 @@
       "1": {
         "clan_council": {
           "name": "Clan council",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "manpower_multiplier": 1.03
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "manpower": 200
+          }
         },
         "war_chiefs": {
           "name": "War chiefs",
-          "values": {
-            "authority": 1
-          },
-          "effects": {
-            "army_upkeep_multiplier": 0.97
-          },
+          "values": {},
           "requires_values": {},
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "prestige": 3
+          }
         }
       },
       "2": {
         "clan_compacts": {
           "name": "Clan compacts",
-          "values": {
-            "society": 1
-          },
-          "effects": {
-            "authority_bonus": 4
-          },
+          "values": {},
           "requires_values": {
             "society": 1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "legitimacy": 6
+          }
         },
         "chiefs_retinues": {
           "name": "Chiefs retinues",
-          "values": {
-            "authority": 1
-          },
-          "effects": {
-            "manpower_multiplier": 1.05
-          },
+          "values": {},
           "requires_values": {
             "authority": 1
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "manpower": 400
+          }
         }
       },
       "3": {
         "tribal_federation": {
           "name": "Tribal federation",
-          "values": {
-            "authority": -1
-          },
-          "effects": {
-            "income_multiplier": 1.06
-          },
+          "values": {},
           "requires_values": {
             "society": 2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "gold": 120
+          }
         },
         "hereditary_chiefs": {
           "name": "Hereditary chiefs",
-          "values": {
-            "progress": -1
-          },
-          "effects": {
-            "army_upkeep_multiplier": 0.93
-          },
+          "values": {},
           "requires_values": {
             "authority": 2
           },
           "gold": 50,
-          "prestige": 5
+          "prestige": 5,
+          "annual_reward": {
+            "prestige": 9
+          }
+        }
+      },
+      "4": {
+        "tribal_treasury_4": {
+          "name": "Expanded treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 160
+          },
+          "values": {}
+        },
+        "tribal_service_4": {
+          "name": "Expanded service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 800
+          },
+          "values": {}
+        }
+      },
+      "5": {
+        "tribal_treasury_5": {
+          "name": "Consolidated treasury",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "gold": 200
+          },
+          "values": {}
+        },
+        "tribal_service_5": {
+          "name": "Consolidated service",
+          "gold": 100,
+          "prestige": 10,
+          "annual_reward": {
+            "manpower": 1000
+          },
+          "values": {}
         }
       }
     }
@@ -1696,6 +1901,20 @@
         "days": 180,
         "gold": 100,
         "description": "+1 Infrastructure development, maximum20."
+      },
+      "assassinate_ruler": {
+        "name": "Assassinate ruler",
+        "role": "adventurer",
+        "days": 180,
+        "gold": 100,
+        "description": "Target the current ruler. Success depends on Ninja military skill and the ruler's defensive skill; the mission ends if the ruler changes. Every attempt costs 2 Infamy and 30 opinion. One attempt per target per year. Current success chance: 30% + 7 percentage points per Ninja Military skill - 2.5 per ruler Military skill (bounds 10%-85%)."
+      },
+      "steal_technology": {
+        "name": "Steal research",
+        "role": "adventurer",
+        "days": 90,
+        "gold": 75,
+        "description": "Requires knowledge your country lacks. Success grants 200 + 50 per Military skill research points. Same discovery risks and yearly target cooldown."
       }
     }
   },

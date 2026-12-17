@@ -27,13 +27,14 @@
 #include "japan_maritime.hpp"
 #include "japan_relations_view.inc.hpp"
 #include "modifier_view.hpp"
+#include "mobilization.hpp"
 
 namespace wc {
 class Simulation {
 public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 256}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 259}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -152,6 +153,10 @@ public:
         if(command=="modifiers")return {{"ok",true},{"modifiers",modifier_view::rows(state,in.value("scope",std::string("country")),in.value("id",player))}};
         if(command=="imperial_court")return jp_service::court_view(state,player);
         if(command=="imperial_order")return record(jp_service::court_order(state,player,in.value("action",std::string{})),true);
+        if(command=="peasant_levy")return record(mobilization::raise(state,player,in.at("province"),in.value("impress",false)));
+        if(command=="levy_options"){const auto province=in.value("province",std::string{});return {{"ok",true},{"levy",mobilization::block(state,player,province,false)},{"impress",mobilization::block(state,player,province,true)}};}
+        if(command=="army_contracts")return jp_service::army_contracts(state,player,in.value("army",std::string{}));
+        if(command=="ronin_targets")return jp_service::restoration_targets(state,player,in.value("army",std::string{}),in.value("company",std::string{}));
         if(command=="ronins")return jp_service::view(state,player);
         if(command=="hire_ronin")return record(jp_service::hire(state,player,in.value("company",std::string{}),in.value("contract",std::string{})),true);
         if(command=="persons")return people::court_view(state,in.value("country",player));
@@ -161,7 +166,14 @@ public:
         if(command=="reform_options"){json options=json::object();const auto type=systems::text(state["countries"][player],"government_type");for(const auto& tier:systems::obj(systems::obj(country_rules,"government_reforms"),type).items())for(const auto& item:tier.value().items())options[item.key()]={{"tier",std::stoi(tier.key())},{"reason",country_reform_block(state,player,std::stoi(tier.key()),item.key())}};return {{"ok",true},{"options",options}};}
         if(command=="marriage_options")return {{"ok",true},{"reason",people::royal_marriage_block(state,player,in.value("country",std::string{}))}};
         if(command=="hire_person")return record(people::hire(state,player,in.value("role",std::string{})));
-        if (command == "country")return {{"ok",true},{"country",state["countries"][player]},{"rules",country_rules}};
+        if (command == "country"){
+            auto display=country_rules;if(state.value("id",std::string{})=="japan_1400"){
+                display["axes"]=json::array();
+                for(auto& category:display["categories"])for(auto& law:category["laws"]){law.erase("values");law.erase("requires_values");}
+                for(auto& government:display["government_reforms"])for(auto& tier:government)for(auto& reform:tier){reform.erase("values");reform.erase("requires_values");}
+            }
+            return {{"ok",true},{"country",state["countries"][player]},{"rules",display}};
+        }
         if (command == "enact_law")return record(country_enact_law(state,player,in.at("category"),in.at("law")));
         if (command == "road_quote"){
             if(!intelligence_explored(state,id,player))return fail("Explore this road first.");
@@ -262,6 +274,7 @@ public:
             }
             if (command == "peace_preview") return peace_preview(state, offer, unconditional,force_accept);
             auto result = peace_commit(state, offer, month_index(), unconditional,force_accept);
+            if(result.value("ok",false))mobilization::daily(state);
             if (result.value("ok", false)) {
                 check_victory();
                 intelligence_update(state);
@@ -470,7 +483,7 @@ private:
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         intelligence_update(state);
         remember_active_countries(state);
-        economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);
+        economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);military_initialize(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
         apply_map_default(in);
         return snapshot();
@@ -543,6 +556,7 @@ private:
                 }
             }
         }
+        mobilization::validate(restored);military_initialize(restored);
         const auto peace_validation = peace_validate_state(restored);
         if (!peace_validation.value("ok", false)) return peace_validation;
         peace_initialize(restored);
@@ -617,7 +631,7 @@ private:
             }
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
-            {jp_service::court_ai(state,tag);jp_service::ai(state,tag);ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);}
+            {jp_service::court_ai(state,tag);jp_service::ai(state,tag);ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));}
         if(society_changed)systems::refresh_religion(state);
     }
 
@@ -652,6 +666,7 @@ private:
             log("Rebellion in " + province + ".");
         }
         actors::daily(state);
+        country_annual_reforms(state);
         monthly_maintenance();
         {
             std::optional<military_detail::CapitalScope> observed;
@@ -670,6 +685,7 @@ private:
             }
         }
         jp_service::daily(state);
+        mobilization::daily(state);
         campaign_events::advance(state, event_rules, prices);
         const bool changed_by_events=japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
