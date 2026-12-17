@@ -1,4 +1,14 @@
-WORLD CONQUEST v257 - Sea and animated overlays in every mapmode (2026-12-17)
+WORLD CONQUEST v258 - Restore the Japan nation selector (2026-12-17)
+
+Other nations now displays Japan's atlas again. The preview metadata was stale
+after Nitta/Kusunoki and core additions, so the existing integrity guard rejected
+it. Japan's baked atlas has been refreshed against current data; all image bytes
+and existing country colours are unchanged. Strict source checks remain enabled.
+
+If an atlas is missing/outdated later, a separate notice remains visible while
+the country list still works; choosing a country no longer hides that warning.
+Only the current Japan branch changed. The multi-map baseline and PreJapan archive
+remain untouched. Focused evidence:reports/VALIDATION_V258.txt.
 
 Water/clouds, gulls, whales, local road traffic, river water, developed fishing
 harbors and workshop smoke no longer disappear when switching to analytical

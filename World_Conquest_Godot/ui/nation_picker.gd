@@ -14,6 +14,7 @@ var preview: Dictionary
 var selected := ""
 var map: Control
 var caption: Label
+var preview_notice: Label
 var play: Button
 var country_search: LineEdit
 var country_list: OptionButton
@@ -83,6 +84,10 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	map.draw.connect(_draw_map)
 	map.gui_input.connect(_pick)
 	map.resized.connect(map.queue_redraw)
+	preview_notice = host._label(self, "The atlas is unavailable. Choose a nation from the list.")
+	preview_notice.name = "PreviewStatus"
+	preview_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	preview_notice.visible = false
 	var countries := HBoxContainer.new()
 	add_child(countries)
 	country_search = LineEdit.new()
@@ -103,8 +108,6 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 		if selected in country_tags: nation_chosen.emit(selected))
 	play.disabled = true
 	_filter_countries("")
-	if not valid_preview:
-		caption.text = "Map preview unavailable or out of date. Every playable nation remains available in the country list."
 	_mode("political")
 	if host.country_menu.selected >= 0: select_nation(str(host.country_menu.get_item_metadata(host.country_menu.selected).tag))
 
@@ -165,6 +168,7 @@ func _mode(value: String) -> void:
 		if image != null and not image.is_empty():
 			if atlas_labels: image.generate_mipmaps()
 			texture = ImageTexture.create_from_image(image)
+	if is_instance_valid(preview_notice): preview_notice.visible = texture == null or picks == null
 	if is_instance_valid(map): map.queue_redraw()
 
 func _extent() -> Vector2:
@@ -210,7 +214,7 @@ func _draw_map() -> void:
 		var position := map_rect().position + point * map_rect().size
 		map.draw_circle(position, 5, Color("#f2d472"),true,-1.0,atlas_labels!=null)
 		map.draw_arc(position, 7, 0, TAU, 24, Color.WHITE, 2, true)
-	if atlas_labels:
+	if atlas_labels and texture != null:
 		_layout_labels()
 		atlas_labels.draw(map, selected)
 

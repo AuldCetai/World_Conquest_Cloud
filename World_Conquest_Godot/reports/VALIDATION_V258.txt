@@ -1,0 +1,47 @@
+JAPAN NATION SELECTOR v258 - 2026-12-17
+Branch:Not-main; parent:140c7dc0f7b716b0826eec3446194b31e6b91d01.
+
+Confirmed existing regression
+The Japan preview map_sha256 still referred to dabd4b8d... while the maintained
+map.json was 8fbdaa7a... after Nitta/Kusunoki landless-clan records and core edits.
+Polygon hashes matched. The picker correctly rejected stale data, then selecting
+the recommended country overwrote its warning caption and left an unexplained
+blank map. PreJapan and the multi-map baseline had valid previews; neither changed.
+
+Fix
+Re-ran only Japan's existing offline prepare_campaign_previews.prepare(entry).
+index.json now matches the maintained source. country_colors.json adds only JKUS
+and JNIT; every existing palette value and every preview PNG/import byte matches
+before. No map.json, polygons, source ownership/IDs or game data changed.
+Separate PreviewStatus remains visible for unavailable atlas data regardless of
+country selection; the list remains functional. Strict map/polygon guards stay
+enabled. Skip atlas label layout without a texture. English/Hungarian notice.
+
+Focused validation
+PASS:3 unittest tests,exit0 (tools/test_nation_picker_preview.py). Current ready
+scenario previews:source hashes,declared image dimensions,complete current land
+pick rows,valid RGB pick IDs,current owner/name and playable country pick points.
+Changed Python test module compiles. Old v244 tests were not run:their historical
+1280x720 cap is obsolete for Japan's 1800x1440 atlas. No unrelated AI/turn tests.
+PASS:GDScript main dependency check,exit0.
+PASS:18 actual native GUI assertions,exit0. Normal title/setup/Other nations flow;
+nonempty visible atlas and picking image;all4 preview modes;all advertised country
+points select their owner;zoom;single picker window;close/reopen;no campaign state
+created by picking;stale-source fixture rejected with persistent warning/list use.
+Before:blank actual Japan window reproduced (1 assertion,exit0). Real screenshots:
+reports/nation_picker_v258/japan_before.png
+reports/nation_picker_v258/japan_after.png
+Both inspected. Asset hashes/palette changes:reports/v258_picker_assets.json.
+
+Windows x64,Godot4.7.2 Compatibility/OpenGL3.3,Intel Iris Xe,1400x900. This verifies
+the startup selector,not whole-game/GT510/performance acceptance. No map-renderer
+or simulation work changed;native v256 DLL retained. Existing denied user log and
+root-certificate environment warnings appear before and after. Final logs have
+no script,shader,missing-resource or failed assertion errors. No new game failure.
+The shader/turn benchmark suites were not rerun for this startup metadata/UI fix.
+
+Reproduce from the product directory:
+python -m unittest discover -s tools -p test_nation_picker_preview.py -v
+python -m py_compile tools/test_nation_picker_preview.py
+engine/Godot.exe --headless --path . --script res://ui/main.gd --check-only
+engine/Godot.exe --path . --script res://tools/regression_nation_picker_v258.gd

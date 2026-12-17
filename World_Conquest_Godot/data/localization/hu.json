@@ -2,6 +2,7 @@
   "version": 1,
   "source_language": "en",
   "strings": {
+    "The atlas is unavailable. Choose a nation from the list.": "Az atlasz nem érhető el. Válassz országot a listából.",
     "English": "English",
     "Hungarian": "Magyar",
     "Language": "Nyelv",

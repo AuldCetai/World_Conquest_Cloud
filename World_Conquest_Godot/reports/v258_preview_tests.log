@@ -1,0 +1,8 @@
+test_pick_rows_cover_current_land_and_raster_ids_are_valid (test_nation_picker_preview.NationPickerPreviewTests.test_pick_rows_cover_current_land_and_raster_ids_are_valid) ... ok
+test_preview_sources_and_declared_image_dimensions (test_nation_picker_preview.NationPickerPreviewTests.test_preview_sources_and_declared_image_dimensions) ... ok
+test_suggested_country_points_hit_playable_owned_land (test_nation_picker_preview.NationPickerPreviewTests.test_suggested_country_points_hit_playable_owned_land) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.527s
+
+OK

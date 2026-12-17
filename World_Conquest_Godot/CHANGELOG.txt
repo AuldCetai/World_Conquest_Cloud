@@ -1,3 +1,13 @@
+World Conquest v258 - 2026-12-17
+
+- Refresh Japan's nation-picker manifest after the landless clan/core update.
+  Add palette entries for Nitta/Kusunoki; existing colours and PNGs stay unchanged.
+- Keep unavailable-atlas status separate from the selected-country caption;
+  add its Hungarian translation and skip atlas labels without a texture.
+- Add three offline integrity tests and 18 focused actual picker GUI assertions.
+- No campaign, geometry, native library, storage identity or save-format change.
+  Evidence and before/after screenshots:reports/VALIDATION_V258.txt.
+
 World Conquest v257 - 2026-12-17
 
 - Retain sea/animated scenery in all mapmodes, below borders, fog and tactical UI.

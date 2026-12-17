@@ -1,0 +1,34 @@
+{
+  "changed_files": {
+    "country_colors.json": {
+      "before": {
+        "sha256": "69eb69e1d2843d1ffc3a50c3e00334b2d1dd95cab7f3432ddd7d91c49131c007",
+        "bytes": 868
+      },
+      "after": {
+        "sha256": "a8fd401bec0c38bcec16bfa42fb9c3b4dc3495af2b2d4469ef1be110038926c5",
+        "bytes": 916
+      }
+    },
+    "index.json": {
+      "before": {
+        "sha256": "918285009978d67951f0bf3023754ec79ab21e8359b2ffbf1481b43f88b413b9",
+        "bytes": 208492
+      },
+      "after": {
+        "sha256": "a7c8ec22777739a14c4c0b0b4b004d4d31330719d25690c7569f4054d950b931",
+        "bytes": 208492
+      }
+    }
+  },
+  "palette_changes": {
+    "JKUS": {
+      "before": null,
+      "after": "#826b59"
+    },
+    "JNIT": {
+      "before": null,
+      "after": "#6d7786"
+    }
+  }
+}

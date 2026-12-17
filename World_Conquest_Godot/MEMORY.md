@@ -4,7 +4,7 @@
   Labels/RichTextLabels and tooltips in parchment dialogs. Never inherit dark
   parchment Label colors into a tooltip. Test both supported themes.
 - Left-drag selects own armies; Ctrl-drag adds. Right/middle drag pans.
-- Retain the package location/launcher; active Japan release is v257 on `Not-main`.
+- Retain the package location/launcher; active Japan release is v258 on `Not-main`.
 
 - Preserve historical person provenance internally; do not show approximate-age markers or age uncertainty notes in the UI.
 - Person death chances are hidden unless show_person_chances is enabled. Revealing
@@ -144,3 +144,17 @@
   flock counts to int before looping/modulo. Keep white tooltips/storage identity.
 - Focused native GL evidence and limits:reports/VALIDATION_V257.txt. Effects add
   draw calls; no GT510 or whole-campaign performance certification, no budget rise.
+
+## Japan nation selector v258 - 2026-12-17
+
+- User confirmed current Japan launcher; do not patch archived PreJapan copies.
+- Full map hashes intentionally invalidate baked previews even for landless tags
+  or cores. Rebuild the affected campaign's preview after any map.json edit; never
+  bypass the digest check or hand-stamp a stale manifest. Do not rebake other maps
+  unless requested. The Japan baker's colour ranking includes landless countries.
+- Run tools/test_nation_picker_preview.py via unittest after map metadata edits;
+  checks current ready assets, source hashes, image sizes, pick rows and owners.
+- PreviewStatus is independent of the selected-country caption. It stays visible
+  for missing/outdated images while the country list remains usable.
+- Preserve existing palette colours when unchanged; no runtime atlas generation,
+  Python dependency at launch, geometry/save/native changes for this fix.

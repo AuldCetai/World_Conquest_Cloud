@@ -1,0 +1,85 @@
+{
+  "version": 258,
+  "branch": "Not-main",
+  "source_parent": "140c7dc0f7b716b0826eec3446194b31e6b91d01",
+  "save_format": "world-conquest-godot-1",
+  "optional_fields": [
+    "person_seed",
+    "people.records.*.name_notes",
+    "people.records.*.traits"
+  ],
+  "geography_unchanged": true,
+  "primary_language": "en",
+  "available_languages": [
+    "en",
+    "hu"
+  ],
+  "translation_scope": "Interface catalogue; English fallback for uncatalogued authored narrative.",
+  "native_checks": "Not rerun;native library unchanged from v256",
+  "gui_checks": 18,
+  "retained_japan_service_checks": 67,
+  "native_dll_sha256": "5a8431d8d77a28b1477a2c4edff83f6cf16e142b0fd7512e3f433ab0fc89c92f",
+  "scenario_sha256": {
+    "japan_1400": {
+      "atlas_roads.bin": "ca74d922769a6ec560bfdefeef526ad6c9fd07a7c45183e96bf7ef0c3179a873",
+      "bridges.json": "f29a11404f70a84910dc1e1189bb3e49f7815a197cc1d1db11ece557f2e5ac3a",
+      "building_districts.json": "8ff1548d3d3d0aec9e3d064b2f91eb6f23e7d35c9c0ae12cd5b8345e6522784a",
+      "countryside.bin": "d2391cf19dd0f333b1920fb3b4009e632f6c64c20a6b597ea168a89435e539fe",
+      "district_approaches.json": "67ff2f187fc76f9ab7ba2b0dbceeb27d136d5c27a71383706161d4b187c617dc",
+      "fishing.json": "9b00db47dd0f40a1c4010a44c81548db091676fbbe7448f0c332111367b5bd0c",
+      "fishing_routes.bin": "2a75fbe265e0d84818b38c6f6d874408320f9ba4d4e3c3876bcf92b3cc672121",
+      "geometry_cache.bin": "ba6a5b18482f34743a3994db7d9f3884286a02557ebc71be2f344a7985f10688",
+      "ground.json": "1eec7b97f7a5b57749c7373ad8259977b48433038239a8343778ba8968795c59",
+      "ground_detail.json": "42ff41d9caa5ba7bc092f4136a38cce91f063138775da72074fc236aabb747a9",
+      "harbors.json": "a0424acc655f7d60248b2ad027bbef243a0ad1d4700556e765d902bb1df2224f",
+      "irrigation.json": "34daf996ca1ba0cedb9ec00499cb89a3925cb40288b54ab607fcf81887850882",
+      "irrigation_clearance.json": "04c094f70856e351c78e263fe167085d21936f713de6e9736bcc5bf6abedbce5",
+      "lake_beds.json": "c348fbab5e69a931af89364105c3f924a32cfbefae8ee526e23fee106ffa4507",
+      "landscape.json": "1f003d9d47f028bfd594077212b4b7aeb37ba1024533b25318a081d088f0585f",
+      "map.json": "8fbdaa7a7d0011a5831e9d3463db7922afc898ec4e33650cb123710e99d7635c",
+      "march_routes.bin": "af1018f964e977fe2b84188ae37ddda231e083454883ac7d91dc2c2d5fdd554e",
+      "meadow_relief.bin": "ba46b711e1456ebc2c87f6f916696105535a8e043def958e911b547c440d95f8",
+      "mine_sites.json": "63b2fc9b18786f0c8a1b0ccc07bf9d1bc2e8e7a99d17e447de1af438741b5193",
+      "mountains.bin": "5b0af6cbe9692bb8badede8ea8599bf14a8aabe48acb3463550866a1656e2d2b",
+      "polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
+      "relief.bin": "d054fe3029f7e3246c1a6486eb4f94f8f0a4d820b638a33c408a54d558976a91",
+      "render_triangles.json": "83e6527626a17b720a35f75906a82b91ed2e9a674075e19336c90a4eb0448c87",
+      "rivers.json": "368061b36bf962f02df3503dc3cf3d0316fc949779f9a5cff05b8130a910e750",
+      "roads.json": "594b24c6cf329cefe70afc9575d777faabc6ff5bcc1cd972008aed1f739fc101",
+      "road_provinces.bin": "9d3c78e7efca6b2450a7d012b8ccc8dc59ff50a14cbb9b5b26293c0c37f97673",
+      "road_provinces.json": "4c2af43f695c3fdb05c04a34419bb5125968f76dac68544733863b4cc5c6f4b8",
+      "settlement_sites.json": "5a4f2c0f4f1c03bb7d20b23a71c52c0b346666befab7e22c5fb9f7ac1d2bfc54",
+      "shoreline.json": "59026ca976d2ffcdc2b3f713bf5971bfa3bfad81fd4febb0a621833fa41006b2",
+      "shoreline_mesh.bin": "89ef6304fb86ca369699b27b0dc30dd75a817cf1f8f9f3d8c188ddb8d4ea6c8a",
+      "trees.bin": "2dc0147f3de297667e9178312b761481f5b890f2adf232bc67306c57fb12f07a",
+      "trees.json": "6cc69216be2abb433c371a6a83adae48219b6cac94d82b20b1254e4b9ea6150b",
+      "wagon_routes.bin": "42a43bd70e404355ff3b8cdbdca4bca06bc4d7b9b1b7b54441b480941d42d733"
+    },
+    "world_1400": {
+      "borders.bin": "47e5957223b4942da70e7419ed958a05d50e30e0e6d82c534d0dcfd060988964",
+      "building_districts.json": "1029edfad206486440e90bbc96c09f66b3b5de8663dfc16f3efa2c0e9805ab0e",
+      "geometry.bin": "f12f720ccc5b1a170642952b4b8edc57670dda935036bab574f930f44d92fe85",
+      "map.json": "16e3252edc750ea134f896904f22e4854d32160a8550a4866e0043cac3f46404",
+      "polygons.json": "efbe10f96a62396f64bbdba298de7ca11bf0ae7d4079b7eb12a75b3232216621"
+    },
+    "north_america": {
+      "borders.bin": "fc470a7546de4599e3cb65124b983b832a0dae6c24dfead7fbd0e32d3ffb91e1",
+      "building_districts.json": "67be49b3212b2337634e537d86b053657c20403833772816ca6ba6b05fe8e91d",
+      "geometry.bin": "0ac4dea96cd8dd32e9ff130b35c2fd7e8dd06824b7dd2ba3200d7b83d8bd7604",
+      "map.json": "7e370ba439212f5274c2eb08f32b846b1b9d55b4bf9018d9b38d8dabfd6f53dd",
+      "polygons.json": "564521661c38cfdcdce84d9f319e6d647427032e5f1abcc61a8cf3b420b89e42"
+    }
+  },
+  "performance_scope": "Startup selector GUI only;no performance/GT510 acceptance claim.",
+  "offline_integrity_tests": 3,
+  "nation_picker_preview_sha256": {
+    "country_colors.json": "a8fd401bec0c38bcec16bfa42fb9c3b4dc3495af2b2d4469ef1be110038926c5",
+    "index.json": "a7c8ec22777739a14c4c0b0b4b004d4d31330719d25690c7569f4054d950b931",
+    "pick.png": "ccdfddc105ba6ab725fcd5c9bb33fcf888fc10c25847964e6e16d8de0a760c67",
+    "political.png": "3d30f4dc40507bf4e3319a0db4829fa96c4df96d98904d467fc5d9e4e2a673c0",
+    "province_borders.png": "27e83e233fc0b48682230be8e2646216b5137ece415d43bd65b7f404adfdebab",
+    "religious.png": "b043db28d5a94919305b1b9d24cf1b567cb8d06fe8a494efcb86953d16ca3e9e",
+    "terrain.png": "26f4da2ba59bb33a883cf709fe9d98514a0d1ac706c3a9e48697621afcd60292",
+    "trade.png": "1d5a7281059330b1422cd2d88bd50dbf3410f7100e972cdf2c7a794ed5327680"
+  }
+}
