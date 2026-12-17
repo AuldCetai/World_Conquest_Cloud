@@ -33,7 +33,7 @@ class Simulation {
 public:
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 252}, {"native", true}};
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 256}, {"native", true}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -406,6 +406,7 @@ private:
         }
         for (auto& country : incoming["countries"]) if (!country.contains("index")) country["index"] = country_index++;
         const auto campaign_seed = in.value("seed", 235u);
+        incoming["person_seed"]=campaign_seed;
         if (incoming.at("id") == "japan_1400") incoming["settlement_layout_seed"] = campaign_seed;
         std::mt19937 random(campaign_seed);
         std::uniform_int_distribution<int> kind_index(0, 2);

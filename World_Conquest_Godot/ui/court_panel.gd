@@ -24,7 +24,7 @@ func configure(host: Control) -> void:
 		var admiral: Button = app._button(actions,"Hire admiral",func(): await app._act("hire_person",{"role":"admiral"}))
 		admiral.tooltip_text = "Hire an admiral for your court. Maritime commands are available in Japan."
 	var hire_general: Button=app._button(actions, "Hire general", func(): await app._act("hire_general"))
-	hire_general.tooltip_text="Appoint a general from a non-ruling dynasty. Costs 10 ruler legitimacy in Japan."
+	hire_general.tooltip_text="Appoint a general from a non-ruling dynasty. Costs 10 ruler legitimacy."
 	roster = Tree.new(); roster.name = "CourtRoster"; roster.custom_minimum_size = Vector2(660,310)
 	roster.columns = 8; roster.column_titles_visible = true; roster.hide_root = true
 	for i in 8:

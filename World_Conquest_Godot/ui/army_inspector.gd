@@ -1,4 +1,4 @@
-﻿extends VBoxContainer
+extends VBoxContainer
 const Native=preload("res://ui/native_campaign.gd")
 const Province=preload("res://ui/province_inspector.gd")
 const RECRUIT_TYPES := ["infantry", "cavalry", "artillery", "matchlock"]

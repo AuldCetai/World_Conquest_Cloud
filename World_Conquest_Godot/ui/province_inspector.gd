@@ -16,7 +16,7 @@ static var _art_cache: Dictionary = {}
 static var _asset_loads := 0
 
 var host: Control
-var _modifiers: HFlowContainer
+var _modifiers: PanelContainer
 var _built := false
 var _last_view: Dictionary = {}
 var _last_message := ""

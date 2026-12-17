@@ -77,7 +77,8 @@ func _number(parent: Control, dictionary: Dictionary, key: String, caption: Stri
 func _choice(parent: Control, key: String, values: Array, caption: String) -> void:
 	var box := VBoxContainer.new();parent.add_child(box);_label(box,caption)
 	var choice := OptionButton.new();box.add_child(choice)
-	for value: String in values: choice.add_item(value)
+	for value: String in values:
+		choice.add_item(value);choice.set_item_metadata(choice.item_count-1,value)
 	options[key]=choice
 
 func simulate() -> void:
@@ -85,8 +86,8 @@ func simulate() -> void:
 	input.map_json=FileAccess.get_file_as_string("res://data/scenarios/japan_1400/map.json")
 	input.province=options.province.get_selected_metadata()
 	input.seed=int(options.seed.value);input.days=int(options.days.value)
-	input.terrain=options.terrain.get_item_text(options.terrain.selected)
-	input.vegetation=options.vegetation.get_item_text(options.vegetation.selected)
+	input.terrain=options.terrain.get_selected_metadata()
+	input.vegetation=options.vegetation.get_selected_metadata()
 	input.weather=options.weather.selected;input.defended=options.defended.button_pressed;input.fort=options.fort.button_pressed
 	input.sides=[]
 	for config: Dictionary in armies:

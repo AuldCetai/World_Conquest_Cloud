@@ -153,7 +153,7 @@ func _ready() -> void:
 	add_child(_realm_text)
 	_realm_text.setup(self)
 	get_window().title = "World Conquest"
-	TranslationServer.set_locale("en")
+	preload("res://ui/localization.gd").set_language("en")
 	Keybindings.install()
 	set_process(false)
 	get_tree().auto_accept_quit = false
@@ -487,9 +487,10 @@ func _build_interface() -> void:
 	mapmode_menu.name = "MapmodeSelector"
 	mapmode_menu.custom_minimum_size = Vector2(220, 32)
 	mapmode_menu.tooltip_text = "Map mode"
-	mapmode_menu.item_selected.connect(func(index: int): _after_day(mapmode_menu, _choose_map_mode.bind(mapmode_menu.get_item_text(index))))
+	mapmode_menu.item_selected.connect(func(index: int): _after_day(mapmode_menu, _choose_map_mode.bind(str(mapmode_menu.get_item_metadata(index)))))
 	for mode in mode_names:
 		mapmode_menu.add_item(mode)
+		mapmode_menu.set_item_metadata(mapmode_menu.item_count-1,mode)
 		mode_actions.append(func(): _choose_map_mode(mode))
 	mode_names.append_array(["Reset View", "Country Names"])
 	mode_actions.append_array([world_fit, func(): _toggle_labels("country_names")])
@@ -853,7 +854,7 @@ func _choose_map_mode(mode: String) -> void:
 	mapmode_menu.tooltip_text = "Roads: brown Dirt / cyan Stone / gold Post Road / violet Imperial Highway" if mode=="Roads" else "Map mode"
 	current_map_mode = mode
 	for index in range(mapmode_menu.item_count):
-		if mapmode_menu.get_item_text(index) == mode:
+		if str(mapmode_menu.get_item_metadata(index)) == mode:
 			mapmode_menu.select(index)
 			break
 	var values: Dictionary = {}
@@ -1050,7 +1051,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	difficulty.name = "DifficultySelector"
 	for value: String in ["Easy", "Normal", "Hard"]: difficulty.add_item(value)
 	difficulty.select(["Easy", "Normal", "Hard"].find(_difficulty))
-	difficulty.item_selected.connect(func(index: int): _difficulty = difficulty.get_item_text(index))
+	difficulty.item_selected.connect(func(index: int): _difficulty = ["Easy","Normal","Hard"][index])
 	body.add_child(difficulty)
 	# Keep internal setup metadata, without offering another playable map.
 	scenario_menu = OptionButton.new()
@@ -1214,7 +1215,7 @@ func _close_nation_picker() -> void:
 func _setup_country_selected(index: int) -> void:
 	var country: Dictionary = country_menu.get_item_metadata(index)
 	setup_flag.texture = _texture(country.get("flag_texture", ""))
-	_setup_identity.text = "%s\nRuler: %s" % [country.get("short_name",country.get("name","")),country.get("starting_ruler","Not recorded")]
+	_setup_identity.text = "%s\nRuler: %s" % [country.get("short_name",country.get("name","")),str(country.get("starting_ruler","Not recorded")).split(" (")[0]]
 	for button: Button in recommended_flags.get_children(): button.set_pressed_no_signal(button.nation.tag == country.tag)
 	# Retain the complete country record so the flag and current tag stay in sync.
 
@@ -1748,7 +1749,7 @@ func _show_next_event() -> void:
 		for option in options:
 			var index := i
 			var choice := _button(body, option.get("label", "Choose"), func(): _event_answer(index))
-			choice.tooltip_text = option.get("outcome", "")
+			choice.tooltip_text = preload("res://ui/event_effects.gd").tooltip(option)
 			i += 1
 		event_dialog.get_ok_button().hide()
 	else:
@@ -2277,7 +2278,7 @@ func _open_generals() -> void:
 	if state.is_empty():
 		return
 	var body := _dialog("Generals")
-	_button(body, "Hire General (10 ruler legitimacy)" if state.id=="japan_1400" else "Hire General (50 gold)", func(): _act("hire_general"))
+	_button(body, "Hire General (10 ruler legitimacy)", func(): _act("hire_general"))
 	var summary: Dictionary = Native.invoke("society").get("nation", {})
 	for key in summary.get("leaders", {}):
 		var leader: Dictionary = summary.leaders[key]

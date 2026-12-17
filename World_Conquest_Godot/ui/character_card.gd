@@ -25,17 +25,19 @@ static func open(app: Control, id: String) -> void:
  while not ancestor is Window:ancestor=ancestor.get_parent()
  var dialog: Window=ancestor
  dialog.name="CharacterCard";dialog.set_meta("person_id",id)
- body.custom_minimum_size=Vector2(760,350)
- var columns:=HBoxContainer.new();columns.add_theme_constant_override("separation",18);body.add_child(columns)
- var left:=VBoxContainer.new();left.size_flags_horizontal=Control.SIZE_EXPAND_FILL;columns.add_child(left)
- var right:=VBoxContainer.new();right.custom_minimum_size.x=240;columns.add_child(right)
+ body.custom_minimum_size=Vector2(minf(1040,app.get_window().get_visible_rect().size.x-90),350)
+ var columns:=HBoxContainer.new();columns.name="CharacterColumns";columns.add_theme_constant_override("separation",10);body.add_child(columns)
+ var left:=_column(columns,"Character",280)
+ var retainers:=_column(columns,"Retainers",180)
+ var traits:=_column(columns,"Traits",170)
+ var modifier_column:=VBoxContainer.new();modifier_column.name="CharacterModifiers";modifier_column.custom_minimum_size.x=180;modifier_column.size_flags_horizontal=Control.SIZE_EXPAND_FILL;columns.add_child(modifier_column)
  var person: Dictionary=result.person
- var portrait:=TextureRect.new();portrait.texture=Art.portrait(person);portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size=Vector2(150,160);left.add_child(portrait)
- app._label(left,"%s | age %d | %s" % [person.name,int(person.age)," / ".join(person.get("roles",[]))])
- app._label(left,"ADM %d | DIP %d | MIL %d | Legitimacy %.1f%%" % [person.skills.administrative,person.skills.diplomatic,person.skills.military,float(person.get("legitimacy",100))])
+ var portrait:=TextureRect.new()
+ if app.state.get("id","")=="japan_1400":portrait.texture=Art.portrait(person)
+ portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;portrait.custom_minimum_size=Vector2(150,160);left.add_child(portrait)
+ var identity: Label=app._label(left,"%s | age %d | %s" % [person.name,int(person.age)," / ".join(person.get("roles",[]))]);identity.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ app._label(left,"ADM %d | DIP %d | MIL %d\nLegitimacy %.1f%%" % [person.skills.administrative,person.skills.diplomatic,person.skills.military,float(person.get("legitimacy",100))])
  app._label(left,"Personal ambition: "+str(person.get("life_goal","Leave a respected legacy"))).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- app._label(left,"Traits: "+(", ".join(person.get("traits",[])) if not person.get("traits",[]).is_empty() else "None recorded"))
- var strip:=Modifiers.new();left.add_child(strip);strip.configure(app,"character",id)
  app._label(left,"Consort")
  var partner: String=str(person.get("partner",""))
  if result.related.has(partner):_person_link(left,app,result.related[partner])
@@ -43,7 +45,18 @@ static func open(app: Control, id: String) -> void:
  app._label(left,"Children")
  for child: String in result.get("children",[]):_person_link(left,app,result.related[child])
  if result.get("children",[]).is_empty():app._label(left,"None")
- app._label(right,"Retainers").add_theme_font_size_override("font_size",20)
- for retainer: String in result.get("retainers",[]):_person_link(right,app,result.related[retainer])
- if result.get("retainers",[]).is_empty():app._label(right,"None recorded")
+ for retainer: String in result.get("retainers",[]):_person_link(retainers,app,result.related[retainer])
+ if result.get("retainers",[]).is_empty():app._label(retainers,"None recorded")
+ for trait_entry in person.get("traits",[]):
+  var row:=HBoxContainer.new();traits.add_child(row)
+  var icon:=TextureRect.new();icon.texture=Modifiers.texture("character");icon.custom_minimum_size=Vector2(28,28);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;row.add_child(icon)
+  var label: Label=app._label(row,str(trait_entry).replace("_"," ").capitalize());label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+ if person.get("traits",[]).is_empty():app._label(traits,"None recorded")
+ var strip:=Modifiers.new();modifier_column.add_child(strip);strip.configure(app,"character",id)
  preload("res://ui/popup_layout.gd").show_body(body)
+
+static func _column(parent: Control, title: String, width: float) -> VBoxContainer:
+ var frame:=PanelContainer.new();frame.name=title;frame.custom_minimum_size.x=width;frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(frame)
+ var border:=StyleBoxFlat.new();border.bg_color=Color("#eee0c5");border.border_color=Color("#b7a785");border.set_border_width_all(1);border.set_content_margin_all(9);frame.add_theme_stylebox_override("panel",border)
+ var column:=VBoxContainer.new();frame.add_child(column)
+ var label:=Label.new();label.text=title;column.add_child(label);column.add_child(HSeparator.new());return column

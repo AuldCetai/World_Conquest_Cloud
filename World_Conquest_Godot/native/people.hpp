@@ -14,12 +14,31 @@ inline double random(json& w){auto& model=w["people"];auto seed=model.value("rng
 inline bool alive(const json& p){return p.value("alive",true);}
 inline double death_chance(const json& w,const json& p){for(const auto& band:rules(w).at("mortality_bands"))if(age(w,p)<=num(band,"max_age"))return num(band,"chance");return .05;}
 inline void add(json& array,const std::string& id){if(!array.is_array())array=json::array();if(!id.empty()&&std::find(array.begin(),array.end(),id)==array.end())array.push_back(id);}
+
+inline std::string plain_name(std::string name){
+    auto cut=name.find(" (");if(cut!=std::string::npos)name.resize(cut);
+    cut=name.find(" [");if(cut!=std::string::npos)name.resize(cut);
+    while(!name.empty()&&std::isspace(static_cast<unsigned char>(name.back())))name.pop_back();
+    return name;
+}
+inline std::string name_pool(const json& w,const std::string& tag){
+    auto culture=text(obj(obj(w,"countries"),tag),"primary_culture");
+    std::transform(culture.begin(),culture.end(),culture.begin(),[](unsigned char c){return char(std::tolower(c));});
+    for(const auto& [key,value]:obj(rules(w),"name_aliases").items())if(culture.find(key)!=std::string::npos)return value.get<std::string>();
+    return text(w,"id")=="japan_1400"?"japanese":"default";
+}
+inline std::string generated_name(json& w,const std::string& tag){
+    const auto& pool=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));
+    if(pool.is_array()&&!pool.empty())return pool[std::min(pool.size()-1,static_cast<std::size_t>(random(w)*pool.size()))].get<std::string>();
+    return "Aran";
+}
+
 inline std::string service_name(json& w,const std::string& tag,const std::string& role){
     const auto key=std::to_string(w["people"].value("next_id",1))+tag+role;
     unsigned n=2166136261u;for(unsigned char ch:key)n=(n^ch)*16777619u;
     static const char* names[]={"Masayuki","Yoshitada","Nobumori","Tadayoshi","Yasuhisa","Mitsunori","Sadakatsu","Toshimitsu","Yorimasa","Harunobu","Takayasu","Morikazu"};
     if(text(w,"id")=="japan_1400")return names[n%12];
-    static const char* others[]={"Thomas","John","Peter","William","Alexander","Nicholas","Michael","Henry"};return others[n%8];
+    const auto& culture_names=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));if(!culture_names.empty())return culture_names[n%culture_names.size()].get<std::string>();return "Aran";
 }
 inline std::string service_family(json& w,const std::string& tag){
     std::set<std::string> ruling;
@@ -38,10 +57,10 @@ inline std::string create(json& w,const std::string& tag,const std::string& name
     auto& person=m["records"][id];
     const auto title=role+" ";
     if(name.empty()||name.rfind(title,0)==0||name.rfind("General ",0)==0)person["name"]=(role=="agent"?"":dynasty+" ")+service_name(w,tag,role);
-    if(role=="agent"){person["dynasty"]="";person["name"]=service_name(w,id,"agent");}
+    if(role=="agent"){person["dynasty"]="";person["name"]=service_name(w,tag,"agent");}
     static const char* ambitions[]={"Preserve the family line","Earn renown in service","Protect the household","Build a lasting legacy"};
     person["life_goal"]=ambitions[(m["next_id"].get<int>()-1)%4];
-    person["retainers"]=json::array();
+    person["retainers"]=json::array();person["traits"]=json::array();
     return id;
 }
 inline void authored(json& w,const std::string& id,std::set<std::string>& loading){
@@ -51,7 +70,14 @@ inline void authored(json& w,const std::string& id,std::set<std::string>& loadin
     const auto generated=create(w,"",spec.at("name"),"relative",spec.at("birth_year"),spec.at("dynasty"),text(spec,"sex","male"));auto row=records[generated];records.erase(generated);for(const auto& field:spec.items())row[field.key()]=field.value();row["id"]=id;records[id]=row;loading.erase(id);
     const auto partner=text(spec,"partner");if(!partner.empty()&&!records.contains(partner))authored(w,partner,loading);
 }
-inline bool collective(std::string name){std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return static_cast<char>(std::tolower(c));});for(const auto key:{"unknown","court","rulers","dynasty","diet","republic","signoria","boyars","communities","kingdom","sultanate","confeder","tradition","era"," and "," / "})if(name.find(key)!=std::string::npos)return true;return name.empty();}
+inline bool collective(std::string name){
+    std::transform(name.begin(),name.end(),name.begin(),[](unsigned char c){return char(std::tolower(c));});
+    if(name.empty())return true;
+    for(const auto key:{"unknown","court","rulers","diet","republic","signoria","boyars","communities","kingdom","sultanate","confederacy","tradition","era","and","leadership","community leaders","acting steward","reconstructed","representative","representatives","successor of","child of","dynastic spouse","consort of","counsellor"}){
+        std::size_t offset=0;const std::string term=key;
+        while((offset=name.find(term,offset))!=std::string::npos){const auto end=offset+term.size();if((!offset||!std::isalnum(static_cast<unsigned char>(name[offset-1])))&&(end==name.size()||!std::isalnum(static_cast<unsigned char>(name[end]))))return true;offset=end;}
+    }return name.find(" / ")!=std::string::npos;
+}
 inline void sync_households(json& w){for(auto& c:w["countries"]){if(!c.contains("household_people"))continue;const auto& ids=obj(c,"household_people");for(const auto key:{"ruler","heir","consort"}){const auto id=text(ids,key);c["household"][key]=obj(w["people"],"records").contains(id)?text(w["people"]["records"][id],"name"):"None recorded";}}}
 inline void ensure_active(json& w){
     std::set<std::string> active;for(const auto& p:obj(w,"provinces"))if(p.value("habitable",false)&&!p.value("water",false)&&text(p,"owner")!="Neutral")active.insert(text(p,"owner"));
@@ -61,8 +87,8 @@ inline void ensure_active(json& w){
             for(const auto& id:spec.at("members")){authored(w,id.get<std::string>(),loading);add(c["court_people"],id);}
         }else{
             auto name=text(c,"starting_ruler",text(obj(c,"household"),"ruler"));const bool reconstructed=collective(name)||name.find("TODO")!=std::string::npos;
-            if(reconstructed)name="Acting steward of "+text(c,"short_name",tag);
-            const auto dynasty="Local house of "+text(c,"short_name",tag);const auto id=create(w,tag,name,"ruler",year(w)-35,dynasty);
+            name=plain_name(name);if(reconstructed)name=generated_name(w,tag);
+            const auto dynasty="Local house of "+text(c,"short_name",tag);const auto id=create(w,tag,name,"ruler",year(w)-(reconstructed?25+static_cast<int>(random(w)*30):35),dynasty);
             auto& p=w["people"]["records"][id];p["provenance"]=reconstructed?"generated":"imported_scenario_unverified";p["source"]=reconstructed?"Reconstructed court representative":"Existing scenario starting_ruler; not independently verified";
             c["household_people"]["ruler"]=id;add(c["court_people"],id);
             const std::set<std::string> nonhereditary={"PAPA","TEUT","TRIE","COLO","MUNS","SALZ","VENE","GENO","FLOR","SWIZ","NOVG","NURN"};
@@ -98,15 +124,18 @@ inline void personal_details(json& w){
         if(!p.contains("retainers"))p["retainers"]=json::array();
         if(!p.contains("traits"))p["traits"]=json::array();
         bool agent=false,general=false;for(const auto& role:p["roles"]){agent|=role=="agent";general|=role=="general";}
-        const auto name=text(p,"name");
-        if(agent){p["dynasty"]="";if(name.rfind("merchant ",0)==0||name.rfind("adventurer ",0)==0||name.rfind("priest ",0)==0||name.rfind("agent ",0)==0)p["name"]=service_name(w,id,"agent");}
+        const auto prior_name=text(p,"name");auto name=plain_name(prior_name);
+        if(name!=prior_name){p["name_notes"]=prior_name;p["name"]=name;}
+        if(collective(name)||name.find("TODO")!=std::string::npos){if(!p.contains("name_notes"))p["name_notes"]=prior_name;p["name"]=generated_name(w,text(p,"country"));p["provenance"]="generated";}
+        if(agent){p["dynasty"]="";if(name.rfind("merchant ",0)==0||name.rfind("adventurer ",0)==0||name.rfind("priest ",0)==0||name.rfind("agent ",0)==0)p["name"]=service_name(w,text(p,"country"),"agent");}
         if(general&&name.rfind("General ",0)==0){const auto family=service_family(w,text(p,"country"));p["dynasty"]=family;p["name"]=family+" "+service_name(w,id,"general");const auto leader=text(p,"leader_id");if(obj(w["nation"],"leaders").contains(leader))w["nation"]["leaders"][leader]["name"]=p["name"];}
     }
 }
 inline void initialize(json& w){
-    const bool upgrade=!w.contains("people");if(upgrade)w["people"]={{"version",1},{"next_id",1},{"rng_state",std::uint64_t(247123)},{"last_month",-1},{"records",json::object()}};else validate(w);
+    const bool upgrade=!w.contains("people");if(upgrade)w["people"]={{"version",1},{"next_id",1},{"rng_state",std::uint64_t(247123)+static_cast<std::uint64_t>(num(w,"person_seed"))},{"last_month",-1},{"records",json::object()}};else validate(w);
     house::validate_clans(w);ensure_active(w);house::setup(w);std::vector<std::string> leaders;for(const auto& g:obj(obj(w,"nation"),"leaders").items())leaders.push_back(g.key());for(const auto& g:leaders)link_general(w,g);for(auto& person:w["people"]["records"])if(!person.contains("legitimacy"))person["legitimacy"]=100.0;sync_households(w);
-    personal_details(w);
+    personal_details(w);sync_households(w);
+    for(auto& c:w["countries"])if(c.contains("starting_ruler"))c["starting_ruler"]=plain_name(text(c,"starting_ruler"));
     if(upgrade)w["log"].push_back("The ruling households and their family records have been assembled.");
 }
 inline void notify(json& w,const std::string& tag,const std::string& message){if(tag==text(w,"player_tag")){w["log"].push_back(message);if(w["log"].size()>150)w["log"].erase(w["log"].begin());}}
@@ -173,7 +202,7 @@ inline void month(json& w,int index){
     }
     succession(w);marriages(w);sync_households(w);
 }
-inline json view_person(const json& w,const json& p){auto out=p;out["age"]=alive(p)?age(w,p):static_cast<int>(num(p,"age_at_death",num(p,"death_year",year(w))-num(p,"birth_year",year(w))));if(obj(w,"developer").value("show_person_chances",false)){out["monthly_death_chance"]=alive(p)?death_chance(w,p):0.;}return out;}
+inline json view_person(const json& w,const json& p){auto out=p;out["name"]=plain_name(text(p,"name"));out["age"]=alive(p)?age(w,p):static_cast<int>(num(p,"age_at_death",num(p,"death_year",year(w))-num(p,"birth_year",year(w))));if(obj(w,"developer").value("show_person_chances",false)){out["monthly_death_chance"]=alive(p)?death_chance(w,p):0.;}return out;}
 inline json court_view(const json& w,const std::string& tag){json rows=json::object();const auto& c=obj(obj(w,"countries"),tag);if(c.contains("court_people"))for(const auto& id:c["court_people"])rows[id.get<std::string>()]=view_person(w,w["people"]["records"][id.get<std::string>()]);return {{"ok",true},{"country",tag},{"household",obj(c,"household_people")},{"dynasty",text(c,"dynasty")},{"persons",rows},{"show_chances",obj(w,"developer").value("show_person_chances",false)}};}
 inline json dynasty_view(const json& w,const std::string& name){std::set<std::string> included;const auto& records=w["people"]["records"];for(const auto& p:records.items())if(text(p.value(),"dynasty")==name)included.insert(p.key());auto roots=included;for(const auto& id:roots){const auto& p=records[id];const auto spouse=text(p,"partner");if(!spouse.empty())included.insert(spouse);for(const auto& parent:p["parents"])included.insert(parent.get<std::string>());if(p.contains("previous_partners"))for(const auto& partner:p["previous_partners"])included.insert(partner.get<std::string>());}
     if(house::japan(w)){

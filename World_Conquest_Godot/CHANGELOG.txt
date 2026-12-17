@@ -1,3 +1,16 @@
+World Conquest v256 - 2026-12-17
+
+- Clean person names; save historical annotations separately and generate named
+  rulers/courtiers for unrecorded households from configurable seeded name pools.
+- Separate Character/Retainers/Traits/Modifiers columns; frame entity modifier
+  icons in labelled panels; preserve retained widgets and read-only views.
+- Integrate shared person/modifier/court/general/defeat/event presentation on the
+  multi-map branch, retaining regional engines and Japan-specific isolation.
+- Add persistent English/Hungarian interface selection in Options, reversible
+  text sources and stable action/selector IDs. Authored narrative has English fallback.
+- Preserve saves/storage identity and every scenario/geography asset. Native and
+  real GUI focused evidence in reports/VALIDATION_V256.txt; no performance claim.
+
 World Conquest Japan v255 - 2026-12-16
 
 - Add provenance-preserving ronin companies, annexation levies/survivors, paid and

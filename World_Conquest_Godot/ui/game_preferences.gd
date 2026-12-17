@@ -1,7 +1,7 @@
 extends RefCounted
 ## Local desktop preferences. Campaign rules and keyboard bindings have separate stores.
 const DEFAULTS := {
-	"window_mode": 0, "resolution": Vector2i(1400, 900), "vsync": true, "fps": 0,
+	"language": "en", "window_mode": 0, "resolution": Vector2i(1400, 900), "vsync": true, "fps": 0,
 	"master": 75.0, "music": 45.0, "effects": 65.0, "muted": false,
 	"pan": 650, "zoom": 1.18, "show_country_names": true, "show_locations": true,
 	"show_capitals": true, "show_armies": true, "show_borders": true, "show_preview": true,
@@ -12,7 +12,7 @@ const LIMITS := {
 	"pan": [250, 1400], "zoom": [1.05, 1.40]
 }
 const CHOICES := {
-	"window_mode": [0, 1, 2], "fps": [0, 30, 60, 90, 120, 144, 240],
+	"language": ["en","hu"], "window_mode": [0, 1, 2], "fps": [0, 30, 60, 90, 120, 144, 240],
 	"difficulty": ["Easy", "Normal", "Hard"], "autosave": [0, 1, 3, 6, 12]
 }
 const SIZES := [
@@ -111,6 +111,8 @@ func resolutions() -> Array[Vector2i]:
 
 func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	values = normalize(values.merged(options, true))
+	preload("res://ui/localization.gd").set_language(values.language)
+	if host.get("_realm_text")!=null:host._realm_text.language_changed()
 	if display:
 		Engine.max_fps = values.fps
 		if DisplayServer.get_name() != "headless" and host.is_inside_tree():

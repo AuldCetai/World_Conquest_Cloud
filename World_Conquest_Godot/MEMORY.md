@@ -104,3 +104,26 @@
 - Decisions on Japan:Form Japan at75% habitable land plus shogunate,one-time,
   stable clan ID. No Russia/government-form decisions. No Household actions
   inner tab; clan/quick-bar navigation targets direct Country tabs.
+
+## Shared characters/language v256 - 2026-12-17
+
+- Explicit user expansion:port non-Japanese-specific mechanics/presentation to
+  World and North America on v251-regional-baseline; Not-main stays Japan-only.
+  Preserve the baseline's regional engines and cultural/Values/decision policies;
+  do not replace its feature gates with Japan-only tests or merge entire branches.
+- English is primary; language preference en/hu belongs to desktop preferences.
+  Keep English source text for reversible translations; never translate IDs,
+  metadata, editor input, action URLs, filenames or map-mode command keys.
+  hu.json covers interface phrases; uncatalogued authored narrative falls back to
+  English. Preserve white tooltips and stable Nation Management dimensions.
+- Names are personal names only. Preserve historical commentary internally;
+  replace anonymous representatives with seeded, saved personal names once.
+  Use whole-word placeholder matching so Gerard/Gerald do not count as an era.
+- Card columns:Character / Retainers / Traits / Modifiers. Border and label the
+  Modifiers panels at each actual entity scope. Traits have a separate projection.
+  Do not use Japanese portraits for other regions without appropriate assets.
+- Shared general appointments cost10 ruler legitimacy, no money/treasury gate.
+  Keep actor IDs, families, wound/morale records and saved nondefault legitimacy.
+- Keep ronins/imperial investiture/Japan formation isolated to the Japan branch.
+  Shared baseline defeat ties are a single bilateral -100 value, not daily stacks.
+- Focused evidence:reports/VALIDATION_V256.txt. No map/performance-budget change.

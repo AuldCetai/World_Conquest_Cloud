@@ -15,3 +15,8 @@
 - The battle simulator must use the shared native resolver in a disposable
   world, never mutate a live campaign or duplicate combat formulas.
 - Exclude Legacy and historical release ZIPs from uploads/releases.
+
+- v256 explicit scope expansion:shared character/language/modifier and applicable
+  service mechanics also belong on the multi-map baseline. Keep Not-main Japan-only;
+  preserve regional feature gates, Values/culture policies and data on the baseline.
+  Ronins, imperial investiture and Form Japan stay Japan-specific.

@@ -15,7 +15,12 @@ inline json rows(const json& w,const std::string& scope,const std::string& id){
     if(scope=="country"){
         for(const auto& [key,item]:obj(entity,"religious_modifiers").items())add(key,item,"faith");
         for(const auto& [source,items]:obj(entity,"jp_event_modifiers").items())for(const auto& [kind,item]:items.items()){auto row=item;row["name"]=source+" / "+kind;add(source+"/"+kind,row,"event");}
-        const auto council=people::house::council(w,id).values();
+        auto council=people::house::council(w,id).values();
+        if(!people::house::japan(w)){
+            if(num(entity,"advisor_income_multiplier",1)!=1)council["Income multiplier"]=num(entity,"advisor_income_multiplier",1);
+            if(num(entity,"advisor_army_upkeep_multiplier",1)!=1)council["Army upkeep multiplier"]=num(entity,"advisor_army_upkeep_multiplier",1);
+            if(num(entity,"advisor_infamy_decay")!=0)council["Monthly infamy reduction"]=num(entity,"advisor_infamy_decay");
+        }
         for(const auto& [key,value]:council.items())if(value.is_number()&&value.get<double>()!=0)add("Council / "+key,{{"value",value}},"council");
         if(num(entity,"corruption")>0)add("Corruption",{{"value",num(entity,"corruption")},{"description","Increases power costs."}},"modifier");
         if(num(entity,"inflation")>0)add("Inflation",{{"value",num(entity,"inflation")},{"description","Increases monetary costs."}},"modifier");
@@ -23,7 +28,7 @@ inline json rows(const json& w,const std::string& scope,const std::string& id){
         if(!obj(entity,"weather_effects").empty())add(text(entity,"weather","Weather"),{{"effects",entity["weather_effects"]}},"weather");
         int i=0;for(const auto& item:military_detail::array(entity,"authority_modifiers"))add("Local authority "+std::to_string(++i),item,"authority");
         if(num(entity,"authority_local_modifier")!=0)add("Local authority",{{"value",num(entity,"authority_local_modifier")}},"authority");
-    }else if(scope=="character")for(const auto& trait:military_detail::array(entity,"traits"))if(trait.is_string())add(trait.get<std::string>(),{{"description","Personal trait"}},"character");
+    }
     return out;
 }
 inline json person(const json& w,const std::string& id){
