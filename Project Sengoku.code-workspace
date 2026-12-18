@@ -1,0 +1,12 @@
+{
+  "folders": [
+    {
+      "name": "Project Sengoku",
+      "path": "World_Conquest_Godot"
+    }
+  ],
+  "settings": {
+    "workbench.editor.labelFormat": "long",
+    "window.title": "${rootName}${separator}${activeEditorShort}${separator}${appName}"
+  }
+}

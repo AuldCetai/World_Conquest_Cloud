@@ -1,0 +1,5 @@
+/AGENTS.md text eol=lf
+/README.md text eol=lf
+/PROJECT_IDENTITY.txt text eol=lf
+/*.code-workspace text eol=lf
+/*.cmd text eol=crlf

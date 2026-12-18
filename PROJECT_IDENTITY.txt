@@ -1,0 +1,11 @@
+Project Sengoku
+
+Scope: Japan branch, including its Korea and Ryukyu extensions
+Git branch: Not-main
+Launcher: Play_Project_Sengoku.cmd
+Application: World_Conquest_Godot/
+
+This is the current working directory for this project.
+Directory labels identify the projects without changing existing campaign IDs,
+Godot user-storage identity or saved-game locations.
+Open the named .code-workspace file to avoid selecting a historical checkout.
