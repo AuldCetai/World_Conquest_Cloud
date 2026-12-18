@@ -124,7 +124,7 @@ func _append_region(pack: Dictionary) -> bool:
 		var raw := FileAccess.get_file_as_bytes(cut.path).decompress(int(cut.size),FileAccess.COMPRESSION_DEFLATE)
 		if raw.size() != int(cut.size): return false
 		for sea_id: String in cut.parts:
-			if not packed_triangles.has(sea_id) or not is_water(sea_id): return false
+			if not outlines.has(sea_id) or not is_water(sea_id): return false
 			var bounds_bytes: Array = cut.parts[sea_id]
 			var bytes := raw.slice(int(bounds_bytes[0]),int(bounds_bytes[1]))
 			if bytes.is_empty() or bytes.size()%24 != 0: return false
@@ -187,7 +187,7 @@ static func geometry_digest(bytes: PackedByteArray) -> PackedByteArray:
 # Baked by tools/prepare_japan_geometry.gd. Keep JSON authoritative for
 # custom scenarios, editor changes, older installations and failed checks.
 func _load_cached_japan(polygon_path: String, map_path: String) -> bool:
-	if map_path not in [JAPAN_ROOT + "map.json", JAPAN_ROOT + "campaign.json", JAPAN_ROOT + "campaign_ryukyu.json"] or polygon_path != JAPAN_ROOT + "polygons.json" \
+	if map_path not in [JAPAN_ROOT + "map.json", JAPAN_ROOT + "campaign.json", JAPAN_ROOT + "campaign_ryukyu.json", JAPAN_ROOT + "campaign_ming.json"] or polygon_path != JAPAN_ROOT + "polygons.json" \
 			or scenario.get("id") != "japan_1400" or scenario.has("render_triangles") \
 			or scenario.has("render_triangles_path") or not FileAccess.file_exists(JAPAN_CACHE):
 		return false
@@ -426,7 +426,10 @@ func load_texture(path: String) -> Texture2D:
 func _load_uncharted() -> bool:
 	# Geographic backdrop only. Never allocate a location, owner, coast,
 	# market, sea connection, pathfinding edge or visibility record.
-	var source := _read_json("res://data/regions/korea/unknown_lands.json")
+	var mask := "korea"
+	for pack: Dictionary in scenario.get("region_modules",[]):
+		if pack.get("id","") == "ming": mask = "ming"
+	var source := _read_json("res://data/regions/%s/unknown_lands.json" % mask)
 	if source.get("schema") != 1 or source.get("bounds",[]).size()!=4: return false
 	var frame: Array = source.bounds
 	uncharted_bounds = Rect2(frame[0],frame[1],frame[2],frame[3])

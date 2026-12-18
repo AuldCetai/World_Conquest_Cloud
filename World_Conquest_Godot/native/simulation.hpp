@@ -28,6 +28,7 @@
 #include "japan_relations_view.inc.hpp"
 #include "modifier_view.hpp"
 #include "mobilization.hpp"
+#include "ming.hpp"
 
 namespace wc {
 class Simulation {
@@ -493,7 +494,9 @@ private:
         std::uniform_int_distribution<int> kind_index(0, 2);
         std::uniform_int_distribution<int> location_income(4, 7);
         for (auto& p : incoming["provinces"]) {
-            if (p.at("habitable")) p["development"][development_types[kind_index(random)]] = 1;
+            // Ming command seats and rural districts have authored development.
+            if (p.at("habitable") && !ming::member(p))
+                p["development"][development_types[kind_index(random)]] = 1;
             p["base_income"] = location_income(random) + ((p.at("continent") == "Europe" || p.at("continent") == "Asia") && p.at("resource") == "spices" ? 1 : 0);
             p["development_focus"] = "Agriculture";
             p["development_progress"] = json::object();
@@ -534,6 +537,15 @@ private:
         military_initialize(incoming,&opening_regiments);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
+        // Historical commanderies are represented by military vassals in this
+        // scenario. Conquests and later diplomatic changes survive save/load.
+        if (incoming.at("id") == "japan_1400" && ming::realm(incoming,ming::throne)) {
+            for (const auto& [tag,country] : incoming.at("countries").items()) {
+                if (!ming::member(country) || tag == ming::throne) continue;
+                auto result = nation_establish_subject_ready(incoming,ming::throne,tag,"vassal",1);
+                if (!result.value("ok",false)) return fail("Invalid Ming subject: " + tag);
+            }
+        }
         nation_normalize_unrest(incoming);
         systems::initialize(incoming,systems_rules);incoming["battle_rules"]=battle_rules;incoming["military"]["combat_model_version"]=2;incoming["military"]["daily_battle_model"]=1;country_initialize(incoming,country_rules);state_finance::initialize(incoming,true);state_finance::refresh_if_needed(incoming);people::initialize(incoming);actors::initialize(incoming);jp_service::initialize(incoming,true);
         peace_initialize(incoming);
@@ -549,12 +561,12 @@ private:
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);
         state_finance::daily(state);state_finance::refresh_if_needed(state);
-        // The Korean frontier is far from the court. Province authority is
+        // The Korean and Ming frontiers are far from court. Province authority is
         // only known after the first finance pass, well after the levy seed.
         // Cap that seed before play, without granting recruits or touching saves.
-        if (state.at("id") == "japan_1400" && state.at("countries").contains("JJOS")) {
-            auto& crown = state["countries"]["JJOS"];
-            const auto [capacity, recovery] = military_detail::limits(state, "JJOS");
+        if (state.at("id") == "japan_1400") for (auto& [tag,crown] : state["countries"].items()) {
+            if (tag != "JJOS" && !ming::member(crown)) continue;
+            const auto [capacity, recovery] = military_detail::limits(state, tag);
             crown["manpower_capacity"] = capacity;
             crown["manpower_daily"] = recovery;
             crown["manpower"] = std::clamp(military_detail::number(crown, "manpower"), 0, capacity);
@@ -636,6 +648,16 @@ private:
             !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
         for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {
             if (!restored.at("provinces").contains(it.key())) return fail("Saved province identifiers do not match the map.");
+            // These are fixed map features. Fort buildings, sabotage timers,
+            // occupations and troops still come from the campaign save.
+            if(ming::member(it.value())){
+                auto& saved_province=restored.at("provinces").at(it.key());
+                for(const auto field:{"ming_wall","ming_crossings"}){
+                    const auto feature=it.value().find(field);
+                    if(feature==it.value().end())saved_province.erase(field);
+                    else saved_province[field]=*feature;
+                }
+            }
         }
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
@@ -746,7 +768,7 @@ private:
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month, &owned);
             if(finances.value("ok",false)){
                 systems::settle_estates(state,tag,finances);
-                japanese_events.income(state,tag,month,finances.value("income",0.));
+                if(!ming::member(country))japanese_events.income(state,tag,month,finances.value("income",0.));
             }
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
             state_finance::settle(state,tag);
@@ -758,7 +780,10 @@ private:
             }
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
-            {jp_service::court_ai(state,tag);jp_service::ai(state,tag);ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));}
+            {
+                if(!ming::realm(state,tag)){jp_service::court_ai(state,tag);jp_service::ai(state,tag);}
+                ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
+            }
         if(society_changed)systems::refresh_religion(state);
     }
 
@@ -998,6 +1023,8 @@ private:
         types["military"] = military_summary(state, player);
         if(state.at("id")=="japan_1400"){
             const auto seat=jp_shogunate::holder(state);
+            auto mandate=ming::mandate(state);
+            if (!mandate.empty()) types["mandate"]=std::move(mandate);
             types["shogunate"]={{"tag",seat},{"rate",jp_shogunate::tariff_pct},
                                 {"force_bonus",seat==player?jp_shogunate::force_bonus:0}};
         }

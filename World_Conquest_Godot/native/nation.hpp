@@ -254,13 +254,17 @@ inline json nation_war_participants(const json& world,const std::string& leader)
         if(is_military_subject(str(it.value(),"kind",""))&&found.count(str(it.value(),"overlord",""))&&found.insert(it.key()).second)changed=true;}
     json out=json::array();for(const auto& tag:found)out.push_back(tag);return out;
 }
-inline json nation_establish_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
-    using namespace nation_detail;nation_initialize(world,rules);auto& subjects=world["nation"]["subjects"];
+inline json nation_establish_subject_ready(json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+    using namespace nation_detail;auto& subjects=world["nation"]["subjects"];
     if(!known(world,overlord)||!known(world,subject)||(kind!="vassal"&&kind!="tributary")||overlord==subject||subjects.contains(subject)||subjects.contains(overlord)||nation_subject_of(world,overlord,subject)||economy_detail::at_war(world,overlord,subject))
         return result(false,"Invalid subject agreement; peace and independent parties are required.");
     subjects[subject]={{"overlord",overlord},{"kind",kind},{"since_day",day}};
     world["countries"][subject]["overlord"]=overlord;world["countries"][subject]["subject_kind"]=kind;
     return result(true,title_case(kind)+" agreement established.");
+}
+inline json nation_establish_subject(json& world,const json& rules,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
+    nation_initialize(world,rules);
+    return nation_establish_subject_ready(world,overlord,subject,kind,day);
 }
 inline json nation_subject_eligibility(const json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
     using namespace nation_detail;
@@ -312,8 +316,8 @@ inline void nation_release_project_advisor(json& world,const json& project,const
     const auto& records=object(object(world,"people"),"records");
     if(records.contains(advisor)&&str(records[advisor],"advisor_task","")==key)world["people"]["records"][advisor].erase("advisor_task");
 }
-inline json nation_start_project(json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day,const std::string& requested_advisor="auto") {
-    using namespace nation_detail;nation_initialize(world,rules);
+inline json nation_start_project_ready(json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day,const std::string& requested_advisor="auto") {
+    using namespace nation_detail;
     auto available=nation_project_availability(world,rules,tag,id,kind,day);if(!available.at("ok"))return available;
     std::string advisor;int skill=0,quality=1;
     if(kind=="claim"){
@@ -331,6 +335,10 @@ inline json nation_start_project(json& world,const json& rules,const std::string
     projects[key]={{"kind",kind},{"owner",tag},{"province",id},{"tag",tag},{"start_day",day},{"progress",0},{"required_days",days}};
     if(kind=="claim"){projects[key]["claim_quality"]=quality;projects[key]["claim_lifetime_days"]=quality==1?365:quality==2?1825:3650;projects[key]["advisor"]=advisor;if(!advisor.empty())world["people"]["records"][advisor]["advisor_task"]=key;}
     auto out=result(true,title_case(kind)+" project started.");out["required_days"]=days;out["cost"]=cost;return out;
+}
+inline json nation_start_project(json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day,const std::string& requested_advisor="auto") {
+    nation_initialize(world,rules);
+    return nation_start_project_ready(world,rules,tag,id,kind,day,requested_advisor);
 }
 inline json nation_cancel_invalid_projects(json& world) {
     using namespace nation_detail;json events=json::array();
@@ -475,8 +483,8 @@ inline json nation_daily(json& world,const json& rules,int day) {
 // Optional four explicit 0..2 rolls permit exact source-fixture comparison.
 // Otherwise the native PRNG is saved in nation.rng_state, so loading a save
 // cannot reroll the next general. Randomness is intentionally native, not Python.
-inline json nation_hire_general(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
-    using namespace nation_detail;nation_initialize(world,rules);if(!known(world,tag))return result(false,"Unknown country.");
+inline json nation_hire_general_ready(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
+    using namespace nation_detail;if(!known(world,tag))return result(false,"Unknown country.");
     auto& c=world["countries"][tag];
     const auto ruler=systems::text(object(c,"household_people"),"ruler");
     const double legitimacy_cost=systems::num(object(object(world,"country_rules"),"people"),"general_legitimacy_cost",10.);
@@ -498,9 +506,13 @@ inline json nation_hire_general(json& world,const json& rules,const std::string&
     military_detail::japan_command::init(world,id);
     auto out=result(true,"General hired.");out["general"]=id;out["leader"]=n["leaders"][id];return out;
 }
+inline json nation_hire_general(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
+    nation_initialize(world,rules);
+    return nation_hire_general_ready(world,rules,tag,day,rolls);
+}
 inline bool nation_army_active(const json& world,const std::string& id){const auto& army=economy_detail::object(economy_detail::object(economy_detail::object(world,"military"),"armies"),id);const auto status=economy_detail::str(army,"status","");return military_detail::live(army)&&military_detail::men(army)>0&&status!="destroyed"&&status!="retired";}
-inline json nation_assign_general(json& world,const json& rules,const std::string& tag,const std::string& army,const std::string& leader) {
-    using namespace nation_detail;nation_initialize(world,rules);auto& n=world["nation"];
+inline json nation_assign_general_ready(json& world,const std::string& tag,const std::string& army,const std::string& leader) {
+    using namespace nation_detail;auto& n=world["nation"];
     if(!object(object(world,"military"),"armies").contains(army)||!n["leaders"].contains(leader))return result(false,"Choose your available general and a stationary army.");
     auto& a=world["military"]["armies"][army];const auto& g=n["leaders"][leader];auto status=str(a,"status","");
     if(owner(a)!=tag||owner(g)!=tag||(status!="stationed"&&status!="visiting")||flag(g,"retired"))return result(false,"Choose your available general and a stationary army.");
@@ -523,6 +535,10 @@ inline json nation_assign_general(json& world,const json& rules,const std::strin
     }else ++it;
     if(!previous.empty()&&n["leaders"].contains(previous))n["leaders"][previous]["available_after_day"]=day+45;
     n["assignments"][army]=leader;a["leader_skills"]=g["skills"];a["general_id"]=leader;return result(true,"General assigned.");
+}
+inline json nation_assign_general(json& world,const json& rules,const std::string& tag,const std::string& army,const std::string& leader) {
+    nation_initialize(world,rules);
+    return nation_assign_general_ready(world,tag,army,leader);
 }
 inline void nation_record_combat_tradition(json& world,const std::string& tag,int month,int day,int combat_rounds) {
     using namespace nation_detail;if(!known(world,tag))return;

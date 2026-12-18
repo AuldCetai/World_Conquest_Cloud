@@ -42,7 +42,10 @@ static void test_settlement(json w,const json& cfg) {
         if(tag=="Neutral")continue;
         const double signed_fee=row.at("shogun_tariff");
         if(tag!="JASH"){
-            check(close_amount(-signed_fee,wc::economy_money(row.at("income").get<double>()*.02)),"small gross tariff");
+            // The levy rounds a half copper up, independently of other
+            // accounting amounts, which use ties-to-even.
+            const auto cents=std::llround(std::max(0.,row.at("income").get<double>())*2.);
+            check(close_amount(-signed_fee,cents/100.),"small gross tariff");
             if(signed_fee<0)++contributors;
         }
         total+=signed_fee;
@@ -66,12 +69,16 @@ static void test_settlement(json w,const json& cfg) {
     try{wc::validate_economy_state(bad,cfg);}catch(const std::invalid_argument&){rejected=true;}
     check(rejected,"edited receipt cannot inflate the shogunate balance");
 
-    // A conquest changes the legal office, a siege alone does not.
+    // A campaign with a court requires investiture even after conquest.
     auto& seat=w["provinces"][jp::kyoto];
     seat["controller"]="JHOS";
     check(jp::holder(w)=="JASH","occupation alone does not usurp the title");
     const int before=md::force_capacity(w,"JHOS");
     seat["owner"]="JHOS";
+    check(jp::holder(w)=="JASH","conquest alone does not appoint a shogun");
+    w["ronin_court"]["court"]["support"]["JHOS"]=90.;
+    w["countries"]["JHOS"]["prestige"]=60.;
+    check(wc::jp_service::court_order(w,"JHOS","petition").at("ok"),"imperial investiture");
     check(jp::holder(w)=="JHOS" && md::force_capacity(w,"JHOS")>=before+1800,"capacity transfers with title");
     wc::validate_economy_state(w,cfg);
     const int old_size=md::national_men(w,"JHOS");
@@ -92,6 +99,9 @@ static void test_settlement(json w,const json& cfg) {
     check(close_amount(treasury.get<double>(),expected),"estate settled only once");
     check(!wc::collect_economy_country_ready(w,cfg,lost,month+1).at("ok").get<bool>(),"no later overpayment");
     seat["owner"]="Neutral";
+    check(jp::holder(w)=="JHOS","court title survives losing Kyoto");
+    // Before the imperial court model, the office followed Kyoto itself.
+    w["ronin_court"]["court"].erase("title_holder");
     const auto vacant=wc::economy_snapshot(w,cfg);
     check(jp::holder(w).empty() && !vacant.at("owners").at("JHOS").contains("shogun_tariff"),"vacant office");
     seat["owner"]="JASH"; w["id"]="world_1400";
@@ -109,6 +119,7 @@ int main() try {
     auto saved=game.request({{"command","save"}});
     auto& w=saved.at("state");
     auto cfg=input.at("economy_rules");
+    for (const auto& id:cfg.at("japan_coast"))cfg["_harbor_sites"][id.get<std::string>()]=true;
     wc::economy_japan_buildings(cfg);
     opening(w,cfg);
     test_settlement(w,cfg);

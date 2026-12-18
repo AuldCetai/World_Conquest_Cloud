@@ -438,6 +438,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
                     view.erase("movement");view["moving"]=false;view.erase("target");view.erase("route");
                 }else {
                     if(!visible.count(target)) {
+                        m.erase("crossing");m.erase("crossing_delay");
                         target=source;m["target"]=source;m["departure_day"]=static_cast<int>(num(world,"day"));m["arrival_day"]=static_cast<int>(num(world,"day"))+1;m["hide_route"]=true;
                     }
                     route.push_back(source);if(target!=source)route.push_back(target);

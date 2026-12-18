@@ -34,14 +34,14 @@ func run() -> void:
 	await process_frame
 	var view = app.world_map
 	var data = view.data
-	check(data.province_ids.size() == 991 and data.modules.size() == 2, "All three regions loaded")
+	check(data.province_ids.size() == 6062 and data.modules.size() == 3, "All four regions loaded")
 	check(app._setup_catalog.is_empty() and app._setup_map_text.is_empty() and app.recommended_flags.get_child_count() == 0, "Setup references released")
 	check(not source.render_edges.is_empty() and not data.border_rows.is_empty(), "Packed borders and untouched caller")
 	check(data.edges.is_empty() and not data.scenario.has("render_edges"), "No redundant border list")
 	var shared := 0
 	for id: String in data.province_ids:
 		if is_same(data.provinces[id], source.provinces[id]): shared += 1
-	check(shared > 900, "Most province records still shared after initial snapshot")
+	check(shared > 5800, "Most province records still shared after initial snapshot")
 	var sight: Dictionary = data.visibility.duplicate()
 	var original: Dictionary = source.provinces[KYOTO]
 	check(is_same(data.provinces[KYOTO], original), "Kyoto starts shared")

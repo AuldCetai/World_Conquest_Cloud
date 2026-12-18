@@ -115,12 +115,16 @@ def japan_palette(world):
         return sum(w * (x - y) ** 2 for x, y, w in zip(a, b, (1, 1.4, .8)))
     for tag in sorted(countries, key=lambda t: (t != 'Neutral', -len(adjacent[t]), t)):
         base = ImageColor.getrgb(countries[tag]['color'])
+        if countries[tag].get('region_pack') == 'ming':
+            # A common red/ochre palette ties the commands to the court.
+            continue
         neighbors = [palette[t] for t in adjacent[tag] if t in palette and t != 'Neutral']
         def rank(candidate):
             contrast = min((distance(candidate, other) for other in neighbors), default=255**2)
             distinct = min((distance(candidate, other) for other in palette.values()), default=255**2)
             return max(0, 112**2 - contrast), max(0, 14**2 - distinct), distance(candidate, base)
         palette[tag] = min([base, *alternatives], key=rank)
+    palette.update({tag:ImageColor.getrgb(c['color']) for tag,c in countries.items() if c.get('region_pack')=='ming'})
     return palette
 
 
@@ -173,7 +177,7 @@ def prepare(scenario):
     scale = min(1280 / world['width'], 720 / world['height'])
     japan = scenario['id'] == 'japan_1400'
     if japan:
-        scale *= 2
+        scale = min(scale * 2, 4096 / width)
     palette = japan_palette(world) if japan else {}
     size = (round(width * scale), round(height * scale))
     def project(x, y):
@@ -184,7 +188,8 @@ def prepare(scenario):
     pens = {key: ImageDraw.Draw(img) for key, img in images.items()}
     if any(m['id']=='korea' for m in world.get('region_modules',[])):
         # Draw on every visible map mode. The hit map stays empty here.
-        unknown=json.loads((ROOT/'data/regions/korea/unknown_lands.json').read_bytes())
+        mask='ming' if any(m['id']=='ming' for m in world['region_modules']) else 'korea'
+        unknown=json.loads((ROOT/'data/regions'/mask/'unknown_lands.json').read_bytes())
         for ring in unknown['rings']:
             points=[project(x,y) for x,y in ring]
             for pen in pens.values():pen.polygon(points,fill='#030507')

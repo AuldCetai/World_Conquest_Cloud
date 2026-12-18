@@ -67,6 +67,10 @@ var _whales: WhalePod
 var _ryukyu: RyukyuScenery
 var _korea: Node2D
 var _korean_rivers: Node2D
+var _ming_relief: Node2D
+var _ming_water: Node2D
+var _ming_towns: Node2D
+var _ming_heritage: Node2D
 var _korean_fields: Node2D
 var _groves: Node2D
 var _merchant_seas: Node2D
@@ -238,12 +242,16 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	if borders_only: set_borders_only(false)
-	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas]:
+	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas,_ming_relief,_ming_water,_ming_towns,_ming_heritage]:
 		if layer != null:
 			world.remove_child(layer)
 			layer.queue_free()
 	_korea = null
 	_korean_rivers = null
+	_ming_relief = null
+	_ming_water = null
+	_ming_towns = null
+	_ming_heritage = null
 	_korean_fields = null
 	_groves = null
 	_merchant_seas = null
@@ -312,6 +320,24 @@ func _begin_scenario(candidate: MapData) -> void:
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
+	if "ming" in _ambient.get("region_ids",[]):
+		_ming_relief = load("res://map/ming_relief.gd").new()
+		world.add_child(_ming_relief)
+		world.move_child(_ming_relief,political_layer.get_index())
+		_ming_relief.configure(data)
+		_ming_water = load("res://map/ming_water.gd").new()
+		world.add_child(_ming_water)
+		world.move_child(_ming_water,landscape_layer.get_index()+1)
+		_ming_water.configure(data)
+		_ming_towns = load("res://map/ming_towns.gd").new()
+		world.add_child(_ming_towns)
+		world.move_child(_ming_towns,harbor_layer.get_index())
+		_ming_towns.configure(data)
+		road_layer.bind_ming(_ming_towns)
+		_ming_heritage = load("res://map/ming_heritage.gd").new()
+		world.add_child(_ming_heritage)
+		world.move_child(_ming_heritage,harbor_layer.get_index())
+		_ming_heritage.configure(data)
 	if "korea" in _ambient.get("region_ids",[]):
 		_korean_rivers = preload("res://map/korea_rivers.gd").new()
 		world.add_child(_korean_rivers)
@@ -379,6 +405,7 @@ func _set_scenery_mode(mode: String) -> void:
 	background_layer.set_map_mode(mode)
 	landscape_layer.set_map_mode(mode)
 	if _korean_rivers != null: _korean_rivers.set_map_mode(mode)
+	if _ming_water != null: _ming_water.set_map_mode(mode)
 	_balance_atlas(mode)
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
@@ -408,6 +435,10 @@ func _set_passage_view(mode: String) -> void:
 	if _weather != null: _weather.set_view(zoom,offset,size,mode)
 	if _ryukyu != null: _ryukyu.set_camera(zoom,offset,size,mode)
 	if _korean_fields != null: _korean_fields.set_camera(zoom,offset,size,mode)
+	if _ming_relief != null: _ming_relief.set_camera(zoom,offset,size,mode)
+	if _ming_water != null: _ming_water.set_camera(zoom,offset,size,mode if show_locations else "")
+	if _ming_towns != null: _ming_towns.set_camera(zoom,offset,size,mode if show_locations else "")
+	if _ming_heritage != null: _ming_heritage.set_camera(zoom,offset,size,mode if show_locations else "")
 	if _groves != null: _groves.set_camera(zoom,offset,size,mode)
 	if _merchant_seas != null: _merchant_seas.set_view(zoom,mode)
 	if _korea != null: _korea.set_camera(zoom,offset,size,mode if show_locations else "")
@@ -502,9 +533,12 @@ func zoom_out() -> void:
 func focus_province(id: String, target_zoom: float = -1.0) -> void:
 	if data == null or not data.centers.has(id):
 		return
+	focus_position(data.centers[id],target_zoom)
+
+func focus_position(point: Vector2, target_zoom: float = -1.0) -> void:
 	if target_zoom > 0.0:
 		zoom = clampf(target_zoom, _zoom_floor(), maximum_zoom)
-	offset = visible_map_rect().get_center() - data.centers[id] * zoom
+	offset = visible_map_rect().get_center() - point * zoom
 	_fitted = false
 	_apply_camera()
 
@@ -694,6 +728,8 @@ func apply_state(state: Dictionary) -> void:
 
 func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development: bool) -> void:
 	if sight: carts.refresh_sight()
+	# The canal can change with the year even if the building ledger is stable.
+	if _ming_heritage != null: _ming_heritage.apply_state(state)
 	# All Japanese layers consume the same immutable public snapshot.
 	# Compare the building ledger just once on unchanged simulation ticks.
 	# Partial editor updates and observer changes always reach the layers.
@@ -760,6 +796,9 @@ func refresh_after_metadata_edit() -> void:
 
 func _refresh_overlay_options() -> void:
 	if _korea != null: _korea.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _ming_towns != null: _ming_towns.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _ming_heritage != null: _ming_heritage.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _ming_water != null: _ming_water.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	building_layer.set_display(show_locations, "Political" if borders_only else political_layer.mode)
 	forts.set_view(zoom,show_locations)
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
@@ -802,6 +841,7 @@ func _apply_camera() -> void:
 		background_layer.set_view_zoom(zoom)
 		landscape_layer.set_view_zoom(zoom)
 		if _korean_rivers != null: _korean_rivers.set_view_zoom(zoom)
+		if _ming_water != null: _ming_water.set_view_zoom(zoom)
 		_balance_atlas(landscape_layer.mode)
 		road_layer.set_zoom(zoom)
 		bridge_layer.set_zoom(zoom)

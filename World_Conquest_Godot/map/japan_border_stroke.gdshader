@@ -10,6 +10,7 @@ uniform float rim_width = 0.0;
 uniform float view_zoom = 1.0;
 uniform bool clip_inland_water = false;
 uniform bool outer_sectors = false;
+uniform bool broad_chart = false;
 uniform sampler2D land_coverage : repeat_disable, filter_linear;
 uniform vec2 world_size = vec2(1.0);
 varying vec2 world_position;
@@ -61,6 +62,11 @@ void fragment() {
 		if (min(inside.x,inside.y)*view_zoom < 1.5) {
 			alpha *= smoothstep(1.65,3.5,view_zoom);
 		}
+	}
+	if (broad_chart) {
+		// Avoid a honeycomb at continental scale. Keep command outlines crisp.
+		float detail = smoothstep(0.13, 1.42, view_zoom);
+		alpha *= mix(rim_width > 0.0 ? 0.15 : 0.08, rim_width > 0.0 ? 0.76 : 0.94, detail);
 	}
 	COLOR = vec4(rgb, alpha);
 }

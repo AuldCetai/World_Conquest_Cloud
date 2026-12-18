@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include "ming.hpp"
 
 namespace wc::jp_shogunate {
 using json=nlohmann::json;
@@ -21,14 +22,22 @@ inline std::string holder(const json& world) {
     const auto model=world.find("ronin_court");
     if(model!=world.end() && model->contains("court") && model->at("court").contains("title_holder")){
         const auto tag=model->at("court").value("title_holder",std::string{});
-        if(tag.empty()||tag=="JJOS"||!countries->contains(tag))return {};
+        if(tag.empty()||tag=="JJOS"||!countries->contains(tag)||ming::member(countries->at(tag)))return {};
+        // Most callers are bilateral opinion checks. A valid home seat proves
+        // survival immediately. During a capital transfer retain the full scan.
+        const auto& country=countries->at(tag);
+        if(country.contains("capital") && country.at("capital").is_string()){
+            const auto home=provinces->find(country.at("capital").get_ref<const std::string&>());
+            if(home!=provinces->end() && home->value("habitable",false) &&
+               !home->value("water",false) && home->value("owner",std::string{})==tag)return tag;
+        }
         for(const auto& p:*provinces)if(p.value("habitable",false)&&!p.value("water",false)&&p.value("owner",std::string{})==tag)return tag;
         return {};
     }
     const auto seat=provinces->find(kyoto);
     if(seat==provinces->end() || !seat->value("habitable",false))return {};
     const auto tag=seat->value("owner",std::string{});
-    return tag.empty() || tag=="Neutral" || tag=="JJOS" || !countries->contains(tag) ? std::string{} : tag;
+    return tag.empty() || tag=="Neutral" || tag=="JJOS" || !countries->contains(tag) || ming::member(countries->at(tag)) ? std::string{} : tag;
 }
 
 // Each clan gets one field army. The capital's barracks are sized in the
@@ -53,8 +62,8 @@ inline void assess(const json& world,json& owners) {
     long long total=0;
     int count=0;
     for(auto& [clan,row]:owners.items()) {
-        // The Korean crown has its own treasury, outside the bakufu levy.
-        if(clan==tag || clan=="Neutral" || clan=="JJOS")continue;
+        // Joseon and the Ming commanderies are outside the bakufu levy.
+        if(clan==tag || clan=="Neutral" || clan=="JJOS" || ming::realm(world,clan))continue;
         const auto due=charge_cents(row);
         row["shogun_tariff"]=-due/100.;
         total+=due;
@@ -62,7 +71,7 @@ inline void assess(const json& world,json& owners) {
     }
     owners.at(tag)["shogun_tariff"]=total/100.;
     for(auto& [clan,row]:owners.items()) {
-        if(clan=="Neutral" || clan=="JJOS")continue;
+        if(clan=="Neutral" || clan=="JJOS" || ming::realm(world,clan))continue;
         row["shogun_tag"]=tag;
         row["shogun_payers"]=count;
     }
@@ -85,7 +94,7 @@ inline void close_estate(json& world,const std::string& tag) {
 
 // A title change during the month only affects the next assessment. Validate
 // against the recorded recipient, since today's Kyoto owner can be different.
-inline void validate(const json& rows) {
+inline void validate(const json& rows, const json& world = json()) {
     std::string recipient;
     int count=0;
     long long total=0;
@@ -97,6 +106,7 @@ inline void validate(const json& rows) {
             throw std::invalid_argument("Invalid shogunate receipt.");
         const auto& tag=row.at("shogun_tag").get_ref<const std::string&>();
         if(tag.empty() || tag=="Neutral" || clan=="Neutral" || !rows.contains(tag) ||
+           ming::realm(world,clan) || ming::realm(world,tag) ||
            (!recipient.empty() && recipient!=tag))
             throw std::invalid_argument("Invalid shogunate recipient.");
         recipient=tag;
@@ -109,7 +119,7 @@ inline void validate(const json& rows) {
     }
     if(recipient.empty())return;
     for(const auto& [clan,row]:rows.items()) {
-        if(clan!="Neutral" && clan!="JJOS" && (!row.contains("shogun_tag") || row.at("shogun_payers")!=count))
+        if(clan!="Neutral" && clan!="JJOS" && !ming::realm(world,clan) && (!row.contains("shogun_tag") || row.at("shogun_payers")!=count))
             throw std::invalid_argument("Incomplete shogunate ledger.");
     }
     if(rows.at(recipient).at("shogun_tariff").get<double>()!=total/100.)

@@ -25,22 +25,22 @@ func probe() -> void:
 	rules.seed = 235
 	rules.japan_events_json = FileAccess.get_file_as_string("res://data/events/japan_events_1400_1600.json")
 	rules.default_reveal_map = false
-	for path: String in [entry.legacy_map,entry.ryukyu_map,entry.map]:
+	for path: String in [entry.legacy_map,entry.ryukyu_map,entry.korea_map]:
 		rules.map_json = FileAccess.get_file_as_string(path)
 		rules.map_path = path
-		rules.country = KING if path == entry.map else "JASH"
+		rules.country = KING if path == entry.korea_map else "JASH"
 		var result := Native.invoke("start",rules)
 		if not check(result.get("ok",false),path+" start "+str(result.get("message",""))): return
 		var copy := Native.invoke_raw("save")
 		var w: Dictionary = JSON.parse_string(copy).state
 		check(w.provinces.size() == (663 if path==entry.legacy_map else 696 if path==entry.ryukyu_map else 991),path+" province count")
-		check(w.countries.has(KING)==(path==entry.map),path+" installed regions")
+		check(w.countries.has(KING)==(path==entry.korea_map),path+" installed regions")
 		var payload := rules.duplicate()
 		payload.save_json = copy
 		var loaded := Native.invoke("load",payload)
 		if not check(loaded.get("ok",false),path+" load "+str(loaded.get("message",""))): return
 		print("Roundtrip ",w.provinces.size()," regions ",w.get("region_modules",[]).size())
-		if path != entry.map: continue
+		if path != entry.korea_map: continue
 		var realm: Dictionary = w.countries[KING]
 		check(realm.manpower > 0 and realm.manpower <= result.military.manpower_capacity and realm.manpower_capacity == result.military.manpower_capacity,"Opening reserve after authority")
 		var ruler: Dictionary = w.people.records[realm.household_people.ruler]
@@ -175,7 +175,7 @@ func play_korea() -> void:
 	app._clear_selection()
 	await settle()
 	var map = app.world_map
-	if not check(map.data.modules.size()==2,"Both live regions"): return
+	if not check(map.data.modules.size()==3,"All live regions"): return
 	var pack: Dictionary = map.data.modules[1]
 	check(is_instance_valid(map._terra_incognita) and map._terra_incognita.visible,"Permanent fog above the map")
 	for point: Vector2 in [Vector2(-574,541),Vector2(200,377),Vector2(1000,117)]:
@@ -212,7 +212,8 @@ func play_korea() -> void:
 	var crossing: PackedVector2Array = map.overlay_layer.marches.between(CAPITAL,"JPN-000361")
 	check(crossing.size()>10,"Continuous path to Sasebo through both Tsushima districts")
 	var tiles := 0
-	for module: Dictionary in map.data.modules: tiles+=module.land_tiles.tiles.size()
+	for module: Dictionary in map.data.modules:
+		if module.id!="ming": tiles+=module.land_tiles.tiles.size()
 	check(map.background_layer._regions.tile_count==tiles,"All terrain decoded")
 	check(pack.towns.size()==295 and pack.fort_sites.size()==295,"Architecture")
 	check(map._korean_rivers.river_count==10,"Watercourses")
@@ -283,7 +284,7 @@ func play_korea() -> void:
 	# the real Continue flow resolves it to the correct historical chart.
 	var rules := Native.rules()
 	rules.map_json = FileAccess.get_file_as_string(entry.ryukyu_map)
-	rules.map_path = entry.map
+	rules.map_path = entry.korea_map
 	rules.country = "JCHZ"
 	rules.japan_events_json = FileAccess.get_file_as_string("res://data/events/japan_events_1400_1600.json")
 	rules.seed = 235

@@ -135,7 +135,9 @@ inline json tactical_markers(const json& world,const std::string& viewer,const j
     for(const auto kind:{"battles","sieges"})for(const auto& item:object(military,kind).items())if(visible.count(item.key())&&(str(item.value(),"status")!="resolved"||(std::string(kind)=="battles"&&number(item.value(),"last_day",-999)>=day(world)-1))) {
         json marker={{"kind",std::string(kind)=="battles"?"battle":"siege"},{"province",item.key()},{"resolved",str(item.value(),"status")=="resolved"}};
         if(std::string(kind)=="battles"){marker["flags"]=json::array();std::set<std::string> flags;for(const auto& side:array(item.value(),"sides"))for(const auto& tag:array(side,"tags"))flags.insert(tag.get<std::string>());for(const auto& tag:flags)marker["flags"].push_back(tag);}
-        if(std::string(kind)=="sieges")marker["progress"]=real(item.value(),"progress");markers.push_back(marker);
+        if(std::string(kind)=="sieges")marker["progress"]=real(item.value(),"progress");
+        if(item.value().contains("ming_wall_reduction"))marker["ming_wall_reduction"]=item.value().at("ming_wall_reduction");
+        markers.push_back(marker);
     }
     std::set<std::string> contact;std::map<std::string,std::set<std::string>> stationed;
     for(const auto& army:observed["armies"])stationed[str(army,"province")].insert(str(army,"owner"));

@@ -224,7 +224,7 @@ public:
         }
         bool changed=false;
         for(const auto& [tag,country]:w.at("countries").items()){
-            if(military_detail::neutral(tag) || !active.count(tag) || country.value("eliminated",false))continue;
+            if(military_detail::neutral(tag) || !active.count(tag) || country.value("eliminated",false) || ming::member(country))continue;
             if(tag==human && !rng.at("pending").empty())continue;
             auto& history=rng["jp"][tag];
             if(month-number(history,"last",-100)<std::max(12,number(rules_,"minimum_month_index_gap",12)))continue;

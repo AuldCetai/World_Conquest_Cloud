@@ -20,7 +20,8 @@ inline void drop(json& p,const string& key){
 inline unsigned hash_id(const string& s){
     unsigned value=2166136261u;for(unsigned char ch:s)value=(value^ch)*16777619u;return value;
 }
-inline string given(const string& key,bool female){
+inline string given(const string& key,bool female,bool chinese=false){
+    if(chinese)return ming::given(hash_id(key),female);
     if(key.ends_with("JJOS")){
         static constexpr const char* women[]={"Hwa","Yeon","Gyeong","Eun","Jeong","Hui","Ok","Suk","Wol","Sun","Myeong","Bok"};
         static constexpr const char* men[]={"Do","Bang-gan","Jun","Gye","Hwan","Yeong","In","Jeong","Gil","Jong","Seong","Suk"};
@@ -61,7 +62,7 @@ inline void journal(json& w,const string& t,int art,const string& note) {
 inline string family_member(json& w,const string& tag,const string& family,const string& kind,int years,bool female){
     auto id=create(w,tag,"",kind,year(w)-years,family,female?"female":"male");
     auto& p=w["people"]["records"][id];
-    p["name"]=family+" "+given(id+tag,female);
+    p["name"]=family+" "+given(id+tag,female,ming::realm(w,tag));
     p["source"]="Simulated member of the household";
     add(w["countries"][tag]["court_people"],id);
     return id;
@@ -122,7 +123,7 @@ inline void reconcile(json& w,const string& tag){
     if(underage){
         auto adults=regents(w,tag);
         if(std::find(adults.begin(),adults.end(),text(h,"regent"))==adults.end()){
-            if(adults.empty())adults.push_back(family_member(w,tag,tag=="JJOS"?"Sim":"Kondo","advisor",35,false));
+            if(adults.empty())adults.push_back(family_member(w,tag,ming::realm(w,tag)?"Shen":tag=="JJOS"?"Sim":"Kondo","advisor",35,false));
             h["regent"]=adults.front();
             journal(w,tag,1,name(w,adults.front())+" governs until "+name(w,ruler)+" turns 16.");
         }
@@ -181,16 +182,16 @@ inline void setup(json& w){
             if(!guessed)continue;
             if(id==ruler && (raw.starts_with("Acting steward")||raw.starts_with("Successor of ")||
                 raw.find("representative")!=string::npos||raw.find("household leadership")!=string::npos)){
-                p["name"]=family+" "+given(id+tag,false);
+                p["name"]=family+" "+given(id+tag,false,ming::member(c));
                 p["provenance"]="generated";p["source"]="Fictional ruler of a scenario household";
             } else if(raw.starts_with("Reconstructed consort")||raw.starts_with("Spouse of ")||
                       raw.starts_with("Child of ")||wears(p,"advisor")){
                 if(birth_house.starts_with("Reconstructed ")||birth_house.starts_with("Generated ")){
                     static constexpr const char* houses[]={"Arai","Kondo","Ogawa","Sakai","Inoue","Ono","Kaji","Fujiwara","Toda","Mizuno","Hori","Abe"};
                     static constexpr const char* korean[]={"Han","Sim","Choe","Min","Kim","Jeong","Yun","Pak","Seo","Jo","Kwon","Kang"};
-                    p["dynasty"]=(tag=="JJOS"?korean:houses)[hash_id(id+tag)%12];
+                    p["dynasty"]=ming::member(c)?ming::family(hash_id(id+tag)>>8):(tag=="JJOS"?korean:houses)[hash_id(id+tag)%12];
                 }
-                p["name"]=text(p,"dynasty")+" "+given(id+tag,text(p,"sex")=="female");
+                p["name"]=text(p,"dynasty")+" "+given(id+tag,text(p,"sex")=="female",ming::member(c));
             }
         }
         // Collateral relatives are explicitly simulated. No spurious biological
@@ -278,7 +279,7 @@ inline json wed(json& w,const string& t,const string& other){
     }
     // A simulated adult from a collateral branch joins this court. Neither
     // country loses a ruler, and a child follows the host dynasty.
-    const string family=local?(t=="JJOS"?(text(c,"dynasty")=="Kim"?"Min":"Kim"):(text(c,"dynasty")=="Arai"?"Ogawa":"Arai")):text(dest,"dynasty");
+    const string family=local?(ming::member(c)?(text(c,"dynasty")=="Xu"?"Wu":"Xu"):t=="JJOS"?(text(c,"dynasty")=="Kim"?"Min":"Kim"):(text(c,"dynasty")=="Arai"?"Ogawa":"Arai")):text(dest,"dynasty");
     auto mate=family_member(w,t,family,"envoy",std::clamp(age(w,p)-2,18,34),text(p,"sex")!="female");
     p["partner"]=mate;r[mate]["partner"]=id;r[mate]["home"]=other;
     r[mate]["source"]=local?"Simulated member of a local family":"Simulated marriage envoy from "+text(dest,"name");

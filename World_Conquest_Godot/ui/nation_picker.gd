@@ -86,6 +86,9 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 			if action == "Fit":
 				zoom = 1.0; center = Vector2(0.5, 0.5); map.queue_redraw()
 			else: zoom_at(map.size / 2.0, 1.3 if action == "+" else 1.0 / 1.3))
+	if catalog.countries.has("JMNG"):
+		var japan_button: Button = host._button(bar,"Japan",_focus_region.bind([0.,0.,3000.,2400.]))
+		japan_button.name = "Focus_japan"
 	for region: Dictionary in catalog.get("region_modules",[]):
 		if region.get("focus",[]).size()!=4: continue
 		var focus_button: Button = host._button(bar,str(region.label),_focus_region.bind(region.focus))
@@ -99,7 +102,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	if atlas_labels: map.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	map.clip_contents = true
 	map.tooltip_text = "Scroll to zoom. Drag to pan. Click land or use the complete country list below."
-	if atlas_labels: map.tooltip_text = "Click a country or its name. Scroll to zoom, drag to pan, or use Fit for all Japan."
+	if atlas_labels: map.tooltip_text = "Click a country or its name. Scroll to zoom, drag to pan, or use Fit for the entire map."
 	add_child(map)
 	map.draw.connect(_draw_map)
 	map.gui_input.connect(_pick)
@@ -200,6 +203,9 @@ func _focus_region(bounds: Array) -> void:
 	center = minimum + .5 * span
 	var pixels := (_extent() / zoom * span).max(Vector2.ONE)
 	zoom = clampf(.88 * minf(map.size.x/pixels.x,map.size.y/pixels.y),1.,maximum_zoom)
+	if catalog.countries.has("JMNG") and float(bounds[0]) < -3000.:
+		# Keep both Liaodong and the southern tip of Hainan in frame.
+		zoom = clampf(.95 * minf(map.size.x/pixels.x,map.size.y/pixels.y),1.,maximum_zoom)
 	_clamp_center()
 	map.queue_redraw()
 

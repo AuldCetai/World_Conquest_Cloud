@@ -160,7 +160,7 @@ func rebuild_markers() -> void:
 	var towns := PackedStringArray()
 	var capitals := PackedStringArray()
 	for id: String in data.province_ids:
-		if data.provinces[id].get("region_pack","") == "korea": continue
+		if data.provinces[id].get("region_pack","") in ["korea","ming"]: continue
 		if int(data.visibility.get(id, 2)) < 2 or data.is_water(id):
 			continue
 		if seats.has(id):
@@ -347,7 +347,9 @@ func rebuild_country_centers(budget: LoadBudget = null) -> void:
 		for component: Dictionary in components.slice(0, 2):
 			if component.area < 4 or component.area < components[0].area * .2: continue
 			country_layout_jobs += 1
-			var record: Dictionary = country_layout.layout(text, component.ids)
+			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea"]
+			var record: Dictionary = country_layout.layout(text, component.ids,76. if command else 8.)
+			if not record.is_empty() and command: record["regional"] = true
 			if record.is_empty(): continue
 			if records.any(func(other): return other.bounds.intersects(record.bounds)): continue
 			# Visibility is checked per glyph below; anchor ID is used by tools only.
@@ -393,6 +395,14 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	if map_view.zoom < float(record.minimum_zoom): return
 	var point: Vector2 = map_view.world_to_screen(record.position)
 	var zoom: float = map_view.zoom
+	if record.get("regional",false):
+		# Cap long names while approaching. Keep the whole caption visible
+		# or omit it if the actual territory is undiscovered.
+		zoom = minf(zoom, .59 / float(record.font_scale))
+		opacity *= 1. - smoothstep(2.2,4.2,map_view.zoom)
+		if opacity<.01 or not _on_screen(point,220.): return
+		for glyph: Dictionary in record.glyphs:
+			if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): return
 	var scale_factor: float = zoom * float(record.font_scale)
 	var outline := Color("#16232d"); outline.a = opacity
 	var ink := Color.WHITE; ink.a = opacity
@@ -441,6 +451,9 @@ func _draw_tactical() -> void:
 		# The old small contact sprite would otherwise duplicate the new swords.
 		if str(record.get("kind", "")) == "contact": continue
 		var id := str(record.get("province", ""))
+		if record.kind == "fort" and data.countries.has("JMNG"):
+			# Hide tactical pins at atlas scale, and use the actual fort at close range.
+			if map_view.zoom < 1.15 or (map_view.zoom >= 3.0 and map_view.show_locations): continue
 		if not data.centers.has(id) or int(data.visibility.get(id, 0)) < 2: continue
 		var point := _point(id)
 		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12)}.get(record.kind, Vector2.ZERO)

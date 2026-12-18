@@ -9,6 +9,7 @@ var _delay := Timer.new()
 var _title: Label
 var _clan: Label
 var _detail: Label
+var _works: Label
 var _training: Label
 var _construction: Label
 var _hint: Label
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_title = _row(header, 19, CREAM)
 	_clan = _row(box, 16, GOLD)
 	_detail = _row(box, 15, MIST)
+	_works = _row(box, 15, GOLD)
+	_works.hide()
 	_training = _row(box, 15, CREAM)
 	_training.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_training.hide()
@@ -125,12 +128,48 @@ func refresh() -> void:
 	var facts := PackedStringArray()
 	for key in ["terrain","vegetation"]:
 		var value := str(p.get(key,""))
+		if key == "vegetation" and p.has("ming_biome"): value = p.ming_biome
 		if value not in ["","None","null"]: facts.append(value)
 	if sight < 2:
 		facts.append("Last known")
 	elif map.overlay_layer.settlement_development.has(_id):
 		facts.append("Dev " + str(int(map.overlay_layer.settlement_development[_id])))
 	_detail.text = "   ·   ".join(facts)
+	var sites := PackedStringArray()
+	if p.has("ming_landmark"): sites.append(p.ming_landmark)
+	if map._ming_heritage != null:
+		var survey = map._ming_heritage.engineering
+		for work: Dictionary in survey.districts.get(_id,[]):
+			var title: String = work.title
+			if work.kind=="grain":
+				title += "   ·   Qingjiangpu locks" if survey.locks_open else "   ·   Grain transfer"
+			sites.append(title)
+	if p.has("ming_wall"):
+		var wall: Dictionary = p.ming_wall
+		var rank := int(wall.strength)+int(wall.gate)
+		sites.append("Great Wall   ·   "+str(wall.name)+("   ·   Gate" if wall.gate else ""))
+		if sight==2:
+			if tag!=controller or not map.forts.completed.has(_id):
+				sites.append("No wall bonus   ·   Occupied or missing fort")
+			else:
+				sites.append("Intact defense   −%d%% losses   ·   −%d%% siege speed" % [rank*3,rank*10])
+				sites.append("Siege defense halved without supply")
+				sites.append("Sabotage disables the wall bonus")
+		for marker: Dictionary in map.overlay_layer.tactical_records:
+			if marker.get("province") == _id and marker.get("kind") == "siege":
+				sites.append("Current siege penalty   −%.0f%%" % (100.*float(marker.get("ming_wall_reduction",0.))))
+	if p.has("ming_crossings"):
+		var ferries := PackedStringArray()
+		var bridges := PackedStringArray()
+		for key: String in p.ming_crossings:
+			if int(data.visibility.get(key,0))<1: continue
+			var dest := str(data.provinces.get(key,{}).get("name",key))
+			if p.ming_crossings[key]=="bridge": bridges.append(dest)
+			else: ferries.append(dest)
+		if not bridges.is_empty(): sites.append("Bridge   +1 day   ·   "+", ".join(bridges))
+		if not ferries.is_empty(): sites.append("Ferry   +3 days   ·   "+", ".join(ferries))
+	_works.visible = not sites.is_empty()
+	if _works.visible: _works.text = "\n".join(sites)
 	_hint.text = "Shift + right-click   Diplomacy" if tag != "Neutral" else "Click   Inspect"
 	if not _road.is_empty() and sight == 2 and int(data.visibility.get(_road,0)) == 2:
 		_hint.text = "Right-click   Roads in " + str(data.provinces[_road].get("name",_road))

@@ -203,8 +203,10 @@ inline std::string decision_block(const json& w,const std::string& tag,const std
  const auto& all=obj(obj(w,"country_rules"),"decisions");if(!all.contains(id))return "Unknown decision.";const auto& spec=all[id];const auto& c=w["countries"][tag];
  if(spec.contains("map")&&text(spec,"map")!=text(w,"id"))return "Not available in this setting.";
  if(spec.value("requires_shogun",false)&&jp_shogunate::holder(w)!=tag)return "Must hold the shogunal title.";
- if(num(spec,"min_land_fraction")>0){int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)){++total;if(text(p,"owner")==tag)++owned;}
-  if(!total||owned+1e-9<total*num(spec,"min_land_fraction"))return "Requires75% of Japanese habitable land provinces ("+std::to_string(owned)+" / "+std::to_string(total)+" owned).";
+ if(num(spec,"min_land_fraction")>0){int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)){
+    if(id=="form_japan" && (ming::member(p)||text(p,"region_pack")=="korea"))continue;
+    ++total;if(text(p,"owner")==tag)++owned;}
+  if(!total||owned+1e-9<total*num(spec,"min_land_fraction"))return "Requires 75% of Japanese habitable land provinces ("+std::to_string(owned)+" / "+std::to_string(total)+" owned).";
  }
  if(has(array(c,"completed_decisions"),id))return "Already enacted.";if(!meets_values(c,spec))return "Required Values are not met.";
  if(num(c,"governed_territories")<num(spec,"min_owned"))return "Requires "+std::to_string(static_cast<int>(num(spec,"min_owned")))+" owned provinces.";

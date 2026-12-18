@@ -573,7 +573,9 @@ inline jp_land_use::Site japan_land_site(const json& p,const std::string& id) {
         const int farms=std::clamp(integer(survey,"arable"),1,35);
         const int mines=std::clamp(integer(survey,"quarries"),0,12);
         const int agriculture=std::clamp(integer(object(p,"development"),"Agriculture"),0,5);
-        const auto label=str(p,"region_pack","")=="korea" ?
+        const auto label=ming::member(p) ?
+            (mines>=6 ? "Ming highlands" : str(p,"terrain","")=="Hills" ? "Ming foothills" : "Ming lowlands") :
+            str(p,"region_pack","")=="korea" ?
             (mines>=6 ? "Korean highlands" : str(p,"terrain","")=="Hills" ? "Korean foothills" : "Korean lowlands") :
             (farms<9 ? "Coastal islet" : mines>=6 ? "Island uplands" : "Island lowlands");
         return {label,
@@ -695,9 +697,10 @@ inline json economy_model(const json& world,const json& config,const std::string
         auto tag=owner(p);if(tag=="Neutral") continue;
         if(!data["nations"].contains(tag)) data["nations"][tag]={{"name",tag},{"treasury",0.}};
         if(accounts && japan){
-            // Geography survives conquest. AI outside Korea needs only one
+            // Geography survives conquest. AI outside county regions needs only one
             // local balance per market and owner, never a detailed UI model.
-            const auto county=str(p,"region_pack","")=="korea"?str(p,"area","Korea"):"";
+            const auto county=ming::member(p)?str(p,"area","Ming"):
+                str(p,"region_pack","")=="korea"?str(p,"area","Korea"):"";
             if(!county.empty()||tag!=player){
                 accounts->observe(it.key(),p,hub,county,config,object(data["nations"].at(tag),"jp_tech_effects"));
                 continue;
@@ -1722,7 +1725,7 @@ inline void validate_economy_state(const json& world,const json& config) {
         if(row.contains("trade_exact")) require_number(row,"trade_exact",-1.e15);
         for(const auto& field:{"gross","upkeep","trade","income","cost","net"}) require_number(it.value(),field,-1.e15);
     }
-    if(str(world,"id","")=="japan_1400")jp_shogunate::validate(state.at("frozen"));
+    if(str(world,"id","")=="japan_1400")jp_shogunate::validate(state.at("frozen"),world);
     for(auto it=provinces.begin();it!=provinces.end();++it) {
         const auto& p=it.value();
         for(const auto& field:{"urban","rural"}) if(!p.contains(field)||!p[field].is_number_integer()||num(p,field)<0) throw std::invalid_argument("Invalid saved population");

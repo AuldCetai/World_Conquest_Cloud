@@ -15,6 +15,10 @@ data/scenarios/japan_1400/rivers.json -text
 data/scenarios/japan_1400/settlement_sites.json -text
 data/scenarios/japan_1400/source_geography/*.geojson -text
 data/scenarios/japan_1400/campaign.json -text
+data/scenarios/japan_1400/campaign_ming.json -text
+data/regions/ming/*.json -text
+data/regions/ming/*.geojson -text
+data/regions/ming/*.csv -text
 data/scenarios/japan_1400/campaign_ryukyu.json -text
 data/regions/*/geometry.json -text
 data/regions/*/*.bin binary

@@ -1193,6 +1193,10 @@ func _setup_map_selected(index: int) -> void:
 	for tag: String in Native.read_json("res://data/content/world_systems.json").get("recommended", {}).get(str(entry.id), []):
 		if tag in eligible and tag not in options: options.append(tag)
 	var ranked: Array = eligible.duplicate()
+	if "JMNG" in eligible:
+		for throne: String in ["JMNG","JM01","JJOS"]:
+			if throne in eligible and throne not in options:
+				options.insert(mini(1+["JMNG","JM01","JJOS"].find(throne),options.size()),throne)
 	ranked.sort_custom(func(a, b): return int(active[a]) > int(active[b]))
 	for tag: String in ranked:
 		if options.size() >= 8: break
@@ -1205,7 +1209,8 @@ func _setup_map_selected(index: int) -> void:
 		country_menu.set_item_metadata(i, country)
 		var flag := preload("res://ui/nation_flag_button.gd").new()
 		flag.icon = _texture(str(country.get("flag_texture", "")))
-		flag.expand_icon = true; flag.custom_minimum_size = Vector2(82, 56)
+		flag.expand_icon = true
+		flag.custom_minimum_size = Vector2(74,54) if "JMNG" in eligible else Vector2(82,56)
 		flag.add_theme_constant_override("icon_max_width", 68); flag.toggle_mode = true
 		flag.nation = country; flag.catalog = _setup_catalog
 		flag.name = "Recommended_" + tag; recommended_flags.add_child(flag)
@@ -1341,6 +1346,9 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_borders_only_button.visible = japan
 	_fog_button.visible = japan
 	_imperial_button.visible = japan and response.get("player_tag","") != "JJOS"
+	var ming: bool = map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","") == "ming"
+	_imperial_button.text = "Mandate" if ming else "Imperial Court"
+	_imperial_button.tooltip_text = "Mandate of Heaven · Emperor, command seats and sworn vassals" if ming else "Approach the Emperor, review court support and petition for the shogunate."
 	_weather_button.visible = japan
 	_sync_weather_button()
 	_sync_border_button()
@@ -1651,7 +1659,11 @@ func _render_state(next: Dictionary) -> void:
 	_set_hud_tooltip(prestige_label, "Prestige (-100 to 100): an earned diplomatic resource. Spent on agreements, diets and religious policy. Earned gradually and through victories.\n" + "\n".join(_hud_monthly_lines("prestige")))
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
-		agent_buttons[role].text="%s %d/%d" % [("Ninja" if role=="adventurer" else role.capitalize()),count.get("available",0),count.get("max",1)]
+		var role_name := "Ninja" if role=="adventurer" else role.capitalize()
+		if role=="adventurer":
+			if country.get("region_pack","")=="ming": role_name = "Scout"
+			agent_buttons[role].tooltip_text = "Select a province to send a %s. Available / maximum." % role_name
+		agent_buttons[role].text="%s %d/%d" % [role_name,count.get("available",0),count.get("max",1)]
 		if role == "merchant":
 			var hint := "Click for Trade Routes. Right-click for merchant assignments." if state.id == "japan_1400" else "Select a province, then click Merchant to assign a task."
 			agent_buttons[role].tooltip_text = hint + "\n" + TradeRouteView.merchant_tooltip(count)
@@ -1713,6 +1725,8 @@ func _refresh_manpower(military: Dictionary) -> void:
 	var spent := int(military.manpower_spent_today)
 	var queued := int(military.manpower_queued)
 	manpower_label.text = "Manpower\n%d / %d" % [reserve, reserve_limit]
+	if maxi(reserve,reserve_limit) >= 100000:
+		manpower_label.text = "Manpower\n%dk / %dk" % [roundi(reserve/1000.),roundi(reserve_limit/1000.)]
 	var lines := PackedStringArray([
 		"Manpower reserves  %d / %d" % [reserve, reserve_limit],
 		"Daily recovery  +%.2f (average; fractions accumulate)" % daily,
@@ -1992,10 +2006,9 @@ func _map_context(id: String, diplomatic: bool = false, road_id: String = "") ->
 		else:
 			_act("move", {"army": selected_army, "province": id})
 		return
-	# Retained for a future road inspector; construction now lives in Buildings.
-	# if not diplomatic and not road_id.is_empty():
-	#	_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
-	#	return
+	if not diplomatic and not road_id.is_empty() and map_catalog.provinces.get(road_id,{}).get("region_pack","") == "ming":
+		_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
+		return
 	var tag: String = state.territory_owner.get(id, "Neutral")
 	if diplomatic and tag != "Neutral":
 		if state.id == "japan_1400":
@@ -2368,8 +2381,160 @@ func _open_generals() -> void:
 	PopupLayout.show_body(body)
 
 
+func _mandate_places(parent: Node, dialog: AcceptDialog, title: String, sites: Dictionary) -> void:
+	var place := MenuButton.new()
+	place.text = title + "   ▾"
+	place.name = title.replace(" ","")
+	place.flat = false
+	place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(place)
+	var menu := place.get_popup()
+	for key: String in sites:
+		var record: Dictionary = sites[key]
+		var point := Vector2(record.at[0],record.at[1])
+		var id := str(record.get("province",record.get("pid","")))
+		if int(world_map.data.visibility.get(id,0)) < 1: continue
+		var idx := menu.item_count
+		menu.add_item(key)
+		menu.set_item_metadata(idx,point)
+	menu.max_size = Vector2i(430,440)
+	place.disabled = menu.item_count == 0
+	menu.index_pressed.connect(func(idx: int):
+		var spot: Vector2 = menu.get_item_metadata(idx)
+		dialog.queue_free()
+		world_map.focus_position(spot,14.))
+
+func _imperial_works(rows: VBoxContainer, dlg: AcceptDialog) -> void:
+	var engineering = world_map._ming_heritage.engineering
+	for site: Dictionary in engineering.sites.values():
+		var id: String = site.province
+		var sight := int(world_map.data.visibility.get(id,0))
+		if sight<1: continue
+		var line := HBoxContainer.new()
+		rows.add_child(line)
+		var spot := Vector2(site.at[0],site.at[1])
+		var jump := _button(line,site.title,func():
+			dlg.queue_free()
+			if not world_map.borders_only and current_map_mode not in ["Political","Terrain","Ownership (polygons)","Provinces"]:
+				_choose_map_mode("Terrain")
+			if not world_map.show_locations:
+				world_map.set_display_options({"show_locations":true})
+			world_map.focus_position(spot,24.))
+		jump.name = "Visit_"+str(site.kind)
+		jump.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		jump.custom_minimum_size.x = 253
+		jump.tooltip_text = "Show this site on the map"
+		var place: Dictionary = map_catalog.provinces[id]
+		var control := "Last known"
+		if sight==2:
+			var held_by: String = world_map.data.controller(id)
+			var country: Dictionary = state.countries.get(held_by,{})
+			control = ("Occupied by " if held_by!=world_map.data.owner(id) else "")+str(country.get("short_name",country.get("name",held_by)))
+		var location := _label(line,str(place.name)+"   ·   "+control)
+		location.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		location.clip_text = true
+		location.tooltip_text = location.text
+		var note := _label(rows,engineering.description(site))
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_font_size_override("font_size",16)
+		rows.add_child(HSeparator.new())
+	if rows.get_child_count()==0: _label(rows,"No imperial works are visible yet.")
+
+func _open_mandate() -> void:
+	var mandate: Dictionary = state.get("mandate",{})
+	if mandate.is_empty():
+		_message("The imperial court has fallen. The mandate is vacant.")
+		return
+	var holder: String = mandate.holder
+	var seats: Array = mandate.vassals
+	var body := _dialog("Mandate of Heaven")
+	var dlg: AcceptDialog = body.get_meta("dialog")
+	dlg.name = "MingCourt"
+	var heading := HBoxContainer.new()
+	heading.add_theme_constant_override("separation",16)
+	body.add_child(heading)
+	var seal := TextureRect.new()
+	seal.custom_minimum_size = Vector2(108,72)
+	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	seal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	seal.texture = world_map.data.flag(holder)
+	heading.add_child(seal)
+	var summary := VBoxContainer.new()
+	heading.add_child(summary)
+	var title := _label(summary,"The %s dynasty   ·   Ming Empire" % mandate.dynasty)
+	title.add_theme_font_size_override("font_size",22)
+	title.add_theme_color_override("font_color",Color("#782b20"))
+	var seat: String = str(mandate.capital)
+	_label(summary,"Emperor  %s      ·      %s" % [mandate.emperor,map_catalog.provinces.get(seat,{}).get("name","Displaced")])
+	_label(summary,"%d sworn commands" % seats.size())
+	body.add_child(HSeparator.new())
+	var works_button: Button
+	if world_map._ming_heritage != null:
+		var jumps := HBoxContainer.new()
+		body.add_child(jumps)
+		_mandate_places(jumps,dlg,"Great Wall",world_map._ming_heritage.gates)
+		works_button = Button.new()
+		works_button.text = "Imperial Works"
+		works_button.name = "ImperialWorks"
+		works_button.toggle_mode = true
+		works_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		works_button.tooltip_text = "Inspect the canals, workshops and defenses of the empire."
+		jumps.add_child(works_button)
+		_mandate_places(jumps,dlg,"Landmarks",world_map._ming_heritage.monuments)
+	var list := ScrollContainer.new()
+	list.custom_minimum_size = Vector2(585,330)
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(list)
+	var rows := VBoxContainer.new()
+	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_child(rows)
+	if works_button!=null:
+		var pages := VBoxContainer.new()
+		pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		list.add_child(pages)
+		pages.hide()
+		works_button.toggled.connect(func(active: bool):
+			if active and pages.get_child_count()==0: _imperial_works(pages,dlg)
+			rows.visible = not active
+			pages.visible = active
+			works_button.text = "‹ Sworn Commands" if active else "Imperial Works"
+			works_button.tooltip_text = "Return to the list of vassals." if active else "Inspect the canals, workshops and defenses of the empire."
+			list.scroll_vertical = 0)
+	var order := [holder]
+	order.append_array(seats)
+	for tag: String in order:
+		var record: Dictionary = state.countries.get(tag,{})
+		var capital := str(record.get("capital",""))
+		var row := HBoxContainer.new()
+		rows.add_child(row)
+		var focus := _button(row,str(record.get("name",tag)),func():
+			dlg.queue_free()
+			world_map.focus_province(capital,2.2))
+		focus.icon = world_map.data.flag(tag)
+		focus.add_theme_constant_override("icon_max_width",32)
+		focus.tooltip_text = "Find the command seat on the map"
+		focus.disabled = not map_catalog.provinces.has(capital)
+		focus.custom_minimum_size.x = 230
+		focus.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		var place := _label(row,str(map_catalog.provinces.get(capital,{}).get("name","—")))
+		place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if tag != state.player_tag:
+			var talk := _button(row,"Diplomacy",func():
+				dlg.queue_free()
+				_diplomacy(tag))
+			talk.custom_minimum_size.x = 120
+		else:
+			var own := _label(row,"Your seat")
+			own.custom_minimum_size.x = 120
+			own.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	PopupLayout.show_body(body)
+
 func _open_imperial_court() -> void:
 	if state.get("id", "") != "japan_1400" or state.get("player_tag", "") == "JJOS": return
+	if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") == "ming":
+		_open_mandate()
+		return
 	if not is_instance_valid(_imperial_dialog) or _imperial_dialog.is_queued_for_deletion():
 		_imperial_dialog = AcceptDialog.new()
 		_imperial_dialog.name = "ImperialCourtWindow"
@@ -2826,7 +2991,11 @@ func _load_saved(path: String) -> void:
 		if entry.has("legacy_map") and (configured_path == entry.legacy_map or (configured_path.is_empty() and not save.state.has("region_modules"))):
 			entry = entry.duplicate()
 			entry.map = entry.legacy_map
-		elif entry.has("ryukyu_map") and configured_path in ["",entry.map,entry.ryukyu_map]:
+		elif entry.has("korea_map") and configured_path in ["",entry.map,entry.korea_map] and save.state.get("region_modules",[]).size() == 2:
+			entry = entry.duplicate()
+			entry.map = entry.korea_map
+			configured_path = entry.map
+		elif entry.has("ryukyu_map") and configured_path in ["",entry.map,entry.ryukyu_map,entry.get("korea_map","")]:
 			var packs: Array = save.state.get("region_modules",[])
 			if packs.size() == 1 and packs[0].get("id","") == "ryukyu":
 				entry = entry.duplicate()
@@ -2999,7 +3168,8 @@ func _choose_claim_advisor() -> void:
 		button.tooltip_text="Duration divided by %.2f. Busy advisors cannot take another assignment." % (1+.15*dip)
 
 func _open_agents(role: String) -> void:
-	var body:=_dialog(("Ninja" if role=="adventurer" else role.capitalize())+" assignments")
+	var scout := "Scout" if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") == "ming" else "Ninja"
+	var body:=_dialog((scout if role=="adventurer" else role.capitalize())+" assignments")
 	var target:=selected_province
 	var data:=Native.invoke("actors",{"target":target})
 	_label(body,"Target: "+str(world_map.data.provinces.get(target,{}).get("name",target)))

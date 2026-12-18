@@ -12,6 +12,7 @@ struct Soldier {
     std::map<std::string,int> credit;
     int start_men=0;
     double start_morale=0.;
+    int crossing_penalty=0;
     bool ready() const { return live(*army) && !routed(*army) && battle_ready(*reg); }
 };
 
@@ -135,7 +136,10 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         // With no unique holder (e.g. simultaneous arrivals), control decides.
         if(holding>=0)defender=holding;
     }
-    const double protection=defender<0?0.:std::clamp(real(cfg,"defender_reduction",.05),0.,.25);
+    const double wall=defender>=0 && defender==home ? ming_wall_rating(w,p)*.03 : 0.;
+    if(wall>0.)b["ming_wall_reduction"]=wall;
+    else b.erase("ming_wall_reduction");
+    const double protection=defender<0?0.:std::clamp(real(cfg,"defender_reduction",.05),0.,.25)+wall;
     b["defender_reduction"]=protection;
     const int penalty=defender<0?0:str(p,"terrain")=="Mountains"?2:defense(p)>0?1:0;
     b["defender_side"]=defender;
@@ -149,6 +153,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     std::vector<japan_command::Bonus> command(count);
     std::map<std::string,int> officers;
     const auto& leaders=object(object(w,"nation"),"leaders");
+    for(auto& side:sides)side.erase("crossing_penalty");
     for(const auto& entry:array(b,"participants")){
         const auto key=entry.get<std::string>();
         if(!present.count(key))continue;
@@ -157,6 +162,18 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         if(!live(a)||routed(a)||!team.count(owner))continue;
         const int i=team[owner];
         auto& side=sides[i];
+        // The leg stays attached to an engaged army. Its actual arrival date
+        // gives reinforcements their own short window, including after reload.
+        int crossing=0;
+        const auto& move=object(a,"movement");
+        if(i!=defender && move.contains("crossing") && str(move,"target")==str(b,"province")){
+            const int since=day(w)-number(move,"arrival_day",-10);
+            if(since>=0 && since<3){
+                const auto& source=object(object(w,"provinces"),str(move,"source"));
+                crossing=ming::crossing(source,str(move,"target")).attack_penalty;
+                if(crossing)side["crossing_penalty"]=std::max(crossing,number(side,"crossing_penalty"));
+            }
+        }
         // At the start of each phase choose a single present commander, never
         // stack several generals. Reinforcements do not reroll the current die.
         const auto& stats=object(a,"leader_skills");
@@ -192,7 +209,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             const auto id=str(r,"regiment_id");
             if(number(r,"men")<=0 || !index.count(id))continue;
             const double power=discipline+(japan_units::firearm(str(r,"unit"))?.01*real(bonuses,"firearm_attack_pct"):0.);
-            if(units.emplace(id,Soldier{&a,&r,owner,str(r,"unit"),i,power,resolve,tactics,0,0.,{},number(r,"men"),real(r,"morale",1.)}).second)
+            if(units.emplace(id,Soldier{&a,&r,owner,str(r,"unit"),i,power,resolve,tactics,0,0.,{},number(r,"men"),real(r,"morale",1.),crossing}).second)
                 roster[i].push_back(id);
         }
     }
@@ -258,7 +275,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             const auto& strategy=object(catalog,str(side,"stratagem"));
             const auto& counter=object(catalog,str(foe,"stratagem"));
             const int advantage=std::clamp(number(object(side,"skills"),skill)-number(object(foe,"skills"),skill),-6,6);
-            const int modified=number(side,"die")+advantage-(opposing==defender?penalty:0);
+            const int modified=number(side,"die")+advantage-(opposing==defender?penalty:0)-u.crossing_penalty;
             const double quality=std::clamp(1.+.082*(modified-4.5),.30,1.90);
             const double strength=std::clamp(number(*u.reg,"men")/200.,0.,1.);
             const double spirit=std::clamp(real(*u.reg,"morale",1.),0.,1.);

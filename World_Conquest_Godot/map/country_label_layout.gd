@@ -101,7 +101,7 @@ func principal(ids: Array) -> Dictionary:
 				center = bounds[id].get_center() + Vector2((interval.x + interval.y) * .5, 0)
 	return {"theta": theta, "center": center, "radius": extent.size.length()}
 
-func layout(text: String, ids: Array) -> Dictionary:
+func layout(text: String, ids: Array, limit := 8.0) -> Dictionary:
 	var width := 0.0
 	for character: String in text: width += advance(character)
 	if width <= 0 or ids.is_empty(): return {}
@@ -116,7 +116,7 @@ func layout(text: String, ids: Array) -> Dictionary:
 			var origin: Vector2 = frame.center + normal * frame.radius * offset
 			for interval: Vector2 in chords(origin, axis, ids):
 				var anchor := origin + axis * (interval.x + interval.y) * .5
-				var base := minf(8.0, (interval.y - interval.x) * .82 / (width + 1))
+				var base := minf(limit, (interval.y - interval.x) * .82 / (width + 1))
 				for shrink: float in [1.0, .8, .6, .4]:
 					var pixels := base * shrink
 					if pixels < 1 or pixels * (1 - absf(angle) * .08) <= score: continue

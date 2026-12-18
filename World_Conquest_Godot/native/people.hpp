@@ -1,6 +1,7 @@
 #pragma once
 #include "world_systems.hpp"
 #include "military.hpp"
+#include "ming.hpp"
 #include <set>
 #include <cctype>
 #include <functional>
@@ -22,6 +23,7 @@ inline std::string plain_name(std::string name){
     return name;
 }
 inline std::string name_pool(const json& w,const std::string& tag){
+    if(ming::realm(w,tag))return "chinese";
     auto culture=text(obj(obj(w,"countries"),tag),"primary_culture");
     std::transform(culture.begin(),culture.end(),culture.begin(),[](unsigned char c){return char(std::tolower(c));});
     for(const auto& [key,value]:obj(rules(w),"name_aliases").items())if(culture.find(key)!=std::string::npos)return value.get<std::string>();
@@ -37,10 +39,11 @@ inline std::string service_name(json& w,const std::string& tag,const std::string
     const auto key=std::to_string(w["people"].value("next_id",1))+tag+role;
     unsigned n=2166136261u;for(unsigned char ch:key)n=(n^ch)*16777619u;
     static const char* names[]={"Masayuki","Yoshitada","Nobumori","Tadayoshi","Yasuhisa","Mitsunori","Sadakatsu","Toshimitsu","Yorimasa","Harunobu","Takayasu","Morikazu"};
-    if(text(w,"id")=="japan_1400" && tag!="JJOS")return names[n%12];
+    if(text(w,"id")=="japan_1400" && tag!="JJOS" && !ming::realm(w,tag))return names[n%12];
     const auto& culture_names=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));if(!culture_names.empty())return culture_names[n%culture_names.size()].get<std::string>();return "Aran";
 }
 inline std::string service_family(json& w,const std::string& tag){
+    if(ming::realm(w,tag))return ming::family(static_cast<unsigned>(random(w)*12));
     if(tag=="JJOS"){
         static constexpr const char* houses[]={"Han","Sim","Choe","Min","Kim","Jeong","Yun","Pak","Seo","Jo","Kwon","Kang"};
         return houses[static_cast<unsigned>(random(w)*12)%12];
@@ -92,7 +95,10 @@ inline void ensure_active(json& w){
         }else{
             auto name=text(c,"starting_ruler",text(obj(c,"household"),"ruler"));const bool reconstructed=collective(name)||name.find("TODO")!=std::string::npos;
             name=plain_name(name);if(reconstructed)name=generated_name(w,tag);
-            const auto dynasty="Local house of "+text(c,"short_name",tag);const auto id=create(w,tag,name,"ruler",year(w)-(reconstructed?25+static_cast<int>(random(w)*30):35),dynasty);
+            const bool jianwen=ming::member(c)&&tag==ming::throne&&year(w)==1400;
+            const auto dynasty=ming::member(c)?text(c,"dynasty",jianwen?"Zhu":tag):"Local house of "+text(c,"short_name",tag);
+            const auto id=create(w,tag,name,"ruler",jianwen?1377:year(w)-(reconstructed?25+static_cast<int>(random(w)*30):35),dynasty);
+            if(jianwen){auto& birth=w["people"]["records"][id];birth["birth_month"]=12;birth["birth_day"]=5;}
             auto& p=w["people"]["records"][id];p["provenance"]=reconstructed?"generated":"imported_scenario_unverified";p["source"]=reconstructed?"Reconstructed court representative":"Existing scenario starting_ruler; not independently verified";
             c["household_people"]["ruler"]=id;add(c["court_people"],id);
             const std::set<std::string> nonhereditary={"PAPA","TEUT","TRIE","COLO","MUNS","SALZ","VENE","GENO","FLOR","SWIZ","NOVG","NURN"};

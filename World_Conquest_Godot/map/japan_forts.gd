@@ -18,6 +18,9 @@ var mesh_builds := 0
 func configure(data, clearance: Clearance) -> void:
 	_clearance = clearance
 	_data = data
+	for region: Dictionary in data.modules:
+		if region.id == "ming":
+			Clearance.fort_sites.merge(region.get("fort_sites",{}),true)
 	_levels = {}
 	_observer = ""
 	completed = {}

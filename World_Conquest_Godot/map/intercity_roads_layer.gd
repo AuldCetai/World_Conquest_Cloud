@@ -23,11 +23,13 @@ var _zoom := 1.0
 var _source_sha256 := ""
 var _road_state
 var _data
+var _ming_towns: Node2D
 var _pick_rows := PackedFloat32Array()
 var _pick_indices := PackedInt32Array()
 var _pick_groups: Array[PackedInt32Array] = []
 
 func configure(data) -> void:
+	_ming_towns = null
 	if is_instance_valid(_atlas):
 		_atlas.free()
 	_atlas = null
@@ -161,14 +163,23 @@ func _append_roads(roads: Dictionary, records: PackedFloat32Array, indices: Pack
 				if i > 0:
 					indices.append_array(PackedInt32Array([k-2, k-1, k, k, k-1, k+1]))
 
+func bind_ming(layer: Node2D) -> void:
+	_ming_towns = layer
+
 func apply_snapshot(state: Dictionary, visibility_changed: bool=false) -> void:
 	if _road_state!=null:_road_state.apply_snapshot(state,visibility_changed)
+	if is_instance_valid(_ming_towns): _ming_towns.apply_road_snapshot(state,visibility_changed)
 
 func is_paved(province_id: String) -> bool:
+	if _in_ming(province_id): return _ming_towns.paved(province_id)
 	return _road_state!=null and _road_state.paved(province_id)
 
 func upgrade_level(province_id: String) -> int:
+	if _in_ming(province_id): return _ming_towns.upgrade_level(province_id)
 	return _road_state.upgrade_level(province_id) if _road_state!=null else 0
+
+func _in_ming(id: String) -> bool:
+	return is_instance_valid(_ming_towns) and _data.provinces.get(id,{}).get("region_pack","")=="ming"
 
 # U=0 is the centre of each road strip, including triangles cut at a border.
 # Group on the first right click only. No JSON reread or work during pan/zoom.
@@ -187,8 +198,13 @@ func _center_at(a: int, b: int) -> Vector2:
 		lerpf(_pick_rows[a+1], _pick_rows[b+1], f))
 
 func road_at(world_position: Vector2, tolerance: float) -> String:
-	if not active or not is_visible_in_tree() or tolerance < 0.0:
+	if not active or tolerance < 0.0:
 		return ""
+	# Only the already streamed Ming cells know their exact rendered bends.
+	# A miss here must not trigger the large legacy Japan click index.
+	if is_instance_valid(_ming_towns) and _in_ming(_data.pick(world_position,false)):
+		return _ming_towns.road_at(world_position,tolerance)
+	if not is_visible_in_tree(): return ""
 	if _pick_groups.is_empty():
 		_index_strips()
 	var nearest := tolerance*tolerance

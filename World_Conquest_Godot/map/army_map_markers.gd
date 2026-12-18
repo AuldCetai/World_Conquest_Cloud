@@ -31,6 +31,8 @@ func build(overlay: Control) -> void:
 		if not overlay.data.centers.has(province) or int(overlay.data.visibility.get(province, 0)) < 2: continue
 		if str(army.get("status", "")) in ["disbanded", "merged", "retired", "destroyed"]: continue
 		var owner := str(army.get("owner", "Neutral"))
+		if view.zoom < .56 and overlay.data.countries.has("JMNG") and owner != overlay.player_tag:
+			if not army.get("selected",false) and not army.get("hostile",false) and army.get("status","") != "engaged": continue
 		var friendly: bool = owner == overlay.player_tag or bool(army.get("friendly", false))
 		var travel: Dictionary = army.get("travel", {}) if army.get("travel") is Dictionary else {}
 		var route_ids := _known_route(overlay, travel, friendly)

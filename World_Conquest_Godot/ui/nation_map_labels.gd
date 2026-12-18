@@ -191,6 +191,18 @@ func layout(rect: Rect2, size: Vector2, preview: Dictionary, catalog: Dictionary
 				labels.append(row)
 		_province_names(preview.get("province_label_sites", {}), catalog.provinces, bounds, province_at)
 		return
+	if catalog.countries.has("JMNG"):
+		# The original fan-out assumed Japan occupied the entire width.
+		# Keep local callouts short on a continental chart. Small countries
+		# stay clickable by shape, search or their regional zoom button.
+		for row in external:
+			if row.radius<3.8 and rect.size.y<size.y*1.75: continue
+			var label := _outside(row,anchors,bounds,owner_at)
+			if label.has_area() and label.get_center().distance_to(row.anchor) <= 95.:
+				row.box = label
+				row.callout = true
+				labels.append(row)
+		return
 	if external.size() > 19 and rect.size.y <= size.y * 1.12:
 		_overview(external, anchors, bounds, owner_at)
 		return

@@ -207,6 +207,14 @@ inline bool fort(const json& p) {
     for(const auto& b:array(p,"buildings")) if(b.is_string() && b.get<std::string>()=="Fort")return true;
     return false;
 }
+// A captured Fort still works as an ordinary fort. The frontier network
+// requires local command, an intact post, and a loyal controlling force.
+inline int ming_wall_rating(const json& w,const json& p) {
+    const auto& wall=object(p,"ming_wall");
+    if(wall.empty() || !ming::member(p) || !fort(p) || controller(p)!=province_owner(p) ||
+       neutral(province_owner(p)) || number(p,"agent_fort_weakened_until",-1)>day(w))return 0;
+    return std::clamp(number(wall,"strength",1),1,3)+(wall.value("gate",false)?1:0);
+}
 inline bool value_economy(const json& w) {return str(w,"economy_mode","trade_type_1")!="legacy";}
 inline int government_manpower(const json& country) {
     return std::max(0,number(object(country,"government"),"manpower_bonus",number(country,"manpower_bonus")))*5;
@@ -399,7 +407,8 @@ inline int travel_days(const json& w,const json& a,const std::string& source,con
     double multiplier=1.;
     if(str(w,"id")=="japan_1400")
         multiplier=japan_roads::movement_speed(ps.at(source),target,ps.at(target));
-    return std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver"))/multiplier)));
+    const int march=std::max(1,static_cast<int>(std::nearbyint(duration*(1.-.04*real(object(a,"leader_skills"),"maneuver"))/multiplier)));
+    return march+ming::crossing(ps.at(source),target).delay;
 }
 inline void fatigue(json& a,const json& destination) {
     const double factor=std::max(0.,1.-.1*std::max(.25,terrain_cost(destination)));
@@ -408,6 +417,10 @@ inline void fatigue(json& a,const json& destination) {
 inline void dispatch(json& w,json& a,const std::string& source,const std::string& target,const json& route=json::array(),bool returning=false) {
     const int duration=travel_days(w,a,source,target);a["status"]=returning?"returning":"moving";a["province"]=source;
     a["movement"]={{"source",source},{"target",target},{"departure_day",day(w)},{"arrival_day",day(w)+duration},{"travel_days",duration},{"route",route}};
+    if(const auto river=ming::crossing(w.at("provinces").at(source),target);river.delay){
+        a["movement"]["crossing"]=river.type;
+        a["movement"]["crossing_delay"]=river.delay;
+    }
     fatigue(a,w["provinces"][target]);
 }
 inline std::string physical(const json& a) {
@@ -460,7 +473,8 @@ inline std::string nearest_recruitment_site(const json& w,const std::string& tag
         if(from==incoming.end())continue;
         for(const auto& source:from->second){
             if(!reinforcement_transit(w,source,tag))continue;
-            const int next=distance+terrain_travel_days(provinces.at(source),province,travel);
+            const int next=distance+terrain_travel_days(provinces.at(source),province,travel)
+                           +ming::crossing(provinces.at(source),id).delay;
             const auto prior=distances.find(source);
             if(prior!=distances.end()&&prior->second<=next)continue;
             distances[source]=next;
@@ -573,6 +587,7 @@ inline void occupations(json& w,const std::string& province,const std::vector<st
     int total=0;double artillery=0.,leadership=0.;json attackers=json::array();
     for(const auto& k:keys)if(str(as[k],"owner")==owner&&men(as[k])>0){total+=men(as[k]);attackers.push_back(k);as[k]["status"]="sieging";leadership=std::max(leadership,real(object(as[k],"leader_skills"),"siege"));for(const auto& r:as[k]["regiments"])if(japan_units::battery(str(r,"unit")))artillery+=number(r,"men")/200.;}
     siege["army_ids"]=attackers;siege["men"]=total;siege["status"]="active";
+    siege.erase("ming_wall_reduction");
     if(!fort(p)){siege["elapsed_days"]=number(siege,"elapsed_days")+1;siege["progress"]=std::min(100.,100.*number(siege,"elapsed_days")/3.);}
     else {
         if(total<1000){siege["status"]="insufficient_manpower";return;}
@@ -583,7 +598,12 @@ inline void occupations(json& w,const std::string& province,const std::vector<st
                 for(auto& target:(*gi)["regiments"])if(number(target,"men")>0){const int loss=static_cast<int>(std::nearbyint(die(w)*10.*real(source,"morale",1.)*number(source,"men")/200./std::max(.01,real(target,"fortitude",1.)*1.5)));target["men"]=std::max(0,number(target,"men")-loss);break;}
             if(real(siege,"supply")==0.)for(auto& r:(*gi)["regiments"])if(number(r,"men")>0){r["men"]=std::max(0,number(r,"men")-5);r["morale"]=std::max(0.,real(r,"morale",1.)-.03);}
         }
-        siege["progress"]=std::min(100.,real(siege,"progress")+(10.+2.*artillery+(supplied?0.:3.))*(1.+leadership*.05)*(number(p,"agent_fort_weakened_until",-1)>day(w)?1.25:1.));
+        // Most forts have an intrinsic guard rather than a separate garrison.
+        // A tracked detachment can be silenced by guns or starvation.
+        const bool guarded=gi==m["garrisons"].end() || (str(*gi,"owner",controller(p))==controller(p) && men(*gi)>0);
+        const double wall=guarded?ming_wall_rating(w,p)*(supplied?.10:.05):0.;
+        if(wall>0.)siege["ming_wall_reduction"]=wall;
+        siege["progress"]=std::min(100.,real(siege,"progress")+(10.+2.*artillery+(supplied?0.:3.))*(1.+leadership*.05)*(number(p,"agent_fort_weakened_until",-1)>day(w)?1.25:1.)*(1.-wall));
     }
     if(real(siege,"progress")>=100.) {
         const auto prior=controller(p),legal=str(p,"owner");const auto beneficiary=liberates_for(w,owner,legal,prior)?legal:owner;
@@ -702,7 +722,7 @@ inline json japan_training_sites(const json& w,const std::string& tag,const std:
                 if(!reinforcement_transit(w,from,tag))continue;
                 const auto& a=ps.at(from);const auto& b=ps.at(id);
                 const double factor=japan_roads::movement_speed(a,id,b);
-                const int next=cost+std::max(1,static_cast<int>(std::nearbyint(terrain_travel_days(a,b,u->travel)/factor)));
+                const int next=cost+std::max(1,static_cast<int>(std::nearbyint(terrain_travel_days(a,b,u->travel)/factor)))+ming::crossing(a,id).delay;
                 if(!dist.count(from)||next<dist.at(from)){dist[from]=next;todo.emplace(next,from);}
             }
         }
