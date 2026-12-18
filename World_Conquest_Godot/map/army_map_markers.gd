@@ -84,7 +84,7 @@ func build(overlay: Control) -> void:
 			if not record.progress_points.is_empty(): record.anchor = record.progress_points[-1]
 		if not travel.is_empty():
 			if bool(travel.get("paused", false)):
-				record.eta_text = "Ă˘â€¦Ë‡"
+				record.eta_text = "Paused"
 			else:
 				var remaining: Variant = travel.get("days_remaining")
 				var estimated := bool(travel.get("eta_estimated", false))
@@ -103,6 +103,7 @@ func build(overlay: Control) -> void:
 	# Reserve actual positions and city anchors before placing any labels. The
 	# march head and the settlement underneath remain visible even in a stack.
 	var placed: Array[Rect2] = []
+	var bounds: Rect2 = overlay.marker_bounds()
 	var protected_cities: Dictionary = {}
 	for record: Dictionary in records:
 		placed.append(Rect2(record.anchor - Vector2.ONE * 8, Vector2.ONE * 16))
@@ -115,13 +116,13 @@ func build(overlay: Control) -> void:
 		if not overlay.data.centers.has(id) or int(overlay.data.visibility.get(id, 0)) < 2: continue
 		var point: Vector2 = overlay._point(id)
 		match str(tactical.get("kind", "")):
-			"battle": placed.append(Rect2(point + Vector2(-44, -55), Vector2(88, 45)))
+			"battle": placed.append(overlay.battle_card(point).grow_individual(2, 2, 2, 17))
 			"fort": placed.append(Rect2(point + Vector2(-23, -21), Vector2.ONE * 18))
 			"siege": placed.append(Rect2(point + Vector2(5, -21), Vector2.ONE * 18))
 	# Forecasts get their own nearby space first, and are also painted last.
 	for target: String in expected:
 		var anchor: Vector2 = overlay._point(target)
-		var rect := _place_forecast(anchor, overlay.size, placed)
+		var rect := _place_forecast(anchor, bounds, placed)
 		placed.append(rect.grow(3))
 		forecasts.append({"province": target, "position": rect.get_center(), "rect": rect, "army_ids": expected[target], "anchor": anchor})
 	for record: Dictionary in records:
@@ -146,7 +147,7 @@ func build(overlay: Control) -> void:
 			body_size = Vector2(47.0 * scale + text_width, 28.0 * scale)
 			if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
 		var footprint := body_size + Vector2(eta_width + (4.0 if eta_width > 0 else 0.0), 0)
-		var rect := _place_card(record.anchor, body_size, footprint, overlay.size, placed)
+		var rect := _place_card(record.anchor, body_size, footprint, bounds, placed)
 		placed.append(rect.grow_individual(0, 16, 0, 0))
 		record["body_rect"] = Rect2(rect.position, body_size)
 		if eta_width > 0:
@@ -160,11 +161,11 @@ func build(overlay: Control) -> void:
 	for record: Dictionary in records:
 		if record.on_screen: _hits.append({"rect": record.hit_rect, "body_rect": record.body_rect, "eta_rect": record.eta_rect, "id": record.id, "owner": record.owner, "anchor": record.anchor})
 
-func _clamp_label(rect: Rect2, anchor: Vector2, viewport_size: Vector2) -> Rect2:
+func _clamp_label(rect: Rect2, anchor: Vector2, bounds: Rect2) -> Rect2:
 	# Do not pull labels of off-screen armies into the viewport.
-	if Rect2(Vector2.ZERO, viewport_size).has_point(anchor):
-		rect.position.x = clampf(rect.position.x, 4, maxf(4, viewport_size.x - rect.size.x - 4))
-		rect.position.y = clampf(rect.position.y, 4, maxf(4, viewport_size.y - rect.size.y - 4))
+	if bounds.has_point(anchor):
+		var start := bounds.position + Vector2(4, 4)
+		rect.position = rect.position.clamp(start, (bounds.end - rect.size - Vector2(4, 4)).max(start))
 	return rect
 
 func _free(rect: Rect2, placed: Array[Rect2]) -> bool:
@@ -172,26 +173,26 @@ func _free(rect: Rect2, placed: Array[Rect2]) -> bool:
 		if other.grow(3).intersects(rect): return false
 	return true
 
-func _place_forecast(anchor: Vector2, viewport_size: Vector2, placed: Array[Rect2]) -> Rect2:
+func _place_forecast(anchor: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
 	var rect := Rect2(anchor + Vector2(-12, -42), Vector2.ONE * 24)
 	for ring in range(5):
 		var distance := 30.0 + ring * 31.0
 		for offset: Vector2 in [Vector2(0, -distance), Vector2(distance, 0), Vector2(0, distance), Vector2(-distance, 0)]:
-			var candidate := _clamp_label(Rect2(anchor + offset - Vector2.ONE * 12, Vector2.ONE * 24), anchor, viewport_size)
+			var candidate := _clamp_label(Rect2(anchor + offset - Vector2.ONE * 12, Vector2.ONE * 24), anchor, bounds)
 			if _free(candidate, placed): return candidate
-	return rect
+	return _clamp_label(rect, anchor, bounds)
 
-func _place_card(anchor: Vector2, body_size: Vector2, footprint: Vector2, viewport_size: Vector2, placed: Array[Rect2]) -> Rect2:
+func _place_card(anchor: Vector2, body_size: Vector2, footprint: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
 	var rect := Rect2(anchor + Vector2(-body_size.x / 2, -body_size.y - 17), footprint)
 	for ring in range(16):
 		var distance := 17.0 + ring * (body_size.y + 7)
 		var offsets: Array[Vector2] = [Vector2(-body_size.x / 2, -body_size.y - distance), Vector2(-body_size.x / 2, distance), Vector2(distance, -body_size.y / 2), Vector2(-footprint.x - distance, -body_size.y / 2)]
 		for offset: Vector2 in offsets:
-			var candidate := _clamp_label(Rect2(anchor + offset - Vector2(0, 16), footprint + Vector2(0, 16)), anchor, viewport_size)
+			var candidate := _clamp_label(Rect2(anchor + offset - Vector2(0, 16), footprint + Vector2(0, 16)), anchor, bounds)
 			if _free(candidate, placed):
 				candidate.position.y += 16; candidate.size.y -= 16
 				return candidate
-	var fallback := _clamp_label(Rect2(rect.position - Vector2(0,16), rect.size + Vector2(0,16)), anchor, viewport_size)
+	var fallback := _clamp_label(Rect2(rect.position - Vector2(0,16), rect.size + Vector2(0,16)), anchor, bounds)
 	fallback.position.y += 16; fallback.size.y -= 16
 	return fallback
 
@@ -239,6 +240,9 @@ func hit_boxes() -> Array:
 func draw(overlay: Control) -> void:
 	build(overlay)
 	for record: Dictionary in records: _draw_route(overlay, record)
+	# At board scale long leader lines must stay behind every nearby banner.
+	for record: Dictionary in records:
+		if record.on_screen: _draw_leader(overlay, record)
 	for record: Dictionary in records:
 		if record.on_screen: _draw_card(overlay, record)
 	for record: Dictionary in forecasts:
@@ -272,16 +276,19 @@ func _draw_route(overlay: Control, record: Dictionary) -> void:
 	overlay.draw_circle(record.anchor, 4.0, Color("#17242b"))
 	overlay.draw_circle(record.anchor, 2.3, color.lightened(.2))
 
-func _draw_card(overlay: Control, record: Dictionary) -> void:
+func _draw_leader(overlay: Control, record: Dictionary) -> void:
 	var rect: Rect2 = record.body_rect
-	var scale: float = record.scale
-	var color := _color(record)
 	if record.anchor.distance_to(rect.get_center()) > rect.size.y * .6:
 		var closest := Vector2(clampf(record.anchor.x, rect.position.x, rect.end.x), clampf(record.anchor.y, rect.position.y, rect.end.y))
 		var direction: Vector2 = closest - record.anchor
 		var start: Vector2 = record.anchor + direction.normalized() * minf(12, direction.length())
 		overlay.draw_line(start, closest, Color("#12232c"), 3, true)
-		overlay.draw_line(start, closest, color, 1, true)
+		overlay.draw_line(start, closest, _color(record), 1, true)
+
+func _draw_card(overlay: Control, record: Dictionary) -> void:
+	var rect: Rect2 = record.body_rect
+	var scale: float = record.scale
+	var color := _color(record)
 	_draw_general_stars(overlay, rect, int(record.army.get("general_stars", 0)), scale)
 	if record.closeup:
 		_badge.paint(overlay, record, color)

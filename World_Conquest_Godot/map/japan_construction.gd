@@ -113,7 +113,7 @@ func _content(overlay: Control, id: String, compact: bool) -> Dictionary:
 func build(overlay: Control) -> void:
 	records.clear()
 	if not enabled(overlay): return
-	var area: Rect2 = overlay.map_view.visible_map_rect()
+	var area: Rect2 = overlay.map_view.visible_map_rect().intersection(overlay.marker_bounds())
 	var anchors := {}
 	for id: String in sites:
 		if not visible_at(overlay,id) or sites[id].is_empty(): continue

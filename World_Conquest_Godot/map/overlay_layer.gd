@@ -408,6 +408,19 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 func _point(id: String) -> Vector2:
 	return map_view.world_to_screen(data.centers.get(id, Vector2.ZERO))
 
+func marker_bounds() -> Rect2:
+	var viewport := Rect2(Vector2.ZERO, size)
+	if data.scenario.get("id", "") != "japan_1400": return viewport
+	var chart := Rect2(map_view.world_to_screen(data.world_rect.position), data.world_rect.size * map_view.zoom)
+	return viewport.intersection(chart)
+
+func battle_card(point: Vector2) -> Rect2:
+	var rect := Rect2(point + Vector2(-42, -53), Vector2(84, 26))
+	var bounds := marker_bounds().grow(-4)
+	if bounds.has_point(point):
+		rect.position = rect.position.clamp(bounds.position, (bounds.end - rect.size).max(bounds.position))
+	return rect
+
 func build_economic_markers() -> void:
 	goods_records.clear()
 	market_records.clear()
@@ -434,7 +447,7 @@ func _draw_tactical() -> void:
 		if _on_screen(point): _sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
 		if record.kind == "battle" and _on_screen(point):
 			var flags: Array = record.get("flags",[])
-			var rect := Rect2(point+Vector2(-42,-53),Vector2(84,26))
+			var rect := battle_card(point)
 			draw_rect(rect,Color("#d9c89b")); draw_rect(rect,Color("#746b5c") if record.get("resolved",false) else Color("#9b352c"),false,2)
 			for i in mini(3,flags.size()):
 				var flag := data.flag(str(flags[i]))

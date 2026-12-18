@@ -6,6 +6,7 @@ const SeaPassage = preload("res://map/passage.gd")
 const WhalePod = preload("res://map/japan_whales.gd")
 const RyukyuScenery = preload("res://map/ryukyu_scenery.gd")
 const WeatherLayer = preload("res://map/weather_layer.gd")
+const TabletopFrame = preload("res://map/tabletop_frame.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
@@ -71,6 +72,7 @@ var _groves: Node2D
 var _merchant_seas: Node2D
 var _terra_incognita: MeshInstance2D
 var _weather: WeatherLayer
+var _tabletop: TabletopFrame
 var weather_enabled := true
 var _preview: PanelContainer
 var _applied_zoom := -1.0
@@ -136,14 +138,15 @@ func visible_map_rect() -> Rect2:
 				area.size.x = edge
 	return area
 
+func _bounded_offset(next: Vector2) -> Vector2:
+	if not _japan: return next
+	# Both long drags and zooming over the desk must leave land reachable.
+	var free := visible_map_rect().size
+	var margin := free.min(data.world_rect.size * zoom) * .28
+	return next.clamp(margin-data.world_rect.end*zoom,free-margin-data.world_rect.position*zoom)
+
 func _pan(step: Vector2) -> void:
-	var next := offset + step
-	if _japan:
-		# Keep at least a strip of the map reachable even on a long drag.
-		var free := visible_map_rect().size
-		var extent := data.world_rect.size * zoom
-		var margin := free.min(extent) * .28
-		next = next.clamp(margin-data.world_rect.end*zoom,free-margin-data.world_rect.position*zoom)
+	var next := _bounded_offset(offset + step)
 	if next == offset: return
 	offset = next
 	_fitted = false
@@ -165,6 +168,7 @@ func _has_project_badges() -> bool:
 	return _japan and not borders_only and (not overlay_layer.recruitment.sites.is_empty() or overlay_layer.construction.enabled(overlay_layer))
 
 func hover_target(point: Vector2) -> String:
+	if _tabletop != null and not _tabletop.inner_rect.has_point(screen_to_world(point)): return ""
 	if _japan and not borders_only:
 		var training: String = overlay_layer.recruitment.pick(overlay_layer, point)
 		if not training.is_empty(): return training
@@ -265,6 +269,15 @@ func _begin_scenario(candidate: MapData) -> void:
 	fog_layer.configure(data)
 	_applied_zoom = -1.0
 	_japan = data.scenario.get("id","") == "japan_1400"
+	if _japan:
+		if _tabletop == null:
+			_tabletop = TabletopFrame.new()
+			add_child(_tabletop)
+		_tabletop.configure(data.world_rect)
+	elif _tabletop != null:
+		remove_child(_tabletop)
+		_tabletop.queue_free()
+		_tabletop = null
 	if _preview != null:
 		_preview.cancel()
 		_hover_after_pan.stop()
@@ -421,10 +434,25 @@ func _finish_scenario() -> void:
 	fit_map()
 	scenario_loaded.emit(data.province_ids.size())
 
+func _board_fit() -> Rect2:
+	var free := visible_map_rect()
+	var middle := free.get_center()
+	# Keep the board centred unless a side panel or the minimap covers it.
+	if has_meta("minimap"):
+		var mini := get_meta("minimap") as Control
+		if is_instance_valid(mini) and mini.is_visible_in_tree() and mini.get_viewport() == get_viewport():
+			var edge := (get_global_transform().affine_inverse() * mini.get_global_transform()).origin.x
+			if edge >= size.x * .25: free.size.x = minf(edge, free.size.x)
+	var extent := _tabletop.outer_rect.size
+	var ratio := free.size / extent
+	var fitted := extent * minf(ratio.x, ratio.y)
+	middle.x = minf(middle.x, free.end.x - fitted.x * .5)
+	return Rect2(middle - fitted * .475, fitted * .95)
+
 func _zoom_floor() -> float:
-	if data == null or data.scenario.get("id", "") != "japan_1400" or size.x < 1.0 or size.y < 1.0:
+	if _tabletop == null or size.x < 1.0 or size.y < 1.0:
 		return minimum_zoom
-	return minf(minimum_zoom, .97 * minf(size.x/data.world_rect.size.x, size.y/data.world_rect.size.y))
+	return minf(minimum_zoom, _board_fit().size.x / _tabletop.outer_rect.size.x)
 
 func fit_map() -> void:
 	if data == null:
@@ -434,8 +462,13 @@ func fit_map() -> void:
 	_fitted = true
 	if size.x < 1.0 or size.y < 1.0:
 		return
-	zoom = clampf(minf(size.x / data.world_rect.size.x, size.y / data.world_rect.size.y) * 0.97, _zoom_floor(), maximum_zoom)
-	offset = size * .5 - data.world_rect.get_center() * zoom
+	if _tabletop != null:
+		var target := _board_fit()
+		zoom = minf(target.size.x / _tabletop.outer_rect.size.x, maximum_zoom)
+		offset = target.get_center() - data.world_rect.get_center() * zoom
+	else:
+		zoom = clampf(minf(size.x / data.world_rect.size.x, size.y / data.world_rect.size.y) * 0.97, minimum_zoom, maximum_zoom)
+		offset = size * .5 - data.world_rect.get_center() * zoom
 	_apply_camera()
 
 func world_to_screen(point: Vector2) -> Vector2:
@@ -445,11 +478,18 @@ func screen_to_world(point: Vector2) -> Vector2:
 	return (point - offset) / maxf(zoom, 0.0001)
 
 func zoom_at(screen_point: Vector2, factor: float) -> void:
-	var anchor := screen_to_world(screen_point)
-	var next_zoom := clampf(zoom * factor, _zoom_floor(), maximum_zoom)
+	var floor_zoom := _zoom_floor()
+	var next_zoom := clampf(zoom * factor, floor_zoom, maximum_zoom)
+	if _tabletop != null and factor < 1.0 and next_zoom == floor_zoom:
+		if not _fitted or zoom != floor_zoom: fit_map()
+		return
 	if _japan and next_zoom == zoom: return
+	var anchor := screen_to_world(screen_point)
+	if _tabletop != null and not data.world_rect.has_point(anchor):
+		anchor = anchor.clamp(data.world_rect.position, data.world_rect.end)
+		screen_point = world_to_screen(anchor)
 	zoom = next_zoom
-	offset = screen_point - anchor * zoom
+	offset = _bounded_offset(screen_point - anchor * zoom)
 	_fitted = false
 	_apply_camera()
 
@@ -779,6 +819,7 @@ func _apply_camera() -> void:
 	tree_layer.set_camera(zoom, offset, size)
 	countryside.set_camera(zoom, offset, size, landscape_layer.mode)
 	_set_passage_view(landscape_layer.mode)
+	if _tabletop != null: _tabletop.set_camera(world.transform, size)
 	overlay_layer.update_camera()
 	overlay_layer.queue_redraw()
 	view_changed.emit(zoom, offset)
@@ -805,7 +846,7 @@ func _gui_input(event: InputEvent) -> void:
 			else:
 				if event.button_index != _drag_button:
 					return
-				if _drag_distance < 5.0:
+				if _drag_distance < 5.0 and (_tabletop == null or _tabletop.inner_rect.has_point(screen_to_world(event.position))):
 					var id := get_province_at_screen(event.position)
 					if event.button_index == MOUSE_BUTTON_LEFT:
 						if _japan and selecting_diplomacy.is_valid() and selecting_diplomacy.call():
@@ -844,7 +885,7 @@ func _gui_input(event: InputEvent) -> void:
 							else:
 								# Near a border the pointer and the road can be in different provinces.
 								road_context_requested.emit(id,road)
-				elif _drag_button == MOUSE_BUTTON_LEFT and not borders_only:
+				elif _drag_distance >= 5.0 and _drag_button == MOUSE_BUTTON_LEFT and not borders_only:
 					_finish_army_box(event.position)
 				_drag_button = 0
 				_update_box()

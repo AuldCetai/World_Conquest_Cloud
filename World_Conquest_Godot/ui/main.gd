@@ -1332,6 +1332,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_selected_market = ""
 	current_scenario = entry
 	map_catalog = world_map.data.scenario
+	_layout_map_overlays()
 	_realm_text.configure(response.get("countries",map_catalog.get("countries",{})))
 	var japan : bool = map_catalog.get("id","")=="japan_1400"
 	_quick_bar.visible = japan
@@ -2861,8 +2862,13 @@ func _layout_map_overlays() -> void:
 	if not is_instance_valid(minimap) or not is_instance_valid(sidebar): return
 	var width := minf(426.0, map_stage.size.x * .45)
 	var mini_height := clampf(map_stage.size.y * .24, 110.0, 190.0)
-	minimap.position = Vector2(map_stage.size.x - width - 6, map_stage.size.y - mini_height - 6)
-	minimap.size = Vector2(width, mini_height)
+	# Keep the political raster at its original scale, without the wide
+	# empty wings that used to cover the south-east corner of the board.
+	var mini_width := width
+	if map_catalog.get("id", "") == "japan_1400" and world_map.data != null:
+		mini_width = minf(width, ceilf((mini_height - 12) * world_map.data.world_rect.size.aspect()) + 12)
+	minimap.position = Vector2(map_stage.size.x - mini_width - 6, map_stage.size.y - mini_height - 6)
+	minimap.size = Vector2(mini_width, mini_height)
 	sidebar.position = Vector2(map_stage.size.x - width - 6, 6)
 	sidebar.size = Vector2(width, maxf(0, minimap.position.y - 12))
 	if is_instance_valid(_army_sidebar):_army_sidebar.position=sidebar.position;_army_sidebar.size=sidebar.size

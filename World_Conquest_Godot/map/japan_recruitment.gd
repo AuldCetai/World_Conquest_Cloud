@@ -102,7 +102,7 @@ func build(overlay: Control) -> void:
 	records.clear()
 	if sites.is_empty() or not overlay.show_armies: return
 	var map = overlay.map_view
-	var area: Rect2 = map.visible_map_rect()
+	var area: Rect2 = map.visible_map_rect().intersection(overlay.marker_bounds())
 	var anchors := {}
 	for id: String in sites:
 		if not visible_at(overlay, id): continue

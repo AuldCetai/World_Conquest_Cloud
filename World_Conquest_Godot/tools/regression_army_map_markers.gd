@@ -133,7 +133,8 @@ func load_world(world: Dictionary) -> bool:
 	serializable.events.rng = 235
 	serializable.military.current_day = serializable.day
 	input.save_json = JSON.stringify({"format": "world-conquest-godot-1", "state": serializable})
-	input.map_json = FileAccess.get_file_as_string("res://data/scenarios/japan_1400/map.json")
+	# Match the same regional modules as the campaign that produced this save.
+	input.map_json = FileAccess.get_file_as_string(app.current_scenario.map)
 	var response := Native.invoke("load", input)
 	check(response.get("ok", false), "controlled native save loads: " + str(response.get("message", "")))
 	if not response.get("ok", false):

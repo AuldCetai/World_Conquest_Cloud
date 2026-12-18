@@ -103,9 +103,11 @@ func verify() -> void:
 	map._cancel_map_input()
 	check(map._drag_button==0 and map.overlay_layer.selection_box==Rect2(),"Window focus loss cancels marquee")
 	map._pan(Vector2(10000000,10000000))
-	check(map.offset.x<free.size.x and map.offset.y<free.size.y,"Pan does not lose map")
+	# Expansions can start west of the original origin and extend beyond Japan.
+	var first_corner: Vector2 = map.world_to_screen(map.data.world_rect.position)
+	check(first_corner.x < free.size.x and first_corner.y < free.size.y,"Pan does not lose map")
 	map._pan(Vector2(-10000000,-10000000))
-	var corner: Vector2 = map.world_to_screen(map.data.map_size)
+	var corner: Vector2 = map.world_to_screen(map.data.world_rect.end)
 	check(corner.x>0 and corner.y>0,"Opposite pan limit")
 	map.focus_province(capital,24.)
 	var previous: Vector2=map.offset
