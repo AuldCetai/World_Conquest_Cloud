@@ -455,12 +455,12 @@ func is_uncharted(point: Vector2) -> bool:
 		if Geometry2D.point_is_inside_triangle(point,uncharted_vertices[i-2],uncharted_vertices[i-1],uncharted_vertices[i]): return true
 	return false
 
-func pick(point: Vector2) -> String:
+func pick(point: Vector2, include_water := true) -> String:
 	var candidates: Array = cells.get(Vector2i(floori(point.x / GRID_SIZE), floori(point.y / GRID_SIZE)), [])
 	# Preserve the original renderer's hit rule: land wins overlapping sea parts;
 	# later sorted province IDs win ties. Never substitute nearest-centre picking.
 	for water_pass in [false, true]:
-		if water_pass and is_uncharted(point): return ""
+		if water_pass and (not include_water or is_uncharted(point)): return ""
 		for index in range(candidates.size() - 1, -1, -1):
 			var id: String = candidates[index]
 			if is_water(id) != water_pass or int(visibility.get(id, 2)) == 0:

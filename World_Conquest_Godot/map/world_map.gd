@@ -683,7 +683,9 @@ func set_display_options(options: Dictionary) -> void:
 	_refresh_overlay_options()
 
 func get_province_at_screen(point: Vector2) -> String:
-	return data.pick(screen_to_world(point)) if data != null else ""
+	# Sea zones still exist for ports and travel. Only land is interactive
+	# on the campaign map, including the small islands inside sea polygons.
+	return data.pick(screen_to_world(point), not _japan) if data != null else ""
 
 func get_debug_stats() -> Dictionary:
 	return {"provinces": data.province_ids.size() if data != null else 0,
@@ -807,7 +809,7 @@ func _gui_input(event: InputEvent) -> void:
 					var id := get_province_at_screen(event.position)
 					if event.button_index == MOUSE_BUTTON_LEFT:
 						if _japan and selecting_diplomacy.is_valid() and selecting_diplomacy.call():
-							province_selected.emit(id)
+							if not id.is_empty(): province_selected.emit(id)
 							_drag_button = 0
 							accept_event()
 							return
@@ -822,13 +824,14 @@ func _gui_input(event: InputEvent) -> void:
 							var project: String = "" if borders_only else overlay_layer.construction.pick(overlay_layer, event.position)
 							if not training.is_empty(): id = training
 							elif not project.is_empty(): id = project
-							set_selected_province(id)
-							if not training.is_empty() and not recruitment_selected.get_connections().is_empty():
-								recruitment_selected.emit(id)
-							elif not project.is_empty() and not construction_selected.get_connections().is_empty():
-								construction_selected.emit(id)
-							else:
-								province_selected.emit(id)
+							if not _japan or not id.is_empty():
+								set_selected_province(id)
+								if not training.is_empty() and not recruitment_selected.get_connections().is_empty():
+									recruitment_selected.emit(id)
+								elif not project.is_empty() and not construction_selected.get_connections().is_empty():
+									construction_selected.emit(id)
+								else:
+									province_selected.emit(id)
 					elif event.button_index == MOUSE_BUTTON_RIGHT and not id.is_empty():
 						if _context_diplomacy or event.shift_pressed:
 							province_diplomacy_requested.emit(id)

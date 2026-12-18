@@ -334,6 +334,13 @@ func _classic_theme() -> Theme:
 	return t
 
 func _theme_dialog(dialog: AcceptDialog) -> void:
+	if dialog == _imperial_dialog:
+		# The painted court uses one palette and typeface in both HUD themes.
+		if dialog.theme != null: return
+		dialog.theme = CampaignStyle.dialog_theme()
+		dialog.theme.set_stylebox("panel", "AcceptDialog", StyleBoxEmpty.new())
+		dialog.theme.set_constant("buttons_separation", "AcceptDialog", 0)
+		return
 	dialog.theme = CampaignStyle.dialog_theme(null if dark_theme else theme)
 
 
@@ -1447,7 +1454,8 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command == "culture_status": _nation_panel.invalidate("Estates")
 			if command in ["culture_status","foreign_estate","estate_action","enact_law"]: _nation_panel.invalidate("Finance")
 			if command in ["enact_law","reform","government"]: _nation_panel.invalidate("Society")
-			if command == "enact_law": _nation_panel.invalidate("Country")
+			if command in ["enact_law", "imperial_order"]: _nation_panel.invalidate("Country")
+			if command == "imperial_order": _nation_panel.invalidate("Finance")
 			if command == "research":
 				if map_catalog.get("id","") == "japan_1400":
 					_nation_panel.invalidate("Finance")
@@ -2360,15 +2368,22 @@ func _open_generals() -> void:
 
 
 func _open_imperial_court() -> void:
-	if state.is_empty() or state.get("id", "") != "japan_1400": return
-	if is_instance_valid(_imperial_dialog) and not _imperial_dialog.is_queued_for_deletion():
-		_imperial_dialog.show(); _imperial_dialog.grab_focus(); return
-	var body := _dialog("Imperial Court")
-	_imperial_dialog = body.get_meta("dialog")
-	_imperial_dialog.name = "ImperialCourtWindow"
-	var panel := preload("res://ui/imperial_court.gd").new()
-	body.add_child(panel); panel.configure(self)
-	PopupLayout.show_body(body)
+	if state.get("id", "") != "japan_1400" or state.get("player_tag", "") == "JJOS": return
+	if not is_instance_valid(_imperial_dialog) or _imperial_dialog.is_queued_for_deletion():
+		_imperial_dialog = AcceptDialog.new()
+		_imperial_dialog.name = "ImperialCourtWindow"
+		_imperial_dialog.title = "Imperial Court"
+		_imperial_dialog.exclusive = false
+		_imperial_dialog.borderless = true
+		_imperial_dialog.unresizable = true
+		_imperial_dialog.wrap_controls = false
+		_imperial_dialog.get_ok_button().hide()
+		_theme_dialog(_imperial_dialog)
+		add_child(_imperial_dialog)
+		var panel := preload("res://ui/imperial_court.gd").new()
+		_imperial_dialog.add_child(panel)
+		panel.configure(self)
+	_imperial_dialog.get_node("ImperialCourt").present()
 
 
 func _open_estates(body: VBoxContainer = null) -> void:

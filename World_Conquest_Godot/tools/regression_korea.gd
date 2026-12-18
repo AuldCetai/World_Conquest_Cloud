@@ -180,7 +180,9 @@ func play_korea() -> void:
 	check(is_instance_valid(map._terra_incognita) and map._terra_incognita.visible,"Permanent fog above the map")
 	for point: Vector2 in [Vector2(-574,541),Vector2(200,377),Vector2(1000,117)]:
 		check(map.data.is_uncharted(point) and map.data.pick(point)=="","Uncharted mainland is not a sea province")
-	check(not map.data.is_uncharted(Vector2(102,1039)) and map.data.is_water(map.data.pick(Vector2(102,1039))),"Open sea stays selectable")
+	var sea := Vector2(102,1039)
+	check(not map.data.is_uncharted(sea) and map.data.is_water(map.data.pick(sea)),"Sea zone remains in the geographic data")
+	check(map.get_province_at_screen(map.world_to_screen(sea)).is_empty(),"Open sea cannot select a province")
 	check(not app._imperial_button.visible,"Independent court")
 	check(pack.march_routes.size()==393+8 and pack.retired_roads.size()==350,"Sparse network and eight ferries")
 	for key: String in pack.retired_roads:
