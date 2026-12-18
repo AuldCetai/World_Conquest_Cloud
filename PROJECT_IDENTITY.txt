@@ -1,0 +1,11 @@
+Office Universalis
+
+Scope: Multi-map baseline
+Git branch: v251-regional-baseline
+Launcher: Play_Office_Universalis.cmd
+Application: World_Conquest_Godot/
+
+This is the current working directory for this project.
+Directory labels identify the projects without changing existing campaign IDs,
+Godot user-storage identity or saved-game locations.
+Open the named .code-workspace file to avoid selecting a historical checkout.
