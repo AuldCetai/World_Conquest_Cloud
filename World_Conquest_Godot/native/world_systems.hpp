@@ -1,4 +1,5 @@
 #pragma once
+#include "province_ram.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -26,7 +27,7 @@ inline void reputation(json& w,const std::string& tag,double prestige,double inf
 }
 inline double diplomatic_cost(const json& w,const std::string& action){return num(obj(rules(w),"diplomacy_costs"),action);}
 inline double diplomatic_modifier(const json& w,const std::string& actor){const auto& c=obj(obj(w,"countries"),actor);return num(c,"prestige")*.2-num(c,"infamy")*.6;}
-inline double effect(const json& p,const std::string& kind,double fallback=1.){return num(obj(p,"weather_effects"),kind,fallback)*(kind=="production"?num(p,"levy_production_multiplier",1.):1.);}
+inline double effect(const json& p,const std::string& kind,double fallback=1.){return province_ram::weather(p,kind,fallback)*(kind=="production"?num(p,"levy_production_multiplier",1.):1.);}
 inline double random(json& w){auto& state=w["world_systems"];std::uint64_t v=state.value("rng",std::uint64_t(244));if(!v)v=1;v^=v<<13;v^=v>>7;v^=v<<17;state["rng"]=v;return (v>>11)*(1.0/9007199254740992.0);}
 inline std::string season(double latitude,int month){int m=latitude<0?(month+5)%12+1:month;return m==12||m<=2?"Winter":m<=5?"Spring":m<=8?"Summer":"Autumn";}
 inline double latitude(const json& w,const json& p){
@@ -64,6 +65,7 @@ inline void weather_month(json& w,int month_index,int month,bool initial=false){
             for(const auto& index:allowed){roll-=weight(index.get<int>());if(roll<=0){next=index;break;}}
         }
         p["latitude"]=lat;p["climate"]=kind;p["season"]=part;p["weather_index"]=next;p["weather"]=names.at(next);p["weather_effects"]=config.at("weather_effects").at(next);
+        if(province_ram::packed(p))province_ram::pack_numbers(p["weather_effects"],province_ram::weather_keys);
     }state["weather_month"]=month_index;
 }
 inline double population(const json& p){return std::max(0.,num(p,"urban")+num(p,"rural"));}

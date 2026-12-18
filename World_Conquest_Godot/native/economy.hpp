@@ -22,7 +22,9 @@
 #include "social_status.hpp"
 #include <algorithm>
 #include <cmath>
+#include <array>
 #include <cstdint>
+#include <unordered_map>
 #include <limits>
 #include <map>
 #include <set>
@@ -258,12 +260,14 @@ inline bool valid_labor(const json& p,const json& labor,const std::string& kind,
         (p.contains("levy_cooldown_until") && service.contains(kind) && service.at(kind).is_number_integer() && num(service,kind)>=0 && gap<=num(service,kind));
 }
 
-// Local result deliberately honors an explicit `active` flag, as in Economy;
-// a normal world province queried without it shows its pre-occupation output.
-inline json province_economy(const json& province,const json& config,const json& technology=json()) {
+// Separate building work (rare changes) from monthly population, weather,
+// authority and occupation. Live finance and the standalone model share both.
+struct ProductionBasis {
+    double gross,operating,capacity,exports,crafts;
+};
+inline ProductionBasis production_basis(const json& province,const json& config,const json& technology,const json& labor) {
     using namespace economy_detail;
     double gross=0,operating=0,fixed_upkeep=0,capacity=0,exports=0,crafts=0;
-    const auto labor=labor_used(province,config);
     const bool vacancies=province.contains("jp_vacancies")||province.contains("service_vacancies");
     const auto& catalog=object(config,"buildings");
     for(const auto& key:building_keys(province)) {
@@ -283,22 +287,40 @@ inline json province_economy(const json& province,const json& config,const json&
         capacity+=staffed*num(*spec,"army_capacity"); exports+=staffed*num(*spec,"export_capacity");
         crafts+=staffed*num(*spec,"craft_levels");
     }
-    const auto& population=province.contains("urban")?province:object(province,"trade_type_1");
-    double households=(num(population,"urban")+num(population,"rural"))/1000.*num(object(config,"rules"),"household_upkeep_per_1000");
-    if(!flag(province,"active",true)) gross=capacity=exports=crafts=0.;
-    gross=economy_money(gross*systems::effect(province,"production")*std::clamp(num(province,"authority",100.)/100.,0.,1.));
-    operating=economy_money(economy_money(operating)+fixed_upkeep);
-    households=economy_money(households);
-    return {{"gross",gross},{"operating",operating},{"households",households},
-        {"upkeep",economy_money(operating+households)},{"net",economy_money(gross-operating-households)},
-        {"army_capacity",capacity},{"exports",exports},{"crafts",crafts},{"labor",labor}};
+    return {gross,economy_money(economy_money(operating)+fixed_upkeep),capacity,exports,crafts};
+}
+struct ProductionAmounts {
+    double gross,households,upkeep,net;
+};
+inline ProductionAmounts price_production(const ProductionBasis& base,double population,double household_rate,
+                                         double effect,double authority,bool active) {
+    const double gross=economy_money((active?base.gross:0.)*effect*std::clamp(authority/100.,0.,1.));
+    const double households=economy_money(population/1000.*household_rate);
+    return {gross,households,economy_money(base.operating+households),economy_money(gross-base.operating-households)};
 }
 
-inline void validate_economy_model(const json& model) {
+// As before, only an explicit inactive flag suppresses the standalone preview.
+inline json province_economy(const json& province,const json& config,const json& technology=json()) {
+    using namespace economy_detail;
+    const auto labor=labor_used(province,config);
+    auto base=production_basis(province,config,technology,labor);
+    const auto& pop=province.contains("urban")?province:object(province,"trade_type_1");
+    const bool active=flag(province,"active",true);
+    auto amounts=price_production(base,num(pop,"urban")+num(pop,"rural"),num(object(config,"rules"),"household_upkeep_per_1000"),
+                                  systems::effect(province,"production"),num(province,"authority",100.),active);
+    return {{"gross",amounts.gross},{"operating",base.operating},{"households",amounts.households},
+        {"upkeep",amounts.upkeep},{"net",amounts.net},{"army_capacity",active?base.capacity:0.},
+        {"exports",active?base.exports:0.},{"crafts",active?base.crafts:0.},{"labor",labor}};
+}
+
+#include "county_accounts.inc.hpp"
+
+inline void validate_economy_model(const json& model,bool has_aggregates=false) {
     using namespace economy_detail;
     if(str(model,"format","")!="value-economy-1") throw std::invalid_argument("Unsupported value economy format");
     for(const auto& key:{"rules","buildings","nations","regions","provinces"})
-        if(!model.contains(key)||!model[key].is_object()||model[key].empty()) throw std::invalid_argument(std::string("Missing economy model object: ")+key);
+        if(!model.contains(key)||!model[key].is_object()||(model[key].empty()&&!(has_aggregates&&std::string_view(key)=="provinces")))
+            throw std::invalid_argument(std::string("Missing economy model object: ")+key);
     if(!model.contains("routes")||!model["routes"].is_object()) throw std::invalid_argument("Invalid economy routes");
     if(!model.contains("month")||!model["month"].is_number_integer()||model["month"].get<long long>()<0) throw std::invalid_argument("Invalid economy month");
     const auto& rules=model["rules"];
@@ -363,9 +385,9 @@ inline double economy_road_local_trade(const json& production,int tier) {
 
 // Exact standalone model boundary: useful both for fixtures and imported saves.
 // Incoming value is never re-exported during this monthly forecast.
-inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
+inline json economy_forecast(const json& model,json* owner_totals=nullptr,const CountyAccounts* accounts=nullptr) {
     using namespace economy_detail;
-    validate_economy_model(model);
+    validate_economy_model(model,accounts&&!accounts->empty());
     if(owner_totals)*owner_totals=json::object();
     const auto& rules=model["rules"];
     const bool japan=str(model,"map_id","")=="japan_1400";
@@ -410,6 +432,7 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr) {
         // pool, merchant share or export capacity a second time.
         income[tag]=num(income,tag)+num(row,"net")+local_trade+dutch_trade;
     }
+    if(accounts)accounts->post(model,regions,income,owner_totals);
     // Port receipts are local commerce. Keep them out of export supply and
     // freeze dues and operating costs together for staggered national paydays.
     if(japan)for(const auto& [tag,nation]:model["nations"].items()){
@@ -624,7 +647,7 @@ inline void seed_economy(json& world,const json& config,bool fresh_campaign=fals
 
 // Translate normalized world state into the exact model. Market centre policy
 // belongs to its legal owner, not to the owner of every province in the region.
-inline json economy_model(const json& world,const json& config,const std::string& override_hub="",const json& override_preference=json()) {
+inline json economy_model(const json& world,const json& config,const std::string& override_hub="",const json& override_preference=json(),CountyAccounts* accounts=nullptr) {
     using namespace economy_detail;
     json data={{"format","value-economy-1"},{"month",0},{"rules",object(config,"rules")},
         {"buildings",object(config,"buildings")},{"nations",json::object()},
@@ -653,22 +676,33 @@ inline json economy_model(const json& world,const json& config,const std::string
     }
     std::map<std::string,std::string> centres;
     const auto& definitions=object(world,"market_centres");
+    const auto player=str(world,"player_tag","");
+    if(accounts)accounts->begin(config);
     for(auto it=provinces.begin();it!=provinces.end();++it) {
         const auto& p=it.value();if(!habitable(p)) continue;
         auto hub=str(p,"market","");if(hub.empty()) hub="local:"+owner(p);
-        auto definition=definitions.find(hub);
-        std::string centre=it.key(),name=str(p,"name",it.key());
-        if(definition!=definitions.end()) {
-            centre=definition->is_string()?str(*definition):str(*definition,"province",str(*definition,"centre",centre));
-            if(definition->is_object()) name=str(*definition,"name",name);
-        }
-        if(!provinces.contains(centre)) centre=it.key();
         if(!centres.count(hub)) {
+            auto definition=definitions.find(hub);
+            std::string centre=it.key(),name=str(p,"name",it.key());
+            if(definition!=definitions.end()) {
+                centre=definition->is_string()?str(*definition):str(*definition,"province",str(*definition,"centre",centre));
+                if(definition->is_object()) name=str(*definition,"name",name);
+            }
+            if(!provinces.contains(centre)) centre=it.key();
             centres[hub]=centre;
             data["regions"][hub]={{"name",name},{"centre",centre},{"player_controlled",false}};
         }
         auto tag=owner(p);if(tag=="Neutral") continue;
         if(!data["nations"].contains(tag)) data["nations"][tag]={{"name",tag},{"treasury",0.}};
+        if(accounts && japan){
+            // Geography survives conquest. AI outside Korea needs only one
+            // local balance per market and owner, never a detailed UI model.
+            const auto county=str(p,"region_pack","")=="korea"?str(p,"area","Korea"):"";
+            if(!county.empty()||tag!=player){
+                accounts->observe(it.key(),p,hub,county,config,object(data["nations"].at(tag),"jp_tech_effects"));
+                continue;
+            }
+        }
         if(japan){
             const auto bonus=building_trade_pct(p,object(config,"buildings"));
             if(bonus>0){
@@ -688,10 +722,11 @@ inline json economy_model(const json& world,const json& config,const std::string
         }
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
-        if(p.contains("weather_effects"))v["weather_effects"]=p["weather_effects"];
+        if(p.contains("weather_effects"))v["weather_effects"]=province_ram::weather_view(p);
         v["levy_production_multiplier"]=num(p,"levy_production_multiplier",1.);v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
         data["provinces"][it.key()]=v;
     }
+    if(accounts)accounts->finish(data["nations"]);
     auto scenario=str(world,"scenario",str(world,"scenario_id",str(world,"map_id",str(world,"id","world_1400"))));
     const auto& overrides=object(object(config,"route_overrides"),scenario);
     const auto& preferences=prefs(world);
@@ -815,12 +850,12 @@ inline json economy_route_candidates(const json& world,const json& config,const 
     return candidates;
 }
 
-inline json economy_snapshot(const json& world,const json& config,bool with_candidates=false) {
+inline json economy_snapshot(const json& world,const json& config,bool with_candidates=false,CountyAccounts* accounts=nullptr) {
     using namespace economy_detail;
-    json model=economy_model(world,config),owners=json::object(),centres=json::object();
+    json model=economy_model(world,config,"",json(),accounts),owners=json::object(),centres=json::object();
     for(auto r=model["regions"].begin();r!=model["regions"].end();++r) centres[r.key()]=r.value()["centre"];
-    if(model["provinces"].empty()) return {{"model",nullptr},{"forecast",{{"regions",json::object()},{"routes",json::object()},{"income",json::object()}}},{"owners",owners},{"centres",centres}};
-    auto forecast=economy_forecast(model,&owners);
+    if(model["provinces"].empty()&&(!accounts||accounts->empty())) return {{"model",nullptr},{"forecast",{{"regions",json::object()},{"routes",json::object()},{"income",json::object()}}},{"owners",owners},{"centres",centres}};
+    auto forecast=economy_forecast(model,&owners,accounts);
     for(auto it=owners.begin();it!=owners.end();++it) {
         auto& r=it.value();double base=num(r,"gross")-num(r,"upkeep"),trade=num(forecast["income"],it.key())-base;
         r["trade"]=trade;r["income"]=num(r,"gross")+std::max(0.,trade);
@@ -877,10 +912,10 @@ inline void economy_apply_trade_route_usage(json& world,const json& market) {
     world["economy"]["trade_route_potential"]=object(object(market,"forecast"),"merchant_potential");
     world["economy"]["trade_usage_signature"]=economy_trade_usage_signature(world);
 }
-inline void economy_refresh_trade_route_usage(json& world,const json& config,bool force=true) {
+inline void economy_refresh_trade_route_usage(json& world,const json& config,bool force=true,CountyAccounts* accounts=nullptr) {
     using namespace economy_detail;
     if(!force&&str(object(world,"economy"),"trade_usage_signature","")==economy_trade_usage_signature(world))return;
-    economy_apply_trade_route_usage(world,economy_snapshot(world,config));
+    economy_apply_trade_route_usage(world,economy_snapshot(world,config,false,accounts));
 }
 
 inline double economy_military_upkeep(const json& world,const std::string& tag) {
@@ -970,12 +1005,12 @@ inline json economy_totals(const json& world,const json& config,const std::strin
 }
 
 // Ready entry points assume seed_economy ran at campaign start/load. They avoid
-// repairing every province for each staggered country payment. No persistent
-// caches are used, and full public wrappers retain their repair behavior.
-inline void freeze_economy_ready(json& world,const json& config,int month) {
+// repairing every province for each staggered country payment. Only the
+// frozen receipts persist across saves, never the derived county accounts.
+inline void freeze_economy_ready(json& world,const json& config,int month,CountyAccounts* accounts=nullptr) {
     auto& state=world.at("economy");
     if(state["month"].is_null()||state["month"]!=month) {
-        const auto market=economy_snapshot(world,config);
+        const auto market=economy_snapshot(world,config,false,accounts);
         economy_apply_trade_route_usage(world,market);
         state["frozen"]=market["owners"];state["month"]=month;state["paid"]=json::array();
     }

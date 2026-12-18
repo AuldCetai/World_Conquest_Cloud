@@ -34,9 +34,91 @@ var _market_indices: Dictionary = {}
 var _sort_column := 0
 var _sort_descending := false
 var _building := false
+var _income_card: IncomeCard
 var _tariff: Label
 var _merchant_label: Label
 var _rights_label: Label
+
+
+# A single hover target for the icon, heading and amount. Keep the plain text
+# available to accessibility tools, and only create the table while it is open.
+class IncomeCard extends PanelContainer:
+	const TITLE := "Korean counties · Gold per month"
+	const SCOPE := "Owned includes occupied provinces, which stop producing.\nUpkeep covers buildings, households and roads.\nTrade, tariffs and national modifiers are excluded."
+	var badge: Label
+	var _rows: Array[PackedStringArray] = []
+	var _notes := ""
+	var _open_tip: VBoxContainer
+
+	func _row(area: String, data: Dictionary) -> PackedStringArray:
+		return PackedStringArray([area, str(int(data.count)), str(int(data.occupied)),
+			"%.2f" % data.gross, "%.2f" % data.upkeep, View.signed_money(snappedf(data.net, .01))])
+
+	func set_counties(counties: Dictionary, notes: String) -> void:
+		if counties.is_empty() and _rows.is_empty():
+			return
+		var rows: Array[PackedStringArray] = []
+		if not counties.is_empty():
+			rows.append(PackedStringArray(["County", "Owned", "Occupied", "Production", "Upkeep", "Net"]))
+			var total := {"count": 0, "occupied": 0, "gross": 0., "upkeep": 0., "net": 0.}
+			var areas := counties.keys()
+			areas.sort()
+			for area: String in areas:
+				var entry: Dictionary = counties[area]
+				rows.append(_row(area, entry))
+				for key: String in total:
+					total[key] += entry[key]
+			rows.append(_row("Total", total))
+		if rows == _rows and notes == _notes:
+			return
+		_rows = rows
+		_notes = notes
+		badge.visible = not rows.is_empty()
+		mouse_default_cursor_shape = CURSOR_HELP if badge.visible else CURSOR_ARROW
+		var lines := PackedStringArray()
+		if badge.visible:
+			lines.append(TITLE)
+			for row in rows:
+				lines.append("  ·  ".join(row))
+			lines.append(SCOPE)
+			lines.append(notes)
+		tooltip_text = "\n".join(lines)
+		if is_instance_valid(_open_tip) and _open_tip.is_inside_tree():
+			_fill_tip()
+
+	func _make_custom_tooltip(_text: String) -> Object:
+		if _rows.is_empty():
+			return null
+		var panel := Style.panel("section")
+		panel.name = "CountyAccounts"
+		_open_tip = VBoxContainer.new()
+		_open_tip.add_theme_constant_override("separation", 6)
+		panel.add_child(_open_tip)
+		_fill_tip()
+		return panel
+
+	func _fill_tip() -> void:
+		for child in _open_tip.get_children():
+			_open_tip.remove_child(child)
+			child.queue_free()
+		if not _rows.is_empty():
+			_open_tip.add_child(Style.label(TITLE, 19, Color.WHITE, true))
+			var grid := GridContainer.new()
+			grid.columns = _rows[0].size()
+			grid.add_theme_constant_override("h_separation", 15)
+			grid.add_theme_constant_override("v_separation", 3)
+			_open_tip.add_child(grid)
+			for i in _rows.size():
+				var bold := i == 0 or i == _rows.size() - 1
+				for j in grid.columns:
+					var cell := Style.label(_rows[i][j], 16, Color.WHITE, bold)
+					if j > 0:
+						cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+					grid.add_child(cell)
+			_open_tip.add_child(HSeparator.new())
+			_open_tip.add_child(Style.label(SCOPE, 15, Color.WHITE))
+			_open_tip.add_child(HSeparator.new())
+		_open_tip.add_child(Style.label(_notes, 15, Color.WHITE))
 
 
 func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], markets: Array[Dictionary], selected_market: String = "", merchant: Dictionary = {}) -> void:
@@ -102,8 +184,9 @@ func update_totals(finance: Dictionary) -> void:
 	var income := float(finance.get("income", finance.get("gross", 0.0)))
 	var upkeep := float(finance.get("upkeep", finance.get("cost", 0.0)))
 	var net := float(finance.get("net", income - upkeep))
-	(_totals["income"] as Label).text = "%.2f" % income
-	(_totals["income"] as Label).tooltip_text = "After estate embellishment: %.2f diverted to estate wealth this month." % float(finance.get("estate_diversion", 0.0))
+	var income_label := _totals["income"] as Label
+	income_label.text = "%.2f" % income
+	var notes := "After estate embellishment: %.2f diverted to estate wealth this month." % float(finance.get("estate_diversion", 0.0))
 	(_totals["upkeep"] as Label).text = "%.2f" % upkeep
 	if japanese_combat:
 		_tariff.visible = finance.has("shogun_tag")
@@ -116,7 +199,11 @@ func update_totals(finance: Dictionary) -> void:
 			_tariff.tooltip_text = "Each other clan pays %d%% of production and positive trade income before tax and budget adjustments. The legal owner of Kyoto receives the total." % finance.shogun_tariff_pct
 			_tariff.tooltip_text += "\nIncluded in income. The shogun also gains +%d army capacity." % finance.shogun_force_bonus if receives else "\nIncluded in upkeep."
 		(_totals["upkeep"] as Label).tooltip_text="Includes %.2f gold per month for improved roads." % finance.get("road_upkeep",0.)
-		(_totals["income"] as Label).tooltip_text+="\nLocal road trade before national modifiers: +%.2f gold/month." % finance.get("road_local_trade",0.)
+		notes += "\nLocal road trade before national modifiers: +%.2f gold/month." % finance.get("road_local_trade",0.)
+	var counties: Dictionary = finance.get("counties", {})
+	_income_card.set_counties(counties, notes)
+	income_label.tooltip_text = notes
+	income_label.mouse_filter = MOUSE_FILTER_STOP if japanese_combat and counties.is_empty() else MOUSE_FILTER_IGNORE
 	var net_label := _totals["net"] as Label
 	net_label.text = "%.2f" % net
 	net_label.add_theme_color_override("font_color", Style.POSITIVE if net >= 0.0 else Style.NEGATIVE)
@@ -144,7 +231,13 @@ func _build_summary() -> void:
 
 
 func _add_card(parent: HBoxContainer, key: String, title: String, symbol: String, color: Color) -> void:
-	var panel: PanelContainer = Style.panel("card")
+	var panel: PanelContainer
+	if key == "income":
+		_income_card = IncomeCard.new()
+		_income_card.add_theme_stylebox_override("panel", Style._plate("card"))
+		panel = _income_card
+	else:
+		panel = Style.panel("card")
 	panel.name = key.capitalize() + "Card"
 	panel.custom_minimum_size.y = 78
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -158,6 +251,19 @@ func _add_card(parent: HBoxContainer, key: String, title: String, symbol: String
 	symbol_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	content.add_child(symbol_icon)
 	var numbers := VBoxContainer.new()
+	if key == "income":
+		content.mouse_filter = MOUSE_FILTER_IGNORE
+		numbers.mouse_filter = MOUSE_FILTER_IGNORE
+		var info := Style.label("i", 14, Style.GOLD, true)
+		info.name = "CountyInfo"
+		info.visible = false
+		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		info.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		info.size = Vector2(18, 18)
+		info.position = Vector2(29, -5)
+		info.add_theme_stylebox_override("normal", Style._rail(Style.NAVY, Style.GOLD, 0))
+		symbol_icon.add_child(info)
+		_income_card.badge = info
 	numbers.add_theme_constant_override("separation", 0)
 	numbers.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	content.add_child(numbers)

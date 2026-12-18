@@ -1,4 +1,5 @@
 #pragma once
+#include "province_ram.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -52,6 +53,7 @@ inline void refresh_social_status(nlohmann::json& p) {
     d["social_counts"] = counts;
     d["social_groups"] = json::object();
     for (const auto& [key, count] : counts.items()) d["social_groups"][key] = total > 0 ? 100.0 * count.get<double>() / total : 0.0;
+    if(province_ram::packed(p))province_ram::pack_social(d);
 }
 
 inline void initialize_social_status(nlohmann::json& world) {

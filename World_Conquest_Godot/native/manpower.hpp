@@ -9,9 +9,15 @@ namespace wc::manpower {
 
 // Total residents, weighted by current Authority. Integer men leave the reserve
 // individually; fractional daily recovery survives saves without stockpiling.
-inline int population_capacity(const nlohmann::json& p,const nlohmann::json& c){
+inline double conscription_rate(const nlohmann::json& c){
+ return std::clamp(c.value("conscription_fraction",.02),0.,.5);
+}
+inline int population_capacity_at_rate(const nlohmann::json& p,double rate){
  const double population=std::max(0.,p.value("urban",0.)+p.value("rural",0.));
- return static_cast<int>(std::floor(population*std::clamp(c.value("conscription_fraction",.02),0.,.5)*std::clamp(p.value("authority",100.)/100.,0.,1.)));
+ return static_cast<int>(std::floor(population*rate*std::clamp(p.value("authority",100.)/100.,0.,1.)));
+}
+inline int population_capacity(const nlohmann::json& p,const nlohmann::json& c){
+ return population_capacity_at_rate(p,conscription_rate(c));
 }
 inline bool peasant(const nlohmann::json& r){const auto unit=r.value("unit",std::string{});return r.value("peasant",unit=="infantry"||unit=="militia");}
 inline int regiment_capacity(const nlohmann::json& r){return std::clamp(r.value("levy_capacity",200),1,200);}

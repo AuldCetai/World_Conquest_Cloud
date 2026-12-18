@@ -1064,8 +1064,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	var dialog := setup_window
 	dialog.canceled.connect(func():
 		if setup_window == dialog:
-			_close_nation_picker()
-			_setup_revision += 1
+			_release_setup_catalog()
 			_discard_world_preload()
 			if _title_visible() or (state.is_empty() and not is_instance_valid(editor_view)):
 				_show_title())
@@ -1152,13 +1151,24 @@ func _start_from_setup() -> void:
 	if not start_campaign(entry, str(chosen.tag)) and is_instance_valid(dialog): dialog.show()
 
 
-func _setup_map_selected(index: int) -> void:
+func _release_setup_catalog() -> void:
 	_close_nation_picker()
 	_setup_revision += 1
+	_setup_map_path = ""
+	_setup_map_modified = 0
+	_setup_map_text = ""
+	_setup_catalog = {}
+	_setup_all_countries = {}
+	# Save loads can open a map without ever showing the setup dialog.
+	if not is_instance_valid(setup_window): return
 	country_menu.clear()
 	setup_flag.texture = null
+	# Every recommended flag owns a reference to the setup catalog.
 	for child: Node in recommended_flags.get_children():
 		recommended_flags.remove_child(child); child.queue_free()
+
+func _setup_map_selected(index: int) -> void:
+	_release_setup_catalog()
 	var entry: Dictionary = scenario_menu.get_item_metadata(index)
 	_setup_map_path = str(entry.map)
 	_setup_map_modified = FileAccess.get_modified_time(_setup_map_path)
@@ -1267,7 +1277,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	if _world_preload != null and not _world_preload.matches(entry):
 		_discard_world_preload()
 	var payload := rule_data.duplicate()
-	payload.map_json = _setup_map_text if _setup_catalog_matches(entry) else FileAccess.get_file_as_string(entry.map)
+	payload.map_json = _setup_map_text if not _setup_map_text.is_empty() and _setup_catalog_matches(entry) else FileAccess.get_file_as_string(entry.map)
 	payload.map_path = ProjectSettings.localize_path(str(entry.map))
 	payload.country = country
 	payload.difficulty = _difficulty
@@ -1277,6 +1287,10 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	if not response.ok:
 		_message(response.get("message", "Could not start campaign."))
 		return false
+	# Release UTF-32 input before allocating any map layers. If the renderer
+	# fails, the picker still has its parsed catalog and retry rereads the file.
+	payload.clear()
+	_setup_map_text = ""
 	return _open_map(entry, response)
 
 
@@ -1291,6 +1305,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 		var catalog := _setup_catalog if _setup_catalog_matches(entry) else {}
 		if not world_map.load_scenario(entry.map, entry.polygons, catalog):
 			return false
+	if is_instance_valid(setup_window): setup_window.hide()
+	_release_setup_catalog()
 	if _title_visible():
 		_title.hide()
 		campaign_interface.show()
@@ -2809,11 +2825,15 @@ func _load_saved(path: String) -> void:
 				return
 			entry = entry.duplicate()
 			entry.map = configured_path
+		# Only the native loader needs the full save now. Pass the original
+		# text to preserve integer precision and drop the parsed inspection copy.
+		save.clear()
 		var payload := rule_data.duplicate()
 		payload.map_json = FileAccess.get_file_as_string(entry.map)
 		payload.save_json = FileAccess.get_file_as_string(path)
 		if entry.id == "japan_1400": payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)
 		var result := Native.invoke("load", payload)
+		payload.clear()
 		if result.get("ok", false):
 			if _open_map(entry, result): _files.remember(path)
 		else:

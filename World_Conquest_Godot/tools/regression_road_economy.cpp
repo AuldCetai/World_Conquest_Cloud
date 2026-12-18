@@ -106,11 +106,15 @@ static void settlement(json world,const json& config) {
               "Local commerce includes the national trade modifier on its 10 or 20 percent share");
     }
     // Compare the same non-Japan economy with and without a stray road level.
-    // Japan now seeds a Barracks in each capital, outside the legacy catalogue.
+    // Both capital Barracks and starting Harbors are Japan-only seeds. Keep
+    // the two legacy comparison worlds identical apart from the road level.
     auto other=world;
     other["id"]="north_america";
     const auto legacy_rules=read("data/content/trade_type_1.json");
-    for(auto& site:other["provinces"])site["buildings"].erase("Barracks");
+    for(auto& site:other["provinces"]){
+        site["buildings"].erase("Barracks");
+        site["buildings"].erase("Harbor");
+    }
     const auto legacy=economy_totals(other,legacy_rules,player);
     other["provinces"][capital].erase("road_upgrade");
     const auto reference=economy_totals(other,legacy_rules,player);
@@ -176,6 +180,8 @@ int main() try {
     const auto world=game.request({{"command","save"}}).at("state");
     auto config=input.at("economy_rules");
     economy_japan_buildings(config);
+    for(const auto& site:config.at("japan_coast"))
+        config["_harbor_sites"][site.get<std::string>()]=true;
     config["_trade_roads"]=input.at("trade_roads");
     physical_trade(world,config);
     settlement(world,config);

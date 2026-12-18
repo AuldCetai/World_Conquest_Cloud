@@ -32,6 +32,34 @@
 namespace wc {
 class Simulation {
 public:
+    // The engine needs JSON text. Serialize a single expanded province at
+    // a time instead of cloning an entire campaign for every autosave.
+    std::string save_text() const {
+        if(state.empty())return fail("Start or load a campaign first.").dump();
+        std::string text=R"({"format":"world-conquest-godot-1","ok":true,"state":{)";
+        bool first=true;
+        auto key=[&](const std::string& k){
+            if(!first)text+=',';
+            first=false;
+            text+=json(k).dump();
+            text+=':';
+        };
+        for(const auto& [name,value]:state.items()){
+            key(name);
+            if(name!="provinces"){text+=value.dump();continue;}
+            text+='{'; first=true;
+            for(const auto& [id,row]:value.items()){
+                key(id);
+                auto p=row;
+                province_ram::unpack(p);
+                text+=p.dump();
+            }
+            text+='}'; first=false;
+        }
+        text+="}}";
+        return text;
+    }
+
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
         if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 259}, {"native", true}};
@@ -64,7 +92,13 @@ public:
             return good("Developer testing option updated.");
         }
         if (command == "developer_neighbour_wars") return record(developer_neighbour_wars(state));
-        if (command == "save") return {{"ok", true}, {"format", "world-conquest-godot-1"}, {"state", state}};
+        if (command == "save") {
+            json result={{"ok",true},{"format","world-conquest-godot-1"}};
+            auto& saved=result["state"];
+            saved=state;
+            for(auto& p:saved.at("provinces"))province_ram::unpack(p);
+            return result;
+        }
         if (command == "advance") {
             const int count = std::clamp(in.value("days", 1), 1, 120);
             for (int i = 0; i < count && state["events"]["pending"].empty() && !state.value("game_over", false); ++i) {
@@ -105,9 +139,14 @@ public:
         if (command == "inspect") return inspect(id,in.value("building_previews",false));
         if (command == "map_layer") return map_layer(in.value("mode", std::string{}));
         if (command == "finance") {
-            auto market = economy_snapshot(state, economy_rules, true);
+            auto* accounts=in.value("compact",false)?live_accounts():nullptr;
+            auto market = economy_snapshot(state, economy_rules, true,accounts);
             auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player));
             if (in.value("compact", false)) {
+                if(accounts){
+                    auto counties=accounts->view(player);
+                    if(!counties.empty())finance["counties"]=std::move(counties);
+                }
                 using economy_detail::object;
                 auto names = json::object();
                 auto policies = json::object();
@@ -303,6 +342,10 @@ public:
 
 private:
     json state = json::object();
+    CountyAccounts accounts_;
+    CountyAccounts* live_accounts() {
+        return state.at("id")=="japan_1400"?&accounts_:nullptr;
+    }
     japan_tech::Catalog japanese_research;
     jp_events::Catalog japanese_events;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
@@ -316,7 +359,7 @@ private:
     }
 
     json record(json change,bool trade_dirty=false) {
-        if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty);}}
+        if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty,live_accounts());}}
         if (change.contains("message")) {
             const auto& history=state.at("log");
             if(!people::house::japan(state)||history.empty()||history.back()!=change["message"])log(change["message"]);
@@ -327,12 +370,13 @@ private:
 
     static json exact_input(const json& in, const std::string& field) {
         const auto text_key = field + "_json";
-        return in.contains(text_key) ? json::parse(in.at(text_key).get<std::string>()) : in.at(field);
+        return in.contains(text_key) ? json::parse(in.at(text_key).get_ref<const std::string&>()) : in.at(field);
     }
 
     void assign_rules(const json& in,bool japan) {
         systems_rules = exact_input(in,"world_systems_rules");
         battle_rules=exact_input(in,"battle_rules");country_rules=exact_input(in,"country_rules");
+        accounts_={}; // New campaign or restore, including a change of catalogue.
         economy_rules = exact_input(in, "economy_rules");
         economy_rules["_trade_roads"]=in.contains("trade_roads_json")&&!in.at("trade_roads_json").get<std::string>().empty()?json::parse(in.at("trade_roads_json").get<std::string>()):in.value("trade_roads",json::object());
         construction_rules = exact_input(in, "construction_rules");
@@ -517,9 +561,10 @@ private:
         }
         intelligence_update(state);
         remember_active_countries(state);
-        economy_refresh_trade_route_usage(state,economy_rules,false);actors::refresh(state);military_initialize(state);
+        economy_refresh_trade_route_usage(state,economy_rules,false,live_accounts());actors::refresh(state);military_initialize(state);
         log("Campaign started: " + state.at("countries").at(player).at("name").get<std::string>() + ".");
         apply_map_default(in);
+        province_ram::enable(state);
         return snapshot();
     }
 
@@ -650,8 +695,9 @@ private:
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
         systems::refresh_religion(state);
         intelligence_update(state);
-        economy_refresh_trade_route_usage(state,economy_rules);actors::refresh(state);
+        economy_refresh_trade_route_usage(state,economy_rules,true,live_accounts());actors::refresh(state);
         apply_map_default(in);
+        province_ram::enable(state);
         return snapshot();
     }
 
@@ -664,7 +710,7 @@ private:
         if(calendar_day==1)jp_population::advance(state,economy_rules,month);
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if(calendar_day==1){jp_service::court_month(state);jp_maritime::month(state,month,economy_rules);}
-        if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month);
+        if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month,live_accounts());
         const auto& provinces=state.at("provinces");
         const bool japan=state.at("id")=="japan_1400";
         std::set<std::string> active;
@@ -773,7 +819,7 @@ private:
         state_finance::daily(state);state_finance::refresh_if_needed(state);
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory();
-        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty() || changed_by_events);
+        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty() || changed_by_events,live_accounts());
         intelligence_update(state,{},state.at("id")=="japan_1400");
     }
 
@@ -826,6 +872,7 @@ private:
         const auto player = state.at("player_tag").get<std::string>();
         if (!intelligence_explored(state, id, player)) return fail("This location has not been explored.");
         auto p = state.at("provinces").at(id);
+        province_ram::unpack(p);
         const auto& memory = intelligence_detail::state(state, player);
         if(!intelligence_detail::developer_reveal(state,player)) {
             p["owner"] = intelligence_detail::object(memory, "seen_owners").value(id, p.at("owner"));

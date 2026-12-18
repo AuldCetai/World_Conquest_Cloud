@@ -144,6 +144,7 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
         auto& p = provinces.at(id);
         if (!p.at("habitable")) continue;
         const auto focus = p.value("development_focus", std::string("Agriculture"));
+        if(auto v=p.find("development_progress");v!=p.end())province_ram::unpack_numbers(*v,province_ram::progress_keys);
         for (const auto* kind : development_types) {
             auto& level = p.at("development").at(kind);
             if (level.get<int>() >= 10) continue;
@@ -159,6 +160,9 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
             if (world.value("id","")=="japan_1400") continue;
             if (std::string(kind) == "Agriculture") p["rural"] = p.value("rural", 0) + 1000;
             if (std::string(kind) == "Commerce") p["urban"] = p.value("urban", 0) + 1000;
+        }
+        if(province_ram::packed(p)) {
+            if(auto v=p.find("development_progress");v!=p.end())province_ram::pack_numbers(*v,province_ram::progress_keys);
         }
         auto& demographics = p.at("demographics");
         const auto culture_parts = demographics.find("cultures");

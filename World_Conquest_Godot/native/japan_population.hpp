@@ -48,8 +48,10 @@ inline void mix(json& to,const json& arrivals,int residents) {
 
 inline void event_change(json& p,int month,int delta){
     auto& report=p["jp_population"];
+    province_ram::decode(report);
     if(number(report,"month")!=month)report={{"month",month}};
     report["event_delta"]=number(report,"event_delta")+delta;
+    if(province_ram::packed(p))province_ram::pack_report(report);
 }
 
 inline Settlement inspect(const json& w,const json& p,const std::set<string>& at_war) {
@@ -64,7 +66,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const int agriculture=number(dev,"Agriculture"),commerce=number(dev,"Commerce"),infra=number(dev,"Infrastructure");
     const int farms=number(b,"Farm"),fisheries=number(b,"Fishery");
     const int market=std::min(5,number(b,"Market")),port=std::min(10,number(b,"Harbor"));
-    const double harvest=std::clamp(real(object(p,"weather_effects"),"production",1.),.5,1.3);
+    const double harvest=std::clamp(province_ram::weather(p,"production"),.5,1.3);
     const double taxes=real(object(c,"budget"),"taxation",50.);
     const double stability=real(c,"stability",70.);
     const double unrest=real(p,"unrest");
@@ -83,7 +85,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const double space=(1.-density)*1.48;
     const double strain=.014*unrest+.006*exhaustion+.003*(taxes-50.)+.004*(70.-stability);
     s.rate=std::clamp(space+(harvest-1.)*1.25-strain-(war?.14:0.)-(s.occupied?1.95:0.),-3.6,1.25);
-    const auto exact=s.total*s.rate/1200.+real(object(p,"jp_population"),"carry");
+    const auto exact=s.total*s.rate/1200.+province_ram::population_carry(p);
     s.natural=std::max(std::min(100,s.total)-s.total,int(std::trunc(exact)));
     s.carry=exact-std::trunc(exact);
     s.total+=s.natural;
@@ -179,6 +181,7 @@ inline void advance(json& world,const json& config,int month){
             {"outgoing",s.outgoing},{"urbanized",shift},{"capacity",s.capacity+immigrants},{"annual_rate",s.rate},
             {"destination",s.destination},{"pressures",s.pressures},{"event_delta",0}};
         if(landing)p["jp_population"]["dutch_arrivals"]=immigrants;
+        if(province_ram::packed(p))province_ram::pack_report(p["jp_population"]);
     }
     world["jp_population_month"]=month;
 }

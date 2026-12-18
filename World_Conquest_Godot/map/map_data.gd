@@ -53,10 +53,14 @@ static func max_zoom_for(scenario_id: String, base: float = 16.0) -> float:
 	return base * 1.5 if scenario_id == "japan_1400" else base
 
 func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}) -> bool:
-	scenario = _read_json(map_path) if catalog.is_empty() else catalog
+	# Own the top-level keys so dropping redundant geometry never mutates
+	# a caller's catalog (including the editor and setup picker).
+	scenario = _read_json(map_path) if catalog.is_empty() else catalog.duplicate()
 	if scenario.is_empty():
 		return false
-	provinces = scenario.get("provinces", {}).duplicate(true)
+	# Most rows stay unchanged. Share them until set_province_control writes
+	# an owner/controller. Nested metadata remains read-only in the renderer.
+	provinces = scenario.get("provinces", {}).duplicate()
 	_political_colors.clear()
 	if scenario.get("id") == "japan_1400" and FileAccess.file_exists(JAPAN_PALETTE):
 		var palette: Dictionary = _read_json(JAPAN_PALETTE).get("colors", {})
@@ -65,9 +69,11 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 	var country_source: Variant = scenario.get("countries", {})
 	if country_source is Array:
 		for country: Dictionary in country_source:
-			countries[str(country.get("tag", ""))] = country.duplicate(true)
+			countries[str(country.get("tag", ""))] = country.duplicate()
 	elif country_source is Dictionary:
-		countries = country_source.duplicate(true)
+		# Names and capitals are mutable scalar presentation fields.
+		for tag: String in country_source:
+			countries[tag] = country_source[tag].duplicate()
 	map_size = Vector2(float(scenario.get("width", 3000)), float(scenario.get("height", 2400)))
 	world_rect = Rect2(Vector2.ZERO, map_size)
 	var view: Array = scenario.get("world_rect", [])
@@ -84,8 +90,12 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 	if not border_path.is_empty():
 		if not _load_binary_borders(border_path):
 			return false
-	else:
-		edges = scenario.get("render_edges", [])
+	if border_rows.is_empty():
+		# Regional rows can be appended here. Keep the source array intact.
+		edges = scenario.get("render_edges", []).duplicate()
+	elif scenario.get("id") == "japan_1400":
+		# BorderLayer uses the packed rows exclusively when present.
+		scenario.erase("render_edges")
 	for pack: Dictionary in scenario.get("region_modules", []):
 		if not _append_region(pack):
 			errors.append("Invalid region data: " + str(pack.get("id","")))
@@ -365,6 +375,18 @@ func _packed_parts(source: Array) -> Array[PackedVector2Array]:
 func is_water(id: String) -> bool:
 	var province: Dictionary = provinces.get(id, {})
 	return bool(province.get("water", false)) or str(province.get("terrain", "")) in ["Sea Zone", "Ocean"]
+
+func set_province_control(id: String, field: String, value: String) -> bool:
+	if not provinces.has(id):
+		return false
+	var row: Dictionary = provinces[id]
+	if str(row.get(field, "")) == value:
+		return false
+	if is_same(row, scenario.get("provinces", {}).get(id)):
+		row = row.duplicate()
+		provinces[id] = row
+	row[field] = value
+	return true
 
 func owner(id: String) -> String:
 	return str(provinces.get(id, {}).get("owner", "Neutral"))

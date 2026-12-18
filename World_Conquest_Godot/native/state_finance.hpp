@@ -1,4 +1,5 @@
 #pragma once
+#include "province_ram.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -127,8 +128,10 @@ inline void refresh_authority(json& w){
             reach = std::max(reach,source.strength-distance_scale*std::expm1(std::min(12.,d*distance_exponent)));
         }
         double temporary = 0.;
-        for (const auto& modifier : p["authority_modifiers"])
-            if (num(modifier,"expires_day") > today) temporary += num(modifier,"amount");
+        if(auto list=p.find("authority_modifiers");list!=p.end()){
+            for(const auto& modifier:*list)
+                if(num(modifier,"expires_day")>today) temporary+=num(modifier,"amount");
+        }
         const double base = num(p,"base_authority",100);
         const double local = num(p,"authority_local_modifier");
         const double distance = reach-100;
@@ -162,6 +165,7 @@ inline void refresh_authority(json& w){
         details["religious_unity"] = country.religion;
         details["local"] = local;
         details["temporary"] = temporary;
+        if(province_ram::packed(p))province_ram::pack_numbers(details,province_ram::authority_keys);
     }
 }
 

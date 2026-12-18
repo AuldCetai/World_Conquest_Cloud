@@ -585,8 +585,7 @@ func apply_state(state: Dictionary) -> void:
 		var property := "owner" if field == "territory_owner" else "controller"
 		for id: Variant in records:
 			var key := str(id)
-			if data.provinces.has(key) and str(data.provinces[key].get(property, "")) != str(records[id]):
-				data.provinces[key][property] = str(records[id])
+			if data.set_province_control(key, property, str(records[id])):
 				changed[key] = true
 				owners_changed = owners_changed or property == "owner"
 	var province_state: Dictionary = state.get("provinces", {})
@@ -595,8 +594,7 @@ func apply_state(state: Dictionary) -> void:
 	for id: Variant in province_state:
 		if data.provinces.has(str(id)) and province_state[id] is Dictionary:
 			for field: String in ["owner", "controller"]:
-				if province_state[id].has(field) and str(data.provinces[str(id)].get(field, "")) != str(province_state[id][field]):
-					data.provinces[str(id)][field] = str(province_state[id][field])
+				if province_state[id].has(field) and data.set_province_control(str(id), field, str(province_state[id][field])):
 					changed[str(id)] = true
 					owners_changed = owners_changed or field == "owner"
 	if state.has("visibility") and state["visibility"] is Dictionary and data.visibility != state["visibility"]:

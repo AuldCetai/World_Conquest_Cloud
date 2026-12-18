@@ -25,7 +25,8 @@ inline json rows(const json& w,const std::string& scope,const std::string& id){
         if(num(entity,"corruption")>0)add("Corruption",{{"value",num(entity,"corruption")},{"description","Increases power costs."}},"modifier");
         if(num(entity,"inflation")>0)add("Inflation",{{"value",num(entity,"inflation")},{"description","Increases monetary costs."}},"modifier");
     }else if(scope=="province"){
-        if(!obj(entity,"weather_effects").empty())add(text(entity,"weather","Weather"),{{"effects",entity["weather_effects"]}},"weather");
+        if(entity.contains("weather_effects") && (entity["weather_effects"].is_binary()||!obj(entity,"weather_effects").empty()))
+            add(text(entity,"weather","Weather"),{{"effects",province_ram::weather_view(entity)}},"weather");
         int i=0;for(const auto& item:military_detail::array(entity,"authority_modifiers"))add("Local authority "+std::to_string(++i),item,"authority");
         if(num(entity,"authority_local_modifier")!=0)add("Local authority",{{"value",num(entity,"authority_local_modifier")}},"authority");
     }

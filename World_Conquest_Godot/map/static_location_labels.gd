@@ -11,6 +11,7 @@ const BASE_PIXELS := 16
 const MAX_SCREEN_PIXELS := 18.0
 const MIN_SCREEN_PIXELS := 12.0
 const CELL_SIZE := 128.0
+const GLYPH_STRIDE := 4
 var _province_cells: Dictionary = {}
 var _area_cells: Dictionary = {}
 
@@ -87,10 +88,12 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float, heigh
 			var rect := Rect2(point - extent / 2, extent)
 			var quad := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
 			if overlay.country_layout.covered(quad, support):
-				best = {"text": text, "point": point, "scale": fit, "size": fitting_size, "ascent": ascent, "height": height, "glyphs":glyphs, "min_zoom": minimum, "ids": ids.duplicate()}
+				best = {"text": text, "point": point, "scale": fit, "size": fitting_size, "ascent": ascent, "height": height, "min_zoom": minimum, "ids": ids.duplicate()}
 				break
 			fit *= .8
 		if float(best.get("scale", 0)) >= initial: break
+	if not best.is_empty():
+		best.glyphs = _pack_glyphs(glyphs)
 	return best
 
 func curved_glyphs(text: String, height: float, _ascent: float) -> Array[Dictionary]:
@@ -108,9 +111,26 @@ func curved_glyphs(text: String, height: float, _ascent: float) -> Array[Diction
 		previous=end
 	return result
 
+func _pack_glyphs(glyphs: Array) -> PackedFloat64Array:
+	# Keep the original precision of the angle and advance. Each glyph
+	# corresponds to exactly one character of the already retained name.
+	var metrics := PackedFloat64Array()
+	metrics.resize(glyphs.size() * GLYPH_STRIDE)
+	for i in glyphs.size():
+		var glyph: Dictionary = glyphs[i]
+		var offset := i * GLYPH_STRIDE
+		metrics[offset] = glyph.point.x
+		metrics[offset + 1] = glyph.point.y
+		metrics[offset + 2] = glyph.angle
+		metrics[offset + 3] = glyph.advance
+	return metrics
+
 func _index(records: Array) -> Dictionary:
 	var cells: Dictionary = {}
 	for record: Dictionary in records:
+		# Callers can also supply records directly from curved_glyphs().
+		if record.glyphs is Array:
+			record.glyphs = _pack_glyphs(record.glyphs)
 		var key := Vector2i(floori(record.point.x / CELL_SIZE), floori(record.point.y / CELL_SIZE))
 		if not cells.has(key): cells[key] = []
 		cells[key].append(record)
@@ -150,9 +170,14 @@ func draw(overlay: Control, records: Array, opacity := 1.0, blockers: Array[Rect
 		var ink := Color.WHITE
 		outline.a = opacity * (.45 if subtle else 1.0)
 		ink.a = opacity
-		for glyph: Dictionary in record.glyphs:
-			overlay.draw_set_transform(point+glyph.point*factor, glyph.angle, Vector2.ONE*factor)
-			var baseline:=Vector2(-glyph.advance/2,record.ascent-record.height/2)
-			overlay.draw_string_outline(font, baseline, glyph.character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, 1, outline)
-			overlay.draw_string(font, baseline, glyph.character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, ink)
+		var metrics: PackedFloat64Array = record.glyphs
+		var text: String = record.text
+		for i in text.length():
+			var offset := i * GLYPH_STRIDE
+			var glyph_point := Vector2(metrics[offset], metrics[offset + 1])
+			var character: String = text[i]
+			overlay.draw_set_transform(point + glyph_point * factor, metrics[offset + 2], Vector2.ONE * factor)
+			var baseline := Vector2(-metrics[offset + 3] / 2, record.ascent - record.height / 2)
+			overlay.draw_string_outline(font, baseline, character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, 1, outline)
+			overlay.draw_string(font, baseline, character, HORIZONTAL_ALIGNMENT_LEFT, -1, BASE_PIXELS, ink)
 		overlay.draw_set_transform(Vector2.ZERO)

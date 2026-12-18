@@ -68,6 +68,7 @@ std::string dispatch(const void* input) {
             return R"({"ok":true})";
         }
         if (pending_advance.valid()) return R"({"ok":false,"message":"The campaign is advancing."})";
+        if (command == "save") return campaign.save_text();
         if (command == "advance_background") {
             request["command"] = "advance";
             cancel_advance.store(false, std::memory_order_relaxed);

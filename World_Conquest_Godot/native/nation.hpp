@@ -155,7 +155,10 @@ inline void nation_initialize(json& world,const json& rules) {
         if(!c.contains("culture_acceptance"))c["culture_acceptance"]=json::object();
         if(!c.contains("tradition"))c["tradition"]=0.;
     }
-    for(auto& p:world["provinces"]) for(const auto& k:{"cores","claims"}) if(!p.contains(k))p[k]=json::object();
+    // Packed campaign rows already passed initialization. A first claim
+    // creates its dictionary on demand when the project actually finishes.
+    for(auto& p:world["provinces"]) if(!province_ram::packed(p))
+        for(const auto& k:{"cores","claims"}) if(!p.contains(k))p[k]=json::object();
 }
 
 inline json nation_culture_shares(const json& world,const std::string& tag,const std::string& group="cultures",const ProvinceIds* owned=nullptr) {

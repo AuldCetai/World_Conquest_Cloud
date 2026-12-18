@@ -7,6 +7,7 @@ const CAPTIONS := {"Continue":"Continue", "NewCampaign":"Begin Chronicle", "Load
 var host: Control
 var buttons := {}
 var art := TextureRect.new()
+var dawn := preload("res://ui/dawn_scene.gd").new()
 var _shade := TextureRect.new()
 var _title := Label.new()
 var _line := ColorRect.new()
@@ -25,6 +26,11 @@ func setup(parent: Control) -> void:
 	art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(art)
+	if art.texture != null:
+		art.add_child(dawn)
+		dawn.setup(art)
+	else:
+		dawn.free()
 	var paint := Gradient.new()
 	paint.offsets = PackedFloat32Array([0.0, .185, .285, .42, .58, 1.0])
 	paint.colors = PackedColorArray([Color("#02110ed2"),Color("#051510a8"),Color("#03150ea0"),Color("#0c190f22"),Color.TRANSPARENT,Color.TRANSPARENT])
@@ -95,7 +101,10 @@ func _layout() -> void:
 	if art.texture != null:
 		var original := art.texture.get_size()
 		art.size = original * maxf(size.x / original.x,size.y / original.y)
-		art.position = ((size - art.size) * Vector2(.66,.235)).round()
+		var crop := (size - art.size) * Vector2(.66,.235)
+		# Keep the entire sailing line in frame on ultrawide displays.
+		crop.y = minf(crop.y,size.y-art.size.y*.865)
+		art.position = crop.round()
 	var u := minf(size.x/1152.0,size.y/648.0)
 	var left := roundf(size.x*.078)
 	var middle := roundf(size.y*.534)

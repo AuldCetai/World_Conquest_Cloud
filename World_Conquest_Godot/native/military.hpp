@@ -213,10 +213,11 @@ inline int government_manpower(const json& country) {
 }
 inline std::pair<int,int> base_reserve_limits(const json& w,const std::string& tag,const ProvinceIds* owned=nullptr) {
     int capacity=0,gain=0;
+    const double rate=manpower::conscription_rate(object(object(w,"countries"),tag));
     const auto& provinces = object(w,"provinces");
     auto add = [&](const json& province) {
         if(controller(province)!=tag || !land(province) || str(province,"resource")=="none")return;
-        capacity+=manpower::population_capacity(province,object(object(w,"countries"),tag));
+        capacity+=manpower::population_capacity_at_rate(province,rate);
     };
     if (owned) {
         for (const auto& id : *owned) add(provinces.at(id));
@@ -1241,7 +1242,11 @@ inline json military_war_options(const json& w,const std::string& attacker,const
     }return options;
 }
 
-inline json military_war_preview(const json& w,const std::string& attacker,const std::string& target,const std::string& requested_cb="",const json& requested_goal=json(),const json& allies=json::array()) {
+// AI already enumerates goals to rank a rival. Reuse that exact list for
+// allied and solo estimates within this read-only decision only. A real
+// declaration always rebuilds it through the public preview below.
+inline json military_war_estimate(const json& w,const std::string& attacker,const std::string& target,
+    const std::string& requested_cb,const json& requested_goal,const json& allies,const json* ranked) {
     using namespace military_detail;const CapitalScope capital_scope(w);json out={{"valid",false},{"reason",""},{"attacker",attacker},{"target",target},{"attackers",json::array()},{"defenders",json::array()},{"calls",json::object()},{"defensive_calls",json::object()}};
     auto reject=[&](const std::string& why){out["reason"]=why;return out;};const auto& players=capital_scope.view().active;
     if(attacker==target||!players.count(attacker)||!players.count(target))return reject("Choose two active nations.");const auto first_root=root(w,attacker),second_root=root(w,target);if(first_root.empty()||second_root.empty())return reject("Cyclic or malformed subject hierarchy.");if(first_root==second_root)return reject("Cannot attack your subject hierarchy.");if(is_military_subject(str(object(subjects(w),attacker),"kind")))return reject("A vassal cannot declare an independent war.");if(war(w,attacker,target))return reject("Already at war.");
@@ -1260,12 +1265,18 @@ inline json military_war_preview(const json& w,const std::string& attacker,const
     }
     if(!allies.is_array())return reject("Allies must be a country-tag array.");for(const auto& allyv:allies){if(!allyv.is_string())return reject("Invalid allied country.");const auto ally=allyv.get<std::string>();if(!out["calls"].contains(ally)||out["calls"][ally]!="")return reject("A selected ally cannot join this war.");const auto group=participants(w,ally);attack.insert(group.begin(),group.end());}
     for(const auto& x:attack)if(defense.count(x))return reject("Conflicting sides.");for(const auto* group:{&attack,&defense})for(const auto& x:*group)for(const auto& y:*group)if(x!=y&&war(w,x,y))return reject("Participants on one side are already enemies.");for(const auto& x:attack)for(const auto& y:defense)if(number(relation(w,x,y),"truce_until",-1)>=day(w))return reject("An active participant truce prevents this war.");
-    const auto options=military_war_options(w,attacker,target);out["options"]=options;if(options.empty())return reject("No available war goal.");std::string cb=requested_cb;
+    if(!ranked)out["options"]=military_war_options(w,attacker,target);
+    const auto& options=ranked?*ranked:out.at("options");
+    if(options.empty())return reject("No available war goal.");std::string cb=requested_cb;
     if(cb.empty())for(const std::string preferred:{"reconquest","conquest","religious","humiliation","no_cb"})if(options.contains(preferred)){cb=preferred;break;}if(cb.empty())cb=options.begin().key();if(!options.contains(cb))return reject("This casus belli is no longer valid.");
     const json goal=requested_goal.is_null()?options[cb]["goals"][0]:requested_goal;bool valid_goal=false;for(const auto& g:options[cb]["goals"])if(g==goal)valid_goal=true;if(!valid_goal)return reject("This war goal is no longer valid.");
     int pact_cost=0;for(const auto& p:defense)if(number(relation(w,attacker,p),"non_aggression_until",-1)>=day(w))pact_cost=5;const int cost=std::max(0,15+number(options[cb],"stability_extra"))+pact_cost;
     double offense=0.,defense_strength=0.;for(const auto& p:attack)offense+=strength(w,p);for(const auto& p:defense)defense_strength+=strength(w,p);
     out.update({{"valid",true},{"defender",defender},{"attackers",attack},{"defenders",defense},{"cb",cb},{"goal",goal},{"cost",cost},{"pact_cost",pact_cost},{"breaking_alliance",str(relation(w,attacker,target),"status")=="alliance"},{"attack_strength",offense},{"defense_strength",defense_strength}});return out;
+}
+
+inline json military_war_preview(const json& w,const std::string& attacker,const std::string& target,const std::string& requested_cb="",const json& requested_goal=json(),const json& allies=json::array()) {
+    return military_war_estimate(w,attacker,target,requested_cb,requested_goal,allies,nullptr);
 }
 
 inline json military_declare_war(json& w,const std::string& a,const std::string& b,const std::string& cb="",const json& goal=json(),const json& requested_allies=json()) {
@@ -1680,7 +1691,16 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
             && (!japan || (today>28 && today>=number(country,"jp_next_offensive") && army_index.enemies(tag).empty()))) {
             std::set<std::string> rivals;int existing=0;
             for(const auto& relation:object(m,"relations").items())if(str(relation.value(),"status")=="war"){const auto& wars=object(m,"wars");const auto wi=wars.find(relation.key());if(wi!=wars.end()&&(str(*wi,"a")==tag||str(*wi,"b")==tag))++existing;}
-            const auto own=province_index.owned.find(tag);if(own!=province_index.owned.end())for(const auto& id:own->second)for(const auto& nv:array(w["provinces"][id],"neighbors"))if(nv.is_string()) {const auto n=nv.get<std::string>();if(w["provinces"].contains(n)&&land(w["provinces"][n])){const auto other=str(w["provinces"][n],"owner");if(other!=tag&&!neutral(other)&&w["countries"].contains(other)&&!war(w,tag,other))rivals.insert(other);}}
+            const auto own=province_index.owned.find(tag);
+            const auto& provinces=w.at("provinces");
+            if(own!=province_index.owned.end())for(const auto& id:own->second)
+                for(const auto& nv:array(provinces.at(id),"neighbors"))if(nv.is_string()) {
+                    auto neighbor=provinces.find(nv.get_ref<const std::string&>());
+                    if(neighbor==provinces.end())continue;
+                    const auto& other=province_owner(*neighbor);
+                    if(other!=tag && !neutral(other) && !rivals.count(other) && land(*neighbor) &&
+                       w.at("countries").contains(other) && !war(w,tag,other))rivals.insert(other);
+                }
             const auto difficulty=str(w,"difficulty",str(w,"ai_difficulty","Normal"));const double threshold=(difficulty=="Easy"||difficulty=="easy")?1.35:(difficulty=="Hard"||difficulty=="hard")?.95:1.15;
             double best=real(ai_rules,"minimum_score",.35);json best_plan;
             for(const auto& rival:rivals) {const auto& rel=object(object(m,"relations"),pair(tag,rival));if(str(rel,"status")=="alliance"||number(rel,"non_aggression_until",-1)>=today)continue;
@@ -1688,7 +1708,13 @@ inline void military_ai_step(json& w,const std::string& human,bool monthly=false
                 if(japan && !clan_war_candidate(w,tag,rival,regard))continue;
                 const auto options=military_war_options(w,tag,rival);std::string cb;for(const std::string preferred:{"reconquest","conquest","religious","humiliation","no_cb"})if(options.contains(preferred)){cb=preferred;break;}if(cb.empty())continue;
                 json goal;double best_development=-1.;for(const auto& candidate:options[cb]["goals"]){double development=0.;if(candidate[1].is_string())for(const auto& d:object(object(object(w,"provinces"),candidate[1].get<std::string>()),"development").items())if(d.value().is_number())development+=d.value().get<double>();if(goal.is_null()||development>best_development||(development==best_development&&candidate.dump()>goal.dump())){goal=candidate;best_development=development;}}
-                auto plan=military_war_preview(w,tag,rival,cb,goal);if(!plan.value("valid",false))continue;json calls=json::array();for(const auto& call:plan["calls"].items())if(call.value()=="")calls.push_back(call.key());if(!calls.empty())plan=military_war_preview(w,tag,rival,cb,goal,calls);if(!plan.value("valid",false))continue;plan["selected_allies"]=calls;
+                auto plan=military_war_estimate(w,tag,rival,cb,goal,json::array(),&options);
+                if(!plan.value("valid",false))continue;
+                json calls=json::array();
+                for(const auto& call:plan["calls"].items())if(call.value()=="")calls.push_back(call.key());
+                if(!calls.empty())plan=military_war_estimate(w,tag,rival,cb,goal,calls,&options);
+                if(!plan.value("valid",false))continue;
+                plan["selected_allies"]=calls;
                 std::set<std::string> opponents,committed;
                 for(const auto& p:plan["defenders"])opponents.insert(p.get<std::string>());
                 for (const auto& ally : plan["attackers"])
@@ -1794,30 +1820,35 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     using namespace military_detail;military_initialize(w);auto& m=w["military"];if(current_day<=number(m,"last_day",-1))return;m["current_day"]=current_day;m["last_day"]=current_day;auto& as=m["armies"];
     const bool japan=str(w,"id")=="japan_1400";
     SupplyAtlas training_lines;
-    const bool japan_sites=str(w,"id")=="japan_1400";
-    // One map pass supplies all national reserve/force-limit aggregates.
-    std::map<std::string,std::pair<int,int>> reserve_limits;
-    std::map<std::string,int> force_limits;
+    // One country lookup per province. Keep local authority and the original
+    // per-province rounding, but read each conscription law only once.
+    struct DailyLimits { int reserve=0,force=0; double rate=.02; };
+    std::map<std::string,DailyLimits> daily_limits;
     for(const auto& item:w["countries"].items()){
-        reserve_limits[item.key()]={0,0};
-        force_limits[item.key()]=600+(japan ? number(item.value(),"jp_event_army_limit") : 0);
+        auto& limits=daily_limits[item.key()];
+        limits.rate=manpower::conscription_rate(item.value());
+        limits.force=600+(japan ? number(item.value(),"jp_event_army_limit") : 0);
     }
     if(japan) {
         const auto shogun=jp_shogunate::holder(w);
-        if(!shogun.empty())force_limits[shogun]+=jp_shogunate::force_bonus;
+        if(!shogun.empty())daily_limits[shogun].force+=jp_shogunate::force_bonus;
     }
     for(const auto& item:w["provinces"].items()) {
-        const auto& p=item.value();const auto tag=str(p,"owner");if(controller(p)!=tag)continue;
-        force_limits[tag]+=military_buildings(p,japan_sites);
-        if(land(p)&&str(p,"resource")!="none")reserve_limits[tag].first+=manpower::population_capacity(p,object(object(w,"countries"),tag));
+        const auto& p=item.value();const auto& tag=province_owner(p);if(controller(p)!=tag)continue;
+        auto& limits=daily_limits[tag];
+        limits.force+=military_buildings(p,japan);
+        if(land(p)&&state_finance::text_view(p,"resource")!="none")
+            limits.reserve+=manpower::population_capacity_at_rate(p,limits.rate);
     }
-    if(japan)for(auto& [tag,limit]:force_limits)limit=std::max(0,limit);
     // Province recruitment remains serial. Orders bound to an army can train
     // concurrently at distinct sites while sharing the national queue and resources.
     const bool uses_value_economy = value_economy(w);
     auto personnel = uses_value_economy ? men_by_owner(w) : std::map<std::string,int>{};
     for(auto& item:w["countries"].items()) {
-        const auto tag=item.key();auto& c=item.value();const auto cap=reserve_limits[tag];c["manpower_capacity"]=cap.first;c["manpower_daily"]=law_manpower_rate(c,cap.first/730);c["army_capacity"]=force_limits[tag];manpower::recover(c,cap.first);
+        const auto& tag=item.key();auto& c=item.value();const auto& cap=daily_limits.at(tag);
+        const int force=japan?std::max(0,cap.force):cap.force;
+        c["manpower_capacity"]=cap.reserve;c["manpower_daily"]=law_manpower_rate(c,cap.reserve/730);
+        c["army_capacity"]=force;manpower::recover(c,cap.reserve);
         auto& q=c["recruitment_queue"];json valid=json::array();
         for(const auto& order:q) {
             const auto p=str(order,"province"),type=str(order,"unit");
@@ -1840,12 +1871,12 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
                 ++order;
                 continue;
             }
-            if(japan_sites && needs_local_training(*order) &&
+            if(japan && needs_local_training(*order) &&
                !has_training_site(w["provinces"][site],*japan_units::find(type))){++order;continue;}
             const auto rule=unit(type);
             const double gold=recruitment_price(w,c,tag,type,rule);
             const int men=uses_value_economy?personnel[tag]:0;
-            if(*recruitment_supply_blocker(w,c,rule,gold,men,force_limits[tag])){++order;continue;}
+            if(*recruitment_supply_blocker(w,c,rule,gold,men,force)){++order;continue;}
             (*order)["last_training_day"]=current_day;
             int progress=1;
             if(japan && !target.empty()){
