@@ -42,6 +42,8 @@ python tools/ming_terrain_towns.py --roads-only
 python tools/ming_water_traffic.py
 python tools/ming_campaign.py
 python tools/ming_imperial_sites.py
+python tools/ming_paths.py
+python tools/ming_clearings.py
 python tools/prepare_campaign_previews.py --scenario japan_1400
 ```
 
@@ -60,6 +62,7 @@ python tools/ming_terrain.py --check
 python tools/ming_terrain_towns.py --check
 python tools/ming_water.py --check
 python tools/ming_imperial_sites.py --check
+python tools/ming_clearings.py --check
 python tools/ming_borders_check.py
 ```
 

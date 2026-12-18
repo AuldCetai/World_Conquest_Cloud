@@ -192,7 +192,8 @@ def batches(report,root,sites):
             exact.extend(np.frombuffer(raw,'<f4',count*5,v*24+k*4).reshape(-1,5))
         report.test(not file.read(1),'orphan batch bytes','roads.bin')
     actual=np.array(exact)
-    for a,b,label in [(actual[actual[:,4]<36,:2],sites,'towns'),(actual[actual[:,4]>=36,:3],
+    from ming_terrain_towns import PRIMARY
+    for a,b,label in [(actual[actual[:,4]<PRIMARY,:2],sites,'towns'),(actual[actual[:,4]>=PRIMARY,:3],
             np.array(read(root/'annexes.json')),'annexes')]:
         report.test(len(a)==len(b),'batch count mismatch',label)
         if len(a)==len(b):

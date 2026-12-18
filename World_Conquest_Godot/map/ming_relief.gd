@@ -13,6 +13,8 @@ const LAND_MODES := ["Political", "Provinces", "Terrain", "Ownership (polygons)"
 
 var _ink: ShaderMaterial
 var _files := {}
+var _clearances: FileAccess
+var _offsets := {}
 var _sheets := {}
 var _tiles := {}
 var _atlas := {}
@@ -30,6 +32,8 @@ func configure(data) -> void:
 	set_process(false)
 	hide()
 	_files.clear()
+	_offsets.clear()
+	_clearances = null
 	_sheets.clear()
 	_tiles.clear()
 	_atlas.clear()
@@ -59,11 +63,22 @@ func configure(data) -> void:
 		_files[rate] = file
 	for row: Array in index.overview:
 		_sheets[Vector2i(row[0], row[1])] = row
+	_clearances = FileAccess.open(REGION+"clearings.bin",FileAccess.READ)
+	if _clearances==null or _clearances.get_buffer(8).get_string_from_ascii()!="MINGC001" or _clearances.get_32()!=index.detail.size():
+		push_error("Missing or invalid Ming clearance survey")
+		return
+	var cursor := 12+4*int(index.detail.size())
 	for row: Array in index.detail:
 		var origin := Vector2i(row[0], row[1])
 		_tiles[origin] = row
+		var length := _clearances.get_32()
+		_offsets[origin] = Vector2i(cursor,length)
+		cursor += length
 		var cell := Rect2(Vector2(origin), Vector2.ONE * CELL)
 		_extent = cell if not _extent.has_area() else _extent.merge(cell)
+	if cursor!=_clearances.get_length():
+		push_error("Incomplete Ming clearance survey")
+		return
 	_ink = ShaderMaterial.new()
 	_ink.shader = preload("res://map/ming_relief.gdshader")
 	_ink.set_shader_parameter("pattern", load("res://assets/terrain/sea_sky_noise.png"))
@@ -160,12 +175,15 @@ func _load_detail(key: Vector2i) -> void:
 	var row: Array = _tiles[key]
 	var rate := int(row[4])
 	var side := CELL * rate + DETAIL_PAD * 2
-	var needed := side * side
+	var mask_side := 2*CELL + (4 if rate==4 else 8)
+	# Count the two-channel distance texture against the same total byte budget.
+	var needed := side * side + mask_side*mask_side/2
 	if resident_texels + needed > MAX_DETAIL_TEXELS:
 		for old: Vector2i in _fine.keys():
 			if _requested.has(old): continue
-			var tex: Texture2D = _fine[old]
-			resident_texels -= tex.get_width() * tex.get_height()
+			var tex: CanvasTexture = _fine[old]
+			var mask := tex.specular_texture
+			resident_texels -= tex.get_width() * tex.get_height()+mask.get_width()*mask.get_height()/2
 			_fine.erase(old)
 			if resident_texels + needed <= MAX_DETAIL_TEXELS: break
 		# Very large displays can fall back to the exact same low-pass chart.
@@ -177,7 +195,18 @@ func _load_detail(key: Vector2i) -> void:
 		push_error("Incomplete Ming relief tile " + str(key))
 		return
 	if rate == 4: image.generate_mipmaps()
-	_fine[key] = ImageTexture.create_from_image(image)
+	var range_bytes: Vector2i = _offsets[key]
+	_clearances.seek(range_bytes.x)
+	var bytes := _clearances.get_buffer(range_bytes.y).decompress(mask_side*mask_side*2,FileAccess.COMPRESSION_DEFLATE)
+	if bytes.size()!=mask_side*mask_side*2:
+		push_error("Incomplete Ming land use tile "+str(key))
+		return
+	# The unshaded material uses the spare canvas texture slot to keep
+	# vegetation and terrain on the same lattice without extra draw calls.
+	var tile := CanvasTexture.new()
+	tile.diffuse_texture = ImageTexture.create_from_image(image)
+	tile.specular_texture = ImageTexture.create_from_image(Image.create_from_data(mask_side,mask_side,false,Image.FORMAT_RG8,bytes))
+	_fine[key] = tile
 	resident_texels += needed
 	uploads += 1
 

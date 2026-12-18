@@ -181,6 +181,28 @@ void fragment() {
 			*(1.-smoothstep(1900.,2450.,h))*(1.-smoothstep(.045,.31,abs(face)));
 		woodland = max(woodland,bamboo*smoothstep(.26,.65,wood));
 		float valley = (1.-smoothstep(220.,1580.,h))*(1.-smoothstep(.04,.25,abs(face)));
+		// Distance to the closest surveyed track and village apron. Let
+		// woods recede into clearings, then return in broken orchard belts.
+		float mapped = detailed && abs(1./TEXTURE_PIXEL_SIZE.x-272.)>.5 ? smoothstep(2.5,6.8,camera_zoom) : 0.;
+		float yard = 0.;
+		float verge = 0.;
+		float shelter = 0.;
+		float dapple = 0.;
+		if (mapped>0.) {
+			vec2 used = textureLod(SPECULAR_SHININESS_TEXTURE,UV,0.).rg;
+			float lane = 3.*(1.-used.x);
+			float margin = 5.-7.*used.y;
+			vec2 broken = texture(pattern,p/3.2+.22*mottles).rg-.5;
+			float meadow = .48*silt.g+.34*mottles.g+.18*broken.r;
+			yard = mapped*(1.-smoothstep(-1.16,1.02,margin+1.74*meadow+.71*broken.g));
+			verge = mapped*(1.-smoothstep(.19,.89,lane+.76*meadow+.42*broken.y));
+			float cover = smoothstep(-.17,.085,meadow+.34*mottles.r+.19*broken.g);
+			float hedge = smoothstep(.28,.79,lane)* (1.-smoothstep(1.03,2.81,lane+.86*silt.r));
+			float orchard = smoothstep(-1.,.12,margin)*(1.-smoothstep(1.33,4.12,margin+2.25*meadow));
+			shelter = mapped*cover*max(hedge*.93,orchard)*smoothstep(.33,.86,lane)*(1.-arid)*(1.-snow);
+			woodland = max(woodland,shelter*.94)*(1.-max(yard,.93*verge));
+			dapple = max(verge,yard)*(.55*broken.r+.25*silt.g+.20*mottles.x);
+		}
 		float low = smoothstep(-.21,.19,grain-.31*broad.g);
 		vec3 soil = mix(vec3(.394,.488,.237),vec3(.694,.628,.346),low);
 		vec3 loess = mix(vec3(.616,.511,.315),vec3(.817,.717,.461),low);
@@ -197,13 +219,18 @@ void fragment() {
 			soil = mix(soil,paddies,.31*close*valley);
 			evergreen = mix(evergreen,canopy,.37*close);
 			if (fine>.0) {
-				float gardens = valley*(1.-arid)*smoothstep(-.16,.19,broad.x+.78*mottles.y-.28*wood);
+				float gardens = valley*(1.-arid)*smoothstep(-.16,.19,broad.x+.78*mottles.y-.28*wood+.18*yard);
 				if (gardens>.015) {
 					vec3 rice = terraces(soil,p,2.1*broad+.33*mottles,rainforest,hour);
 					soil = mix(soil,rice,fine*gardens);
 				}
 				if (woodland>.12) {
 					vec3 top = woodlands(evergreen,p+2.55*broad+.43*mottles,hour,bamboo,pine,tropic);
+					if (shelter>.14) {
+						vec2 grove = mat2(vec2(.632,-.775),vec2(.775,.632))*(p+.31*silt+.24*broad);
+						vec3 shade = stand(top,grove/1.26,hour,1.,.89);
+						top = mix(top,shade,shelter*.79);
+					}
 					evergreen = mix(evergreen,top,fine*woodland);
 				}
 				if (arid>.12 && h<2690.) {
@@ -213,13 +240,17 @@ void fragment() {
 				}
 			}
 		}
+		float trampled = max(yard*.60,verge*.61);
+		vec3 earth = mix(vec3(.556,.489,.304),vec3(.721,.619,.4),.48+.38*low+.14*arid);
+		soil = mix(soil,earth+.13*mottles.r+.15*silt.r+.21*dapple,trampled);
 		tint = mix(soil,evergreen,woodland*(1.-.63*snow));
+		tint *= 1.-.08*shelter-.10*verge*(1.-verge)*3.-.072*yard*(1.-yard)*3.;
 		float stone = smoothstep(.29,.64,h/5800.+.82*abs(face)+.14*mottles.r+.07*grain);
 		vec3 rock = mix(vec3(.263,.236,.205),vec3(.64,.602,.496),clamp(.48+.70*mottles.r+.41*grain,0.,1.));
 		tint = mix(tint,rock,stone*.92);
 		vec3 ice = mix(vec3(.50,.596,.643),vec3(.976,.971,.906),clamp(.74+.92*face+.22*silt.g,0.,1.));
 		tint = mix(tint,ice,snow*(1.-.3*abs(face)));
-		tint *= clamp(1.0+face*(1.15-.42*snow)+.23*grain+.079*mottles.g+.10*silt.r,.48,1.54);
+		tint *= clamp(1.0+face*(1.15-.42*snow)*(1.-.48*trampled)+.23*grain+.079*mottles.g+.10*silt.r,.48,1.54);
 		float rugged = max(stone,smoothstep(.086,.38,abs(face))*.85);
 		if (close>.0 && rugged>.017) {
 			// Fissures, sun-facing spurs and cool occlusion in high passes.

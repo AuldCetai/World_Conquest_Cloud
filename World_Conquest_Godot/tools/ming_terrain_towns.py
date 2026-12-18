@@ -13,9 +13,12 @@ from PIL import Image, ImageDraw, ImageFilter
 import shapely as geo
 
 ROOT = Path(__file__).resolve().parents[1] / "data/regions/ming"
-COLS = 7
-VARIANTS = 6
-SIZE = 256
+COLS = 11
+SIZE = 160
+SEATS = 6
+VARIANTS = 16
+PRIMARY = SEATS + 5*VARIANTS
+OUTSKIRTS = (COLS*COLS-PRIMARY)//5
 SHEET = 160
 HALO = 20
 TILE = [(86,96,98), (83,92,95), (99,103,101), (86,96,93), (115,118,113)]
@@ -25,16 +28,21 @@ GOLD = (218,142,40)
 
 
 def tone(c,k=1.,v=0):
-    return tuple(int(np.clip(round(s*k+v),0,255)) for s in c)
+    return tuple(max(0,min(255,round(s*k+v))) for s in c)
+
+
+def district_kind(site):
+    group = dict(Plains=0,Hills=2,Mountains=4)[site['terrain']]
+    return group+int(group<4 and site['site'][1]>1940)
 
 
 def town(slot):
     rng = random.Random(12731+slot*1961)
-    group = slot//VARIANTS
-    imperial, capital, south = slot==0, group==0, group in (2,4,5)
-    mountain = group==5
-    scale = 3
-    size = scale*SIZE
+    capital, imperial, annex = slot<SEATS, slot==0, slot>=PRIMARY
+    group, plan = divmod(slot-PRIMARY,OUTSKIRTS) if annex else divmod(slot-SEATS,VARIANTS)
+    south = group in (1,3,4)
+    scale = 2 if not capital else 3
+    size = scale*256
     surface = Image.new("RGBA",(size,size))
     draw = ImageDraw.Draw(surface)
     def xy(x,y):
@@ -57,7 +65,8 @@ def town(slot):
         n,e,s,v = [local(i,j) for i,j in [(0,-.45),(.45,0),(0,.45),(-.45,0)]]
         l,r = local(-.29,0),local(.29,0)
         outline = [a,n,b,e,c,s,d,v,a]
-        poly([(px+1.6,py+2.3) for px,py in outline],(49,39,28,232))
+        shadow=min(3.,h*.15)
+        poly([(px+.7*shadow,py+1.25*shadow) for px,py in outline],(55,40,25,206))
         path(outline,(44,37,29),1.85 if monument else 1.24)
         poly([a,n,b,r,l],tone(body,1.26,9))
         poly([b,e,c,r],tone(body,.65))
@@ -77,11 +86,12 @@ def town(slot):
     def tree(x,y,r):
         dot(x+1.3,y+1.8,r,(46,46,26,210))
         dot(x,y,r,(34,62,43))
-        pale = rng.randrange(89,140)
+        pale = rng.randrange(82,137) if south else rng.randrange(99,148)
         for _ in range(10):
             a = rng.uniform(0,math.tau)
             d = r*rng.uniform(.25,.68)
-            dot(x+d*math.cos(a),y+d*math.sin(a),rng.uniform(.26,.46)*r,(pale-44,pale-12,pale//2))
+            c=(pale-43,pale-10,pale//2) if south else (pale-24,pale-13,pale//2)
+            dot(x+d*math.cos(a),y+d*math.sin(a),rng.uniform(.26,.46)*r,tone(c,rng.uniform(.86,1.10)))
         dot(x-r*.28,y-r*.27,.42*r,(pale,pale+17,pale//2+15))
 
     def pagoda(x,y,r):
@@ -108,73 +118,247 @@ def town(slot):
         if rng.random()<.6:
             tree(x-2,y+2,rng.uniform(1.7,3.8))
 
-    # Worn earth and garden walls fade into the surrounding painted ground.
-    reach = 91 if capital else 74 if mountain else 82
-    for _ in range(390):
-        a = rng.uniform(0,math.tau)
-        d = reach*math.sqrt(rng.random())
-        x,y = math.cos(a)*d*1.04,math.sin(a)*d
-        c = rng.choice([(95,97,47,215),(134,123,74,215),(181,147,92,202),(134,130,73,203)])
-        dot(x,y,rng.uniform(6.,24.),c)
-    surface = surface.filter(ImageFilter.GaussianBlur(radius=scale*3.4))
-    draw = ImageDraw.Draw(surface)
-    wall = capital or (group in (1,2) and slot%6<3)
-    if slot>=36:
-        # A small off-axis neighbourhood, placed beside an approach road.
-        # Render the little buildings larger in the atlas for distant mips.
-        if slot%3==0:
-            for x,y in [(-40,-31),(31,-28),(29,32),(-39,31)]:
-                courtyard(x,y,54.,49.)
-        elif slot%3==1:
-            courtyard(-12,-34,79.,59.)
-            roof(-32,30,60.,27.,rng.choice(TILE),-.24)
-            roof(38,28,57.,29.,VERMILION if slot%2 else rng.choice(TILE),.13)
-            tree(58,-33,17.)
-        else:
-            for x,y in [(-40,-28),(24,-42),(-21,32),(47,16)]:
-                roof(x,y,48.,26.,rng.choice(TILE),.25)
-            tree(-49,52,16.)
-            tree(45,50,10.)
-        for i in range(13):
-            a = rng.uniform(0,math.tau)
-            x,y = math.cos(a)*86,math.sin(a)*86
-            tree(x,y,rng.uniform(6.,15.))
-        return surface.resize((SIZE,SIZE),Image.Resampling.LANCZOS)
-    if capital:
-        bounds=[(-72,-80),(65,-80),(78,-65),(78,69),(64,78),(-69,78),(-78,61),(-78,-67)]
+    def district():
+        nonlocal surface,draw
+        # Each line is a settlement spine. Interior bends and branches move
+        # the shop fronts off the regular compass axes of the imperial seats.
+        plans = [
+            [(-97,-18),(-17,41),(32,-38),(97,14)],
+            [(-86,53),(-56,-9),(-36,-41),(79,-28)],
+            [(-68,-67),(-80,71),(39,50),(88,-36)],
+            [(-90,-32),(-48,31),(70,-6),(55,68)],
+            [(-92,8),(-44,66),(30,14),(89,-33)],
+            [(-98,16),(-59,-60),(61,-43),(89,35)],
+            [(-89,-48),(-48,-24),(13,42),(89,11)],
+            [(-90,19),(10,32),(13,30),(51,-81)],
+            [(-65,76),(-83,-71),(70,-82),(77,17)],
+            [(-93,-16),(-6,-13),(34,-45),(83,21)],
+            [(-72,-53),(-38,-2),(-8,77),(85,31)],
+            [(-96,-2),(-49,-21),(43,16),(88,47)],
+            [(-72,64),(-12,10),(-27,-72),(64,-66)],
+            [(-86,-44),(-29,55),(11,70),(76,-52)],
+            [(-95,3),(-1,43),(36,13),(88,-31)],
+            [(-84,33),(-3,19),(-14,-67),(89,-20)]]
+        family = (plan + group*3) % len(plans)
+        mirror = rng.choice([-1,1])
+        abcd = [(x,y*mirror) for x,y in plans[family]]
+        if annex:
+            abcd = [(x*.80,y*.77) for x,y in abcd]
+        def bend(control,t):
+            w=[(1.-t)**3,3*t*(1.-t)**2,3*t*t*(1.-t),t**3]
+            return tuple(sum(p[j]*a for p,a in zip(control,w)) for j in (0,1))
+        def on(control,t):
+            p,q = bend(control,max(0.,t-.006)),bend(control,min(1.,t+.006))
+            return *bend(control,t),math.atan2(q[1]-p[1],q[0]-p[0])
+        def offset(x,y,a,u,v):
+            return x+math.cos(a)*u-math.sin(a)*v,y+math.sin(a)*u+math.cos(a)*v
+
+        # A gently swept lane, a branch, or several clusters climbing a spur.
+        streets = [abcd]
+        if not annex:
+            for j in range(1+int(plan in (1,5,7,9,13,14))):
+                t = rng.uniform(.26,.65) if not j else .78
+                x,y,a = on(abcd,t)
+                a += (1 if (plan+j)%2 else -1)*rng.uniform(.83,1.76)
+                u,v = math.cos(a),math.sin(a)
+                length = 88.-(x*u+y*v)
+                streets.append([(x,y),offset(x,y,a,length*.42,0),
+                                offset(x,y,a,length*.67,rng.uniform(-22,22)),
+                                offset(x,y,a,length,rng.uniform(-9,9))])
+        lines = [[bend(st,i/34.) for i in range(35)] for st in streets]
+        footprints = []
+        foliage = []
+        def available(x,y,r):
+            if math.hypot(x,y)+r>117: return False
+            if any((u-x)**2+(v-y)**2 < (.95*(r+k))**2 for u,v,k,*_ in footprints): return False
+            return all((x-u)**2+(y-v)**2>(r*.75+1.)**2 for line in lines for u,v in line)
+        # A district's dominant material follows its regional palette.
+        colors = [
+            [TILE[1],(127,99,78),(125,112,94),TILE[4]],
+            [(53,72,78),(79,96,98),(69,83,93),(85,104,101)],
+            [TILE[2],(125,110,93),(135,97,68),TILE[0]],
+            [(78,94,88),(69,83,77),TILE[2],(116,84,66)],
+            [(98,78,62),(112,91,78),(129,96,63),TILE[1]]][group]
+        def place(control,t,sign,r,kind):
+            x,y,a = on(control,t)
+            reach = r+rng.uniform(1.,4.)
+            u,v = offset(x,y,a,0,sign*reach)
+            if not available(u,v,r): return
+            a += rng.uniform(-.135,.135) + (math.pi if sign>0 else 0)
+            footprints.append((u,v,r,a,kind))
+        if not annex:
+            special = ['yamen','shrine','court','hall','market','shrine','court','market'][plan%8]
+            for t in (rng.uniform(.22,.74),.5,.28,.66):
+                for sign in (-1,1):
+                    if not footprints: place(abcd,t,sign,rng.uniform(19.,24.),special)
+        for street in streets:
+            for sign in (-1,1):
+                attempts = [rng.uniform(.06,.94) for _ in range(28 if annex else 45)]
+                for t in attempts:
+                    if annex:
+                        radius = rng.uniform(19.,36.)
+                        kind = 'court' if plan in (1,4,6) and rng.random()<.54 else 'home'
+                    else:
+                        radius = rng.uniform(9.,17.) if group<4 else rng.uniform(12.,17.)
+                        kind = 'court' if radius>13.7 and rng.random()<.67 else 'home'
+                    place(street,t,sign,radius,kind)
+        # Rear homes follow the nearest front, with lanes through the gaps.
+        fronts=list(footprints)
+        rng.shuffle(fronts)
+        for x,y,r,a,kind in fronts:
+            if rng.random() < (.24 if group<2 else .48): continue
+            r2 = rng.uniform(15.,25.) if annex else rng.uniform(8.,13.)
+            u,v=offset(x,y,a,rng.uniform(-r,r),-r-r2-3.)
+            if available(u,v,r2):
+                footprints.append((u,v,r2,a+rng.uniform(-.34,.34),'home'))
+        for _ in range(44 if annex else 125):
+            x,y,r,a,_kind = rng.choice(footprints)
+            k=rng.uniform(6.,13.) if annex else rng.uniform(3.2,8.5)
+            u,v=offset(x,y,rng.uniform(0,math.tau),r+k*.70,0)
+            if math.hypot(u,v)+k>117: continue
+            if any(math.hypot(u-p,v-q)<.78*(k+s) for p,q,s,*_ in footprints): continue
+            if any(math.hypot(u-p,v-q)<k*.46 for p,q,s in foliage): continue
+            foliage.append((u,v,k))
+            if len(foliage)>=(9 if annex else (24 if group<2 else 39)):break
+        # Only small swept yards receive worn clay. The terrain remains
+        # visible between houses, especially on the steep western slopes.
+        for x,y,r,a,kind in footprints:
+            dot(x,y,r*1.04,(153,128,79,185))
+            for _ in range(4):
+                u,v=offset(x,y,rng.random()*math.tau,r*.69,0.)
+                dot(u,v,r*rng.uniform(.49,.74),(178,148,90,rng.randrange(84,165)))
+        for x,y,r in foliage: dot(x,y,r*1.36,(58,74,40,152))
+        for line in lines: path(line,(138,111,66,156),11. if annex else 9.)
+        surface=surface.filter(ImageFilter.GaussianBlur(radius=scale*(5. if annex else 3.2)))
+        draw=ImageDraw.Draw(surface)
+        lane = 5. if annex else 3.8 if group<2 else 2.85
+        for line in lines:
+            path(line,(110,80,54,151),lane+2.)
+            path(line,(201,167,108,195),lane)
+            path(line,(230,200,138,178),lane*.42)
+        for x,y,r,a,kind in footprints:
+            def at(u,v):
+                return offset(x,y,a,r*u,r*v)
+            def slab(w,h,color):
+                poly([at(i*w,j*h) for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]],color)
+            tile=rng.choice(colors)
+            if kind in ('court','yamen'):
+                # Three-sided quadrangle. Pale plaster and glazed tile stand
+                # out in the south, dry northern compounds use warmer earth.
+                special = kind=='yamen'
+                slab(.78,.74,(89,66,46))
+                slab(.72,.67,(218,194,148) if south else (187,155,108))
+                roof(*at(0,-.43),r*1.59,r*.59,VERMILION if special else tile,a,special)
+                for side in (-1,1):
+                    roof(*at(.565*side,.23),r*.73,r*.34,tile,a+math.pi/2)
+                if special or rng.random()<.50:
+                    roof(*at(0,.66),r*.61,r*.21,tile,a)
+                if rng.random()<.56: tree(*at(-.16,.22),r*.18)
+            elif kind=='shrine':
+                pagoda(x,y,r*.74)
+                roof(*at(.1,.77),r*.76,r*.27,tile,a)
+            elif kind=='hall':
+                roof(*at(.0,-.09),r*1.81,r*.91,JADE if south else VERMILION,a,True)
+                roof(*at(.0,.63),r*.87,r*.30,tile,a)
+            elif kind=='market':
+                for j in (-1,1):
+                    for i in (-1,1):
+                        roof(*at(i*.47,j*.34),r*.79,r*.43,rng.choice(colors+[VERMILION]),a)
+            else:
+                slab(.75,.49,(213,188,144) if south else (132,98,63))
+                roof(*at(0,-.09),r*1.76,r*.91,tile,a)
+                if rng.random()<.49:
+                    roof(*at(rng.choice([-.44,.44]),.52),r*.63,r*.38,tile,a+.09)
+                elif rng.random()<.54:
+                    tree(*at(.41,.44),r*.245)
+        for x,y,r in foliage: tree(x,y,r)
+
+    if not capital:
+        district()
     else:
-        rx = rng.randrange(53,76)
-        ry = rng.randrange(54,73)
-        bounds=[(-rx+8,-ry),(rx-7,-ry),(rx,-ry+8),(rx,ry-15),(rx-9,ry),(-rx+10,ry),(-rx,ry-8),(-rx,-ry+13)]
-    if not wall:
-        bounds=[(x+rng.randrange(-14,12),y+rng.randrange(-12,10)) for x,y in bounds]
-    soil = (178,149,102) if south else (191,157,107)
-    poly(bounds,soil)
-    if wall:
+        # Regional command seats keep a walled ceremonial axis. Garden
+        # edges, halls and gates retain the imperial gold palette at Nanjing.
+        bounds=[(-72,-80),(65,-80),(78,-65),(78,69),(64,78),(-69,78),(-78,61),(-78,-67)]
+        if slot==2:
+            bounds=[(-55,-81),(42,-81),(84,-43),(84,29),(43,76),(-46,76),(-79,47),(-79,-53)]
+        if slot==3:
+            bounds=[(-77,-51),(-44,-51),(-44,-88),(31,-88),(68,-60),(68,11),(86,20),(86,53),(41,73),(-49,73),(-77,44)]
+        if slot==4:
+            bounds=[(-84,-44),(-36,-44),(-27,-76),(45,-76),(83,-39),(83,42),(54,63),(-58,63),(-84,47)]
+        if slot==5:
+            bounds=[(-59,-79),(55,-79),(55,-57),(67,-50),(67,49),(51,56),(51,83),(-57,83),(-57,57),(-72,47),(-72,-51),(-59,-57)]
+        for x,y in bounds:
+            dot(x,y,15,(135,126,70,126))
+        surface=surface.filter(ImageFilter.GaussianBlur(radius=scale*4.))
+        draw=ImageDraw.Draw(surface)
+        poly(bounds,(184,153,106))
         path(bounds+[bounds[0]],(89,73,55),6.)
         path(bounds+[bounds[0]],(186,170,134),3.7)
         path(bounds+[bounds[0]],(129,122,105),1.35)
         for x,y in bounds[::2]:
             roof(x,y,10.,8.,(91,91,99))
-    for _ in range(53 if south else 39):
-        a = rng.uniform(0,math.tau)
-        d = rng.uniform(81,108)
-        x,y = math.cos(a)*d,math.sin(a)*d
-        if abs(x)<15 or abs(y)<10: continue
-        tree(x,y,rng.uniform(3.2,8.4))
-    for angle in [0.,math.pi/2,math.pi,3*math.pi/2]:
-        turn = rng.uniform(-.13,.14) if not wall else 0
-        amt = rng.uniform(63.,82.) if not capital else 89.
-        pts=[(math.cos(angle+s)*r,math.sin(angle+s)*r) for r,s in ((0,0),(39,0),(amt,turn))]
-        path(pts,(139,104,67),6.)
-        path(pts,(224,184,117),3.7)
-    # Off-axis outer homes make each approach a little different.
-    for i in range(15 if not mountain else 8):
-        a = (i*.618033+rng.uniform(-.02,.02))*math.tau
-        x,y = math.cos(a)*94,math.sin(a)*94
-        if abs(x)<14 or abs(y)<11 or (capital and abs(x)<81 and abs(y)<80):continue
-        roof(x,y,rng.uniform(10.,17.),rng.uniform(6.7,10.),rng.choice(TILE),a+math.pi*.5)
-    if capital:
+        for bank in (-1.,1.):
+            for _ in range(18 if imperial else 33):
+                x = rng.uniform(82.,99.)*bank
+                y = rng.uniform(-70.,70.)
+                if abs(y)>10 and math.hypot(x,y)<111:
+                    tree(x,y,rng.uniform(3.3,7.4))
+            for i in range(4):
+                x = bank*rng.uniform(15.,55.)
+                y = rng.choice([-90.,92.])
+                roof(x,y,rng.uniform(10.,17.),rng.uniform(6.7,10.),rng.choice(TILE),rng.uniform(-.21,.21))
+        for angle in [0.,math.pi/2,math.pi,3*math.pi/2]:
+            pts=[(math.cos(angle)*r,math.sin(angle)*r) for r in (0,89)]
+            path(pts,(139,104,67),6.)
+            path(pts,(224,184,117),3.7)
+    if capital and slot>=2:
+        # A garrison square, hillside citadel, canal gardens or a long
+        # market street, each with a separate plan inside the outer wall.
+        center = {2:0,3:-9,4:7,5:0}[slot]
+        accent = {2:VERMILION,3:JADE,4:(126,63,38),5:TILE[1]}[slot]
+        length = {2:76,3:73,4:63,5:83}[slot]
+        box(center,-31,54,67,(102,66,51))
+        box(center,-30,49,61,(224,194,146))
+        for side in (-1,1):
+            roof(center+side*22,-29,43,7,VERMILION,math.pi/2)
+        roof(center,-51,38,13,accent,monument=True)
+        roof(center,-27,31,11,accent,monument=True)
+        roof(center,-2,23,9,accent)
+        roof(0,length,26,10,accent,monument=True)
+        for sign in (-1,1):
+            a=sign*42
+            if slot in [2,5]:
+                for y in [-47,-24,-4]:
+                    courtyard(a,y,19,17)
+                if slot==5:
+                    for y in [13,35,57]:
+                        courtyard(sign*32,y,21,18)
+                        roof(sign*11,y,16,8,rng.choice(TILE),math.pi/2)
+                else:
+                    for j in range(3):
+                        roof(sign*50,11+14*j,27,9,TILE[1])
+                    for j in range(4):
+                        roof(sign*18,16+11*j,12,5,(161,111,72))
+            else:
+                for j in range(2):
+                    courtyard(sign*(49+6*j),-30+20*j,21,17)
+                if slot==4 and sign<0:
+                    for i in range(12):
+                        dot(-49+i*2.7,30+math.sin(i*.4)*8,13,(88,113,88))
+                    for i in range(12):
+                        dot(-49+i*2.7,30+math.sin(i*.4)*8,10,(68,122,115))
+                    path([(-35,13),(-33,46)],(236,199,147),4)
+                    for x,y in [(-54,12),(-44,53),(-17,11),(-63,36)]:tree(x,y,7)
+                else:
+                    for x,y in [(15,19),(40,16),(62,28),(39,42),(16,49)]:
+                        courtyard(x*sign,y,18,16)
+        if slot==2: pagoda(-37,-63,9)
+        if slot==3:
+            pagoda(44,-48,11)
+            for x in [-35,-12,11]: tree(x,-74,6)
+        if slot==4: pagoda(53,-43,12)
+        if slot==5: pagoda(1,35,8)
+    if capital and slot<2:
         for i in (-1,1):
             for x in (39.,62.):
                 for y in range(-60,68,21):
@@ -195,51 +379,9 @@ def town(slot):
             roof(0,y,w,h,accent,monument=True)
         roof(0,76,23,11,accent,monument=True)
         pagoda(59 if slot%2 else -59,-50,10)
-    else:
-        spread = 41. if wall else 45.
-        for i in (-1,1):
-            for j in (-1,1):
-                if i==-1 and j==-1:continue
-                if rng.random()<(.23 if mountain else .085):
-                    tree(spread*i,spread*j,8.)
-                    tree((spread-10)*i,(spread+8)*j,5.)
-                    continue
-                x,y = i*spread+rng.uniform(-6.,6.),j*spread+rng.uniform(-4.,4.)
-                if group in (3,4) and i>0 or group==5 and j<0:
-                    for k in (-1,1):
-                        roof(x+k*7,y-7+k*7,23.,11.,rng.choice(TILE),-.52)
-                        roof(x+k*7-8,y+12+k*7,23.,10.,rng.choice(TILE),-.52)
-                else:
-                    courtyard(x,y,32.,29.)
-                if not mountain and abs(y)<46:
-                    roof(x,y-j*22,20.,8.,rng.choice(TILE),rng.uniform(-.3,.3))
-        if slot%3:
-            courtyard(-39,-38,30.,31.)
-        else:
-            pagoda(-38,-40,13.)
-        for i in range(20 if not wall else 12):
-            a = rng.uniform(0,math.tau)
-            x,y = math.cos(a)*74,math.sin(a)*74
-            if abs(x)>17 and abs(y)>17: tree(x,y,rng.uniform(2.6,6.1))
-        if slot%5==1 and not wall:
-            pagoda(0,2,20)
-            for j in (-1,1): tree(18*j,12,5.)
-        elif mountain or slot%7==0:
-            roof(-3,-8,39,14,[JADE,VERMILION,TILE[1]][slot%3],.24,True)
-            roof(8,12,29,12,TILE[0],.17)
-            tree(-16,10,7.)
-        else:
-            box(0,2,43,42,(95,64,40))
-            box(0,0,40,41,(216,186,130))
-            for j in (-1,1):
-                roof(16*j,4,23.,7.,TILE[1],math.pi/2)
-            roof(0,-13,36,14,[JADE,VERMILION,TILE[1],TILE[0]][slot%4],monument=True)
-            roof(0,18,18,7.,VERMILION)
-        if wall:
-            roof(0,bounds[4][1],18,8.,TILE[1])
     rgba = np.asarray(surface.resize((SIZE,SIZE),Image.Resampling.LANCZOS)).copy()
-    yy,xx=np.mgrid[-128:128,-128:128]
-    radius = np.hypot(xx,yy)
+    yy,xx=np.mgrid[:SIZE,:SIZE]
+    radius = np.hypot((xx+.5)*256/SIZE-128,(yy+.5)*256/SIZE-128)
     # Soft earth tucked under courtyards, never a hard circular sticker.
     rgba[...,3] = np.rint(rgba[...,3]*np.clip((123-radius)/15.,0,1))
     grain = np.random.default_rng(42+slot).normal(1.,.049,(SIZE,SIZE,1))
@@ -304,7 +446,12 @@ def suburbs(module,water,land,river_spans,road_lines):
                     a = x+radial*math.cos(axis)-side*math.sin(axis)
                     b = y+radial*math.sin(axis)+side*math.cos(axis)
                     angle = axis+rng.uniform(-.25,.25)
-                    candidates.append((a,b,size,angle,rng.randrange(36,COLS**2),town))
+                    # Preserve the survey RNG stream. Artwork changes must
+                    # never move a courtyard or alter any subsequent site.
+                    variant = rng.randrange(36,49)
+                    token = zlib.crc32(struct.pack('<ddi',a,b,variant))
+                    slot = PRIMARY+district_kind(sites[town])*OUTSKIRTS+token%OUTSKIRTS
+                    candidates.append((a,b,size,angle,slot,town))
     rng.shuffle(candidates)
     features = np.asarray([s[:3] for s in candidates])
     discs = geo.buffer(geo.points(features[:,:2]),features[:,2]+.32,quad_segs=6)
@@ -419,10 +566,13 @@ def bake(region):
     for pid,townsite in module['towns'].items():
         x,y,r = townsite['site']
         seat = int(townsite['seat'])
-        region_index = dict(Plains=1,Hills=3,Mountains=5)[townsite['terrain']]
-        if y>1940 and region_index<5: region_index+=1
+        region_index = district_kind(townsite)
         seed = zlib.crc32(pid.encode())
-        slot = 0 if seat==2 else (1+seed%5 if seat else region_index*VARIANTS+seed%VARIANTS)
+        # Assign command styles by region rather than a random flag.
+        styles = [0,1,2,2,1,5,5,2,4,3,3,3,4,4,5,4,4]
+        command = int(pid.split('-')[-1])-992
+        slot = 0 if seat==2 else (styles[command] if seat and 0<command<len(styles) else
+                 1+seed%5 if seat else SEATS+region_index*VARIANTS+seed%VARIANTS)
         angles = headings[pid]
         angle = math.remainder(angles[seed%len(angles)],math.pi/2) if angles else 0
         if seat==2: angle = 0
@@ -467,7 +617,7 @@ def check(region):
             assert np.all((indices>=0)&(indices<nv))
             assert np.all(np.abs(points-(np.array([x,y])+.5)*cell)<=cell/2+border)
             assert np.all((sites[:,4]>=0)&(sites[:,4]<COLS**2))
-            count+=int(np.sum(sites[:,4]<36))
+            count+=int(np.sum(sites[:,4]<PRIMARY))
         assert not file.read(1)
     module=json.loads((region/'geometry.json').read_bytes())
     assert count==len(module['towns'])

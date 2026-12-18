@@ -92,6 +92,162 @@ def stamp(n):
             for y in range(107,154,9):
                 line(106,y,150,y+1,'#b07a4a',6)
         return canvas
+    if n<16:
+        # Civic sites have their own ground plan. Link the southern verge
+        # to a yard or garden path, keeping the outer canopy inside the site.
+        def path(points,width=10):
+            for w,c in ((width+4,'#93764f'),(width,'#d7b984')):
+                brush.line(points,fill=c,width=w,joint='curve')
+        def clearing(x,y,a,b):
+            for _ in range(110):
+                theta=rng.random()*math.tau
+                k=rng.random()**.5
+                px=x+a*k*math.cos(theta)
+                py=y+b*k*math.sin(theta)
+                oval(px,py,rng.uniform(8,16),rng.choice(('#9e875a','#ae925e','#b49a67','#ae9466')))
+        def grove(x,y,r=12):
+            for _ in range(7):
+                tree(x+rng.randrange(-14,15),y+rng.randrange(-16,17),rng.uniform(.55,1)*r)
+        def pond(points,width):
+            for offset,c in ((10,'#c7af78'),(4,'#3b5342'),(0,'#42716b'),(-8,'#619183')):
+                w=width+offset
+                brush.line(points,fill=c,width=w)
+                for x,y in points:oval(x,y,w*.5,c)
+            for x,y in points:
+                for _ in range(9):
+                    a,b=x+rng.randrange(-9,8),y+rng.randrange(-9,8)
+                    line(a,b,a+5,b,'#87a898')
+        def hall(x,y,w,h,tile):
+            terrace(x,y,w+4,h+4)
+            roof(x,y,w,h,tile)
+            roof(x,y-3,w-7,h-6,tile)
+        def fence(x,y,a,b):
+            for dy,w,c in ((4,6,shadow),(0,5,'#785435'),(-2,2,'#d5af74')):
+                line(x,y+dy,a,b+dy,c,w)
+            for i in range(10):
+                t=i/9
+                oval(x+(a-x)*t,y+(b-y)*t,2,light)
+        # Soft soil and tree shadows break up the transition to the biome.
+        for _ in range(340):
+            angle=rng.random()*math.tau
+            k=rng.random()**.5
+            r=(91+10*math.cos(3*angle+n)+6*math.sin(5*angle+n))*k
+            oval(128+r*math.cos(angle),122+r*math.sin(angle),rng.uniform(4,13),
+                 rng.choice(('#78713d9f','#716d36be','#63673dc0','#8c824aa8')))
+        clearing(128,130,62 if n%3 else 78,72 if n%3 else 54)
+        path([(128,239),(128,205),(128 if n in (0,1,3,5,8,11) else 108+n*7%40,164),(128,118)],14)
+        if n==0:  # ancestral hall, ceremonial gateway and incense court
+            for x in (58,198):
+                grove(x,75)
+                roof(x,136,12,36)
+                tree(x,180,11)
+            hall(128,81,48,20,'#5b6663')
+            for x in (98,158):tower(x,136,11,frame,1)
+            roof(128,183,34,11,frame)
+        elif n==1:  # school, crescent pool and bridge
+            grove(64,84);grove(181,187);grove(144,43)
+            path([(70,115),(168,115),(197,140)])
+            pond([(83,158),(105,174),(138,178),(166,169)],26)
+            box(128,177,10,26,shadow)
+            for y in range(150,205,5):line(119,y,137,y,light,4)
+            hall(139,80,40,18,teal)
+            roof(65,118,16,28);roof(196,128,12,23)
+        elif n in (2,15):  # relay stables or open horse pens
+            grove(66,167);grove(170,59)
+            clearing(119,109,66,50)
+            for a,b in [((54,130),(58,74)),((59,73),(130,55)),((131,56),(158,112)),((157,112),(91,135))]:
+                fence(*a,*b)
+            for _ in range(8):
+                x,y=rng.randint(75,135),rng.randint(80,115)
+                oval(x+2,y+2,5,shadow);line(x-4,y-2,x+4,y+1,rng.choice([light,frame,'#ac733b']),5)
+            roof(187,129,19,44)
+            if n==2:
+                roof(112,66,42,16,frame);roof(92,174,21,14)
+            else:
+                for x in (145,177):roof(x,181,14,9,'#b5783c')
+                grove(47,116,8)
+        elif n in (3,5,11):  # bell pavilion, hillside monastery, incense shrine
+            for x,y in [(51,120),(77,60),(187,66),(195,164),(72,179)]:grove(x,y)
+            if n==3:
+                terrace(128,114,47,45)
+                for i in range(3):roof(128,114-3*i,48-9*i,39-9*i,'#4e685f')
+                for y in range(165,186,4):line(111,y,145,y,light,3)
+            elif n==5:
+                hall(116,73,43,17,frame)
+                tower(165,141,33,tilegray,5)
+                roof(77,139,17,30);roof(126,195,26,10,teal)
+            else:
+                for x,y in ((105,86),(162,106),(83,149)):
+                    tower(x,y,27 if x==105 else 21,teal,3)
+                roof(142,170,28,12,frame)
+        elif n in (4,12):  # terraced tea rows or a dense bamboo grove
+            pond([(156,63),(184,96),(183,138),(166,156)],33)
+            for j in range(5):
+                if n==4:
+                    pts=[(x,84+15*j-13*math.cos((x-97)*.038)) for x in range(47,138,4)]
+                    brush.line(pts,fill=shadow,width=11)
+                    for x,y in pts:
+                        oval(x,y-2,5,'#526428');oval(x-1,y-4,3,rng.choice(['#97a44b','#899740']))
+                else:
+                    grove(63+j*10,74+j*16,17)
+            grove(186,159);grove(125,52)
+            if n==4:
+                roof(98,175,29,14);roof(160,113,16,21,teal)
+            else:
+                path([(122,174),(149,123),(170,83)],8)
+                tower(155,113,31,teal,3);roof(124,187,27,10)
+        elif n in (6,9,13):  # textile studios, salt sheds, canal stalls
+            grove(95,55);grove(76,178)
+            path([(62,130),(194,125)])
+            if n==13:
+                pond([(181,59),(163,101),(161,142),(184,187)],34)
+                box(164,125,34,9,shadow)
+                for x in range(130,200,5):line(x,117,x,133,light,3)
+                for j in range(4):roof(122,76+29*j,18,11,(frame,teal,gold,tilegray)[j])
+                roof(68,111,19,30)
+            elif n==9:
+                for x,y in ((84,101),(156,77),(156,114),(174,161)):roof(x,y,31,14)
+                for x,y in ((85,149),(104,140),(109,157)):
+                    oval(x+3,y+4,10,shadow);oval(x,y,9,'#eee3c5')
+            else:
+                roof(90,87,42,18,teal);roof(181,111,21,39);roof(128,183,32,12)
+                for x,c in zip(range(72,144,14),[frame,light,teal,gold,'#a15038']):
+                    box(x+3,136,6,19,shadow);box(x,133,5,19,c);line(x-3,115,x+3,115,light,2)
+        elif n==7:  # sawpit and timber stacks
+            for x,y in [(58,94),(179,73),(88,187),(194,145)]:grove(x,y,14)
+            roof(110,80,37,17);roof(173,146,18,32,frame)
+            for x,y in [(58,119),(88,153)]:
+                for j in range(5):
+                    a=x+rng.randint(-6,6);b=y+j*6
+                    line(a,b+2,a+45,b-5,shadow,7);line(a,b,a+45,b-7,'#ad733e',4)
+                    line(a,b-1,a+45,b-8,light);oval(a,b,2,light)
+        elif n==8:  # staggered clan courtyards
+            grove(76,70);grove(189,171)
+            for x,y in ((95,136),(164,91)):
+                terrace(x,y,36,35)
+                roof(x,y-23,31,11)
+                for a in (x-25,x+25):roof(a,y+9,9,18)
+            roof(127,192,25,10,frame)
+        elif n==10:  # tiled receiving hall and raised round granaries
+            grove(51,120);grove(163,55)
+            for x,y in ((87,79),(119,127),(178,115),(77,158)):
+                oval(x+3,y+6,25,shadow)
+                for i in range(16):
+                    a=i*math.pi/8
+                    polygon([(x,y),*( (x+24*math.cos(b),y+24*math.sin(b)) for b in (a,a+math.pi/8) )],
+                            mix('#bc924a',1-.3*math.sin(a)-.13*math.cos(a)))
+                oval(x,y,6,frame);oval(x-1,y-2,4,light)
+            roof(160,176,35,14)
+        else:  # kiln yard with varying firing pits, clay and drying shed
+            grove(86,65);grove(199,133)
+            for x,y,r in ((82,122,31),(142,78,22),(155,144,26)):
+                oval(x+4,y+6,r+3,shadow);oval(x,y,r,'#984d33');oval(x-3,y-4,r*.83,'#d18a51')
+                oval(x-2,y-2,r*.56,'#793823');oval(x,y,r*.4,'#342b26')
+                for i in range(8):
+                    a=math.pi*i/4
+                    oval(x-3+.68*r*math.cos(a),y-3+.68*r*math.sin(a),2,light)
+            roof(113,188,39,12)
+        return canvas
     for _ in range(290):
         x,y=rng.uniform(29,227),rng.uniform(34,222)
         oval(x,y,rng.uniform(3,10),rng.choice(['#79723b','#7f773e','#727344','#8c824a']))

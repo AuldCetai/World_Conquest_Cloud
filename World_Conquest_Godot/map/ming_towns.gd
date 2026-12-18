@@ -6,6 +6,9 @@ const MODES := ["Political","Terrain","Provinces","Ownership (polygons)"]
 const RECORD_SIZE := 24
 const Roads = preload("res://map/ming_road_interaction.gd")
 var _roads := Roads.new()
+var _trails := preload("res://map/ming_paths.gd").new()
+var _lanes := {}
+var _near := false
 
 var _source: FileAccess
 var _tiles := {}
@@ -24,6 +27,8 @@ func configure(data) -> void:
 	name = "MingTowns"
 	hide()
 	_tiles.clear()
+	_lanes.clear()
+	_near = false
 	_shown.clear()
 	_source = null
 	_atlas = null
@@ -53,6 +58,11 @@ func configure(data) -> void:
 		_tiles.clear()
 		return
 	_source = f
+	_trails.configure()
+	var ink := ShaderMaterial.new()
+	ink.shader = preload("res://map/ming_towns.gdshader")
+	ink.set_shader_parameter("flecks",load("res://assets/terrain/sea_sky_noise.png"))
+	material = ink
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, mode: String) -> void:
@@ -65,14 +75,19 @@ func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, mode: Strin
 	var lo := Vector2i((view.position/_cell).floor())
 	var last := Vector2i((view.end/_cell).ceil())
 	var area := Rect2i(lo,last-lo)
-	if area==_window:
+	var nearby := zoom>(4.25 if _near else 5.0)
+	if area==_window and _near==nearby:
 		visible = not _shown.is_empty()
 		return
 	_window = area
+	_near = nearby
 	var next := {}
+	var next_lanes := {}
 	for y in range(lo.y,last.y):
 		for x in range(lo.x,last.x):
 			var key := Vector2i(x,y)
+			if nearby:
+				next_lanes[key] = _lanes[key] if _lanes.has(key) else _trails.read_cell(key)
 			if not _tiles.has(key): continue
 			if _shown.has(key):
 				next[key] = _shown[key]
@@ -80,6 +95,7 @@ func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, mode: Strin
 				var batch := _read_cell(_tiles[key])
 				if not batch.is_empty(): next[key] = batch
 	_shown = next
+	_lanes = next_lanes
 	if not next.is_empty() and _atlas==null: _read_atlas()
 	visible = not next.is_empty()
 	queue_redraw()
@@ -135,6 +151,8 @@ func road_at(point: Vector2,tolerance: float) -> String:
 	return _roads.pick(point,tolerance,_shown,_cell,_margin)
 
 func _draw() -> void:
+	for lane in _lanes.values():
+		if lane!=null: draw_mesh(lane,null)
 	for batch: Array in _shown.values():
 		if batch[0]!=null: draw_mesh(batch[0],null)
 	_roads.draw(self,_shown,_cell,_margin)
