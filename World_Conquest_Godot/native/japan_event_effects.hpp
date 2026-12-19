@@ -101,6 +101,8 @@ inline bool can_apply(const json& w,const string& tag,const json& effects,const 
         if(kind=="gold_months" || kind=="gold_fixed"){
             if(!numeric(c,"treasury"))return false;
             cost+=std::max(0,-gold(effect,monthly));
+        }else if(kind=="prestige" || kind=="corruption"){
+            if(!numeric(c,kind))return false;
         }else if(kind=="stability"){
             if(!numeric(c,"stability"))return false;
         }else if(kind=="nobility_loyalty"){
@@ -211,6 +213,11 @@ inline string apply(json& w,const string& tag,const json& effects,const json& co
             const double delta=std::max(-std::max(0.,before),double(gold(effect,monthly)));
             c["treasury"]=economy_money(before+delta);
             add(delta_text(delta)+" gold");
+        }else if(kind=="prestige" || kind=="corruption"){
+            const double before=num(c,kind);
+            const double after=std::clamp(before+value,kind=="prestige"?-100.:0.,100.);
+            c[kind]=after;
+            add(delta_text(after-before)+" "+kind);
         }else if(kind=="stability" || kind=="nobility_loyalty"){
             const bool stability=kind=="stability";
             auto& target=stability?c.at("stability"):c.at("estates").at("nobility").at("loyalty");

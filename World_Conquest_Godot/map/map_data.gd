@@ -133,6 +133,10 @@ func _append_region(pack: Dictionary) -> bool:
 			clipped.resize(values.size() >> 1)
 			for j in clipped.size(): clipped[j] = Vector2(values[2*j],values[2*j+1])
 			packed_triangles[sea_id] = clipped
+	if module.id == "frontier":
+		var spans := _read_json("res://data/regions/frontier/bridges.json")
+		if spans.get("bridges",[]).is_empty(): return false
+		module.bridges = spans.bridges
 	if module.id == "ryukyu":
 		module.scenery = _read_json("res://data/regions/ryukyu/scenery.json")
 		module.towns = module.scenery.get("towns",{})
@@ -187,7 +191,7 @@ static func geometry_digest(bytes: PackedByteArray) -> PackedByteArray:
 # Baked by tools/prepare_japan_geometry.gd. Keep JSON authoritative for
 # custom scenarios, editor changes, older installations and failed checks.
 func _load_cached_japan(polygon_path: String, map_path: String) -> bool:
-	if map_path not in [JAPAN_ROOT + "map.json", JAPAN_ROOT + "campaign.json", JAPAN_ROOT + "campaign_ryukyu.json", JAPAN_ROOT + "campaign_ming.json"] or polygon_path != JAPAN_ROOT + "polygons.json" \
+	if map_path not in [JAPAN_ROOT + "map.json", JAPAN_ROOT + "campaign.json", JAPAN_ROOT + "campaign_ryukyu.json", JAPAN_ROOT + "campaign_ming.json", JAPAN_ROOT + "campaign_frontier.json"] or polygon_path != JAPAN_ROOT + "polygons.json" \
 			or scenario.get("id") != "japan_1400" or scenario.has("render_triangles") \
 			or scenario.has("render_triangles_path") or not FileAccess.file_exists(JAPAN_CACHE):
 		return false
@@ -428,7 +432,7 @@ func _load_uncharted() -> bool:
 	# market, sea connection, pathfinding edge or visibility record.
 	var mask := "korea"
 	for pack: Dictionary in scenario.get("region_modules",[]):
-		if pack.get("id","") == "ming": mask = "ming"
+		if pack.get("id","") in ["ming","frontier"]: mask = pack.id
 	var source := _read_json("res://data/regions/%s/unknown_lands.json" % mask)
 	if source.get("schema") != 1 or source.get("bounds",[]).size()!=4: return false
 	var frame: Array = source.bounds

@@ -95,6 +95,7 @@ inline json quote(const json& w,const std::string& tag,const json& company){
     return {{"gold",price},{"opinion",opinion},{"multiplier",multiplier},{"can_gold",listed&&home&&num(w["countries"][tag],"treasury")>=price},{"can_promise",listed&&home&&opinion>=0},{"has_capital",home}};
 }
 inline json hire(json& w,const std::string& tag,const std::string& id,const std::string& kind){
+    if(frontier::realm(w,tag))return systems::result(false,"Ronin service is unavailable outside the Japanese courts.");
     if(!enabled(w)||!obj(obj(w,"ronin_court"),"companies").contains(id))return systems::result(false,"Unknown ronin company.");
     auto& c=w["ronin_court"]["companies"][id];const auto q=quote(w,tag,c);
     if((kind!="gold"&&kind!="promise")||!q.value(kind=="gold"?"can_gold":"can_promise",false))return systems::result(false,"Company unavailable, hostile relations, insufficient funds or no secure capital.");
@@ -112,7 +113,7 @@ inline json hire(json& w,const std::string& tag,const std::string& id,const std:
     return {{"ok",true},{"message","Ronin company hired at the capital."},{"army_id",army}};
 }
 inline void defeat(json& after,const json& before,const std::string& winner,const std::string& loser){
-    if(!enabled(after)||winner==loser||ming::realm(before,loser))return;
+    if(!enabled(after)||winner==loser||frontier::external_realm(before,loser))return;
     initialize(after);
     after["military"]["relations"][military_detail::pair(winner,loser)]["opinion"]=-100;
     const auto receipt=loser+":"+std::to_string(int(num(before,"day")));
@@ -192,7 +193,10 @@ inline void daily(json& w){
         if(breached){w["military"]["relations"][military_detail::pair(origin,employer)]["opinion"]=-100;note(w,origin_name(w,origin)+" retainers abandoned a broken restoration promise.");}
     }
 }
-inline json view(const json& w,const std::string& tag){json rows=json::array();for(const auto& [id,c]:obj(obj(w,"ronin_court"),"companies").items()){
+inline json view(const json& w,const std::string& tag){
+    json rows=json::array();
+    if(frontier::realm(w,tag))return {{"ok",true},{"companies",rows}};
+    for(const auto& [id,c]:obj(obj(w,"ronin_court"),"companies").items()){
     if(!text(c,"employer").empty()&&text(c,"employer")!=tag)continue;
     auto row=c;row["person_id"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"person_id");row["origin_name"]=origin_name(w,text(c,"origin"));row["quote"]=quote(w,tag,c);row["men"]=men(c);row["commander"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"name");
     if(!text(c,"employer").empty()){int count=0;for(const auto& a:obj(obj(w,"military"),"armies"))for(const auto& r:military_detail::array(a,"regiments"))if(text(r,"ronin_company")==id)count+=int(num(r,"men"));row["men"]=count;}
@@ -231,6 +235,7 @@ inline json split(json& w,const std::string& tag,const std::string& army,const j
 }
 inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
 inline std::string court_block(const json& w,const std::string& tag,const std::string& action){
+    if(frontier::realm(w,tag))return "This realm is independent of the shogunate.";
     if(tag=="JJOS")return "The Joseon court is independent of the shogunate.";
     if(ming::realm(w,tag))return "The Ming imperial court is independent of the shogunate.";
     if(!enabled(w)||!owns(w,tag))return "Only a landed Japanese clan may approach the court.";
@@ -279,7 +284,7 @@ inline void court_month(json& w){
 }
 inline json court_view(const json& w,const std::string& tag){
     const auto& court=obj(obj(w,"ronin_court"),"court");json standings=json::array();
-    for(const auto& [id,c]:obj(w,"countries").items())if(id!="Neutral"&&id!="JJOS"&&!ming::member(c)&&!c.value("eliminated",false)&&owns(w,id))standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"support",support(w,id)}});
+    for(const auto& [id,c]:obj(w,"countries").items())if(id!="Neutral"&&id!="JJOS"&&!frontier::external(c)&&!c.value("eliminated",false)&&owns(w,id))standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"support",support(w,id)}});
     std::sort(standings.begin(),standings.end(),[](const auto& a,const auto& b){return num(a,"support")>num(b,"support");});
     return {{"ok",true},{"holder",jp_shogunate::holder(w)},{"emperor",text(court,"emperor")},{"support",support(w,tag)},{"standings",standings},{"influence_reason",court_block(w,tag,"influence")},{"petition_reason",court_block(w,tag,"petition")}};
 }

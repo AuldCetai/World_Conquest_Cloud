@@ -1,0 +1,1052 @@
+{
+  "policies": {
+    "relief": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -1,
+          "duration_months": 0,
+          "text_en": "-1 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "stability",
+          "value": 3,
+          "duration_months": 0,
+          "text_en": "+3 stability",
+          "tone": "positive"
+        }
+      ],
+      [
+        {
+          "kind": "stability",
+          "value": -1,
+          "duration_months": 0,
+          "text_en": "-1 stability",
+          "tone": "negative"
+        }
+      ]
+    ],
+    "trade": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -0.5,
+          "duration_months": 0,
+          "text_en": "-0.5 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "trade_bonus_pp",
+          "value": 9,
+          "duration_months": 24,
+          "text_en": "+9 percentage points of trade income for 24 months",
+          "tone": "positive"
+        }
+      ],
+      [
+        {
+          "kind": "gold_months",
+          "value": 0.65,
+          "duration_months": 0,
+          "text_en": "+0.65 months of income",
+          "tone": "positive"
+        },
+        {
+          "kind": "prestige",
+          "value": -1,
+          "duration_months": 0,
+          "text_en": "-1 prestige",
+          "tone": "negative"
+        }
+      ]
+    ],
+    "defense": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -1,
+          "duration_months": 0,
+          "text_en": "-1 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "manpower_fixed",
+          "value": 300,
+          "duration_months": 0,
+          "text_en": "+300 manpower",
+          "tone": "positive"
+        },
+        {
+          "kind": "prestige",
+          "value": 2,
+          "duration_months": 0,
+          "text_en": "+2 prestige",
+          "tone": "positive"
+        }
+      ],
+      [
+        {
+          "kind": "prestige",
+          "value": 1,
+          "duration_months": 0,
+          "text_en": "+1 prestige",
+          "tone": "positive"
+        }
+      ]
+    ],
+    "craft": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -0.75,
+          "duration_months": 0,
+          "text_en": "-0.75 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "research_points",
+          "value": 18,
+          "duration_months": 0,
+          "text_en": "+18 research points",
+          "tone": "positive"
+        }
+      ],
+      [
+        {
+          "kind": "gold_months",
+          "value": 0.5,
+          "duration_months": 0,
+          "text_en": "+0.5 months of income",
+          "tone": "positive"
+        }
+      ]
+    ],
+    "council": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -0.5,
+          "duration_months": 0,
+          "text_en": "-0.5 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "prestige",
+          "value": 3,
+          "duration_months": 0,
+          "text_en": "+3 prestige",
+          "tone": "positive"
+        },
+        {
+          "kind": "stability",
+          "value": 1,
+          "duration_months": 0,
+          "text_en": "+1 stability",
+          "tone": "positive"
+        }
+      ],
+      [
+        {
+          "kind": "corruption",
+          "value": -1,
+          "duration_months": 0,
+          "text_en": "-1 corruption",
+          "tone": "positive"
+        }
+      ]
+    ],
+    "festival": [
+      [
+        {
+          "kind": "gold_months",
+          "value": -0.6,
+          "duration_months": 0,
+          "text_en": "-0.6 months of income",
+          "tone": "negative"
+        },
+        {
+          "kind": "prestige",
+          "value": 2,
+          "duration_months": 0,
+          "text_en": "+2 prestige",
+          "tone": "positive"
+        },
+        {
+          "kind": "stability",
+          "value": 2,
+          "duration_months": 0,
+          "text_en": "+2 stability",
+          "tone": "positive"
+        }
+      ],
+      []
+    ]
+  },
+  "stories": [
+    {
+      "style": "isles",
+      "title": "Jars at the River Mouth",
+      "description": "A trader offers glazed jars on credit. Our river crews want a roofed landing where they can sort wax and forest resins before the jars go back aboard. The trader would pay handsomely for sole use of the bank.",
+      "category": "economy",
+      "a": "Build a landing open to all crews",
+      "b": "Lease the bank to the trader",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_isles_trade",
+      "art": 0
+    },
+    {
+      "style": "isles",
+      "title": "The Missing Outrigger",
+      "description": "Half a fishing boat has washed up among the mangroves. The crew made shore on the other side of the inlet, but they lost their nets and two families have already gone without a share of the catch.",
+      "category": "disaster",
+      "a": "Buy nets and fit a new float",
+      "b": "Leave the boat to its owners",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_isles_relief",
+      "art": 1
+    },
+    {
+      "style": "isles",
+      "title": "A Watch of Paddles",
+      "description": "A canoe slipped past the night watch and cut loose three boats. The youngest paddlers have offered to guard the channel if someone supplies spare paddles and a meal after each watch.",
+      "category": "military",
+      "a": "Provision a permanent boat guard",
+      "b": "Honour the volunteer crews",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_isles_defense",
+      "art": 1
+    },
+    {
+      "style": "isles",
+      "title": "A Seam Without Nails",
+      "description": "A boatbuilder pulls a length of fibre through a carved lug. With a twist she tightens two planks together, then offers to teach the trick to our apprentices. A visiting captain wants to buy the finished hull today.",
+      "category": "technology",
+      "a": "Pay her to train apprentices",
+      "b": "Sell the hull to the captain",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_isles_craft",
+      "art": 1
+    },
+    {
+      "style": "isles",
+      "title": "The Brass Weight",
+      "description": "Two markets quarrel over a brass weight used for gold dust. Each claims the other filed down the base. The keepers will meet on neutral ground if we provide the food, or we can inspect both sets of weights in public.",
+      "category": "diplomacy",
+      "a": "Host both delegations at our table",
+      "b": "Open the scales to inspection",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_isles_council",
+      "art": 2
+    },
+    {
+      "style": "isles",
+      "title": "A Gong Across the Water",
+      "description": "On still evenings the children can hear a gong from the next settlement. They answer on cooking pots. Both villages want to take this exchange a little further, with paddling races and a feast at the landing.",
+      "category": "population",
+      "a": "Sponsor the races and the feast",
+      "b": "Let the children keep playing",
+      "policy": "festival",
+      "season": "winter",
+      "id": "EA_isles_festival",
+      "art": 2
+    },
+    {
+      "style": "viet",
+      "title": "A Market on the Ebb",
+      "description": "When the water falls, boats laden with rice sit in the mud below the market. A merchant offers a hefty fee to control the only sound pier. The boat crews have marked out a site for a second one.",
+      "category": "economy",
+      "a": "Fund a second landing",
+      "b": "Take the merchant's fee",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_viet_trade",
+      "art": 3
+    },
+    {
+      "style": "viet",
+      "title": "A Breach Before Dawn",
+      "description": "By torchlight the breach in the river bank looks no wider than a cart. By dawn it has swallowed the footpath. The people plugging it with baskets of clay have left their own fields under water.",
+      "category": "disaster",
+      "a": "Send grain and pay a second crew",
+      "b": "Leave repairs to the river villages",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_viet_relief",
+      "art": 4
+    },
+    {
+      "style": "viet",
+      "title": "Poles for the River Guard",
+      "description": "A patrol grounded on a hidden shoal and spent the morning pushing its boat free. Local ferrymen know every shift in the channel. They will train new guards if we pay for their time away from the crossing.",
+      "category": "military",
+      "a": "Hire ferrymen to train the guard",
+      "b": "Praise the ferry crews for patrolling",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_viet_defense",
+      "art": 4
+    },
+    {
+      "style": "viet",
+      "title": "A Kiln of Broken Bowls",
+      "description": "Half the bowls from the new firing have cracked. The potter has traced the damage to a cold draft near the floor and wants to try a different flue. A broker will pay for every sound bowl left in the yard.",
+      "category": "technology",
+      "a": "Pay for a second firing",
+      "b": "Sell the surviving bowls",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_viet_craft",
+      "art": 4
+    },
+    {
+      "style": "viet",
+      "title": "The Flood Line",
+      "description": "Silt has buried the stones that marked two villages' fields. Both elders remember precisely where the line ran. Their accounts differ by the width of a rice field. The surveyors ask for a hearing or a public check of the records.",
+      "category": "population",
+      "a": "Convene a hearing on the riverbank",
+      "b": "Publish the surveyors' accounts",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_viet_council",
+      "art": 5
+    },
+    {
+      "style": "viet",
+      "title": "Lanterns on the Ferry",
+      "description": "The ferryman's family sets out one little oil lamp for every neighbour lost on the river. Others have begun to join them. A row of unlit cups now stretches all the way to the granary steps.",
+      "category": "religion",
+      "a": "Supply oil and a meal for the gathering",
+      "b": "Keep it a family observance",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_viet_festival",
+      "art": 5
+    },
+    {
+      "style": "cham",
+      "title": "The Fragrance in the Hold",
+      "description": "One sliver of fragrant wood has drawn a crowd to the quayside. The upland carriers want a sheltered place to bargain directly with the captains. A broker offers us a purse to send every bundle through his warehouse.",
+      "category": "economy",
+      "a": "Open a covered exchange for the carriers",
+      "b": "Grant the broker his monopoly",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_cham_trade",
+      "art": 6
+    },
+    {
+      "style": "cham",
+      "title": "Sand in the Sluice",
+      "description": "Sand has choked an irrigation channel below the foothills. At the tail end of the canal, farmers lift water by hand long after dark. The upstream villages can spare workers if we feed them while they dig.",
+      "category": "disaster",
+      "a": "Hire a crew to clear the channel",
+      "b": "Let each village dig its own stretch",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_cham_relief",
+      "art": 7
+    },
+    {
+      "style": "cham",
+      "title": "Fires Above the Inlet",
+      "description": "A lookout saw unfamiliar sails at dusk. His signal fire went unanswered because the next hill had no dry wood. The coast villages offer to take turns on watch if the realm cannot maintain a guard.",
+      "category": "military",
+      "a": "Equip the hilltop watch posts",
+      "b": "Commend the village patrols",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_cham_defense",
+      "art": 7
+    },
+    {
+      "style": "cham",
+      "title": "The Brickmaker's Mark",
+      "description": "One stack of bricks rings like a bell when struck. The rest crumble at the edges. The mason who marked that stack has kept careful count of the fuel and clay. A warehouse builder is already bidding for the lot.",
+      "category": "technology",
+      "a": "Fund trials of the mason's mixture",
+      "b": "Sell the best bricks",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_cham_craft",
+      "art": 7
+    },
+    {
+      "style": "cham",
+      "title": "Cloth for the Pass",
+      "description": "Two caravans have each paid the same toll twice, once in cloth and once in salt. The pass keepers blame a misunderstanding between interpreters. The carriers ask us to hear both sides over a meal.",
+      "category": "diplomacy",
+      "a": "Bring carriers and keepers together",
+      "b": "Audit the toll baskets",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_cham_council",
+      "art": 8
+    },
+    {
+      "style": "cham",
+      "title": "Music at the Brick Tower",
+      "description": "Drums carry down from the brick tower above the plain. The musicians have room for a second group from across the valley, but the visitors cannot bring enough rice for the long walk and the gathering.",
+      "category": "religion",
+      "a": "Feed the visiting musicians",
+      "b": "Leave the gathering to local families",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_cham_festival",
+      "art": 8
+    },
+    {
+      "style": "hills",
+      "title": "Salt by the Basket",
+      "description": "On the climb from the lowlands a pack of salt is worth two baskets of grain. At the ridge it is worth four. The carriers want a dry store where they can wait out the rain before bargaining.",
+      "category": "economy",
+      "a": "Build a store at the crossing",
+      "b": "Sell first pick to a single buyer",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_hills_trade",
+      "art": 9
+    },
+    {
+      "style": "hills",
+      "title": "The Path Under the Ridge",
+      "description": "A slope gave way in the night. The spring still runs clear, but every household must now carry its water over the ridge. A family with a sick child has already missed two turns at the spring.",
+      "category": "disaster",
+      "a": "Pay a crew to reopen the path",
+      "b": "Ask households to manage alone",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_hills_relief",
+      "art": 10
+    },
+    {
+      "style": "hills",
+      "title": "A Rattle Along the Trail",
+      "description": "Bamboo rattles tied across the pass have warned us of deer, a runaway pig and, at last, a band of armed strangers. The trail watchers say they need more hands to cover the second path.",
+      "category": "military",
+      "a": "Equip a second watch",
+      "b": "Honour the volunteer scouts",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_hills_defense",
+      "art": 10
+    },
+    {
+      "style": "hills",
+      "title": "The Weaver's Spare Frame",
+      "description": "On a spare loom a weaver has found a way to hold the warp steady while changing threads. Three neighbours want to learn. A travelling merchant would prefer to take the frame away before anyone copies it.",
+      "category": "technology",
+      "a": "Buy thread for an apprenticeship",
+      "b": "Sell the spare frame",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_hills_craft",
+      "art": 10
+    },
+    {
+      "style": "hills",
+      "title": "Where the Water Divides",
+      "description": "Two settlements share a spring. The lower one has found fresh cuts in the bamboo pipe, just above the fork. The upper one insists the cuts are old. Both have offered to send speakers to a council.",
+      "category": "diplomacy",
+      "a": "Host the speakers and settle the dispute",
+      "b": "Make the water keepers show every cut",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_hills_council",
+      "art": 11
+    },
+    {
+      "style": "hills",
+      "title": "A Guest's Portion",
+      "description": "At a gathering on the ridge the hosts put aside the first bowl for a traveller coming up the path. By sunset there are twenty travellers and one very small cooking pot. Everyone is waiting to see what the hosts will do.",
+      "category": "population",
+      "a": "Send grain for a feast on the ridge",
+      "b": "Let the hosts divide the pot",
+      "policy": "festival",
+      "season": "winter",
+      "id": "EA_hills_festival",
+      "art": 11
+    },
+    {
+      "style": "steppe",
+      "title": "A Bell at the Ford",
+      "description": "A caravan has waited three mornings at the river. Its guide can hear a bell on the far bank, but the channel has shifted since his last crossing. The local herders offer to mark a safe line with willow rods.",
+      "category": "economy",
+      "a": "Hire the herders and mark both banks",
+      "b": "Sell the merchants first passage",
+      "policy": "trade",
+      "season": "summer",
+      "id": "EA_steppe_trade",
+      "art": 12
+    },
+    {
+      "style": "steppe",
+      "title": "White Grass",
+      "description": "Snow has thawed and frozen again. Horses paw through it until their fetlocks bleed. A family on the sheltered side of the ridge still has hay, enough to carry the weakest herds to spring.",
+      "category": "disaster",
+      "a": "Buy hay for the winter camps",
+      "b": "Leave each camp to find its own fodder",
+      "policy": "relief",
+      "season": "winter",
+      "id": "EA_steppe_relief",
+      "art": 13
+    },
+    {
+      "style": "steppe",
+      "title": "The Third Horse",
+      "description": "The outriders have returned, leading their mounts. A scout with two fresh horses can cover the eastern ridge and return before dusk. For the longer western circuit, the riders ask for a third.",
+      "category": "military",
+      "a": "Purchase remounts for the outer watch",
+      "b": "Give nearby camps the shorter patrols",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_steppe_defense",
+      "art": 13
+    },
+    {
+      "style": "steppe",
+      "title": "The Saddle Maker’s Thumb",
+      "description": "A saddle maker has cut a thumb’s width out of the wooden tree. The new saddle sits clear of a horse’s spine, even under a loaded bow case. Several young riders want to learn the cut.",
+      "category": "technology",
+      "a": "Pay the maker to teach the apprentices",
+      "b": "Sell the first batch to passing riders",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_steppe_craft",
+      "art": 13
+    },
+    {
+      "style": "steppe",
+      "title": "Two Claims on a Spring",
+      "description": "Two lineages carry the same promise of summer grazing. One elder remembers the boundary at a standing stone. Another points to a line of old hearths beyond it. Both parties brought gifts for the judge.",
+      "category": "nobility",
+      "a": "Host both elders and agree on a rotation",
+      "b": "Refuse all gifts and audit the claims",
+      "policy": "council",
+      "season": "summer",
+      "id": "EA_steppe_council",
+      "art": 14
+    },
+    {
+      "style": "steppe",
+      "title": "The Last Verse",
+      "description": "The singer has kept the gathering awake for half the night. At dawn she will sing the names of the families that rode together in the old wars. Even the smallest camps have sent someone to listen.",
+      "category": "historical",
+      "a": "Feed the gathering through the final verse",
+      "b": "End the gathering at dawn",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_steppe_festival",
+      "art": 14
+    },
+    {
+      "style": "taiga",
+      "title": "A Measure of Sable",
+      "description": "At the river fair, one trader bundles ten skins and another ties twelve under the same name. The trappers have begun cutting their ties and counting every bundle in the snow.",
+      "category": "economy",
+      "a": "Fund a public tally table at the fair",
+      "b": "Auction the right to count the bundles",
+      "policy": "trade",
+      "season": "winter",
+      "id": "EA_taiga_trade",
+      "art": 15
+    },
+    {
+      "style": "taiga",
+      "title": "The Cache Above the Flood",
+      "description": "Fresh bark scars show how high the spring flood rose. The lower food caches are full of silt. Three households have begun gathering roots while their neighbours rebuild on higher ground.",
+      "category": "population",
+      "a": "Supply food until the new stores are full",
+      "b": "Let each household replace its own stores",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_taiga_relief",
+      "art": 16
+    },
+    {
+      "style": "taiga",
+      "title": "The Empty Watch Fire",
+      "description": "A column of smoke should rise above the bend each morning. Yesterday the fire failed. Hunters who reached the bluff found a broken sledge and tracks leading into the spruce.",
+      "category": "military",
+      "a": "Outfit a fresh watch with sledges and bows",
+      "b": "Ask the nearby hunters to patrol the bend",
+      "policy": "defense",
+      "season": "winter",
+      "id": "EA_taiga_defense",
+      "art": 16
+    },
+    {
+      "style": "taiga",
+      "title": "A Seam of Spruce Root",
+      "description": "The boatwright’s daughter has stitched two sheets of birch bark together with split roots. She coats the seam with warmed resin and lets a child rock the boat in the shallows. The floor stays dry.",
+      "category": "technology",
+      "a": "Supply bark and resin for a teaching yard",
+      "b": "Sell the finished boats at the landing",
+      "policy": "craft",
+      "season": "summer",
+      "id": "EA_taiga_craft",
+      "art": 16
+    },
+    {
+      "style": "taiga",
+      "title": "The Missing Half of the Tally",
+      "description": "When the two halves of the tribute stick meet, three cuts end in bare wood. The collectors blame a replacement stick. The families who delivered the furs ask to be heard before the next collection.",
+      "category": "nobility",
+      "a": "Bring the river elders together to settle it",
+      "b": "Replace the collectors and inspect each tally",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_taiga_council",
+      "art": 17
+    },
+    {
+      "style": "taiga",
+      "title": "A Place by the Fire",
+      "description": "The last hunting party has come home with an unfamiliar guest. He remembers the winter trail through the high pass and knows songs that the oldest people here have almost forgotten.",
+      "category": "diplomacy",
+      "a": "Offer a feast and a place of honour",
+      "b": "Welcome him at the ordinary hearth",
+      "policy": "festival",
+      "season": "winter",
+      "id": "EA_taiga_festival",
+      "art": 17
+    },
+    {
+      "style": "arctic",
+      "title": "Tusks at the Meeting Beach",
+      "description": "The inland visitors bring soft hides and long strips of sinew. The coastal families carry walrus ivory. A strip of dry ground above the spring tide could hold both camps and their goods.",
+      "category": "economy",
+      "a": "Prepare a shared trading ground",
+      "b": "Charge for the sheltered beach",
+      "policy": "trade",
+      "season": "summer",
+      "id": "EA_arctic_trade",
+      "art": 18
+    },
+    {
+      "style": "arctic",
+      "title": "The Open Lead",
+      "description": "An offshore wind has split the shore ice. Several families can see the dark line of their food cache across the open water, close enough to hear dogs barking on the other side.",
+      "category": "disaster",
+      "a": "Buy provisions and lash boats for a crossing",
+      "b": "Wait for the lead to freeze again",
+      "policy": "relief",
+      "season": "winter",
+      "id": "EA_arctic_relief",
+      "art": 19
+    },
+    {
+      "style": "arctic",
+      "title": "The Ridge of Blue Ice",
+      "description": "Pressure has heaped blocks of ice against the headland. A traveller can now approach the winter houses unseen. The best lookout lies a long walk inland, beyond the reach of a shouted warning.",
+      "category": "military",
+      "a": "Equip a ridge watch with sledges and lamps",
+      "b": "Have the nearest households walk the ridge",
+      "policy": "defense",
+      "season": "winter",
+      "id": "EA_arctic_defense",
+      "art": 19
+    },
+    {
+      "style": "arctic",
+      "title": "A Lamp That Burns Low",
+      "description": "A carver cuts a shallow channel into the lip of a stone lamp. The wick draws oil evenly from one end to the other. The flame lasts long enough to finish sewing a boot before sleep.",
+      "category": "technology",
+      "a": "Pay for stone and train more carvers",
+      "b": "Sell the lamps to visiting crews",
+      "policy": "craft",
+      "season": "winter",
+      "id": "EA_arctic_craft",
+      "art": 19
+    },
+    {
+      "style": "arctic",
+      "title": "Shares of the Catch",
+      "description": "The crew that struck the animal hauled it in with help from three other boats. A widow points to the line her family supplied. The man dividing the catch has put his own kin first.",
+      "category": "population",
+      "a": "Convene the crews and provide a shared meal",
+      "b": "Have witnesses recount every share",
+      "policy": "council",
+      "season": "summer",
+      "id": "EA_arctic_council",
+      "art": 20
+    },
+    {
+      "style": "arctic",
+      "title": "The Skin Boat Returns",
+      "description": "A skin boat appears beyond the gravel spit after weeks away. Its crew has carried a carved paddle from the far coast as a greeting. Children run down to the shore to hear the travellers’ stories.",
+      "category": "diplomacy",
+      "a": "Host the visitors and exchange carved gifts",
+      "b": "Receive the paddle and offer shelter",
+      "policy": "festival",
+      "season": "summer",
+      "id": "EA_arctic_festival",
+      "art": 20
+    },
+    {
+      "style": "amur",
+      "title": "The Narrow Water",
+      "description": "The tide has uncovered a line of shoals in the strait. Island crews with rolls of bark and dried fish wait offshore while river traders argue over whose pilot should bring them in.",
+      "category": "economy",
+      "a": "Hire pilots familiar with both coasts",
+      "b": "Sell an exclusive landing licence",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_amur_trade",
+      "art": 21
+    },
+    {
+      "style": "amur",
+      "title": "Silver in the Smoke",
+      "description": "The salmon run came all at once. The drying frames sag beneath the catch and clouds are gathering over the river. Fish left on the bank tonight may be lost by morning.",
+      "category": "population",
+      "a": "Buy poles and raise communal smoke racks",
+      "b": "Give each household its share to preserve",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_amur_relief",
+      "art": 22
+    },
+    {
+      "style": "amur",
+      "title": "Tracks on the Frozen Channel",
+      "description": "The main river is a broad road of ice. A string of sledge tracks passes the usual watch huts and disappears into a reed bed behind the granaries.",
+      "category": "military",
+      "a": "Equip a mobile watch for the river ice",
+      "b": "Ask the reed cutters to keep watch",
+      "policy": "defense",
+      "season": "winter",
+      "id": "EA_amur_defense",
+      "art": 22
+    },
+    {
+      "style": "amur",
+      "title": "Cloth from the River",
+      "description": "An artisan lays cleaned fish skins over a smooth log, softens them with a wooden beater and sews the pieces into a supple coat. Even after a day in a wet canoe, the inner lining stays dry.",
+      "category": "technology",
+      "a": "Provide tools for a riverside workshop",
+      "b": "Sell the coats with the next cargo",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_amur_craft",
+      "art": 22
+    },
+    {
+      "style": "amur",
+      "title": "The Weir Upstream",
+      "description": "The upper settlement has braced its fishing weir with fresh timber. Downstream, the baskets have stood empty for three mornings. The keeper insists he left the agreed opening in the middle.",
+      "category": "diplomacy",
+      "a": "Host both settlements and mark a new opening",
+      "b": "Send independent witnesses to measure the gap",
+      "policy": "council",
+      "season": "summer",
+      "id": "EA_amur_council",
+      "art": 23
+    },
+    {
+      "style": "amur",
+      "title": "The First Boat Through",
+      "description": "The first boat through the breaking ice brings a bundle of letters, a little salt and a bronze mirror wrapped in cloth. People from both banks gather to see the mirror catch the sun.",
+      "category": "historical",
+      "a": "Host a river gathering for the first arrival",
+      "b": "Let the boat unload in the usual way",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_amur_festival",
+      "art": 23
+    },
+    {
+      "style": "formosa",
+      "title": "A Trail of Shell Beads",
+      "description": "A string of shell beads has passed through five villages on its way from the shore. Its owner wants a regular meeting place where coastal traders can exchange salt and beads for woven bags and grain.",
+      "category": "economy",
+      "a": "Prepare a clearing for the exchange",
+      "b": "Sell the right to collect a toll",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_formosa_trade",
+      "art": 24
+    },
+    {
+      "style": "formosa",
+      "title": "The Roof of the Seed House",
+      "description": "A hard wind lifted the roof from the seed house. Families spent the night drying millet beside their fires, but one corner of the store has already sprouted. Several households have no seed left for the next sowing.",
+      "category": "disaster",
+      "a": "Replace the seed and bind a new roof",
+      "b": "Let each household find its own seed",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_formosa_relief",
+      "art": 25
+    },
+    {
+      "style": "formosa",
+      "title": "The Ridge in the Mist",
+      "description": "In thick mist the sentries on the ridge cannot see the next watch fire. Two hunters have worked out a series of calls that carry from one spur to another. They offer to teach a full company of watchers.",
+      "category": "military",
+      "a": "Provide bows and train more sentries",
+      "b": "Thank the hunters for keeping watch",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_formosa_defense",
+      "art": 25
+    },
+    {
+      "style": "formosa",
+      "title": "Thread from the Stalk",
+      "description": "A weaver strips ramie stems in the shade and rinses the fibres twice. Her thread holds even when drawn through a very fine pattern. A trader has offered to buy the entire bundle before the other weavers arrive.",
+      "category": "technology",
+      "a": "Pay her to teach the new method",
+      "b": "Take the trader's offer",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_formosa_craft",
+      "art": 25
+    },
+    {
+      "style": "formosa",
+      "title": "The Empty Snare",
+      "description": "A hunter found another village's mark on a snare beside his own. Both families remember sharing the trail, but each thought the other had given it up. The elders ask to walk the boundary together before tempers rise.",
+      "category": "diplomacy",
+      "a": "Provide food for a joint boundary walk",
+      "b": "Have the keepers disclose every claim",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_formosa_council",
+      "art": 26
+    },
+    {
+      "style": "formosa",
+      "title": "The First Basket of Millet",
+      "description": "The first basket is barely full when the youngest harvesters start a song. From the far end of the field comes an answer in a different tune. By midday both groups are asking to invite the neighbouring households.",
+      "category": "population",
+      "a": "Provide millet for a shared meal",
+      "b": "Let the harvesters sing among themselves",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_formosa_festival",
+      "art": 26
+    },
+    {
+      "style": "ming",
+      "title": "The Broken Seal on the Bales",
+      "description": "A customs clerk has stopped a convoy of silk. The seals split in the damp, yet the weights match the register. A covered inspection shed would keep the next convoy moving in wet weather.",
+      "category": "economy",
+      "a": "Build a covered yard for the inspectors",
+      "b": "Collect a fee to reseal the cargo",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_ming_trade",
+      "art": 27
+    },
+    {
+      "style": "ming",
+      "title": "The Breach at the Sluice",
+      "description": "A night of rain has loosened the stones beneath a canal gate. By morning, a thin stream cuts across the towpath toward the millet fields. The lock keeper has workers but little timber.",
+      "category": "disaster",
+      "a": "Purchase timber and pay the repair crews",
+      "b": "Order the villages to supply the timber",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_ming_relief",
+      "art": 28
+    },
+    {
+      "style": "ming",
+      "title": "Cold Hands at the Beacon",
+      "description": "The beacon crews have kept their fuel dry under oiled mats. Their gloves are another matter. A runner from the far post arrived at the garrison unable to untie his dispatch case.",
+      "category": "military",
+      "a": "Issue padded coats and recruit relief crews",
+      "b": "Rotate the nearby village watches",
+      "policy": "defense",
+      "season": "winter",
+      "id": "EA_ming_defense",
+      "art": 28
+    },
+    {
+      "style": "ming",
+      "title": "A Fire Seen Through Porcelain",
+      "description": "The kiln master sets a row of thin porcelain cups before a lamp. One glows evenly to the rim. He has recorded the position of every cup in the kiln and wants another firing to test the result.",
+      "category": "technology",
+      "a": "Finance a trial firing and record the method",
+      "b": "Sell the fine cups to a merchant house",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_ming_craft",
+      "art": 28
+    },
+    {
+      "style": "ming",
+      "title": "Two Copies of the Yellow Register",
+      "description": "A clerk comparing household registers finds that several large estates have shed tenants on paper. The missing families still work the same fields, now listed under the names of distant relatives.",
+      "category": "nobility",
+      "a": "Hear petitions and draw up an agreed register",
+      "b": "Send the accounts for independent inspection",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_ming_council",
+      "art": 29
+    },
+    {
+      "style": "ming",
+      "title": "Lanterns Beneath the Gate",
+      "description": "Lantern makers have shaped paper into cranes, carp and little river boats. The ward elders want to open the space beneath the gate so families from outside the walls can see them too.",
+      "category": "historical",
+      "a": "Sponsor the lanterns and a public procession",
+      "b": "Let each ward hang its own lanterns",
+      "policy": "festival",
+      "season": "winter",
+      "id": "EA_ming_festival",
+      "art": 29
+    },
+    {
+      "style": "korea",
+      "title": "A Tide Table for the Grain Boats",
+      "description": "The pilots of the west coast know when to cross the mudflats by watching a particular rock. A young clerk has written down their observations and offers to place markers at the channel entrance.",
+      "category": "economy",
+      "a": "Fund the markers and copy the tide notes",
+      "b": "Sell the notes to the richest shipowners",
+      "policy": "trade",
+      "season": "summer",
+      "id": "EA_korea_trade",
+      "art": 30
+    },
+    {
+      "style": "korea",
+      "title": "Rice Across the Pass",
+      "description": "Snow blocks the pass to the eastern villages. A few carriers have crossed on foot, bringing word that the grain jars are nearly empty. The nearest public storehouse stands on this side of the ridge.",
+      "category": "population",
+      "a": "Pay carriers to take grain across in small loads",
+      "b": "Keep the granary closed until the thaw",
+      "policy": "relief",
+      "season": "winter",
+      "id": "EA_korea_relief",
+      "art": 31
+    },
+    {
+      "style": "korea",
+      "title": "An Unfamiliar Sail",
+      "description": "A fishing crew reports a sail beyond the headland at dusk. The coastal garrison has enough men to launch one boat, but its spare oars have warped in storage.",
+      "category": "military",
+      "a": "Refit the patrol boats and train new crews",
+      "b": "Ask the fishing villages to watch the inlet",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_korea_defense",
+      "art": 31
+    },
+    {
+      "style": "korea",
+      "title": "A Page of Movable Type",
+      "description": "A printer aligns cast characters for a page of farming advice. A loose character leaves one important line almost unreadable. The foundry proposes a new mould to make the pieces sit at the same height.",
+      "category": "technology",
+      "a": "Commission the mould and print a trial edition",
+      "b": "Sell the remaining sheets at market",
+      "policy": "craft",
+      "season": "any",
+      "id": "EA_korea_craft",
+      "art": 31
+    },
+    {
+      "style": "korea",
+      "title": "The Boundary of the Service Fields",
+      "description": "The boundary between two service allotments now runs through a neighbour’s courtyard. The surveyors used an old map, and one official has offered to redraw it in private.",
+      "category": "nobility",
+      "a": "Hold an open hearing and pay for a new survey",
+      "b": "Check the surveyors’ gifts and accounts",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_korea_council",
+      "art": 32
+    },
+    {
+      "style": "korea",
+      "title": "Music in the School Courtyard",
+      "description": "Students have repaired a set of drums for a ceremony at the local school. Families beyond the main gate can hear the rehearsal. The head teacher asks for benches and food for guests from the surrounding villages.",
+      "category": "religion",
+      "a": "Provide benches and a public meal",
+      "b": "Keep the ceremony within the school",
+      "policy": "festival",
+      "season": "any",
+      "id": "EA_korea_festival",
+      "art": 32
+    },
+    {
+      "style": "ryukyu",
+      "title": "The Interpreter at the Anchorage",
+      "description": "Two crews have agreed on a cargo of sulphur and woven cloth. The bargain stalls when they discover that each captain understood a different weight. An interpreter offers to write down both measures.",
+      "category": "economy",
+      "a": "Retain the interpreter for the harbour",
+      "b": "Charge both captains for settling the dispute",
+      "policy": "trade",
+      "season": "any",
+      "id": "EA_ryukyu_trade",
+      "art": 33
+    },
+    {
+      "style": "ryukyu",
+      "title": "The Cistern Beneath the Gusuku",
+      "description": "After weeks of dry wind the water tastes of salt. A stonemason finds a crack where the cistern wall meets the coral rock. The families below the castle are already sharing their last jars.",
+      "category": "disaster",
+      "a": "Buy lime and send fresh water to the houses",
+      "b": "Ration what remains until the rain",
+      "policy": "relief",
+      "season": "summer",
+      "id": "EA_ryukyu_relief",
+      "art": 34
+    },
+    {
+      "style": "ryukyu",
+      "title": "A Signal from the Outer Reef",
+      "description": "A lookout on the outer reef has seen torchlight at an unfamiliar anchorage. The nearest gusuku can answer him only by sending a runner along the shore.",
+      "category": "military",
+      "a": "Supply signal fires and a new watch crew",
+      "b": "Have local boatmen patrol the reef",
+      "policy": "defense",
+      "season": "any",
+      "id": "EA_ryukyu_defense",
+      "art": 34
+    },
+    {
+      "style": "ryukyu",
+      "title": "The Compass in Its Box",
+      "description": "A returning pilot has brought a small compass in a lacquered box. He compares its needle with the stars each night and asks for help drawing a chart of the approaches through the reef.",
+      "category": "technology",
+      "a": "Pay the pilot to teach and chart the channel",
+      "b": "Sell the compass to a visiting captain",
+      "policy": "craft",
+      "season": "winter",
+      "id": "EA_ryukyu_craft",
+      "art": 34
+    },
+    {
+      "style": "ryukyu",
+      "title": "Three Gifts for One Envoy",
+      "description": "Three local lords have sent gifts for the same departing envoy. Each expects his own name to be announced first. The harbour steward has quietly offered to change the order for a private payment.",
+      "category": "diplomacy",
+      "a": "Host the lords and present a joint gift",
+      "b": "Dismiss the steward and publish the gift list",
+      "policy": "council",
+      "season": "any",
+      "id": "EA_ryukyu_council",
+      "art": 35
+    },
+    {
+      "style": "ryukyu",
+      "title": "The Grove Above the Landing",
+      "description": "The priestesses of the sacred grove ask for a day of quiet before the boats depart. Sailors have brought rice and flowers, and the families of the crews wait along the path below the trees.",
+      "category": "religion",
+      "a": "Provide offerings and feed the waiting families",
+      "b": "Leave the observance to each household",
+      "policy": "festival",
+      "season": "summer",
+      "id": "EA_ryukyu_festival",
+      "art": 35
+    }
+  ]
+}

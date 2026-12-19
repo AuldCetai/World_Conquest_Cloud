@@ -533,11 +533,11 @@ inline json nation_daily(json& world,const json& rules,int day) {
 // Optional four explicit 0..2 rolls permit exact source-fixture comparison.
 // Otherwise the native PRNG is saved in nation.rng_state, so loading a save
 // cannot reroll the next general. Randomness is intentionally native, not Python.
-inline json nation_hire_general_ready(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json()) {
+inline json nation_hire_general_ready(json& world,const json& rules,const std::string& tag,int day,const json& rolls=json(),bool opening_commander=false) {
     using namespace nation_detail;if(!known(world,tag))return result(false,"Unknown country.");
     auto& c=world["countries"][tag];
     const auto ruler=systems::text(object(c,"household_people"),"ruler");
-    const double legitimacy_cost=systems::num(object(object(world,"country_rules"),"people"),"general_legitimacy_cost",10.);
+    const double legitimacy_cost=opening_commander?0.:systems::num(object(object(world,"country_rules"),"people"),"general_legitimacy_cost",10.);
     if(!object(object(world,"people"),"records").contains(ruler)||num(world["people"]["records"][ruler],"legitimacy",100)<legitimacy_cost)return result(false,"The ruler lacks legitimacy to appoint a general.");
     if(!rolls.is_null()&&(!rolls.is_array()||rolls.size()!=4))return result(false,"General skills need four0..2 rolls.");
     if(rolls.is_array())for(const auto& v:rolls)if(!v.is_number_integer()||num(v)<0||num(v)>2)return result(false,"General rolls must be whole0..2.");

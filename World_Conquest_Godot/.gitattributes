@@ -16,6 +16,10 @@ data/scenarios/japan_1400/settlement_sites.json -text
 data/scenarios/japan_1400/source_geography/*.geojson -text
 data/scenarios/japan_1400/campaign.json -text
 data/scenarios/japan_1400/campaign_ming.json -text
+data/scenarios/japan_1400/campaign_frontier.json -text
+data/regions/frontier/*.wkbz binary
+data/regions/frontier/*.json -text
+map/frontier*.bin binary
 data/regions/ming/*.json -text
 data/regions/ming/*.geojson -text
 data/regions/ming/*.csv -text

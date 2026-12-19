@@ -3,6 +3,12 @@ extends MeshInstance2D
 ## are rendered. Decoration follows the town's development, never combat stats.
 const Clearance = preload("res://map/japan_terrain_clearance.gd")
 const Art = preload("res://map/japan_fort_art.gd")
+const Hamlets = preload("res://map/frontier_hamlets.gd")
+const FORT_ATLAS := "res://map/frontier_fort_art.bin"
+const FORT_SIZE := 160
+var _frontier: MeshInstance2D
+var _frontier_sites := {}
+var _frontier_towns := {}
 @onready var lanes: MeshInstance2D = $"../FortLanes"
 var _clearance: Clearance
 var _data
@@ -18,9 +24,17 @@ var mesh_builds := 0
 func configure(data, clearance: Clearance) -> void:
 	_clearance = clearance
 	_data = data
+	_frontier_sites = {}
+	_frontier_towns = {}
+	if _frontier!=null:
+		_frontier.mesh = null
+		_frontier.texture = null
 	for region: Dictionary in data.modules:
-		if region.id == "ming":
+		if region.id in ["ming","frontier"]:
 			Clearance.fort_sites.merge(region.get("fort_sites",{}),true)
+		if region.id=="frontier":
+			_frontier_towns = region.get("towns",{})
+			_frontier_sites = region.get("fort_sites",{})
 	_levels = {}
 	_observer = ""
 	completed = {}
@@ -35,7 +49,11 @@ func configure(data, clearance: Clearance) -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 
 func has_site(id: String) -> bool:
-	return _clearance != null and _data.provinces.has(id) and Clearance.fort_sites.has(id)
+	if _clearance==null or not _data.provinces.has(id): return false
+	# FrontierHamlets provides the small inner stockade when the current
+	# survey has no exterior pad. Never reuse a stale pad from a prior map.
+	if _frontier_towns.has(id): return _frontier_sites.has(id)
+	return Clearance.fort_sites.has(id)
 
 func center(id: String) -> Vector2:
 	var xy: Array = Clearance.fort_sites[id].point
@@ -64,6 +82,7 @@ func apply_snapshot(state: Dictionary, development: Dictionary, changes: Diction
 	completed = next
 	_dirty = true
 	if completed.is_empty():
+		if _frontier!=null: _frontier.mesh = null
 		mesh = null
 		lanes.mesh = null
 	set_view(_zoom,_show)
@@ -113,35 +132,77 @@ func _access_paths() -> void:
 	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 	lanes.mesh = shape
 
-func _rebuild() -> void:
-	# All forts share a single draw. No per-frame geometry or image generation.
+class Batch:
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var indices := PackedInt32Array()
-	for id: String in completed:
-		var site: Dictionary = Clearance.fort_sites[id]
-		if _data.provinces[id].get("region_pack","") == "korea": continue
-		var frame := Transform2D(float(site.angle),center(id))
-		var cell := Vector2(completed[id],1. if site.get("island",false) else 0.)
+
+	func add(frame: Transform2D,radius: float,cell: Vector2,layout: Vector2) -> void:
 		var first := vertices.size()
 		for uv: Vector2 in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
-			vertices.append(frame*((uv*2.-Vector2.ONE)*float(site.radius)))
-			uvs.append((cell+uv)/Vector2(4,2))
+			vertices.append(frame*((uv*2.-Vector2.ONE)*radius))
+			uvs.append((cell+uv)/layout)
 		for i: int in [0,1,2,2,1,3]: indices.append(first+i)
-	if indices.is_empty():
-		mesh = null
-		_access_paths()
-		_dirty = false
-		return
-	var data := []
-	data.resize(Mesh.ARRAY_MAX)
-	data[Mesh.ARRAY_VERTEX] = vertices
-	data[Mesh.ARRAY_TEX_UV] = uvs
-	data[Mesh.ARRAY_INDEX] = indices
-	var shape := ArrayMesh.new()
-	shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,data,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	texture = Art.texture()
-	mesh = shape
+
+	func finish() -> ArrayMesh:
+		if indices.is_empty(): return null
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_TEX_UV] = uvs
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var shape := ArrayMesh.new()
+		shape.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+		return shape
+
+static func _frontier_texture() -> Texture2D:
+	var file := FileAccess.open(FORT_ATLAS,FileAccess.READ)
+	var width := 4*FORT_SIZE
+	var height := Hamlets.STYLES.size()*FORT_SIZE
+	var w := width
+	var h := height
+	var expected := 0
+	while true:
+		expected += 4*w*h
+		if w==1 and h==1: break
+		w = maxi(1,w>>1)
+		h = maxi(1,h>>1)
+	if not file or file.get_32()!=expected:
+		push_error("Missing or damaged regional fort atlas")
+		return null
+	var bytes := file.get_buffer(file.get_length()-4).decompress(expected,FileAccess.COMPRESSION_ZSTD)
+	if bytes.size()!=expected:
+		push_error("Incomplete regional fort atlas")
+		return null
+	return ImageTexture.create_from_image(Image.create_from_data(width,height,true,Image.FORMAT_RGBA8,bytes))
+
+func _rebuild() -> void:
+	# Two retained batches at most, with the same access lane mesh, local +Y
+	# entrance and survey radius. No fort nodes and no per-frame rebuilding.
+	var classic := Batch.new()
+	var frontier := Batch.new()
+	for id: String in completed:
+		if _data.provinces[id].get("region_pack","")=="korea": continue
+		var site: Dictionary = Clearance.fort_sites[id]
+		var frame := Transform2D(float(site.angle),center(id))
+		if _frontier_sites.has(id):
+			var town: Dictionary = _frontier_towns.get(id,{})
+			var row := Hamlets.STYLES.find(town.get("style",_data.provinces[id].get("local_style","hills")))
+			frontier.add(frame,float(site.radius),Vector2(completed[id],maxi(row,0)),Vector2(4,Hamlets.STYLES.size()))
+		else:
+			var cell := Vector2(completed[id],1. if site.get("island",false) else 0.)
+			classic.add(frame,float(site.radius),cell,Vector2(4,2))
+	mesh = classic.finish()
+	if mesh!=null: texture = Art.texture()
+	if not frontier.indices.is_empty():
+		if _frontier==null:
+			_frontier = MeshInstance2D.new()
+			_frontier.name = "FrontierForts"
+			_frontier.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			add_child(_frontier)
+		if _frontier.texture==null: _frontier.texture = _frontier_texture()
+		_frontier.mesh = frontier.finish() if _frontier.texture!=null else null
+	elif _frontier!=null: _frontier.mesh = null
 	_access_paths()
 	_dirty = false
-	mesh_builds += 1
+	if mesh!=null or not frontier.indices.is_empty(): mesh_builds += 1

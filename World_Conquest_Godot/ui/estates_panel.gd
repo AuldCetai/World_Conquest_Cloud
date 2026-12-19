@@ -15,6 +15,7 @@ func refresh() -> void:
 	for child: Node in get_children():
 		remove_child(child); child.queue_free()
 	cards.clear()
+	var frontier: bool = app.map_catalog.countries.get(app.state.player_tag,{}).get("region_pack","") == "frontier"
 	var nation: Dictionary = Native.invoke("society").get("nation", {})
 	custom_minimum_size = Vector2(660, 220)
 	var diet: Button = app._button(self, "Call diet", func():
@@ -48,10 +49,11 @@ func refresh() -> void:
 			grid.add_child(frame)
 			var card := VBoxContainer.new()
 			frame.add_child(card); cards[group + ":" + name] = card
-			var caption: Label = app._label(card, str(JAPAN_NAMES.get(name, name.capitalize())))
+			var caption: Label = app._label(card, name.capitalize() if frontier else str(JAPAN_NAMES.get(name, name.capitalize())))
 			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
 			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
+			if frontier: caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize()))
 			var is_crown: bool=group=="estates" and name=="crown"
 			var stats := HBoxContainer.new()
 			stats.name = "EstateStats"

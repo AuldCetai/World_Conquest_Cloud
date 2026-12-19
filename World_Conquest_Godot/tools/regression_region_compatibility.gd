@@ -73,14 +73,14 @@ func inspect_map(expanded: bool, label: String) -> void:
 	var map = app.world_map
 	var data = map.data
 	var tag := "JCHZ" if expanded else "JASH"
-	var count := 6062 if expanded else 663
-	var chart := "campaign_ming.json" if expanded else "map.json"
+	var count := 8067 if expanded else 663
+	var chart := "campaign_frontier.json" if expanded else "map.json"
 	var state: Dictionary = Native.invoke("save").state
 	check(app.current_scenario.map.get_file() == chart and app.scenarios[0].map == index_entry.map,label + " chart and untouched index")
 	check(app.state.player_tag == tag and state.player_tag == tag,label + " player")
 	check(data.provinces.size() == count and data.province_ids.size() == count and state.provinces.size() == count,label + " locations")
 	check(data.map_size == ORIGINAL.size and (data.world_rect != ORIGINAL) == expanded,label + " camera bounds and base extent")
-	check(data.modules.size() == (3 if expanded else 0) and data.centers.has(SEAT) == expanded and data.centers.has("JPN-000697") == expanded and data.centers.has("JPN-000992")==expanded,label + " geometry")
+	check(data.modules.size() == (4 if expanded else 0) and data.centers.has(SEAT) == expanded and data.centers.has("JPN-000697") == expanded and data.centers.has("JPN-000992")==expanded,label + " geometry")
 	check(data.visibility.has(SEAT) == expanded and state.countries.has("JCHZ") == expanded,label + " visibility and countries")
 	check(map.harbor_layer.levels.has(SEAT) == expanded,label + " visible port")
 	var fishing = map.harbor_layer._fishing
@@ -117,7 +117,7 @@ func inspect_map(expanded: bool, label: String) -> void:
 	var layers := {"home":home,"triangles":stats.triangles,"ports":map.harbor_layer.records.size()}
 	if original_layers.is_empty(): original_layers = layers
 	check(layers.home == original_layers.home,label + " original terrain and road source")
-	check(layers.ports == original_layers.ports + (22+107+291 if expanded else 0),label + " harbor count")
+	check(layers.ports == original_layers.ports + (22+107+291+465 if expanded else 0),label + " harbor count")
 	check(layers.triangles > original_layers.triangles if expanded else layers.triangles == original_layers.triangles,label + " regional road triangles")
 	print(label," locations=",data.provinces.size()," road triangles=",stats.triangles," ports=",layers.ports," faults=",faults)
 
@@ -129,7 +129,7 @@ func restore(path: String, expanded: bool, label: String) -> void:
 
 func exercise() -> void:
 	index_entry = app.scenarios[0].duplicate(true)
-	if not check(index_entry.id == "japan_1400" and index_entry.map.get_file() == "campaign_ming.json" and index_entry.korea_map.get_file()=="campaign.json" and index_entry.legacy_map.get_file() == "map.json","Japan index"): return
+	if not check(index_entry.id == "japan_1400" and index_entry.map.get_file() == "campaign_frontier.json" and index_entry.ming_map.get_file()=="campaign_ming.json" and index_entry.korea_map.get_file()=="campaign.json" and index_entry.legacy_map.get_file() == "map.json","Japan index"): return
 	var original := index_entry.duplicate(true)
 	original.map = original.legacy_map
 	original.locations = 663
@@ -149,6 +149,16 @@ func exercise() -> void:
 	if not check(app.start_campaign(app.scenarios[0],"JCHZ"),"Index Japan start"): return
 	await inspect_map(true,"Extended start")
 	var current := save_fixture("campaign",Native.invoke_raw("save"))
+	var ming := index_entry.duplicate()
+	ming.map = ming.ming_map
+	ming.locations = 6062
+	if not check(app.start_campaign(ming,"JMNG"),"Ming standalone chart"): return
+	var earlier := Native.invoke_raw("save")
+	for suffix: String in ["explicit","inferred"]:
+		var save_text := earlier if suffix=="explicit" else earlier.replace('"map_path":' + JSON.stringify(ming.map),'"map_path":""')
+		app._load_saved(save_fixture("ming-"+suffix,save_text))
+		await settle()
+		check(app.state.player_tag == "JMNG" and app.world_map.data.provinces.size()==6062 and app.world_map._frontier_relief==null and app.world_map._ming_relief!=null,"Ming restore "+suffix)
 	var korean := index_entry.duplicate()
 	korean.map = korean.korea_map
 	korean.locations = 991

@@ -546,7 +546,7 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool, changes: Dictio
 			counts.erase(id)
 			continue
 		if int(_data.visibility.get(id, 0)) != 2: continue
-		if _data.provinces[id].get("region_pack","") in ["korea","ming"]: continue
+		if _data.provinces[id].get("region_pack","") in ["korea","ming","frontier"]: continue
 		var province := {}
 		for kind: String in levels[id]:
 			if _japan and kind=="Fort" and preload("res://map/japan_terrain_clearance.gd").fort_sites.has(id):

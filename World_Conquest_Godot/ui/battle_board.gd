@@ -9,6 +9,8 @@ var attacks := {}
 var rules: Dictionary = preload("res://ui/native_campaign.gd").read_json("res://data/content/battle_rules.json")
 const Style = preload("res://ui/campaign_style.gd")
 const Command = preload("res://ui/battle_command.gd")
+const Engagement = preload("res://ui/battle_engagement.gd")
+var engagement: Engagement
 const PAGE_SIZE := 12
 const SIDE_BAND := 62.0
 const ROW := 66.0
@@ -22,6 +24,7 @@ func _ready() -> void:
 	mouse_exited.connect(func():
 		if not _hover.is_empty():
 			_hover = ""
+			if engagement!=null: engagement.focus_regiment("")
 			queue_redraw())
 
 func update_report(host: Control, data: Dictionary) -> void:
@@ -29,7 +32,12 @@ func update_report(host: Control, data: Dictionary) -> void:
 	phased = data.battle.get("combat_mode","") == "japan_phases"
 	if phased:
 		page_count = 1
-		var height := STRIP + MIDDLE * maxi(data.battle.sides.size()-1,0)
+		if engagement==null:
+			engagement = Engagement.new()
+			add_child(engagement)
+		var sides: Array = data.battle.get("sides",[])
+		engagement.update_report(app.state,data,STRIP+(_side_height(sides[0]) if not sides.is_empty() else 0.))
+		var height := STRIP + (Engagement.HEIGHT if engagement.visible else MIDDLE) * maxi(sides.size()-1,0)
 		for side: Dictionary in data.battle.get("sides",[]):
 			height += _side_height(side)
 			if not side.get("unknown",false):
@@ -38,10 +46,11 @@ func update_report(host: Control, data: Dictionary) -> void:
 		custom_minimum_size = Vector2(940,height)
 		attacks.clear()
 		var history: Array = data.battle.get("history",[])
-		if not history.is_empty() and not data.battle.get("public_only",false):
+		if not history.is_empty() and not data.get("public_only",false) and not data.battle.get("public_only",false):
 			for roll: Dictionary in history[-1].get("dice",[]):
 				attacks[str(roll.get("unit",""))] = roll
 	else:
+		if engagement!=null: engagement.reset()
 		custom_minimum_size = Vector2(940, maxf(260,report.battle.get("sides",[]).size()*265))
 	queue_redraw()
 
@@ -68,8 +77,11 @@ func _draw() -> void:
 		for index in report.battle.sides.size():
 			var side: Dictionary = report.battle.sides[index]
 			if index > 0:
-				_centre_line(offset)
-				offset += MIDDLE
+				if engagement.visible:
+					offset += Engagement.HEIGHT
+				else:
+					_centre_line(offset)
+					offset += MIDDLE
 			_draw_side(index,side,offset)
 			offset += _side_height(side)
 		return
@@ -110,6 +122,7 @@ func _gui_input(event: InputEvent) -> void:
 				break
 		if _hover != under:
 			_hover = under
+			if engagement!=null: engagement.focus_regiment(_hover)
 			queue_redraw()
 	elif event is InputEventMouseMotion:
 		tooltip_text = ""
@@ -164,9 +177,23 @@ func _phase_strip() -> void:
 		var frame := Rect2(left,3,204,36)
 		draw_rect(frame,Style.NAVY if active else Color("#ccb89170"))
 		draw_rect(frame,Style.GOLD if active else Color("#ac966e"),false,1.5)
-		_ink(Vector2(left+10,27),90,name_phase,20,Style.INK if active else Style.PAPER_MUTED,true)
+		var icon_at := Vector2(left+21.,21.)
+		var symbol := Color("#ffd27a") if active else Color("#856338")
+		if i==0:
+			draw_circle(icon_at+Vector2(-1,2),6.,symbol,true,-1.,true)
+			draw_arc(icon_at+Vector2(1,-2.),5.,-2.,-.32,9,symbol,1.8,true)
+			for k in 5:
+				var ray := Vector2.from_angle(k*TAU*.2)
+				draw_line(icon_at+Vector2(7,-7)+ray*2.,icon_at+Vector2(7,-7)+ray*4.,symbol,1.4,true)
+		else:
+			for side in [-1.,1.]:
+				var direction := Vector2(float(side),-1.)
+				draw_line(icon_at-direction*8.,icon_at+direction*8.,symbol,2.4,true)
+				var hilt := icon_at-direction*4.
+				draw_line(hilt-direction.orthogonal()*3.,hilt+direction.orthogonal()*3.,symbol,1.9,true)
+		_ink(Vector2(left+31,27),74,name_phase,20,Style.INK if active else Style.PAPER_MUTED,true)
 		for j in length:
-			var at := Vector2(left+120+29*j,21)
+			var at := Vector2(left+108.+(j+.5)*89./maxi(length,1),21)
 			var diamond := PackedVector2Array([at+Vector2.UP*7,at+Vector2.RIGHT*7,at+Vector2.DOWN*7,at+Vector2.LEFT*7])
 			var lit := active and j < current
 			draw_colored_polygon(diamond,Color("#fed986") if lit else (Color("#3a4850") if active else Color("#b29c76")))
@@ -284,6 +311,9 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 	if duel:
 		diff = clampi(diff - int(b.sides[1-index].get("skills",{}).get(phase.to_lower(),0)),-6,6)
 	var support := int(side.get("supported",0))
+	if engagement!=null and engagement.visible:
+		var tint := Engagement.ALLY if index==engagement._home else Engagement.FOE
+		draw_rect(Rect2(1,y+1,4,SIDE_BAND-2),tint)
 	var army := size.x - 616
 	var spirit := army + 108
 	var roll := spirit + 186
@@ -306,10 +336,14 @@ func _draw_summary(index: int, side: Dictionary, names: String, y: float) -> voi
 	_ink(Vector2(army,y+45),108,"−%d today" % loss if loss else "No losses",14,Color("#ffac91") if loss > 0 else Style.GOLD,true)
 	_hint(army,spirit,y,"Remaining strength and today's casualties, including routs.")
 	_ink(Vector2(spirit,y+20),186,"Morale  %.1f%%" % (morale*100),16,Style.INK,true)
-	var bar := Rect2(spirit+18,y+27,150,4)
-	draw_rect(bar,Color("#65453c"))
+	var bar := Rect2(spirit+17,y+26,152,6)
+	draw_rect(bar.grow(1.),Color("#75603d"))
+	draw_rect(bar,Color("#3a3530"))
+	draw_rect(Rect2(bar.position,Vector2(152.*clampf(morale-delta*.01,0.,1.),6)),Color("#c86546"))
 	bar.size.x *= clampf(morale,0,1)
-	draw_rect(bar,Color("#91c883"))
+	draw_rect(bar,Color("#92cf99") if morale>.4 else Color("#ee875e"))
+	for i in range(1,5):
+		draw_rect(Rect2(spirit+17+i*30.4,y+26,1,6),Color("#14212287"))
 	_ink(Vector2(spirit,y+48),186,"%+.1f pp today" % delta,13,Color("#ffac91") if delta < 0 else Color("#bada99") if delta > 0 else Style.GOLD,true)
 	_hint(spirit,roll,y,"Morale is weighted by regiment strength. Changes are in percentage points.\nReserve fatigue: −%.1f percentage points per day." % (100*absf(float(side.get("reserve_loss",0)))))
 	_ink(Vector2(roll,y+19),80,"Die",13,Style.GOLD,true)
@@ -380,7 +414,7 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 	var pool := row == "reserve" or row == "retreated"
 	var hovered := id == _hover
 	var target := str(attacks.get(_hover,{}).get("target","")) == id
-	var paper := Color("#fff3d8") if row != "retreated" else Color("#dec6ac")
+	var paper := Color("#f9eac9") if row != "retreated" else Color("#dec6ac")
 	if hovered: paper = Color("#ffedb7")
 	if target: paper = Color("#f9d1bb")
 	draw_rect(Rect2(rect.position+Vector2(1,1),rect.size),Color("#6145224d"))
@@ -390,14 +424,18 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 		_ink(pos+Vector2(0,14),w,code+"  "+str(men),13,Style.PAPER_INK,true)
 		_ink(pos+Vector2(0,30),w,"%d%%" % roundi(morale*100),13,Color("#884333") if morale < 0.4 else Color("#386146"),true)
 	else:
-		if flag:
-			draw_texture_rect(flag,Rect2(pos+Vector2(5,5),Vector2(20,13)),false)
-		_ink(pos+Vector2(29,17),32,code,13,Style.PAPER_INK)
-		if fell > 0:
-			var loss_width := 31 if fell < 100 else 36
-			var x := w-loss_width-3
-			draw_rect(Rect2(pos+Vector2(x,3),Vector2(loss_width,18)),Color("#a43b2a"))
-			_ink(pos+Vector2(x,17),loss_width,"−%d" % fell,13,Color("#fff5db"),true)
+		var top_color := Color("#384540") if not target else Color("#953e28")
+		if hovered: top_color = Color("#67522b")
+		draw_rect(Rect2(pos+Vector2.ONE,Vector2(w-2.,20.)),top_color)
+		if flag: draw_texture_rect(flag,Rect2(pos+Vector2(4,5),Vector2(17,11)),false)
+		var left := 23. if flag else 4.
+		var loss_width := (31. if fell<100 else 36.) if fell>0 else 0.
+		var room := w-left-loss_width-2.
+		_ink(pos+Vector2(left,16),room,code,12 if room<34. else 13,Style.INK,true)
+		if fell>0:
+			var badge := pos+Vector2(w-loss_width-1.,1.)
+			draw_rect(Rect2(badge,Vector2(loss_width,20.)),Color("#a13a2a"))
+			_ink(badge+Vector2(0,15),loss_width,"−%d" % fell,12 if fell>=100 else 13,Color("#fff3d4"),true)
 		_ink(pos+Vector2(4,38),w*.46,str(men),17,Style.PAPER_INK,true)
 		_ink(pos+Vector2(w*.46,38),w*.53,"%d%%" % roundi(morale*100),16,Color("#376146") if morale>.4 else Color("#923125"),true)
 		var bar := Rect2(pos + Vector2(5,41),Vector2(w-10,4))

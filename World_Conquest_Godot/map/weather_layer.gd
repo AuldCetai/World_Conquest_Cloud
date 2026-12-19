@@ -28,6 +28,9 @@ var _blend := 1.
 var _strength := 1.
 var _zoom := 1.
 var _area := Rect2()
+var _cyclone: Sprite2D
+var _storm: Dictionary = {}
+
 var _view_style := -1
 var updates := 0
 
@@ -41,6 +44,26 @@ var _station_index := 0
 var _pixel_index := 0
 var _codes := ""
 var _season_month := 1
+
+func _sync_storm() -> void:
+	if not enabled or _storm.is_empty() or DisplayServer.get_name()=="headless":
+		if _cyclone != null: _cyclone.hide()
+		return
+	if _cyclone == null:
+		_cyclone=Sprite2D.new()
+		_cyclone.name="Typhoon"
+		_cyclone.texture=preload("res://assets/terrain/sea_sky_noise.png")
+		var vortex:=ShaderMaterial.new()
+		vortex.shader=preload("res://map/frontier_cyclone.gdshader")
+		vortex.set_shader_parameter("clouds",_lighting())
+		vortex.set_shader_parameter("noise_map",preload("res://assets/terrain/sea_sky_noise.png"))
+		_cyclone.material=vortex
+		add_child(_cyclone)
+	_cyclone.position=Vector2(_storm.x,_storm.y)
+	_cyclone.scale=Vector2.ONE*float(_storm.radius)*3.0/_cyclone.texture.get_size()
+	_cyclone.material.set_shader_parameter("wind",.45+.55*float(_storm.strength))
+	_cyclone.material.set_shader_parameter("fade",_strength*(1.-.7*smoothstep(1.7,8.,_zoom)))
+	_cyclone.show()
 
 static func _lighting() -> ImageTexture:
 	if _light != null: return _light
@@ -89,6 +112,7 @@ func set_enabled(value: bool) -> void:
 		enabled = false
 	if enabled: _front.set_shader_parameter("billows",_light)
 	visible = enabled
+	_sync_storm()
 	if visible and _latest == null: _refresh_climate()
 	_sync_processing()
 
@@ -114,11 +138,15 @@ func set_view(zoom: float, shift: Vector2, dimensions: Vector2, mode: String) ->
 	var fade := smoothstep(13.5,24.,_zoom)
 	_strength = lerpf(1.,.165,fade) * (1. if natural else .32)
 	if not Detail.enabled: _strength *= .62
+	_sync_storm()
 	_front.set_shader_parameter("strength",_strength)
 	_front.set_shader_parameter("zoom",_zoom)
 	_front.set_shader_parameter("economy_mode",not Detail.enabled)
 
 func apply_snapshot(state: Dictionary) -> void:
+	if state.has("cyclone") or not _storm.is_empty():
+		_storm=state.get("cyclone",{})
+		_sync_storm()
 	if state.has("weather_codes"): _pending = state.weather_codes
 	if state.has("date"): _month = clampi(int(state.date.get("month",_month)),1,12)
 	if not state.has("settlement_layout_seed"): return

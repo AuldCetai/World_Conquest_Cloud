@@ -1,5 +1,6 @@
 #pragma once
 #include "people.hpp"
+#include "frontier.hpp"
 #include "trade_merchants.hpp"
 #include "country_actions.hpp"
 #include "country_systems.hpp"
@@ -152,6 +153,7 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
  else{
   if(!ps.contains(target)||!state_finance::land(ps[target]))return "Select a land province.";const auto& p=ps[target];const auto owner=text(p,"owner");
   if(!intelligence_explored(w,target,tag))return "Explore the province first.";
+  if(type=="colonize" && frontier::member(p))return "Use the expedition controls in the district Details tab.";
   if(type=="colonize"){if(owner!="Neutral")return "Requires uncolonized land.";bool adjacent=false;for(const auto& n:p.at("neighbors"))if(ps.contains(n.get<std::string>())&&text(ps[n.get<std::string>()],"owner")==tag&&state_finance::land(ps[n.get<std::string>()]))adjacent=true;if(!adjacent)return "Requires adjacent owned land.";}
   else if(type=="improve_claim"){if(owner==tag||!nation_detail::title(p,"claims",tag,static_cast<int>(num(w,"day"))))return "Requires your existing unexpired foreign claim.";if(num(obj(obj(p,"claims"),tag),"quality",2)>=3)return "Claim is already strong.";}
   else if(type=="undermine_fort"){if(owner==tag||owner=="Neutral"||!military_detail::war(w,tag,owner)||num(obj(p,"buildings"),"Fort")<=0)return "Requires an enemy fort during war.";}
@@ -204,7 +206,7 @@ inline std::string decision_block(const json& w,const std::string& tag,const std
  if(spec.contains("map")&&text(spec,"map")!=text(w,"id"))return "Not available in this setting.";
  if(spec.value("requires_shogun",false)&&jp_shogunate::holder(w)!=tag)return "Must hold the shogunal title.";
  if(num(spec,"min_land_fraction")>0){int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)){
-    if(id=="form_japan" && (ming::member(p)||text(p,"region_pack")=="korea"))continue;
+    if(id=="form_japan" && (frontier::external(p)||text(p,"region_pack")=="korea"))continue;
     ++total;if(text(p,"owner")==tag)++owned;}
   if(!total||owned+1e-9<total*num(spec,"min_land_fraction"))return "Requires 75% of Japanese habitable land provinces ("+std::to_string(owned)+" / "+std::to_string(total)+" owned).";
  }

@@ -171,7 +171,7 @@ func rebuild_markers() -> void:
 	var towns := PackedStringArray()
 	var capitals := PackedStringArray()
 	for id: String in data.province_ids:
-		if data.provinces[id].get("region_pack","") in ["korea","ming"]: continue
+		if data.provinces[id].get("region_pack","") in ["korea","ming","frontier"]: continue
 		if int(data.visibility.get(id, 2)) < 2 or data.is_water(id):
 			continue
 		if seats.has(id):
@@ -382,7 +382,7 @@ func rebuild_country_centers(budget: LoadBudget = null, transfers := PackedStrin
 		for component: Dictionary in components.slice(0, 2):
 			if component.area < 4 or component.area < components[0].area * .2: continue
 			country_layout_jobs += 1
-			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea"]
+			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea","frontier"]
 			var record: Dictionary = country_layout.layout(text, component.ids,76. if command else 8.)
 			if not record.is_empty() and command: record["regional"] = true
 			if record.is_empty(): continue
@@ -517,15 +517,11 @@ func _draw_tactical() -> void:
 		var point := _point(id)
 		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12)}.get(record.kind, Vector2.ZERO)
 		if not _on_screen(point): continue
-		_sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
 		if record.kind == "battle":
-			var flags: Array = record.get("flags",[])
-			var rect := battle_card(point)
-			draw_rect(rect,Color("#d9c89b")); draw_rect(rect,Color("#746b5c") if record.get("resolved",false) else Color("#9b352c"),false,2)
-			for i in mini(3,flags.size()):
-				var flag := data.flag(str(flags[i]))
-				if flag != null: draw_texture_rect(flag,Rect2(rect.position+Vector2(3+i*26,3),Vector2(24,18)),false)
-			battle_hit_boxes.append({"rect":rect,"province":id})
+			battle_hit_boxes.append({"rect":battle_card(point),"province":id,
+				"flags":record.get("flags",[]),"resolved":record.get("resolved",false)})
+		else:
+			_sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
 	if label_mode == "Trade goods":
 		for record: Dictionary in _visible_goods():
 			if int(data.visibility.get(record.province, 0)) < 1: continue
@@ -574,6 +570,9 @@ func _draw() -> void:
 	construction.draw_leaders(self)
 	_draw_tactical()
 	if not empty_armies: army_markers.draw_prepared(self)
+	# Stacked army leaders and march trails must pass behind the battle seal.
+	for battle: Dictionary in battle_hit_boxes:
+		army_markers.draw_battle(self,battle)
 	recruitment.draw(self)
 	construction.draw(self)
 	if selection_box.has_area():

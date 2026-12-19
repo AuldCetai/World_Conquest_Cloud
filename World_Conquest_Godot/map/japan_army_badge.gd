@@ -1,99 +1,93 @@
 extends RefCounted
-## Close-up Japanese army standard. All sizes are in overlay pixels and all
-## intelligence (including the caption and ETA) comes from the marker record.
+## Observer-filtered army standards. All dimensions are in screen pixels.
 const EDGE := Color("#d3ae68")
 const IVORY := Color("#fff3d4")
-const INK := Color("#0c1516")
-const COUNT_SIZE := 18
+const INK := Color("#090f15")
+const GILT := Color("#ffde87")
 const DAYS_SIZE := 14
-const HEIGHT := 34.0
-const SIDE_SPACE := 69.0
 var face := SystemFont.new()
 
 func _init() -> void:
-	face.font_names = PackedStringArray(["Segoe UI", "Arial"])
+	face.font_names = PackedStringArray(["Segoe UI","Arial"])
 	face.font_weight = 700
 	face.hinting = TextServer.HINTING_LIGHT
 
-func dimensions(caption: String, eta: String) -> Vector2:
-	var width := ceilf(face.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, COUNT_SIZE).x)
-	var extra := 0.0 if eta.is_empty() else ceilf(face.get_string_size(eta, HORIZONTAL_ALIGNMENT_LEFT, -1, DAYS_SIZE).x) + 14.0
-	return Vector2(clampf(width, 35, 88) + SIDE_SPACE, extra)
+func dimensions(caption: String, eta: String, pixels: int) -> Vector2:
+	var width := ceilf(face.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x)
+	var extra := 0. if eta.is_empty() else ceilf(face.get_string_size(eta,HORIZONTAL_ALIGNMENT_LEFT,-1,DAYS_SIZE).x)+26.
+	return Vector2(maxf(width,27.) + 47. + (pixels-15)*3.,extra)
 
 func _plate(canvas: Control, rect: Rect2, lacquer: Color, edge: Color, selected: bool) -> void:
 	var a := rect.position
 	var b := rect.end
-	var corners := PackedVector2Array([a + Vector2(4, 0), Vector2(b.x - 4, a.y),
-		Vector2(b.x, a.y + 4), b - Vector2(0, 4), b - Vector2(4, 0),
-		Vector2(a.x + 4, b.y), Vector2(a.x, b.y - 4), a + Vector2(0, 4)])
-	var light := lacquer.lightened(0.1)
-	var shade := lacquer.darkened(0.35)
-	canvas.draw_polygon(corners, PackedColorArray([light, light, lacquer, shade, shade, shade, shade, lacquer]))
+	var corners := PackedVector2Array([a+Vector2(4,0),Vector2(b.x-5,a.y),Vector2(b.x,a.y+5),
+		b-Vector2(0,5),b-Vector2(5,0),Vector2(a.x+4,b.y),Vector2(a.x,b.y-4),a+Vector2(0,4)])
+	var high := lacquer.lightened(.11)
+	var low := lacquer.darkened(.50)
+	canvas.draw_polygon(corners,PackedColorArray([high,high,lacquer,low,low,low,low,lacquer]))
 	corners.append(corners[0])
-	canvas.draw_polyline(corners, Color(0.02, 0.04, 0.03, 0.86), 5 if selected else 3.5, true)
-	canvas.draw_polyline(corners, Color("#ffe592") if selected else edge, 2.5 if selected else 1.2, true)
-	canvas.draw_line(a + Vector2(5, 1.5), Vector2(b.x - 5, a.y + 1.5), Color(1, 0.95, 0.72, 0.2))
+	canvas.draw_polyline(corners,INK,5.5 if selected else 3.6,true)
+	canvas.draw_polyline(corners,GILT if selected else edge,2.4 if selected else 1.15,true)
+	canvas.draw_line(a+Vector2(5,2),Vector2(b.x-5,a.y+2),Color(1,.95,.72,.24))
+	if selected:
+		canvas.draw_line(a+Vector2(5,-.5),Vector2(b.x-5,a.y-.5),IVORY,1.)
+		for x in [a.x,b.x]:
+			var center := Vector2(x,rect.get_center().y)
+			canvas.draw_colored_polygon(PackedVector2Array([center+Vector2(-4,0),center+Vector2(0,-6),center+Vector2(4,0),center+Vector2(0,6)]),GILT)
+			canvas.draw_circle(center,1.65,INK)
 
-func _standard(canvas: Control, owner: String, origin: Vector2) -> void:
+func _text(canvas: Control,text: String,rect: Rect2,pixels: int,colour: Color) -> void:
+	var y := rect.position.y+(rect.size.y+face.get_ascent(pixels)-face.get_descent(pixels))*.5
+	canvas.draw_string(face,Vector2(rect.position.x,roundf(y)),text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,pixels,colour)
+
+func _standard(canvas: Control, owner: String, cloth: Rect2, trim: Color) -> void:
 	var flag: Texture2D = canvas.data.flag(owner)
-	var cloth := Rect2(origin + Vector2(5, 4), Vector2(24, 24))
-	canvas.draw_rect(cloth.grow(1), INK)
+	canvas.draw_rect(cloth.grow(1.),INK)
 	if flag == null:
-		canvas.draw_rect(cloth, canvas.data.country_color(owner))
+		canvas.draw_rect(cloth,canvas.data.country_color(owner))
 	else:
-		# Japanese flags are 240x160 with the mon centred above a small
-		# identification tag. Display the crest at full height without the tag.
-		var source := Rect2(Vector2(56, 6), Vector2(128, 128))
-		if flag.get_size() != Vector2(240, 160):
-			source = Rect2(Vector2.ZERO, flag.get_size())
-		canvas.draw_texture_rect_region(flag, cloth, source)
-	var cap := origin + Vector2(3, 3.5)
-	canvas.draw_line(cap, cap + Vector2(28, 0), EDGE, 1.5)
-	canvas.draw_rect(Rect2(origin + Vector2(5, 28), Vector2(24, 1)), EDGE)
-	for x in [3, 31]:
-		canvas.draw_circle(origin + Vector2(x, 3.5), 1.4, IVORY, true, -1, true)
-
-func _kabuto(canvas: Control, at: Vector2) -> void:
-	# Front silhouette with a crescent crest and flared neck guards.
-	canvas.draw_circle(at, 6, EDGE, true, -1, true)
-	canvas.draw_circle(at + Vector2(0, 1), 5, Color("#88572e"), true, -1, true)
-	canvas.draw_line(at + Vector2(-7, 0), at + Vector2(7, 0), EDGE, 2)
-	canvas.draw_rect(Rect2(at + Vector2(-4, 1), Vector2(8, 6)), INK)
-	for side in [-1, 1]:
-		canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(4 * side, 1),
-			at + Vector2(6 * side, 1), at + Vector2(10 * side, 7), at + Vector2(3 * side, 5)]), EDGE)
-		canvas.draw_line(at + Vector2(1 * side, 2), at + Vector2(3 * side, 1.5), IVORY, 1, true)
-		canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -1),
-			at + Vector2(7 * side, -5), at + Vector2(10 * side, -11),
-			at + Vector2(5 * side, -6), at + Vector2(0, -4)]), Color("#ffe6a1"))
-	canvas.draw_circle(at + Vector2(0, -2), 1.6, IVORY, true, -1, true)
-
-func _text(canvas: Control, text: String, rect: Rect2, pixels: int) -> void:
-	var baseline := rect.position.y + (rect.size.y + face.get_ascent(pixels) - face.get_descent(pixels)) * 0.5
-	canvas.draw_string(face, Vector2(rect.position.x, roundf(baseline)), text, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, pixels, IVORY)
+		var source := Rect2(Vector2.ZERO,flag.get_size())
+		# Omit the tiny lettering at the foot of the old Japanese flags.
+		if source.size==Vector2(240,160) and owner.begins_with("J"):
+			source = Rect2(26.,5.,188.,128.)
+		canvas.draw_texture_rect_region(flag,cloth,source)
+	var top := cloth.position-Vector2(1.,.5)
+	canvas.draw_line(top,top+Vector2(cloth.size.x+2.,0),trim,1.)
+	canvas.draw_line(top+Vector2(0,cloth.size.y+1.),cloth.end+Vector2(1.,.5),trim.darkened(.15),1.)
 
 func paint(canvas: Control, record: Dictionary, allegiance: Color) -> void:
 	var rect: Rect2 = record.body_rect
 	rect.position = rect.position.round()
-	var lacquer := Color("#12352f") if record.friendly else Color("#5d2123") if record.hostile else Color("#27333e")
-	var trim := Color("#ed8672") if record.hostile else EDGE
-	_plate(canvas, rect, lacquer, trim, record.selected)
-	_standard(canvas, record.owner, rect.position)
-	_kabuto(canvas, rect.end - Vector2(16, 18))
-	var count := Rect2(rect.position + Vector2(35, 1), Vector2(rect.size.x - SIDE_SPACE, 24 if record.detailed else 30))
-	_text(canvas, record.caption, count, COUNT_SIZE)
-	var bar := Rect2(rect.position + Vector2(34, 26), Vector2(rect.size.x - 41, 3))
+	var lacquer := Color("#0c443e") if record.own else Color("#163b55") if record.friendly else Color("#791e24") if record.hostile else Color("#182432")
+	var trim := GILT if record.selected else allegiance
+	_plate(canvas,rect,lacquer,trim,record.selected)
+	var cloth := Rect2(rect.position+Vector2(5,4),Vector2(roundf((rect.size.y-8.)*1.5),rect.size.y-8.))
+	_standard(canvas,record.owner,cloth,trim)
+	var count := Rect2(Vector2(cloth.end.x+4.,rect.position.y),Vector2(rect.end.x-cloth.end.x-9.,rect.size.y))
+	if record.detailed: count.size.y -= 5.
+	_text(canvas,record.caption,count,record.font_size,IVORY if record.detailed else Color("#ded7c7"))
 	if record.detailed:
-		canvas.draw_rect(bar.grow(1), INK)
-		canvas.draw_rect(bar, Color("#59584d"))
-		var morale := clampf(float(record.army.get("morale", 1.0)), 0.0, 1.0)
-		bar.size.x = roundf(bar.size.x * morale)
-		if bar.size.x > 0.0:
-			canvas.draw_rect(bar, Color("#fa7156").lerp(Color("#91dc90"), morale))
-	else:
-		canvas.draw_rect(Rect2(rect.end - Vector2(25, 8), Vector2(18, 2)), allegiance)
+		var bar := Rect2(Vector2(count.position.x,rect.end.y-7.),Vector2(count.size.x,3.))
+		canvas.draw_rect(bar.grow(1.),INK)
+		canvas.draw_rect(bar,Color("#4c4844"))
+		var morale := clampf(float(record.army.get("morale",1.)),0.,1.)
+		var fill := Color("#ff785a").lerp(Color("#ffe682"),morale*2.) if morale<.5 else Color("#ffe682").lerp(Color("#86edb0"),morale*2.-1.)
+		bar.size.x = roundf(bar.size.x*morale)
+		if bar.size.x>0: canvas.draw_rect(bar,fill)
 	var eta: Rect2 = record.eta_rect
-	if eta.has_area():
-		eta.position = eta.position.round()
-		_plate(canvas, eta, Color("#15252c"), allegiance, false)
-		_text(canvas, record.eta_text, eta, DAYS_SIZE)
+	if not eta.has_area(): return
+	eta.position = eta.position.round()
+	_plate(canvas,eta,Color("#12212b"),trim,false)
+	var at := Vector2(eta.position.x+9.,eta.get_center().y)
+	if record.travel.get("paused",false):
+		for d in [-2.,2.]: canvas.draw_line(at+Vector2(d,-5),at+Vector2(d,5),GILT,2.)
+	else:
+		var sign_x := -1. if record.travel.get("returning",false) else 1.
+		for dx in [-3.,1.]:
+			canvas.draw_polyline(PackedVector2Array([at+Vector2(dx*sign_x,-4),at+Vector2((dx+3.)*sign_x,0),at+Vector2(dx*sign_x,4)]),trim,1.75,true)
+	_text(canvas,record.eta_text,eta.grow_individual(-13,0,-2,0),DAYS_SIZE,IVORY)
+	if not record.route_points.is_empty():
+		var extent := eta.size.x-10.
+		var first := Vector2(eta.position.x+5.,eta.end.y-3.)
+		canvas.draw_line(first,first+Vector2(extent,0),INK,2.)
+		canvas.draw_line(first,first+Vector2(extent*record.progress,0),allegiance,2.)

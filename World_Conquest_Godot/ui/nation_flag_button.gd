@@ -15,6 +15,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 	var situation := Label.new(); situation.custom_minimum_size.x = 340
 	situation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	situation.text = str(data.get("situation", "Scenario position: consolidate your realm and manage neighboring powers."))
+	if nation.get("region_pack","")=="frontier": situation.text = nation.historical_context
 	var owned := 0
 	for province: Dictionary in catalog.provinces.values():
 		if province.get("owner") == nation.tag and province.get("habitable", false): owned += 1
@@ -24,7 +25,18 @@ func _make_custom_tooltip(_text: String) -> Object:
 	var border := StyleBoxFlat.new(); border.bg_color = Color("#17212b"); border.border_color = Color("#78634c"); border.set_border_width_all(1)
 	space.add_theme_stylebox_override("panel", border); box.add_child(space)
 	var feature := Label.new()
-	if catalog.get("id","")=="japan_1400":
+	if nation.get("region_pack","")=="frontier":
+		feature.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		feature.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		var view := TextureRect.new()
+		view.texture = preload("res://ui/frontier_art.gd").landscape(nation.local_style)
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		view.custom_minimum_size = Vector2(340,130)
+		box.add_child(view)
+		box.move_child(view,1)
+		feature.text = "%s\n%s   ·   %s" % [nation.starting_ruler,nation.primary_culture,nation.primary_religion]
+	elif catalog.get("id","")=="japan_1400":
 		var roles: Dictionary=preload("res://ui/native_campaign.gd").invoke("clan_origins",{"tags":[nation.tag]}).get("entries",{})
 		var profile: Dictionary=roles.get(nation.tag,{})
 		var art:=TextureRect.new()

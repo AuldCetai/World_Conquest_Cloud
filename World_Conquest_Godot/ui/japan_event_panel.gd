@@ -26,7 +26,7 @@ static func _rule(parent: Control) -> void:
 	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(line)
 
-static func _art(parent: Control, category: String, narrow: bool, chain: String, shiba: int = -1, court: int = -1) -> void:
+static func _art(parent: Control, category: String, narrow: bool, chain: String, shiba: int = -1, court: int = -1, regional: int = -1) -> void:
 	var index := CHAINS.find(chain)
 	var columns := 4 if index>=0 else 3
 	var path := CHAIN_ART if index>=0 else ART
@@ -39,6 +39,12 @@ static func _art(parent: Control, category: String, narrow: bool, chain: String,
 		index = art % 4
 		columns = 2
 		rows = 2
+		inset = 6
+	if regional>=0 and regional<36:
+		path = "res://assets/backgrounds/frontier_events_%d.png" % floori(regional/9.0)
+		index = regional % 9
+		columns = 3
+		rows = 3
 		inset = 6
 	var sheet := load(path) as Texture2D if ResourceLoader.exists(path) else null
 	if sheet == null:
@@ -227,7 +233,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 		scene.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		top.add_child(scene)
 	else:
-		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)),int(item.get("court_art",-1)))
+		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)),int(item.get("court_art",-1)),int(item.get("regional_art",-1)))
 	var body := VBoxContainer.new()
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)

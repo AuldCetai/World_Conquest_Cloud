@@ -26,6 +26,6 @@ inline void complete(json& w,const json& task){
   if(type=="assassinate_ruler"){people::kill(w,text(task,"target_person"));people::succession(w);people::sync_households(w);}
   else{auto& study=c["jp_research"];study["points"]=num(study,"points")+200.+50.*num(obj(obj(obj(obj(w,"people"),"records"),text(task,"person")),"skills"),"military");}
  }
- state_finance::log(w,tag,(success?"Ninja mission succeeded: ":"Ninja mission failed: ")+type+" against "+text(w["countries"][target],"short_name",target)+".");
+ state_finance::log(w,tag,(frontier::external_realm(w,tag) ? (success?"Scout mission succeeded: ":"Scout mission failed: ") : (success?"Ninja mission succeeded: ":"Ninja mission failed: "))+type+" against "+text(w["countries"][target],"short_name",target)+".");
 }
 } // namespace wc::agent_operations

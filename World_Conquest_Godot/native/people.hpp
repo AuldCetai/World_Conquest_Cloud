@@ -1,7 +1,7 @@
 #pragma once
 #include "world_systems.hpp"
 #include "military.hpp"
-#include "ming.hpp"
+#include "frontier.hpp"
 #include <set>
 #include <cctype>
 #include <functional>
@@ -30,6 +30,8 @@ inline std::string name_pool(const json& w,const std::string& tag){
     return text(w,"id")=="japan_1400"?"japanese":"default";
 }
 inline std::string generated_name(json& w,const std::string& tag){
+    const auto& country=obj(obj(w,"countries"),tag);
+    if(frontier::member(country))return frontier::given(country,static_cast<unsigned>(random(w)*8));
     const auto& pool=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));
     if(pool.is_array()&&!pool.empty())return pool[std::min(pool.size()-1,static_cast<std::size_t>(random(w)*pool.size()))].get<std::string>();
     return "Aran";
@@ -38,11 +40,15 @@ inline std::string generated_name(json& w,const std::string& tag){
 inline std::string service_name(json& w,const std::string& tag,const std::string& role){
     const auto key=std::to_string(w["people"].value("next_id",1))+tag+role;
     unsigned n=2166136261u;for(unsigned char ch:key)n=(n^ch)*16777619u;
+    const auto& country=obj(obj(w,"countries"),tag);
+    if(frontier::member(country))return frontier::given(country,n);
     static const char* names[]={"Masayuki","Yoshitada","Nobumori","Tadayoshi","Yasuhisa","Mitsunori","Sadakatsu","Toshimitsu","Yorimasa","Harunobu","Takayasu","Morikazu"};
     if(text(w,"id")=="japan_1400" && tag!="JJOS" && !ming::realm(w,tag))return names[n%12];
     const auto& culture_names=military_detail::array(obj(rules(w),"name_pools"),name_pool(w,tag));if(!culture_names.empty())return culture_names[n%culture_names.size()].get<std::string>();return "Aran";
 }
 inline std::string service_family(json& w,const std::string& tag){
+    const auto& country=obj(obj(w,"countries"),tag);
+    if(frontier::member(country))return frontier::family(country,static_cast<unsigned>(random(w)*8));
     if(ming::realm(w,tag))return ming::family(static_cast<unsigned>(random(w)*12));
     if(tag=="JJOS"){
         static constexpr const char* houses[]={"Han","Sim","Choe","Min","Kim","Jeong","Yun","Pak","Seo","Jo","Kwon","Kang"};
@@ -96,13 +102,14 @@ inline void ensure_active(json& w){
             auto name=text(c,"starting_ruler",text(obj(c,"household"),"ruler"));const bool reconstructed=collective(name)||name.find("TODO")!=std::string::npos;
             name=plain_name(name);if(reconstructed)name=generated_name(w,tag);
             const bool jianwen=ming::member(c)&&tag==ming::throne&&year(w)==1400;
-            const auto dynasty=ming::member(c)?text(c,"dynasty",jianwen?"Zhu":tag):"Local house of "+text(c,"short_name",tag);
-            const auto id=create(w,tag,name,"ruler",jianwen?1377:year(w)-(reconstructed?25+static_cast<int>(random(w)*30):35),dynasty);
+            const auto dynasty=frontier::external(c)?text(c,"dynasty",jianwen?"Zhu":tag):"Local house of "+text(c,"short_name",tag);
+            const bool tran_child=frontier::member(c)&&tag=="VDAI"&&year(w)==1400;
+            const auto id=create(w,tag,name,"ruler",jianwen?1377:tran_child?1396:year(w)-(reconstructed?25+static_cast<int>(random(w)*30):35),dynasty);
             if(jianwen){auto& birth=w["people"]["records"][id];birth["birth_month"]=12;birth["birth_day"]=5;}
             auto& p=w["people"]["records"][id];p["provenance"]=reconstructed?"generated":"imported_scenario_unverified";p["source"]=reconstructed?"Reconstructed court representative":"Existing scenario starting_ruler; not independently verified";
             c["household_people"]["ruler"]=id;add(c["court_people"],id);
             const std::set<std::string> nonhereditary={"PAPA","TEUT","TRIE","COLO","MUNS","SALZ","VENE","GENO","FLOR","SWIZ","NOVG","NURN"};
-            if(!nonhereditary.count(tag)){const auto mate=create(w,tag,"Reconstructed consort of "+text(c,"short_name",tag),"consort",year(w)-30,"Reconstructed family of "+tag,"female");
+            if(!tran_child&&!nonhereditary.count(tag)){const auto mate=create(w,tag,"Reconstructed consort of "+text(c,"short_name",tag),"consort",year(w)-30,"Reconstructed family of "+tag,"female");
                 w["people"]["records"][mate]["partner"]=id;w["people"]["records"][id]["partner"]=mate;c["household_people"]["consort"]=mate;add(c["court_people"],mate);}
             // Reconstructed spouses remain explicitly generated, not historical claims.
         }
@@ -145,7 +152,7 @@ inline void personal_details(json& w){
         if(name!=prior_name){p["name_notes"]=prior_name;p["name"]=name;}
         if(collective(name)||name.find("TODO")!=std::string::npos){if(!p.contains("name_notes"))p["name_notes"]=prior_name;p["name"]=generated_name(w,text(p,"country"));p["provenance"]="generated";}
         if(agent){p["dynasty"]="";if(name.rfind("merchant ",0)==0||name.rfind("adventurer ",0)==0||name.rfind("priest ",0)==0||name.rfind("agent ",0)==0)p["name"]=service_name(w,text(p,"country"),"agent");}
-        if(general&&name.rfind("General ",0)==0){const auto family=service_family(w,text(p,"country"));p["dynasty"]=family;p["name"]=family+" "+service_name(w,id,"general");const auto leader=text(p,"leader_id");if(obj(w["nation"],"leaders").contains(leader))w["nation"]["leaders"][leader]["name"]=p["name"];}
+        if(general&&name.rfind("General ",0)==0){const auto family=service_family(w,text(p,"country"));p["dynasty"]=family;p["name"]=family+" "+service_name(w,text(p,"country"),"general");const auto leader=text(p,"leader_id");if(obj(w["nation"],"leaders").contains(leader))w["nation"]["leaders"][leader]["name"]=p["name"];}
     }
 }
 inline void initialize(json& w){

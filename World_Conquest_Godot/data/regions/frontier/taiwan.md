@@ -1,0 +1,13 @@
+# Taiwan in the 1400 campaign
+
+The map gives players nine starting communities. A single playable seat represents several settlements that could act independently. The three market hubs represent routes of exchange in the north, southwest and east. A neutral province can have residents, traditions and trading partners of its own.
+
+The names identify broad cultural and geographic areas. Village names, modern river names and mountain names help locate places that are difficult to identify in sources for 1400. They may reflect much later usage. The game assigns one main cultural label to each site and simplifies areas with changing populations, seasonal use and overlapping claims. Its borders, population figures, leader titles, flags and local stories are game designs. The flags use original motifs drawn from the landscape and local livelihoods.
+
+## Reading the map
+
+- The [Council of Indigenous Peoples overview of plains communities](https://www.cip.gov.tw/en/news/data-list/355818E93AC06C53/2D9680BFECBE80B6BBF25877E2AD4731-info.html) informs the distribution of Ketagalan, Taokas and Kavalan communities as well as smaller groups along the western plains. The [Siraya regional history](https://www.siraya-nsa.gov.tw/en/about-siraya/origins) provides context for the southwestern villages.
+- The [Atayal](https://www.cip.gov.tw/en/tribe/grid-list/A7F31083995F0E60D0636733C6861689/info.html?cumid=D0636733C6861689) and [Bunun](https://www.cip.gov.tw/en/tribe/grid-list/7F4BACB58C965B51D0636733C6861689/info.html?cumid=5DD9C4959C302B9FD0636733C6861689) profiles describe mountain settlements and migrations. The Bunun starting seat lies in the Zhuoshui basin. Communities changed location over time. Later distributions provide only approximate guidance for earlier centuries.
+- The east coast and rift valley contain several communities. The [Hualien Indigenous Peoples Department](https://ab.hl.gov.tw/en/cp.aspx?n=43031) provides regional context. The campaign uses a separate seat for the Pinuyumayan on the Taitung plain.
+- [Penghu County's history](https://www.penghu.gov.tw/ch/home.jsp?id=10174) records the closure of the inspection office and forced relocation of residents in 1388. The game treats the three Penghu sites as neutral anchorages. Their Minnan label represents maritime connections with Fujian. The number of permanent residents in 1400 is uncertain.
+- The Taiwan community book excludes Kinmen. The [Bureau of Cultural Heritage account of Kinmen](https://twh.boch.gov.tw/taiwan/intro.aspx?id=18&lang=en_us) places its military administration in the Ming coastal defence system in 1387.

@@ -89,7 +89,14 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	if catalog.countries.has("JMNG"):
 		var japan_button: Button = host._button(bar,"Japan",_focus_region.bind([0.,0.,3000.,2400.]))
 		japan_button.name = "Focus_japan"
-	for region: Dictionary in catalog.get("region_modules",[]):
+	var charts: Array = []
+	for module: Dictionary in catalog.get("region_modules",[]):
+		charts.append_array(module.get("charts",[module]))
+	if charts.size() > 3:
+		bar = HBoxContainer.new()
+		bar.alignment = BoxContainer.ALIGNMENT_CENTER
+		add_child(bar)
+	for region: Dictionary in charts:
 		if region.get("focus",[]).size()!=4: continue
 		var focus_button: Button = host._button(bar,str(region.label),_focus_region.bind(region.focus))
 		focus_button.name = "Focus_" + str(region.id)
@@ -115,7 +122,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	add_child(countries)
 	country_search = LineEdit.new()
 	country_search.name = "NationSearch"
-	country_search.placeholder_text = "Search country name or tag"
+	country_search.placeholder_text = "Country, region, capital or tag"
 	country_search.custom_minimum_size.x = 240
 	countries.add_child(country_search)
 	country_list = OptionButton.new()
@@ -139,7 +146,11 @@ func _filter_countries(query: String) -> void:
 	var needle := query.strip_edges().to_lower()
 	for tag: String in country_tags:
 		var title := "%s — %s" % [catalog.countries[tag].get("name", tag), tag]
-		if not needle.is_empty() and not title.to_lower().contains(needle): continue
+		var country: Dictionary = catalog.countries[tag]
+		var seat: Dictionary = catalog.provinces.get(country.get("capital",""),{})
+		var aliases := {"VDAI":"Dai Viet Tay Do Thang Long","PSUG":"Cebu","XNYU":"Mongolia Mongols","XOIR":"Oirats Mongolia","XSAK":"Yakutia Yakut","XCHK":"Chukotka","XBAI":"Lake Baikal"}
+		var terms := "%s %s %s %s %s %s" % [title,country.get("short_name",""),country.get("capital_name",""),country.get("primary_culture",""),seat.get("region",""),aliases.get(tag,"")]
+		if not needle.is_empty() and not terms.to_lower().contains(needle): continue
 		country_list.add_item(title)
 		country_list.set_item_metadata(country_list.item_count - 1, tag)
 		if tag == selected: country_list.select(country_list.item_count - 1)
@@ -177,7 +188,10 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 	return true
 
 func _show_tradition(tag:String) -> void:
-	if household_traditions.has(tag):
+	if catalog.countries[tag].get("region_pack","") == "frontier":
+		var local: Dictionary = catalog.countries[tag]
+		caption.text += "   ·   %s   ·   %s   ·   %s" % [local.capital_name,local.primary_culture,local.primary_religion]
+	elif household_traditions.has(tag):
 		var info: Dictionary=household_traditions[tag]
 		caption.text+="   ·   "+str(info.origin)+"   ·   "+str(info.benefit)
 

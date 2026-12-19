@@ -139,15 +139,18 @@ func _prepare(overlay: Control, view: Control, closeup: bool) -> void:
 	_reserved_towns.clear()
 	_prepared_offset = view.offset
 	if not overlay.show_armies: return
-	if closeup and _badge == null: _badge = JapanBadge.new()
+	if _badge == null: _badge = JapanBadge.new()
 	var lanes: Dictionary = {}
 	for army: Dictionary in overlay.armies:
 		var province := str(army.get("province", army.get("location", "")))
 		if not overlay.data.centers.has(province) or int(overlay.data.visibility.get(province, 0)) < 2: continue
 		if str(army.get("status", "")) in ["disbanded", "merged", "retired", "destroyed"]: continue
 		var owner := str(army.get("owner", "Neutral"))
-		if view.zoom < .56 and overlay.data.countries.has("JMNG") and owner != overlay.player_tag:
-			if not army.get("selected",false) and not army.get("hostile",false) and army.get("status","") != "engaged": continue
+		# At the regional scale retain own armies, threats and battles.
+		# Background scouts must not carpet the narrow island chains.
+		if view.zoom < 1.20 and overlay.data.countries.has("JMNG") and owner != overlay.player_tag:
+			if not army.get("selected",false) and not army.get("hostile",false) and army.get("status","") != "engaged":
+				if view.zoom < .56 or not army.get("friendly",false): continue
 		var friendly: bool = owner == overlay.player_tag or bool(army.get("friendly", false))
 		var travel: Dictionary = army.get("travel", {}) if army.get("travel") is Dictionary else {}
 		var route_ids := _known_route(overlay, travel, friendly)
@@ -222,25 +225,24 @@ func _prepare(overlay: Control, view: Control, closeup: bool) -> void:
 	_placement_order.assign(records)
 	for record: Dictionary in records:
 		var detailed: bool = record.friendly or bool(record.army.get("known_strength", false))
-		var caption := "%0.1fk" % (float(record.army.get("men", 0.0)) / 1000.0) if detailed else "??"
-		caption = str(record.army.get("label", caption)).replace(".", ",")
+		if not detailed and not record.selected: record.eta_text = ""
+		var caption := "??"
+		if detailed:
+			var men := maxi(0,roundi(record.army.get("men",0)))
+			caption = str(men) if men < 1000 else ("%d,%03d" % [floori(men/1000.),men%1000])
+			if not closeup and men >= 10000: caption = "%.1fk" % (men/1000.)
+			if not record.army.has("men"): caption = str(record.army.get("label","??"))
+		record["own"] = record.owner == overlay.player_tag
 		record["caption"] = caption
 		record["detailed"] = detailed
 		var scale: float = clampf(pow(maxf(.01, view.zoom), .08), 1.0, 1.2)
 		record["scale"] = scale
-		var font_size := roundi(15.0 * scale)
+		var font_size := 18 if closeup else roundi(15.0 * scale)
 		record["font_size"] = font_size
 		record["closeup"] = closeup
-		var body_size: Vector2
-		var eta_width := 0.0
-		if closeup:
-			var widths := _badge.dimensions(caption, record.eta_text)
-			body_size = Vector2(widths.x, JapanBadge.HEIGHT)
-			eta_width = widths.y
-		else:
-			var text_width: float = clampf(overlay.font.get_string_size(caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x, 27.0 * scale, 74.0 * scale)
-			body_size = Vector2(47.0 * scale + text_width, 28.0 * scale)
-			if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
+		var widths := _badge.dimensions(caption,record.eta_text,font_size)
+		var body_size := Vector2(widths.x,34. if closeup else roundf(28.0*scale))
+		var eta_width := widths.y
 		var footprint := body_size + Vector2(eta_width + (4.0 if eta_width > 0 else 0.0), 0)
 		record["body_size"] = body_size
 		record["footprint"] = footprint
@@ -305,7 +307,7 @@ func _layout(overlay: Control) -> void:
 		_reserve(placed, rect.grow_individual(0, 16, 0, 0))
 		record["body_rect"] = Rect2(rect.position, body_size)
 		if eta_width > 0:
-			record.eta_rect = Rect2(Vector2(rect.position.x + body_size.x + 4.0, rect.position.y + 3.0 * scale), Vector2(eta_width, 22.0 * scale))
+			record.eta_rect = Rect2(rect.position+Vector2(body_size.x+4.,2.),Vector2(eta_width,body_size.y-4.))
 		record["hit_rect"] = rect.grow(4.0)
 		record["on_screen"] = Rect2(Vector2.ZERO, overlay.size).grow(40).intersects(rect)
 	_update_hits()
@@ -453,7 +455,9 @@ func draw_prepared(overlay: Control) -> void:
 			_draw_swords(overlay, record.position)
 
 func _color(record: Dictionary) -> Color:
-	return Color("#9bd69e") if record.friendly else Color("#ef9481") if record.hostile else Color("#d9c38b")
+	if record.own: return Color("#75ecc2")
+	if record.friendly: return Color("#82c5ff")
+	return Color("#ff8974") if record.hostile else Color("#d2b37e")
 
 func _draw_route(overlay: Control, record: Dictionary) -> void:
 	var points: PackedVector2Array = record.route_points
@@ -464,77 +468,115 @@ func _draw_route(overlay: Control, record: Dictionary) -> void:
 	if not Rect2(Vector2.ZERO, overlay.size).grow(20).intersects(bounds.grow(5)): return
 	var color := _color(record)
 	if bool(record.travel.get("returning", false)): color = Color("#9cbddc")
-	overlay.draw_polyline(points, Color(.025, .04, .05, .9), 9.0, true)
-	overlay.draw_polyline(points, color.darkened(.15), 6.5, true)
-	overlay.draw_polyline(points, Color("#23343c"), 4.0, true)
+	var size := 1.15 if record.selected else .88
+	overlay.draw_polyline(points, Color(.025, .04, .05, .9), 9.0*size, true)
+	overlay.draw_polyline(points, color.darkened(.15), 6.5*size, true)
+	overlay.draw_polyline(points, Color("#142634"), 4.0*size, true)
 	var completed: PackedVector2Array = record.progress_points
-	if completed.size() > 1: overlay.draw_polyline(completed, color.lightened(.18), 3.2, true)
+	if completed.size() > 1: overlay.draw_polyline(completed, color.lightened(.26), 3.6*size, true)
+	var heading := Vector2.ZERO
+	var completed_length := 0.
+	for i in range(1,completed.size()):
+		var delta := completed[i]-completed[i-1]
+		if delta.length_squared()>.00001: heading = delta.normalized()
+		completed_length += delta.length()
+	if heading.is_zero_approx(): heading = points[0].direction_to(points[1])
+	# Studs are spaced on the remaining road rather than per sampled point.
+	# Clip the search to this viewport even on a transcontinental march.
+	if record.selected:
+		var travelled := 0.
+		var viewport := Rect2(Vector2.ZERO,overlay.size).grow(10.)
+		for i in range(1,points.size()):
+			var a := points[i-1]
+			var b := points[i]
+			var length := a.distance_to(b)
+			if viewport.intersects(Rect2(a,Vector2.ZERO).expand(b).grow(2.)):
+				var towards := a.direction_to(b)
+				var side := towards.orthogonal()*3.
+				var next := maxf(0.,ceilf((travelled-51.)/86.))*86.+51.
+				while next<travelled+length:
+					if next>completed_length+17.:
+						var tip := a+towards*(next-travelled)
+						if viewport.has_point(tip) and tip.distance_squared_to(points[-1])>484.:
+							var back := tip-towards*4.
+							overlay.draw_polyline(PackedVector2Array([back+side,tip,back-side]),Color("#ffe6a3"),1.8,true)
+					next += 86.
+			travelled += length
 	var direction := (points[-1] - points[-2]).normalized()
 	var normal := direction.orthogonal()
 	var end := points[-1]
-	overlay.draw_colored_polygon(PackedVector2Array([end, end - direction * 11 + normal * 5, end - direction * 11 - normal * 5]), color)
-	overlay.draw_circle(record.anchor, 4.0, Color("#17242b"))
-	overlay.draw_circle(record.anchor, 2.3, color.lightened(.2))
+	for pass_id in 2:
+		var tip := end-direction*pass_id*2.
+		var heel := end-direction*(15.-pass_id*2.)
+		var span := normal*(9.-pass_id*2.)
+		overlay.draw_colored_polygon(PackedVector2Array([tip,heel+span,heel+direction*3.,heel-span]), Color("#101a21") if pass_id==0 else color)
+	var center: Vector2 = record.anchor
+	overlay.draw_circle(center,9.5*size,Color("#08141f"),true,-1,true)
+	overlay.draw_circle(center,8.*size,Color("#ffdd84") if record.selected else color,true,-1,true)
+	overlay.draw_circle(center,6.6*size,Color("#122831"),true,-1,true)
+	var axis := heading*size
+	overlay.draw_colored_polygon(PackedVector2Array([center+axis*5.7,center-axis*3.8+axis.orthogonal()*4.1,center-axis*1.6,center-axis*3.8-axis.orthogonal()*4.1]),color.lightened(.32))
 
 func _draw_leader(overlay: Control, record: Dictionary) -> void:
 	var rect: Rect2 = record.body_rect
 	if record.anchor.distance_to(rect.get_center()) > rect.size.y * .6:
 		var closest := Vector2(clampf(record.anchor.x, rect.position.x, rect.end.x), clampf(record.anchor.y, rect.position.y, rect.end.y))
 		var direction: Vector2 = closest - record.anchor
-		var start: Vector2 = record.anchor + direction.normalized() * minf(12, direction.length())
+		var start: Vector2 = record.anchor + direction.normalized() * minf(11 if not record.route_points.is_empty() else 6, direction.length())
 		overlay.draw_line(start, closest, Color("#12232c"), 3, true)
 		overlay.draw_line(start, closest, _color(record), 1, true)
+		if record.route_points.is_empty() and direction.length()>10.:
+			overlay.draw_circle(start,3.8,Color("#0a141b"),true,-1,true)
+			overlay.draw_circle(start,2.4,Color("#ffdf88") if record.selected else _color(record),true,-1,true)
 
 func _draw_card(overlay: Control, record: Dictionary) -> void:
-	var rect: Rect2 = record.body_rect
-	var scale: float = record.scale
-	var color := _color(record)
-	_draw_general_stars(overlay, rect, int(record.army.get("general_stars", 0)), scale)
-	if record.closeup:
-		_badge.paint(overlay, record, color)
-		return
-	overlay.draw_rect(rect.grow(1.5), Color(.015, .025, .03, .85))
-	overlay.draw_rect(rect, Color("#142a29") if record.friendly else Color("#38252b") if record.hostile else Color("#1c2933"))
-	overlay.draw_rect(rect, color.darkened(.15), false, 1.2)
-	var flag: Texture2D = overlay.data.flag(record.owner)
-	var flag_rect := Rect2(rect.position + Vector2(3, 4) * scale, Vector2(27, 19) * scale)
-	if flag != null: overlay.draw_texture_rect(flag, flag_rect, false)
-	else: overlay.draw_rect(flag_rect, overlay.data.country_color(record.owner))
-	var label_center := rect.position + Vector2(34 * scale + (rect.size.x - 42 * scale) / 2.0, rect.size.y / 2.0)
-	var font_size: int = record.font_size
-	var text_size: Vector2 = overlay.font.get_string_size(record.caption, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
-	overlay.draw_string(overlay.font, label_center + Vector2(-text_size.x / 2.0, overlay.font.get_ascent(font_size) / 2.0 - 1), record.caption, HORIZONTAL_ALIGNMENT_LEFT, rect.size.x - 42 * scale, font_size, Color("#fff0cf"))
-	var bar := Rect2(rect.end - Vector2(6 * scale, rect.size.y - 3 * scale), Vector2(3 * scale, rect.size.y - 6 * scale))
-	overlay.draw_rect(bar, Color("#4a4b41"))
-	if record.detailed:
-		var morale := clampf(float(record.army.get("morale", 1.0)), 0, 1)
-		var fill := Rect2(Vector2(bar.position.x, bar.end.y - bar.size.y * morale), Vector2(bar.size.x, bar.size.y * morale))
-		overlay.draw_rect(fill, Color("#dd7966").lerp(Color("#9fd185"), morale))
-	if record.selected: overlay.draw_rect(rect.grow(2.5), Color("#ffe19a"), false, 2.1)
-	var eta: Rect2 = record.eta_rect
-	if eta.has_area():
-		overlay.draw_rect(eta, Color("#10202a")); overlay.draw_rect(eta, color.darkened(.2), false, 1)
-		var pixels := roundi(12 * scale)
-		var dimensions: Vector2 = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels)
-		overlay.draw_string(overlay.font, eta.get_center() + Vector2(-dimensions.x / 2, overlay.font.get_ascent(pixels) / 2 - 1), record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels, Color("#f4e3ba"))
+	_badge.paint(overlay,record,_color(record))
+	_draw_general_stars(overlay,record.body_rect,int(record.army.get("general_stars",0)),record.scale)
 
 
 func _draw_general_stars(overlay: Control, rect: Rect2, count: int, scale: float) -> void:
 	count = clampi(count, 0, 3)
-	var radius := 5.0 * scale
+	if count == 0: return
+	var radius := 4.4 * scale
+	var center_x := roundf(rect.get_center().x)
+	var w := radius*count*1.24 + 3.
+	var at := Vector2(center_x,roundf(rect.position.y)-1.)
+	var band := PackedVector2Array([at+Vector2(-w-3,0),at+Vector2(-w,-12),at+Vector2(w,-12),at+Vector2(w+3,0)])
+	overlay.draw_colored_polygon(band,Color("#101b20"))
+	overlay.draw_polyline(band,Color("#cba05e"),1.,true)
 	for index in count:
-		var center := Vector2(rect.get_center().x + (float(index) - float(count - 1) / 2.0) * radius * 2.3, rect.position.y - radius - 2.0)
+		var center := at+Vector2((float(index)-float(count-1)/2.)*radius*2.35,-5.7)
 		var points := PackedVector2Array()
 		for vertex in 10:
 			var angle := -PI / 2.0 + float(vertex) * TAU / 10.0
 			points.append(center + Vector2(cos(angle), sin(angle)) * radius * (1.0 if vertex % 2 == 0 else .44))
-		overlay.draw_colored_polygon(points, Color("#f6ce55"))
-		points.append(points[0])
-		overlay.draw_polyline(points, Color("#654820"), 1.0, true)
+		overlay.draw_colored_polygon(points, Color("#ffda76"))
 
-func _draw_swords(overlay: Control, point: Vector2) -> void:
-	overlay.draw_circle(point, 12, Color("#10212a"))
-	overlay.draw_arc(point, 12, 0, TAU, 28, Color("#e8c67b"), 1.4, true)
+func draw_battle(overlay: Control, battle: Dictionary) -> void:
+	if _badge == null: _badge = JapanBadge.new()
+	var rect: Rect2 = battle.rect
+	rect.position = rect.position.round()
+	var trim := Color("#b7ad92") if battle.resolved else Color("#ffbb68")
+	var count := mini(3,battle.flags.size())
+	var at := rect.get_center()
+	var pin := at+Vector2(0,rect.size.y*.5)
+	overlay.draw_colored_polygon(PackedVector2Array([pin+Vector2(-6,0),pin+Vector2(0,7),pin+Vector2(6,0)]),trim)
+	_badge._plate(overlay,rect,Color("#323b40") if battle.resolved else Color("#5e1c23"),trim,false)
+	# The public list contains participating flags, without side assignments.
+	var width := 17. if count==3 else 24.
+	for i in count:
+		var flag: Texture2D = overlay.data.flag(str(battle.flags[i]))
+		var left := rect.position.x + (4.+19.*i if count==3 else 4.+52.*i)
+		var cloth := Rect2(Vector2(left,at.y-roundf(width/3.)),Vector2(width,roundf(width/3.)*2.))
+		overlay.draw_rect(cloth.grow(1.),Color("#120f12"))
+		if flag != null: overlay.draw_texture_rect(flag,cloth,false)
+		else: overlay.draw_rect(cloth,overlay.data.country_color(str(battle.flags[i])))
+	_draw_swords(overlay,at+Vector2(28. if count==3 else 0.,0),battle.resolved)
+
+func _draw_swords(overlay: Control, point: Vector2, resolved := false) -> void:
+	overlay.draw_circle(point, 13, Color("#170e10"),true,-1,true)
+	overlay.draw_circle(point, 11, Color("#46433f") if resolved else Color("#8a272a"),true,-1,true)
+	overlay.draw_arc(point, 11.5, 0, TAU, 28, Color("#b7ad92") if resolved else Color("#ffc476"), 1.5, true)
 	for sign_value in [-1, 1]:
 		var a := point + Vector2(-6 * sign_value, -7)
 		var b := point + Vector2(6 * sign_value, 7)

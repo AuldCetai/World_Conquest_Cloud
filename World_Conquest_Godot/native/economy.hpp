@@ -591,7 +591,9 @@ inline jp_land_use::Site japan_land_site(const json& p,const std::string& id) {
         const int farms=std::clamp(integer(survey,"arable"),1,35);
         const int mines=std::clamp(integer(survey,"quarries"),0,12);
         const int agriculture=std::clamp(integer(object(p,"development"),"Agriculture"),0,5);
-        const auto label=ming::member(p) ?
+        const auto label=frontier::member(p) ?
+            (mines>=6 ? "Highlands" : str(p,"terrain","")=="Hills" ? "Foothills" : str(p,"terrain","")=="Desert" ? "Drylands" : "Lowlands") :
+            ming::member(p) ?
             (mines>=6 ? "Ming highlands" : str(p,"terrain","")=="Hills" ? "Ming foothills" : "Ming lowlands") :
             str(p,"region_pack","")=="korea" ?
             (mines>=6 ? "Korean highlands" : str(p,"terrain","")=="Hills" ? "Korean foothills" : "Korean lowlands") :

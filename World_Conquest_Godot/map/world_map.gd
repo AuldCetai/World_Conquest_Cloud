@@ -68,6 +68,10 @@ var _whales: WhalePod
 var _ryukyu: RyukyuScenery
 var _korea: Node2D
 var _korean_rivers: Node2D
+var _frontier_relief: Node2D
+var _frontier_towns: Node2D
+var _frontier_life: Node2D
+var _frontier_trade: Node2D
 var _ming_relief: Node2D
 var _ming_water: Node2D
 var _ming_towns: Node2D
@@ -264,12 +268,16 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	if borders_only: set_borders_only(false)
-	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas,_ming_relief,_ming_water,_ming_towns,_ming_heritage]:
+	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas,_ming_relief,_ming_water,_ming_towns,_ming_heritage,_frontier_relief,_frontier_towns,_frontier_life,_frontier_trade]:
 		if layer != null:
 			world.remove_child(layer)
 			layer.queue_free()
 	_korea = null
 	_korean_rivers = null
+	_frontier_relief = null
+	_frontier_towns = null
+	_frontier_life = null
+	_frontier_trade = null
 	_ming_relief = null
 	_ming_water = null
 	_ming_towns = null
@@ -342,6 +350,23 @@ func _begin_scenario(candidate: MapData) -> void:
 	road_layer.configure(data)
 	bridge_layer.configure(data)
 	harbor_layer.configure(data)
+	if "frontier" in _ambient.get("region_ids",[]):
+		_frontier_relief = load("res://map/frontier_relief.gd").new()
+		world.add_child(_frontier_relief)
+		world.move_child(_frontier_relief,political_layer.get_index())
+		_frontier_relief.configure(data)
+		_frontier_towns = load("res://map/frontier_hamlets.gd").new()
+		world.add_child(_frontier_towns)
+		world.move_child(_frontier_towns,harbor_layer.get_index())
+		_frontier_towns.configure(data)
+		_frontier_life = load("res://map/frontier_life.gd").new()
+		world.add_child(_frontier_life)
+		world.move_child(_frontier_life,harbor_layer.get_index())
+		_frontier_life.configure(data)
+		_frontier_trade = load("res://map/frontier_trade.gd").new()
+		world.add_child(_frontier_trade)
+		world.move_child(_frontier_trade,border_layer.get_index())
+		_frontier_trade.configure(data)
 	if "ming" in _ambient.get("region_ids",[]):
 		_ming_relief = load("res://map/ming_relief.gd").new()
 		world.add_child(_ming_relief)
@@ -457,6 +482,9 @@ func _set_passage_view(mode: String) -> void:
 	if _weather != null: _weather.set_view(zoom,offset,size,mode)
 	if _ryukyu != null: _ryukyu.set_camera(zoom,offset,size,mode)
 	if _korean_fields != null: _korean_fields.set_camera(zoom,offset,size,mode)
+	if _frontier_towns != null: _frontier_towns.set_camera(zoom,offset,size,mode if show_locations else "")
+	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,mode if show_locations else "")
+	if _frontier_trade != null: _frontier_trade.set_camera(zoom,offset,size,mode)
 	if _ming_relief != null: _ming_relief.set_camera(zoom,offset,size,mode)
 	if _ming_water != null: _ming_water.set_camera(zoom,offset,size,mode if show_locations else "")
 	if _ming_towns != null: _ming_towns.set_camera(zoom,offset,size,mode if show_locations else "")
@@ -668,6 +696,7 @@ func apply_state(state: Dictionary) -> void:
 	if data == null:
 		return
 	if _weather != null: _weather.apply_snapshot(state)
+	if _frontier_relief != null and state.has("date"): _frontier_relief.set_month(state.date.month)
 	var changed: Dictionary = {}
 	var owners_changed := false
 	var renamed := false
@@ -824,6 +853,8 @@ func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development
 	waterworks.apply_snapshot(state, sight)
 	mines.apply_snapshot(state, sight or ownership)
 	forts.apply_snapshot(state,overlay_layer.settlement_development)
+	if _frontier_towns != null: _frontier_towns.apply_snapshot(state,overlay_layer.settlement_development)
+	if _frontier_life != null: _frontier_life.apply_snapshot(state,overlay_layer.settlement_development)
 	if _korea != null: _korea.apply_snapshot(state,overlay_layer.settlement_development)
 	building_layer.apply_snapshot(state, sight)
 
@@ -833,6 +864,7 @@ func _apply_building_changes(state: Dictionary, old: Dictionary, changes: Dictio
 	var changed := {}
 	var lanes := {}
 	var korea := false
+	var frontier := false
 	var districts := false
 	for id: String in changes:
 		var before: Dictionary = old.get(id, {})
@@ -840,7 +872,8 @@ func _apply_building_changes(state: Dictionary, old: Dictionary, changes: Dictio
 		if before.is_empty() != after.is_empty(): lanes[id] = true
 		var region: String = data.provinces.get(id, {}).get("region_pack", "")
 		korea = korea or region == "korea"
-		districts = districts or region not in ["korea", "ming"]
+		frontier = frontier or region == "frontier"
+		districts = districts or region not in ["korea", "ming","frontier"]
 		for kind: String in ["Harbor", "Artificial Island", "Dutch Settlement", "River Dam", "Irrigated Rice", "Mine", "Fort"]:
 			if before.get(kind, 0) != after.get(kind, 0):
 				changed[kind] = true
@@ -851,6 +884,8 @@ func _apply_building_changes(state: Dictionary, old: Dictionary, changes: Dictio
 	if changed.has("River Dam") or changed.has("Irrigated Rice"): waterworks.apply_snapshot(state, false, changes)
 	if changed.has("Mine"): mines.apply_snapshot(state, false, changes)
 	if changed.has("Fort"): forts.apply_snapshot(state, overlay_layer.settlement_development, changes)
+	if frontier and _frontier_towns != null: _frontier_towns.apply_snapshot(state, overlay_layer.settlement_development, changes)
+	if frontier and _frontier_life != null: _frontier_life.apply_snapshot(state, overlay_layer.settlement_development, changes)
 	if korea and _korea != null: _korea.apply_snapshot(state, overlay_layer.settlement_development, changes)
 	if districts: building_layer.apply_snapshot(state, false, changes)
 
@@ -901,6 +936,9 @@ func refresh_after_metadata_edit() -> void:
 
 func _refresh_overlay_options() -> void:
 	if _korea != null: _korea.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _frontier_towns != null: _frontier_towns.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _frontier_trade != null: _frontier_trade.set_camera(zoom,offset,size,landscape_layer.mode)
 	if _ming_towns != null: _ming_towns.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	if _ming_heritage != null: _ming_heritage.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	if _ming_water != null: _ming_water.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
@@ -947,6 +985,7 @@ func _apply_camera() -> void:
 		background_layer.set_view_zoom(zoom)
 		landscape_layer.set_view_zoom(zoom)
 		if _korean_rivers != null: _korean_rivers.set_view_zoom(zoom)
+		if _frontier_relief != null: _frontier_relief.set_zoom(zoom)
 		if _ming_water != null: _ming_water.set_view_zoom(zoom)
 		_balance_atlas(landscape_layer.mode)
 		road_layer.set_zoom(zoom)

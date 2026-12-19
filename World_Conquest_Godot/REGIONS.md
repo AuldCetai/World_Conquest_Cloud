@@ -110,3 +110,7 @@ engine\Godot.exe --path . --script res://tools/regression_japan_fog_toggle.gd --
 ```
 
 The compatibility test also accepts `--v258-save=<absolute file>` for an original v258 fixture. Build `tools/regression_ryukyu_ferries.cpp` as a standalone C++20 program with `native/vendor` on the include path. Run it from the project directory.
+
+## East Asia 1400
+
+The active Japan campaign now uses campaign_frontier.json with four additional survey sheets. See [regional design, geography credits and bake order](data/regions/frontier/SOURCES.md) for the new build steps, compatibility rules and focused tests. Earlier maps remain available to their own save files.

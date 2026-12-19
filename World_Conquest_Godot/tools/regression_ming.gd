@@ -88,10 +88,10 @@ func run() -> void:
 	await settle()
 	map = app.world_map
 	print("Loaded ",map.data.province_ids.size()," ",app.state.get("mandate",{}))
-	check(map.data.province_ids.size()==6062,"6,062 locations")
+	check(map.data.province_ids.size()==entry.locations,"Complete chart")
 	check(app.state.get("mandate",{}).get("vassals",[]).size()==16,"16 vassals")
 	check(app._imperial_button.text=="Mandate","Imperial UI active")
-	check(map.data.modules.size()==3,"all packs")
+	check(map.data.modules.size()==(4 if entry.has("ming_map") else 3),"all packs")
 	check(map._ming_water.river_count>=54,"water loaded")
 	check(map._ming_towns!=null,"town layer")
 	check(map._ming_relief!=null,"relief layer")

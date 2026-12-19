@@ -70,7 +70,7 @@ template<size_t N> inline void unpack_numbers(json& v,const std::array<const cha
     for(size_t i=0;i<N;++i)result[keys[i]]=number(v,i);
     v=std::move(result);
 }
-inline double weather(const json& p,std::string_view kind,double fallback=1.) {
+inline double baseline_weather(const json& p,std::string_view kind,double fallback=1.) {
     const auto it=p.find("weather_effects");
     if(it==p.end())return fallback;
     if(it->is_binary()){
@@ -80,9 +80,20 @@ inline double weather(const json& p,std::string_view kind,double fallback=1.) {
     auto v=it->find(kind);
     return v!=it->end()&&v->is_number()?v->get<double>():fallback;
 }
+inline double weather(const json& p,std::string_view kind,double fallback=1.) {
+    const double normal=baseline_weather(p,kind,fallback);
+    auto hit=p.find("storm_damage");
+    if(hit==p.end())return normal;
+    const double loss=hit->get<double>()*.01;
+    if(kind=="production")return normal*(1.-loss);
+    if(kind=="supply")return normal*(1.-.6*loss);
+    if(kind=="movement")return normal*(1.+.5*loss);
+    return normal;
+}
 inline json weather_view(const json& p) {
     auto v=p.at("weather_effects");
     unpack_numbers(v,weather_keys);
+    if(p.contains("storm_damage"))for(const auto key:{"production","supply","movement"})v[key]=weather(p,key);
     return v;
 }
 // Preserve the last recorded social partition. It may date from before a

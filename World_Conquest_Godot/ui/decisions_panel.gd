@@ -10,6 +10,7 @@ func configure(app: Control) -> void:
 	var data:=Native.invoke("actors");stamp=_signature(data);var country:=Native.invoke("country")
 	for id: String in data.decisions:
 		var spec: Dictionary=data.decisions[id]
+		if spec.get("requires_shogun",false) and app.map_catalog.countries.get(app.state.player_tag,{}).get("region_pack","") == "frontier": continue
 		var row:=HBoxContainer.new();add_child(row)
 		var button: Button=app._button(row,str(spec.name),func():await app._act("decision",{"decision":id}))
 		button.custom_minimum_size=Vector2(280,36)

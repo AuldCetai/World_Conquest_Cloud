@@ -1,5 +1,6 @@
 #pragma once
 #include "province_ram.hpp"
+#include "frontier.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -42,7 +43,9 @@ inline void refresh_social_status(nlohmann::json& p) {
     const bool inhabited = p.value("habitable", false) && !p.value("water", false) && total > 0;
     json counts = {{"Urban", 0}, {"Rural", 0}, {"Elite", 0}, {"Nomads", 0}};
     if (inhabited) {
-        const double nomad_share = neutral ? 1.0 : profile.value("nomad_share", 0.0);
+        // A self-governing fishing village and a seasonal hunting range
+        // can both be politically neutral. Keep the survey's own mix.
+        const double nomad_share = neutral && !frontier::member(p) ? 1.0 : profile.value("nomad_share", 0.0);
         const long long nomads = std::clamp(std::llround(total * nomad_share), 0LL, total);
         const long long elite = neutral ? 0 : std::min(total - nomads,
             static_cast<long long>(std::floor(total * profile.value("elite_share", .015))));

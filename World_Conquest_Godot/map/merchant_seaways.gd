@@ -21,7 +21,10 @@ var open_routes := 0
 func setup(data) -> void:
 	name = "MerchantSeaways"
 	hide()
-	var file := FileAccess.open(FLEET,FileAccess.READ)
+	var chart_path := FLEET
+	for pack: Dictionary in data.scenario.get("region_modules",[]):
+		if pack.id == "frontier": chart_path = "res://data/regions/frontier/merchant_fleet.bin"
+	var file := FileAccess.open(chart_path,FileAccess.READ)
 	if not file or file.get_buffer(8).get_string_from_ascii()!="WCFLEET1":
 		push_error("Missing or invalid merchant routes")
 		return

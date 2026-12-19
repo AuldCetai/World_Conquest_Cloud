@@ -1,4 +1,5 @@
 #pragma once
+#include "frontier.hpp"
 #include "sim_jobs.hpp"
 // Native C++17 campaign port. Source: v235 core/{manpower,movement,
 // military_logistics,campaign_combat,campaign_attrition,war_campaign}.py.
@@ -2109,7 +2110,7 @@ inline json military_summary(const json& w,const std::string& tag) {
             if(*u.second_site)buildings.push_back(u.second_site);
             const int sites=training_counts[i];
             const auto missing=requirements(u,&country);
-            roster.push_back({{"id",u.id},{"name",u.name},{"code",u.code},{"group",u.group},
+            roster.push_back({{"id",u.id},{"name",frontier::unit_name(country,u.id,u.name)},{"code",u.code},{"group",u.group},
                 {"gold",u.gold},{"days",u.days},{"travel",u.travel},{"upkeep",u.upkeep},{"daily",u.daily},
                 {"fire",real(object(phases,"Fire"),u.id,u.fire)},{"shock",real(object(phases,"Shock"),u.id,u.shock)},
                 {"foreign",u.foreign},{"buildings",std::move(buildings)},{"sites",sites},{"requires",std::move(needed)},{"requirement",requirements(u)},

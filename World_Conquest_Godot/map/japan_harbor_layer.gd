@@ -2,6 +2,8 @@ extends Node2D
 ## Retained, strictly overhead harbor plans. The offline baker reserves the
 ## largest sea and land footprints and supplies a road-aligned driveway.
 const DATA := "res://data/scenarios/japan_1400/harbors.json"
+const FrontierQuay = preload("res://map/frontier_quays.gd")
+var _regional: FrontierQuay
 const FEATHER := 0.065
 var records: Array[Dictionary] = []
 var levels := {}
@@ -208,13 +210,15 @@ func _strip(path: Array, width: float, tint: Color, inset := 0) -> void:
 func _pier(x: float, base: float, tip: float, width: float) -> void:
 	var length := tip-base
 	var mid := (base+tip)*.5
+	var timber := _regional.wood if _regional else Color("#c79a5e")
+	var plank := timber.lightened(.20) if _regional else Color("#dcaf74")
 	_rect(x+.07,mid+.06,width+.14,length+.09,Color("#26363695"))
 	_rect(x,mid,width+.08,length+.07,Color("#51371d"))
-	_rect(x,mid,width,length,Color("#ac8050"))
+	_rect(x,mid,width,length,timber.darkened(.24) if _regional else Color("#ac8050"))
 	var steps := ceili(length/.17)
 	for i in steps:
 		var y := base + length * (i+.5) / steps
-		_rect(x,y,width-.03,.81*length/steps,Color("#c79a5e") if i%3 else Color("#dcaf74"))
+		_rect(x,y,width-.03,.81*length/steps,timber if i%3 else plank)
 	for sign_x in [-1,1]:
 		var edge: float = x + sign_x*width*.5
 		_rect(edge,mid,.055,length,Color("#7e5736"))
@@ -225,6 +229,9 @@ func _pier(x: float, base: float, tip: float, width: float) -> void:
 			_rect(edge-.01,y-.01,.085,.085,Color("#efd6a4") if _tier>=7 else Color("#cfa673"))
 
 func _warehouse(x: float, y: float, w: float, h: float, red: bool) -> void:
+	if _regional:
+		_regional.store(self,Vector2(x,y),Vector2(w,h),red)
+		return
 	# Hip roofs with long ridge tiles, eaves and raised end caps, seen vertically.
 	_rect(x+.09,y+.09,w+.12,h+.12,Color("#38241787"))
 	_rect(x,y,w+.05,h+.05,Color("#382d27"))
@@ -258,6 +265,10 @@ func _hull(shape: PackedVector2Array, color: Color) -> void:
 func _ship(x: float, y: float, size: float, angle: float, sail: bool) -> void:
 	var saved := _frame
 	_frame = saved * Transform2D(angle,Vector2.ONE*size,0.,Vector2(x,y))
+	if _regional:
+		_regional.boat(self,sail)
+		_frame = saved
+		return
 	var hull := PackedVector2Array([Vector2(-.18,-.78),Vector2(.18,-.78),Vector2(.27,-.32),
 		Vector2(.27,.29),Vector2(.16,.59),Vector2(0,.84),Vector2(-.16,.59),Vector2(-.27,.29),Vector2(-.27,-.32)])
 	_hull(Transform2D(0.,Vector2(1.21,1.08),0.,Vector2(.055,.04))*hull,Color("#164245bf"))
@@ -281,12 +292,18 @@ func _plan(row: Dictionary, level: int, island: bool = false, stage: int = 0) ->
 	_indices = PackedInt32Array()
 	_tier = level
 	_frame = Transform2D.IDENTITY
+	# Only new regional quays opt in. Authored trading islands keep their own art.
+	if level > 0 and not island and _data != null:
+		var district: Dictionary = _data.provinces.get(row.province,{})
+		if district.get("region_pack","") == "frontier":
+			_regional = FrontierQuay.new(district)
 	var board := Transform2D.IDENTITY
 	_shore(row,level,island)
 	if island:
 		board = _trading_island(row.narrow,stage)
 	elif level>0:
 		_docks(level,row.narrow)
+	_regional = null
 	plan_builds += 1
 	return {"level":level, "island":island, "stage":stage, "board":board,
 		"vertices":_vertices, "uv":_uv, "colors":_colors, "indices":_indices, "base":0}
@@ -369,12 +386,14 @@ func _shore(row: Dictionary, level: int, island: bool = false) -> void:
 		var w := minf(4.44,1.52+.58*level)
 		_rect(0,-.42,w,.84,Color("#967044b5"))
 		_rect(0,-.39,w-.12,.64,Color("#c9ae80"))
-		if row.get("public_road",false):
-			var stores := _quay_stores(row,level,island)
+		if _regional or row.get("public_road",false):
+			# Use the surveyed approach even for private landing lanes.
+			var stores := _quay_stores(row,maxi(level,2),island)
 			for i in stores.size():
 				var rect := stores[i]
 				var center := rect.get_center()
-				_warehouse(center.x,center.y,rect.size.x,rect.size.y,i==2 or (i==1 and level>=8))
+				var footprint := rect.size * (.78 if _regional and level == 1 else 1.)
+				_warehouse(center.x,center.y,footprint.x,footprint.y,i==2 or (i==1 and level>=8))
 		else:
 			if level >= 2:
 				_warehouse(-1.22,-.83,1.36,.79,false)

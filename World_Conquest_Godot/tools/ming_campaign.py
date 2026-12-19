@@ -41,7 +41,7 @@ def patchwork(points,land):
     assert g.is_valid(cells).all()
     return cells
 
-def geometry(cells):
+def geometry(cells, pid=pid):
     module={'schema':1,'id':'ming','polygons':{},'triangles':{},'render_edges':[],'ferries':[],
         'march_routes':{},'road_paths':{},'towns':{},'fort_sites':{},'harbors':[]}
     edges={}; shared=collections.defaultdict(list)

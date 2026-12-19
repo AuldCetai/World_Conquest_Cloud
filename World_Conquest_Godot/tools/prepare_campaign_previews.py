@@ -177,7 +177,7 @@ def prepare(scenario):
     scale = min(1280 / world['width'], 720 / world['height'])
     japan = scenario['id'] == 'japan_1400'
     if japan:
-        scale = min(scale * 2, 4096 / width)
+        scale = min(scale * 2, (5120 if width > 12000 else 4096) / width)
     palette = japan_palette(world) if japan else {}
     size = (round(width * scale), round(height * scale))
     def project(x, y):
@@ -189,6 +189,7 @@ def prepare(scenario):
     if any(m['id']=='korea' for m in world.get('region_modules',[])):
         # Draw on every visible map mode. The hit map stays empty here.
         mask='ming' if any(m['id']=='ming' for m in world['region_modules']) else 'korea'
+        if any(m['id']=='frontier' for m in world['region_modules']): mask='frontier'
         unknown=json.loads((ROOT/'data/regions'/mask/'unknown_lands.json').read_bytes())
         for ring in unknown['rings']:
             points=[project(x,y) for x,y in ring]

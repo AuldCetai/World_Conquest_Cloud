@@ -1,5 +1,6 @@
 #pragma once
 #include "events.hpp"
+#include "frontier_events.hpp"
 #include "japan_event_conditions.hpp"
 #include <map>
 #include <vector>
@@ -64,12 +65,12 @@ class Catalog {
     std::map<string,std::size_t> ids_;
     std::map<string,string> categories_;
     static void copy_art(const json& source,json& dest) {
-        for(const auto* key:{"shiba_art","court_art"})
+        for(const auto* key:{"shiba_art","court_art","regional_art"})
             if(source.contains(key))dest[key]=source.at(key);
     }
 public:
     bool enabled()const{return !ids_.empty();}
-    void configure(const json& source) {
+    void configure(const json& source, const json& regional=json()) {
         ids_.clear();categories_.clear();events_=json::array();
         if(source.empty())return;
         if(source.at("schema_version")!="1.0")throw std::invalid_argument("Unknown Japan event schema");
@@ -80,6 +81,13 @@ public:
                !categories_.count(str(e,"category")) || number(e,"number")<1 || number(e,"number")>jp_conditions::last_catalog_number)
                 throw std::invalid_argument("Invalid Japan event definition");
             events_.push_back(e);
+        }
+        if(!regional.empty())for(const auto& story:regional.at("stories")){
+            auto definition=frontier_events::definition(story,regional.at("policies"));
+            if(!ids_.emplace(str(definition,"id"),events_.size()).second ||
+               !categories_.count(str(definition,"category")) || number(definition,"regional_art",-1)<0 ||
+               number(definition,"regional_art")>=36)throw std::invalid_argument("Invalid regional story");
+            events_.push_back(std::move(definition));
         }
         for(const auto& e:events_)for(const auto& opt:e.at("options")) {
             const auto& follow=object(opt,"followup");
@@ -193,7 +201,8 @@ public:
             return json{{"ok",true}};
         };
         if(!ids_.count(id) || !eligible_date(get(id),history,year,month) ||
-            jp_conditions::target(w,tag,get(id),target)!=target) {
+            str(get(id),"regional_style")!=frontier_events::style(w,tag) ||
+            (!get(id).contains("regional_style") && jp_conditions::target(w,tag,get(id),target)!=target)) {
             log(w,id+" – conditions have changed.");
             return close("Conditions have changed. The event ended without further consequences.");
         }
@@ -219,7 +228,9 @@ public:
         const auto tag=str(w,"player_tag");
         if(!rng.at("pending").empty() || military_detail::neutral(tag))return;
         const auto& country=w.at("countries").at(tag);
-        if(country.value("eliminated",false) || ming::member(country))return;
+        if(country.value("eliminated",false))return;
+        const auto local=frontier_events::style(w,tag);
+        if(local.empty() && frontier::external(country))return;
         const auto& provinces=w.at("provinces");
         if(std::none_of(provinces.begin(),provinces.end(),[&](const json& p){
             return p.at("owner")==tag && military_detail::national_land(p);
@@ -235,9 +246,15 @@ public:
         const double mean=average(history,month);
         std::optional<jp_conditions::Context> scope;
         auto valid=[&](const json& definition,const json& previous=json()) -> json {
-            if(!eligible_date(definition,history,year,month))return nullptr;
-            if(!scope)scope.emplace(w,tag);
-            auto target=scope->target(definition,previous);
+            if(str(definition,"regional_style")!=local || !eligible_date(definition,history,year,month))return nullptr;
+            json target;
+            if(local.empty()){
+                if(!scope)scope.emplace(w,tag);
+                target=scope->target(definition,previous);
+            }else{
+                if(!frontier_events::in_season(definition,w.at("date")))return nullptr;
+                target={{"province",str(country,"capital")}};
+            }
             if(target.is_null())return nullptr;
             for(const auto& choice:definition.at("options"))
                 if(available(w,tag,choice,target,mean))return target;
