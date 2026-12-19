@@ -560,7 +560,7 @@ private:
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);
-        state_finance::daily(state);state_finance::refresh_if_needed(state);
+        state_finance::daily_and_refresh(state);
         // The Korean and Ming frontiers are far from court. Province authority is
         // only known after the first finance pass, well after the levy seed.
         // Cap that seed before play, without granting recruits or touching saves.
@@ -820,15 +820,22 @@ private:
         actors::daily(state);
         country_annual_reforms(state);
         monthly_maintenance();
+        std::optional<std::set<std::string>> active_realms;
         {
             std::optional<military_detail::CapitalScope> observed;
             military_tick(state, next, state.at("date").at("day") == 1,state.at("id")=="japan_1400"?&observed:nullptr);
             military_ai_step(state, state.at("player_tag"), true);
+            if(observed)active_realms=observed->view().active;
         }
         ai_tactical_capabilities(state,state.at("player_tag"));
         const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
-        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {military_reconcile_capitals(state);systems::refresh_religion(state);break;}
-        const auto outcomes = peace_ai_step(state, state.at("player_tag"), month_index());
+        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {
+            active_realms.reset();
+            military_reconcile_capitals(state);
+            systems::refresh_religion(state);
+            break;
+        }
+        const auto outcomes = peace_ai_step(state, state.at("player_tag"), month_index(),active_realms?&*active_realms:nullptr);
         for (const auto& surrender : outcomes.value("new_surrenders", json::array())) {
             if (surrender.value("requires_player_terms", false)) {
                 state["events"]["pending"].push_back({{"type", "peace"}, {"heading", "Unconditional Surrender"},
@@ -841,9 +848,11 @@ private:
         campaign_events::advance(state, event_rules, prices);
         const bool changed_by_events=japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
-        state_finance::daily(state);state_finance::refresh_if_needed(state);
+        // The finance census already visits every habitable territory after peace.
+        std::set<std::string> alive;
+        state_finance::daily_and_refresh(state,&alive);
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
-        check_victory();
+        check_victory(alive);
         economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty() || changed_by_events,live_accounts());
         intelligence_update(state,{},state.at("id")=="japan_1400");
     }
@@ -863,6 +872,10 @@ private:
         for (const auto& p : state.at("provinces")) {
             if (military_detail::national_land(p) && p.at("owner") != "Neutral") alive.insert(p.at("owner").get<std::string>());
         }
+        check_victory(alive);
+    }
+
+    void check_victory(const std::set<std::string>& alive) {
         if (!state.contains("ever_active")) state["ever_active"] = json::object();
         for (const auto& tag : alive) {
             state["ever_active"][tag] = true;

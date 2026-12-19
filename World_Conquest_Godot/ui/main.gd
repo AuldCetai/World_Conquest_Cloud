@@ -1487,7 +1487,8 @@ func advance(days: int) -> void:
 	if _quitting or state.is_empty():
 		return
 	var mode := current_map_mode if not world_map.borders_only and current_map_mode in NATIVE_MAP_MODES else ""
-	var response := Native.invoke("advance_background", {"days": days, "map_overlay": mode, "compact_snapshot": true})
+	var response := Native.invoke("advance_background", {"days": days, "map_overlay": mode,
+		"compact_snapshot": true, "map_base": int(state.get("map_frame", 0))})
 	if not response.get("ok", false):
 		_finish_advance(response)
 		return
@@ -1543,6 +1544,20 @@ func _finish_advance(response: Dictionary) -> void:
 		_message(response.get("message", "Could not advance."))
 		return
 	var before: Dictionary = state.get("date",{})
+	# A fresh start, load, or non-compact snapshot has no map_frame. Only
+	# reuse whole read-only layers from the exact frame the worker compared.
+	if response.has("reuse_map"):
+		var layers: Array = response.reuse_map
+		if response.map_base == state.get("map_frame") and state.has_all(layers):
+			for key: String in layers:
+				response[key] = state[key]
+			response.erase("reuse_map")
+			response.erase("map_base")
+		else:
+			var full := Native.invoke("snapshot")
+			if response.has("map_overlay"):
+				full.map_overlay = response.map_overlay
+			response = full
 	_render_state(response)
 	_maybe_autosave(before,state.get("date",{}))
 

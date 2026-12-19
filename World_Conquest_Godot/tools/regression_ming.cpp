@@ -1,11 +1,39 @@
 // Standalone C++20. Run from the game root. The optional argument overrides
 // the campaign JSON path. Everything, including save/restore, stays in memory.
 #include "native_test_support.hpp"
+#include "../native/map_transport.hpp"
 #include <cmath>
 #include <set>
 
 namespace md = wc::military_detail;
 using std::string;
+
+static void check_map_transport(const json& opening) {
+    wc::MapTransport transport;
+    json reply = {{"ok",true},{"day",1},{"visibility",opening.at("visibility")},
+                  {"settlement_buildings",opening.at("settlement_buildings")}};
+    check(json::parse(transport.encode(reply,json::object()))==reply,"Legacy reply changed");
+    json request = {{"compact_snapshot",true},{"map_base",0}};
+    auto first = json::parse(transport.encode(reply,request));
+    check(first.at("visibility")==reply.at("visibility") && !first.contains("reuse_map"),"Initial map missing");
+    request["map_base"]=first.at("map_frame");
+    reply["day"]=2;
+    auto second = json::parse(transport.encode(reply,request));
+    check(second.at("day")==2 && second.at("reuse_map").size()==2 &&
+          !second.contains("visibility") && !second.contains("settlement_buildings"),"Did not reuse map");
+    auto stale = json::parse(transport.encode(reply,request));
+    check(stale.contains("visibility") && !stale.contains("reuse_map"),"Stale frame reused");
+    request["map_base"]=stale.at("map_frame");
+    auto& sight=reply.at("visibility").begin().value();
+    sight=sight==0?2:0;
+    reply["settlement_buildings"]=json::object();
+    auto hidden = json::parse(transport.encode(reply,request));
+    check(hidden.at("visibility")==reply.at("visibility") && hidden.at("settlement_buildings").empty(),
+          "Changed sight or removed buildings lost");
+    request["map_base"]=hidden.at("map_frame");
+    transport.reset();
+    check(!json::parse(transport.encode(reply,request)).contains("reuse_map"),"Map reused after load");
+}
 
 static void check_chart(const json& map) {
     const auto& provinces = map.at("provinces");
@@ -45,6 +73,7 @@ static void campaign(const string& path) {
     wc::Simulation sim;
     const auto opening = sim.request(input);
     check(opening.at("ok"), "Ming start failed");
+    check_map_transport(opening);
     const auto& m = opening.at("mandate");
     check(m.at("holder") == "JMNG" && m.at("dynasty") == "Zhu" && m.at("emperor") == "Zhu Yunwen",
           "Incorrect opening imperial household");

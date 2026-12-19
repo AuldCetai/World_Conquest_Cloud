@@ -225,7 +225,8 @@ inline json peace_build_ai_offer(const json& w,const std::string& winner,const s
     const double balance=std::max(0.,real(object(object(w,"countries"),loser),"treasury"));long long gold=static_cast<long long>(std::min(std::floor(balance/4.),std::max(0.,std::trunc(war_score(w,winner,loser))*2.)));terms["gold"]=gold;while(gold&&!accepted()){gold=std::max(0LL,gold-5);terms["gold"]=gold;}return accepted()?offer:json();
 }
 
-inline json peace_ai_step(json& w,const std::string& human,int month_index){
+inline json peace_ai_step(json& w,const std::string& human,int month_index,
+                          const std::set<std::string>* active_realms=nullptr){
     using namespace peace_detail;const auto valid=peace_validate_state(w);if(!valid.value("ok",false))return valid;if(month_index<0)return failed("Invalid peace payment month.");peace_initialize(w);auto payments=peace_pay_reparations(w,month_index);if(!payments.value("ok",false))return payments;auto& ai=w["peace"]["ai"];const int today=day(w);auto out=result(true,"AI peace processed.");out["payments"]=payments["payments"];out["new_surrenders"]=json::array();out["settlements"]=json::array();if(number(ai,"last_day",-1)==today)return out;ai["last_day"]=today;
     const auto& military = object(w,"military");
     const auto& relations = object(military,"relations");
@@ -247,7 +248,12 @@ inline json peace_ai_step(json& w,const std::string& human,int month_index){
     std::vector<std::string> owners;for(const auto& country:w["countries"].items())if(country.key()!=human&&!neutral(country.key())&&!is_military_subject(str(object(subjects(w),country.key()),"kind")))owners.push_back(country.key());
     for(const auto& owner:owners){
         if(ai["surrenders"].contains(owner)){const auto victor=str(ai["surrenders"][owner],"victor");if(!war(w,owner,victor)){ai["surrenders"].erase(owner);ai["defeated_since"].erase(owner);w["countries"][owner]["unconditional_surrender"]=false;w["countries"][owner].erase("surrender_to");}else continue;}
-        if(personnel[owner]>0){ai["defeated_since"].erase(owner);continue;}
+        // A dormant tag cannot have a captured capital. Avoid looking for
+        // one across all provinces on each day of every war.
+        if(personnel[owner]>0 || (active_realms && !active_realms->count(owner))){
+            ai["defeated_since"].erase(owner);
+            continue;
+        }
         const auto cap=capital(w,owner);
         const auto captor=cap.empty()?"":controller(object(object(w,"provinces"),cap));
         // Rebel control counts as hostile for movement, but Neutral cannot

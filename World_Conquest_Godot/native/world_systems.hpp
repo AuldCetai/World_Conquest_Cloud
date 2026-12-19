@@ -72,8 +72,40 @@ inline double population(const json& p){return std::max(0.,num(p,"urban")+num(p,
 inline double share(const json& p,const std::string& faith){const auto& parts=obj(obj(p,"demographics"),"religions");double sum=0;for(const auto& v:parts)if(v.is_number())sum+=std::max(0.,v.get<double>());return sum>0?std::max(0.,num(parts,faith))/sum:0.;}
 inline std::string family(const json& w,const std::string& faith){return text(obj(rules(w),"religion_families"),faith,faith);}
 inline void refresh_religion(json& w){
-    std::map<std::string,double> people,faithful;
-    for(const auto& p:w["provinces"]){const auto tag=text(p,"owner");if(tag=="Neutral"||!p.value("habitable",false))continue;const auto& c=obj(obj(w,"countries"),tag);people[tag]+=population(p);faithful[tag]+=population(p)*share(p,text(c,"primary_religion"));}
+    // Keep the same province order for floating point totals. Fold the two
+    // demographic reads into one and evaluate each country's policy just once.
+    struct Faith {
+        std::string name, group;
+        double people=0., faithful=0., ht=1., he=1., disunity=0.;
+    };
+    struct Local { json* province; const Faith* policy; double heretic,heathen; };
+    std::map<std::string,Faith> policies;
+    for (const auto& [tag,c]:w.at("countries").items()) {
+        auto& faith=policies[tag];
+        faith.name=text(c,"primary_religion");
+        faith.group=family(w,faith.name);
+    }
+    const auto& groups=obj(rules(w),"religion_families");
+    std::vector<Local> locations;
+    locations.reserve(w.at("provinces").size());
+    for (auto& p:w.at("provinces")) {
+        const auto tag=text(p,"owner");
+        if(tag=="Neutral"||!p.value("habitable",false)) {
+            p["religious_unrest"]=0.;p["religious_supply"]=1.;continue;
+        }
+        auto& faith=policies[tag];
+        const auto& parts=obj(obj(p,"demographics"),"religions");
+        double total=0., heretic=0., heathen=0.;
+        for(const auto& v:parts)if(v.is_number())total+=std::max(0.,v.get<double>());
+        const double count=population(p);
+        faith.people+=count;
+        faith.faithful+=count*(total>0?std::max(0.,num(parts,faith.name))/total:0.);
+        for(const auto& [name,v]:parts.items())if(name!=faith.name&&v.is_number()) {
+            const double fraction=std::max(0.,v.get<double>())/std::max(.0001,total);
+            (state_finance::text_view(groups,name,name)==faith.group?heretic:heathen)+=fraction;
+        }
+        locations.push_back({&p,&faith,heretic,heathen});
+    }
     const int day=static_cast<int>(num(w,"day",1));
     double next_expiry=1e12;
     for(auto& entry:w["countries"].items()){
@@ -82,16 +114,17 @@ inline void refresh_religion(json& w){
         double heretic=num(c,"heretic_tolerance",-5),heathen=num(c,"heathen_tolerance",-5),authority=0;
         for(const auto& modifier:obj(c,"religious_modifiers"))if(num(modifier,"expires_day",1e12)>day&&meets_values(c,modifier)){heretic+=num(modifier,"heretic");heathen+=num(modifier,"heathen");authority+=num(modifier,"authority");}
         for(const auto& kind:{"government","national_values","national_ideas","laws"}){const auto& v=obj(c,kind);heretic+=num(v,"heretic_tolerance");heathen+=num(v,"heathen_tolerance");authority+=num(v,"authority_bonus");}
-        const double unity=people[entry.key()]>0?100.*faithful[entry.key()]/people[entry.key()]:100.;
+        auto& faith=policies.at(entry.key());
+        const double unity=faith.people>0?100.*faith.faithful/faith.people:100.;
         c["religious_unity"]=std::clamp(unity,0.,100.);c["effective_heretic_tolerance"]=heretic;c["effective_heathen_tolerance"]=heathen;c["effective_authority"]=std::clamp(num(c,"base_authority",100.)*(.5+.005*unity)+authority,0.,100.);
+        faith.ht=std::max(0.,.5-.1*heretic);
+        faith.he=std::max(0.,.5-.1*heathen);
+        faith.disunity=(100.-std::clamp(unity,0.,100.))/100.;
     }
     w["world_systems"]["next_policy_expiry"]=next_expiry;
-    for(auto& p:w["provinces"]){
-        const auto tag=text(p,"owner");if(tag=="Neutral"||!p.value("habitable",false)){p["religious_unrest"]=0.;p["religious_supply"]=1.;continue;}
-        const auto& c=obj(obj(w,"countries"),tag);const auto state_faith=text(c,"primary_religion");double heretic=0,heathen=0,total=0;
-        const auto& parts=obj(obj(p,"demographics"),"religions");for(const auto& v:parts)if(v.is_number())total+=std::max(0.,v.get<double>());
-        for(const auto& v:parts.items())if(v.key()!=state_faith&&v.value().is_number()){double f=std::max(0.,v.value().get<double>())/std::max(.0001,total);(family(w,v.key())==family(w,state_faith)?heretic:heathen)+=f;}
-        const double ht=std::max(0.,.5-.1*num(c,"effective_heretic_tolerance",-5)),he=std::max(0.,.5-.1*num(c,"effective_heathen_tolerance",-5)),disunity=(100.-num(c,"religious_unity",100))/100.;
+    for(const auto& [province,policy,heretic,heathen]:locations) {
+        auto& p=*province;
+        const double ht=policy->ht, he=policy->he, disunity=policy->disunity;
         p["religious_unrest"]=std::clamp(20*heretic*ht+25*heathen*he+5*disunity*(ht+he)/2.,0.,100.);
         p["religious_supply"]=std::clamp(1.-disunity*.2-(heretic+heathen)*.2,.5,1.);
     }

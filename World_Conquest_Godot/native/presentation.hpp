@@ -130,7 +130,12 @@ inline json battle_report(const json& w,const std::string& viewer,const std::str
 inline json tactical_markers(const json& world,const std::string& viewer,const json& observed) {
     using namespace military_detail;json markers=json::array();const auto& ps=object(world,"provinces");
     const auto& vision=intelligence_detail::state(world,viewer);auto visible=intelligence_detail::strings(intelligence_detail::array(vision,"visible"));
-    for(const auto& id:visible)if(ps.contains(id)&&fort(ps.at(id)))markers.push_back({{"kind","fort"},{"province",id}});
+    // Keep the observer's actual sight here even when the map is revealed.
+    intelligence_detail::ProvinceCursor provinces(ps,visible.size());
+    for(const auto& id:visible) {
+        const auto* p=provinces.next(id);
+        if(p&&fort(*p))markers.push_back({{"kind","fort"},{"province",id}});
+    }
     const auto& military=object(world,"military");
     for(const auto kind:{"battles","sieges"})for(const auto& item:object(military,kind).items())if(visible.count(item.key())&&(str(item.value(),"status")!="resolved"||(std::string(kind)=="battles"&&number(item.value(),"last_day",-999)>=day(world)-1))) {
         json marker={{"kind",std::string(kind)=="battles"?"battle":"siege"},{"province",item.key()},{"resolved",str(item.value(),"status")=="resolved"}};

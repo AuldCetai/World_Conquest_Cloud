@@ -1,5 +1,6 @@
 #include "vendor/gdextension_interface.h"
 #include "simulation.hpp"
+#include "map_transport.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -24,6 +25,7 @@ GDExtensionTypeFromVariantConstructorFunc unpack_string;
 GDExtensionVariantFromTypeConstructorFunc pack_string;
 GDExtensionPtrDestructor drop_name, drop_string;
 wc::Simulation campaign;
+wc::MapTransport map_transport;
 std::mutex request_mutex;
 std::future<std::string> pending_advance;
 std::atomic_bool cancel_advance{false};
@@ -42,7 +44,7 @@ std::string error_response(const std::exception& error) {
 
 std::string advance_on_worker(const wc::json& request) {
     try {
-        return campaign.request(request, &cancel_advance).dump();
+        return map_transport.encode(campaign.request(request, &cancel_advance), request);
     } catch (const std::exception& error) {
         return error_response(error);
     }
@@ -68,6 +70,7 @@ std::string dispatch(const void* input) {
             return R"({"ok":true})";
         }
         if (pending_advance.valid()) return R"({"ok":false,"message":"The campaign is advancing."})";
+        if (command == "start" || command == "load") map_transport.reset();
         if (command == "save") return campaign.save_text();
         if (command == "advance_background") {
             request["command"] = "advance";

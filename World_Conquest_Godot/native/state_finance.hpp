@@ -5,6 +5,7 @@
 #include <cmath>
 #include <limits>
 #include <map>
+#include <set>
 #include <functional>
 #include <stdexcept>
 #include <string>
@@ -157,6 +158,17 @@ inline void refresh_authority(json& w){
             p["authority"] = p.value("authority_recovering",false) ? std::min(num(p,"authority"),target) : target;
         }
         auto& details = p["authority_breakdown"];
+        // Packed provinces already own the seven-double buffer. Update it
+        // directly, keeping the expanded/modded object path below intact.
+        if (details.is_binary()) {
+            const std::array<double,7> values{base,money(distance),country.corruption,
+                occupation,country.religion,local,temporary};
+            static_assert(province_ram::authority_keys.size()==values.size());
+            auto& data = details.get_binary();
+            data.resize(values.size()*sizeof(double));
+            std::memcpy(data.data(),values.data(),data.size());
+            continue;
+        }
         if (!details.is_object()) details = json::object();
         details["base"] = base;
         details["distance"] = money(distance);
@@ -169,19 +181,50 @@ inline void refresh_authority(json& w){
     }
 }
 
-inline void refresh_if_needed(json& w){
+inline void recover_authority(json& p,int today,double rate){
+    if(!p.value("authority_recovering",false))return;
+    const int elapsed=std::max(0,today-static_cast<int>(num(p,"authority_day",today)));
+    p["authority_day"]=today;
+    const auto owner=text_view(p,"owner");
+    if(text_view(p,"controller",owner)!=owner)return;
+    const double target=num(p,"authority_target");
+    const double value=money(std::min(target,num(p,"authority")+elapsed*rate));
+    p["authority"]=value;
+    if(value>=target)p["authority_recovering"]=false;
+}
+
+inline void daily_loans(json& w);
+
+// Each province contributes to one signature in its original sorted order.
+// On day ticks derive the active countries, population and recovery changes
+// in this same traversal. Standalone refreshes must not advance any timers.
+inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive){
     const int today = day(w);
+    const double rate=daily_tick?setting(w,"authority_recovery_per_day",.25):0.;
     std::size_t signature=0;
     std::map<std::string_view,long long> residents;
     auto mix=[&](std::size_t value){signature^=value+0x9e3779b9+(signature<<6)+(signature>>2);};
     auto word=[&](std::string_view value){mix(std::hash<std::string_view>{}(value));};
     auto scalar=[&](double value){mix(std::hash<double>{}(value));};
-    for(const auto& item:obj(w,"provinces").items()){const auto& p=item.value();if(!land(p))continue;
-        const auto owner = text_view(p,"owner");word(item.key());word(owner);word(text_view(p,"controller",owner));
-        if (owner != "Neutral") residents[owner] += p.value("urban", 0LL) + p.value("rural", 0LL);
+    for(auto& item:w.at("provinces").items()){
+        auto& p=item.value();
+        if(daily_tick)recover_authority(p,today,rate);
+        if(!p.value("habitable",false))continue;
+        const auto owner=text_view(p,"owner");
+        // Victory counts all habitable land. Its test intentionally precedes
+        // finance's additional water and impassable exclusions.
+        const bool excluded=p.value("water",false)||p.value("impassable",false);
+        if(owner!="Neutral"){
+            auto& population=residents[owner];
+            if(!excluded)population+=p.value("urban",0LL)+p.value("rural",0LL);
+        }
+        if(excluded)continue;
+        word(item.key());word(owner);word(text_view(p,"controller",owner));
         scalar(num(p,"base_authority",100));scalar(num(p,"authority_local_modifier"));scalar(num(p,"x"));scalar(num(p,"y"));scalar(num(obj(p,"buildings"),"Courthouse"));scalar(development(p));
         const auto modifiers = p.find("authority_modifiers");
         if(modifiers != p.end()) for(const auto& m:*modifiers){const double expiry = num(m,"expires_day");if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}}}
+    if(alive)for(const auto& [owner,count]:residents)alive->emplace(owner);
+    if(daily_tick)daily_loans(w);
     for(auto& item:w.at("countries").items()){
         auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));
         const auto found = residents.find(item.key());
@@ -190,6 +233,8 @@ inline void refresh_if_needed(json& w){
     auto& receipt=w["governance_finance"];
     if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){refresh_authority(w);receipt["authority_signature"]=signature;}
 }
+inline void refresh_if_needed(json& w){refresh_inputs(w,false,nullptr);}
+inline void daily_and_refresh(json& w,std::set<std::string>* alive=nullptr){refresh_inputs(w,true,alive);}
 
 inline json borrow(json& w,const std::string& tag){
     auto& c=w["countries"][tag];if(num(c,"bankrupt_until",-1)>day(w))return result(false,"Credit is closed during bankruptcy.");
@@ -226,13 +271,7 @@ inline void settle(json& w,const std::string& tag){
     auto& c=w["countries"][tag];for(int attempt=0;num(c,"treasury")<0&&attempt<5;++attempt)if(!borrow(w,tag).value("ok",false))break;
     if(num(c,"treasury")<0)bankrupt(w,tag);
 }
-inline void daily(json& w){
-    for(auto& p:w["provinces"])if(p.value("authority_recovering",false)){
-        const int elapsed=std::max(0,day(w)-static_cast<int>(num(p,"authority_day",day(w))));p["authority_day"]=day(w);
-        if(text(p,"controller",text(p,"owner"))!=text(p,"owner"))continue;
-        p["authority"]=money(std::min(num(p,"authority_target"),num(p,"authority")+elapsed*setting(w,"authority_recovery_per_day",.25)));
-        if(num(p,"authority")>=num(p,"authority_target"))p["authority_recovering"]=false;
-    }
+inline void daily_loans(json& w){
     if(num(obj(w,"governance_finance"),"last_day",-1)>=day(w))return;w["governance_finance"]["last_day"]=day(w);
     const int year=static_cast<int>(num(obj(w,"date"),"year",1400));
     for(auto& c:w["countries"].items())if(c.key()!="Neutral"){auto& v=c.value();
@@ -240,6 +279,12 @@ inline void daily(json& w){
         std::vector<std::string> due;for(const auto& l:obj(v,"loans").items())if(num(l.value(),"due_day")<=day(w))due.push_back(l.key());
         for(const auto& id:due){const int deadline=static_cast<int>(num(v["loans"][id],"due_day"));if(repay(w,c.key(),id).value("ok",false)){}else if(day(w)>=deadline+setting(w,"repayment_grace_days",30)){bankrupt(w,c.key());break;}else if(deadline==day(w))log(w,c.key(),"Loan overdue: repay within the 30-day grace period to avoid bankruptcy.");}
     }
+}
+inline void daily(json& w){
+    const int today=day(w);
+    const double rate=setting(w,"authority_recovery_per_day",.25);
+    for(auto& p:w["provinces"])recover_authority(p,today,rate);
+    daily_loans(w);
 }
 inline void ai(json& w,const std::string& tag,double monthly_net){
     auto& c=w["countries"][tag];if(tag==text(w,"player_tag"))return;
