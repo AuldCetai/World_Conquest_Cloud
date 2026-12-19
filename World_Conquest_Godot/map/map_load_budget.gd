@@ -1,6 +1,6 @@
 extends RefCounted
 
-const SLICE_USEC := 6000
+var slice_usec := 6000
 var cancelled := false
 var paced := true
 var paused_usec := 0
@@ -12,4 +12,4 @@ func yield_if_needed(tree: SceneTree) -> void:
 		await tree.process_frame
 		var resumed := Time.get_ticks_usec()
 		paused_usec += resumed - now
-		_deadline = resumed + SLICE_USEC
+		_deadline = resumed + slice_usec

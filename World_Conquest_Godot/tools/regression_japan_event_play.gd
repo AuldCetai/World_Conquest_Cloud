@@ -112,11 +112,9 @@ func verify():
 	frozen(result.day,1,true)
 	check(app._files.autosave(native.invoke_raw("save"))==OK,"Save decision for paused replay")
 	click("Choice"+str(choice))
-	app._show_next_event()
-	await settle()
-	frozen(result.day,1,true)
-	check(app.state.events[0].type=="jp_outcome","Follow-up holds the same pause")
-	click("Understood")
+	# Choices now resolve in the same response, without a second outcome dialog.
+	check(app.state.events.is_empty() and not is_instance_valid(app.event_dialog),"Decision closes on the original day")
+	check(app.state.day==result.day,"Closing a decision never advances the calendar")
 	check(app._clock_running() and not app._max_speed_running and is_equal_approx(app.timer.wait_time,app.DAY_INTERVALS[0]),"Last event resumes at speed 1")
 	key(KEY_SPACE)
 	key(KEY_KP_3)
@@ -156,12 +154,12 @@ func verify():
 	frozen(result.day,2,false)
 	button.pressed.emit()
 	await settle()
-	check(app.state.events[0].type=="jp_outcome" and app.state.events[0].description.begins_with(pending.options[choice].label),"Decision resolved")
-	app._show_next_event()
-	await snap("outcome")
-	app.event_dialog.find_child("Understood",true,false).pressed.emit()
-	await settle()
+	check(app.state.events.is_empty() and not is_instance_valid(app.event_dialog),"Paused decision resolved")
+	await snap("resolved")
 	check(not app._clock_running() and app._clock_level==2 and app.state.day==result.day,"Stay paused after outcome")
+	var full := native.invoke("snapshot")
+	for field in ["visibility","territory_owner","territory_controller","settlement_buildings","map_markers","events"]:
+		check(app.state[field]==full[field],"Resolved event matches authoritative "+field)
 	var saved: Dictionary = native.invoke("save")
 	var total_in := 0
 	var total_out := 0
@@ -187,6 +185,7 @@ func verify():
 		check(report.is_visible_in_tree() and "Net migration" in report.tooltip_text, "Live society report")
 	var jp: Dictionary = saved.state.events.jp
 	check(jp.JASH.history.size()==1 and jp.JASH.choices.has(pending.id),"Exactly one choice applied")
-	check(jp.values().any(func(record):return record.get("history",[]).size()>0 and record!=jp.JASH),"AI also decides")
+	check(jp.keys()==["JASH"],"Only the player rolls decisions and tracks event income")
+	check(saved.state.events.objectives.keys().all(func(tag):return tag=="JASH"),"No AI secret objectives")
 	print("Playable event checks ",checks," errors ",errors)
 	quit(1 if errors else 0)

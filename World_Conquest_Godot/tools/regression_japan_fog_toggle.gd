@@ -101,10 +101,24 @@ func run() -> void:
 	check(initial.known.size() == initial.visibility.size() and initial.visible.size() == initial.visibility.size(), "Every opening location known and in sight")
 	check(initial.armies.any(func(a): return a.friendly and a.known_strength), "Known friendly strength")
 	check(initial.armies.any(func(a): return not a.friendly and not a.known_strength), "Foreign army contacts without strength disclosure")
-	var opening_ports := 94
+	var by_pack := {}
+	var expected := {}
+	for id: String in initial.settlement_buildings:
+		var level := int(initial.settlement_buildings[id].get("Harbor", 0))
+		if level <= 0: continue
+		var pack: String = map.data.provinces[id].get("region_pack", "japan")
+		by_pack[pack] = by_pack.get(pack,0)+1
+		expected[id] = level
+	var opening_ports := expected.size()
+	# Keep the original opening balance checks, including the regional packs.
+	var counts := {"japan":94}
 	for region: Dictionary in map.data.modules:
-		if region.id == "ryukyu": opening_ports += 18
-	check(map.harbor_layer.levels.size() == opening_ports, "All opening ports visible")
+		match region.id:
+			"ryukyu": counts.ryukyu = 18
+			"korea": counts.korea = 51
+			"ming": counts.ming = 61
+	check(by_pack == counts, "Opening harbors by region")
+	check(map.harbor_layer.levels == expected, "All opening ports match visible locations and levels")
 	check(app._borders_only_button.get_global_rect().end.x <= app._fog_button.get_global_rect().position.x and app._fog_button.get_global_rect().end.x <= app._music_bar.get_global_rect().position.x, "Fog fits between borders and music")
 	await capture("JapanRevealed")
 	await click(app._fog_button)

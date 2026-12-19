@@ -24,6 +24,7 @@ signal army_selected(army_id: String)
 signal armies_box_selected(ids: Array[String], additive: bool)
 signal view_changed(zoom_value: float, offset_value: Vector2)
 signal presentation_changed
+signal ownership_patched(ids: PackedStringArray)
 signal scenario_loaded(province_count: int)
 signal load_failed(message: String)
 
@@ -81,6 +82,9 @@ var weather_enabled := true
 var _preview: PanelContainer
 var _applied_zoom := -1.0
 var _hover_after_pan: Timer
+var _pan_cadence := 0.0
+var _last_pan_delta := 0.0
+var _prior_pan_delta := 0.0
 
 @onready var world: Node2D = $World
 @onready var background_layer: Node2D = $World/Background
@@ -113,7 +117,25 @@ func _ready() -> void:
 	get_window().focus_exited.connect(_cancel_map_input)
 	_previous_size = size
 
+# One slow day, a dialog or a shader upload should not teleport the view.
+# Smooth the time step, never the input vector. A held key follows sustained
+# FPS changes, while release and direction changes still take effect at once.
+func _pan_step_time(delta: float) -> float:
+	if delta <= 0.0: return 0.0
+	if _pan_cadence <= 0.0:
+		_pan_cadence = delta
+		_last_pan_delta = delta
+		_prior_pan_delta = delta
+	# A single missed refresh followed by a short frame used to change
+	# the next several pan steps. Use the middle interval of the last three.
+	var typical := clampf(delta, minf(_prior_pan_delta, _last_pan_delta), maxf(_prior_pan_delta, _last_pan_delta))
+	_prior_pan_delta = _last_pan_delta
+	_last_pan_delta = delta
+	_pan_cadence = lerpf(_pan_cadence, minf(typical, _pan_cadence * 2.0), .25)
+	return _pan_cadence
+
 func _process(delta: float) -> void:
+	var step_time := _pan_step_time(delta)
 	# Physical keys keep the familiar WASD layout independent of text input.
 	# Read them first: idle maps do no focus/modal traversal every frame.
 	var direction := Vector2(
@@ -128,7 +150,7 @@ func _process(delta: float) -> void:
 		return
 	# Offset is measured in screen pixels, so panning speed is independent of
 	# zoom and diagonal movement has the same speed as a single direction.
-	_pan(-direction.normalized() * keyboard_pan_speed * delta)
+	_pan(-direction.normalized() * keyboard_pan_speed * step_time)
 
 func visible_map_rect() -> Rect2:
 	var area := Rect2(Vector2.ZERO,size)
@@ -598,13 +620,13 @@ func set_borders_only(enabled: bool) -> void:
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 	if borders_only: set_borders_only(false)
-	overlay_layer.set_label_mode(mode)
+	# A daily thematic palette is independent of the scenery and labels.
+	# Updating colours does not require resubmitting the camera to every layer.
+	if overlay_layer.label_mode != mode: overlay_layer.set_label_mode(mode)
 	var normalized := "Terrain" if mode.to_lower() == "terrain" else mode
-	_set_scenery_mode(normalized)
-	building_layer.set_display(show_locations, normalized)
 	if political_layer.mode == normalized:
 		var previous: Dictionary = political_layer.mode_values
-		if values == previous:
+		if is_same(values, previous) or values == previous:
 			return
 		var changed := PackedStringArray()
 		for id: String in values:
@@ -616,6 +638,8 @@ func set_map_mode(mode: String, values: Dictionary = {}) -> void:
 		political_layer.mode_values = values
 		political_layer.refresh(changed)
 		return
+	_set_scenery_mode(normalized)
+	building_layer.set_display(show_locations, normalized)
 	political_layer.mode = normalized
 	political_layer.mode_values = values
 	political_layer.refresh()
@@ -632,8 +656,9 @@ func set_armies(records: Array) -> void:
 	# Main marks selected armies in its state array in place. Keep an independent
 	# retained copy so the next comparison can detect those selection changes.
 	overlay_layer.armies = records.duplicate(true)
+	# Draw and every pick request the layout lazily. Coalesce army, tactical
+	# and camera updates in the same frame before placing any labels.
 	overlay_layer.army_markers.invalidate()
-	overlay_layer.refresh_army_layout()
 	if _japan and _preview.visible:
 		# Do not leave a tooltip on top of a newly arrived army.
 		if not overlay_layer.pick_army(_preview._point).is_empty(): _preview.cancel()
@@ -645,23 +670,35 @@ func apply_state(state: Dictionary) -> void:
 	if _weather != null: _weather.apply_snapshot(state)
 	var changed: Dictionary = {}
 	var owners_changed := false
+	var renamed := false
+	var transfers := PackedStringArray()
 	var capitals_changed := false
 	var development_changed := false
 	var visibility_changed := false
 	for field: String in ["territory_owner", "territory_controller"]:
 		var records: Dictionary = state.get(field, {})
-		if records.is_empty() or _territory_snapshot.get(field) == records:
+		var prior: Variant = _territory_snapshot.get(field)
+		if records.is_empty() or is_same(prior, records):
+			continue
+		var update_rows := records
+		var bases: Dictionary = state.get("_patch_base", {})
+		if bases.has(field) and is_same(bases[field], prior) and records.size() == data.province_ids.size():
+			update_rows = state.map_delta[field]
+		elif prior == records:
+			_territory_snapshot[field] = records
 			continue
 		if records.size() == data.province_ids.size():
 			_territory_snapshot[field] = records
 		else:
 			_territory_snapshot.erase(field)
 		var property := "owner" if field == "territory_owner" else "controller"
-		for id: Variant in records:
+		for id: Variant in update_rows:
 			var key := str(id)
 			if data.set_province_control(key, property, str(records[id])):
 				changed[key] = true
-				owners_changed = owners_changed or property == "owner"
+				if property == "owner":
+					owners_changed = true
+					if not is_same(update_rows, records): transfers.append(key)
 	var province_state: Dictionary = state.get("provinces", {})
 	if not province_state.is_empty():
 		_territory_snapshot.clear()
@@ -671,10 +708,15 @@ func apply_state(state: Dictionary) -> void:
 				if province_state[id].has(field) and data.set_province_control(str(id), field, str(province_state[id][field])):
 					changed[str(id)] = true
 					owners_changed = owners_changed or field == "owner"
-	if state.has("visibility") and state["visibility"] is Dictionary and data.visibility != state["visibility"]:
-		data.visibility = state["visibility"].duplicate()
-		overlay_layer.army_markers.invalidate()
-		visibility_changed = true
+	# A framed reply never mutates its layers in place. Retain the native
+	# references so reuse_map takes constant time even on the full Ming map.
+	# Editor and unframed snapshots still need defensive copies.
+	var framed := state.has("map_frame")
+	if state.get("visibility") is Dictionary and not is_same(data.visibility, state.visibility):
+		visibility_changed = data.visibility != state.visibility
+		if framed or visibility_changed:
+			data.visibility = state.visibility if framed else state.visibility.duplicate()
+		if visibility_changed: overlay_layer.army_markers.invalidate()
 	if state.has("player_tag"):
 		if player_tag != str(state["player_tag"]):
 			player_tag = str(state["player_tag"])
@@ -686,35 +728,53 @@ func apply_state(state: Dictionary) -> void:
 	var projects_changed: bool = _japan and overlay_layer.construction.update(overlay_layer, state)
 	if training_changed or (projects_changed and zoom >= overlay_layer.construction.MIN_ZOOM):
 		overlay_layer.queue_redraw()
-	if state.has("settlement_development") and overlay_layer.settlement_development != state.settlement_development:
-		overlay_layer.settlement_development = state.settlement_development.duplicate()
-		development_changed = true
+	if state.has("settlement_development") and not is_same(overlay_layer.settlement_development, state.settlement_development):
+		development_changed = overlay_layer.settlement_development != state.settlement_development
+		if framed or development_changed:
+			overlay_layer.settlement_development = state.settlement_development if framed else state.settlement_development.duplicate()
 	if state.has("settlement_layout_seed") and overlay_layer.settlement_layout_seed != int(state.settlement_layout_seed):
 		overlay_layer.settlement_layout_seed = int(state.settlement_layout_seed)
 		development_changed = true
-	if state.has("map_markers") and overlay_layer.tactical_records != state.map_markers:
-		overlay_layer.tactical_records = state.map_markers.duplicate(true)
-		overlay_layer.army_markers.invalidate()
-		overlay_layer.queue_redraw()
+	if state.has("map_markers") and not is_same(overlay_layer.tactical_records, state.map_markers):
+		var pins_changed: bool = overlay_layer.tactical_records != state.map_markers
+		if framed or pins_changed:
+			overlay_layer.tactical_records = state.map_markers if framed else state.map_markers.duplicate(true)
+		if pins_changed:
+			overlay_layer.army_markers.invalidate()
+			overlay_layer.queue_redraw()
 	for tag: String in state.get("countries", {}):
 		var country: Dictionary = state.countries[tag]
 		for field: String in ["name","short_name"]:
 			if data.countries.has(tag) and country.has(field) and data.countries[tag].get(field,"")!=country[field]:
-				data.countries[tag][field]=country[field];owners_changed=true
+				data.countries[tag][field] = country[field]
+				owners_changed = true
+				renamed = true
 		if data.countries.has(tag) and country.has("capital") and data.countries[tag].get("capital", "") != country.capital:
 			data.countries[tag]["capital"] = country.capital
 			capitals_changed = true
 	if not changed.is_empty():
 		political_layer.refresh(PackedStringArray(changed.keys()))
 		highlight_layer.queue_redraw()
-	if owners_changed or visibility_changed:
-		presentation_changed.emit()
-	if owners_changed:
-		border_layer.rebuild()
-		overlay_layer.rebuild_country_centers()
+	# A transfer in an acknowledged patch never changes map geometry. A
+	# change to fog, country metadata or an editor snapshot still rebases.
+	var local := framed and not transfers.is_empty() and province_state.is_empty() and not visibility_changed and not renamed
+	if local:
+		ownership_patched.emit(transfers)
+		border_layer.patch_owners(transfers)
+		overlay_layer.update_country_owners(transfers)
+		overlay_layer.queue_redraw()
+		for id: String in transfers:
+			if mines.is_previewing(id): mines.apply_snapshot(state, true)
+			if waterworks.is_previewing(id): waterworks.apply_snapshot(state, true)
+	else:
+		if owners_changed or visibility_changed:
+			presentation_changed.emit()
+		if owners_changed:
+			border_layer.rebuild()
+			overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
-	_apply_scenery(state,visibility_changed,owners_changed,development_changed)
+	_apply_scenery(state,visibility_changed,owners_changed and not local,development_changed)
 	if _japan and _preview.visible:
 		if visibility_changed or not changed.is_empty() or training_changed or projects_changed:
 			_preview.show_at(_preview._id, _preview._point)
@@ -722,7 +782,8 @@ func apply_state(state: Dictionary) -> void:
 			_preview.refresh()
 	var resized: bool = overlay_layer.compact_towns != forts.compact_towns
 	if resized: overlay_layer.compact_towns = forts.compact_towns
-	if owners_changed or visibility_changed or capitals_changed or development_changed or resized:
+	var seats_changed: bool = owners_changed and (not local or overlay_layer.affects_capitals(transfers))
+	if seats_changed or visibility_changed or capitals_changed or development_changed or resized:
 		overlay_layer.rebuild_markers()
 		overlay_layer.queue_redraw()
 
@@ -735,8 +796,25 @@ func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development
 	# Partial editor updates and observer changes always reach the layers.
 	if _japan and state.has_all(["player_tag","visibility","settlement_buildings","settlement_development","road_upgrades","mine_limits"]):
 		var current := [player_tag,state.road_upgrades,state.mine_limits,state.settlement_buildings]
-		if not sight and not ownership and not development and current == _scenery_snapshot: return
+		var previous := _scenery_snapshot
 		_scenery_snapshot = current
+		if not sight and not ownership and not development and previous.size() == 4 and previous[0] == player_tag:
+			var bases: Dictionary = state.get("_patch_base", {})
+			# A road order and completed buildings can share a day. Each layer
+			# can still use its own patch if both bases are acknowledged.
+			var same_roads := is_same(previous[1], current[1])
+			var same_buildings := is_same(previous[3], current[3])
+			if (is_same(previous[2], current[2])
+					and (same_roads or is_same(previous[1], bases.get("road_upgrades")))
+					and (same_buildings or is_same(previous[3], bases.get("settlement_buildings")))):
+				var roads: Dictionary = {} if same_roads else state.map_delta.road_upgrades
+				if not same_roads: road_layer.apply_snapshot(state, false)
+				if not same_buildings:
+					_apply_building_changes(state, previous[3], state.map_delta.settlement_buildings, roads)
+				elif not same_roads:
+					bridge_layer.apply_changes(state, roads, {})
+				return
+			if current == previous: return
 	else:
 		_scenery_snapshot = []
 	road_layer.apply_snapshot(state, sight)
@@ -748,6 +826,33 @@ func _apply_scenery(state: Dictionary, sight: bool, ownership: bool, development
 	forts.apply_snapshot(state,overlay_layer.settlement_development)
 	if _korea != null: _korea.apply_snapshot(state,overlay_layer.settlement_development)
 	building_layer.apply_snapshot(state, sight)
+
+# Market and AI work is staggered, so small building changes arrive often.
+# A district upgrade only invalidates layers which actually use that field.
+func _apply_building_changes(state: Dictionary, old: Dictionary, changes: Dictionary, roads: Dictionary) -> void:
+	var changed := {}
+	var lanes := {}
+	var korea := false
+	var districts := false
+	for id: String in changes:
+		var before: Dictionary = old.get(id, {})
+		var after: Dictionary = state.settlement_buildings.get(id, {})
+		if before.is_empty() != after.is_empty(): lanes[id] = true
+		var region: String = data.provinces.get(id, {}).get("region_pack", "")
+		korea = korea or region == "korea"
+		districts = districts or region not in ["korea", "ming"]
+		for kind: String in ["Harbor", "Artificial Island", "Dutch Settlement", "River Dam", "Irrigated Rice", "Mine", "Fort"]:
+			if before.get(kind, 0) != after.get(kind, 0):
+				changed[kind] = true
+	if not lanes.is_empty() or not roads.is_empty(): bridge_layer.apply_changes(state, roads, lanes)
+	if changed.has("Harbor") or changed.has("Artificial Island") or changed.has("Dutch Settlement"):
+		harbor_layer.apply_snapshot(state, false)
+		if _merchant_seas != null: _merchant_seas.refresh(data, harbor_layer.levels, false)
+	if changed.has("River Dam") or changed.has("Irrigated Rice"): waterworks.apply_snapshot(state, false, changes)
+	if changed.has("Mine"): mines.apply_snapshot(state, false, changes)
+	if changed.has("Fort"): forts.apply_snapshot(state, overlay_layer.settlement_development, changes)
+	if korea and _korea != null: _korea.apply_snapshot(state, overlay_layer.settlement_development, changes)
+	if districts: building_layer.apply_snapshot(state, false, changes)
 
 func set_display_options(options: Dictionary) -> void:
 	for key: String in ["show_country_names", "show_locations", "show_capitals", "show_armies"]:
@@ -832,6 +937,7 @@ func toggle_closeup() -> bool:
 
 func _apply_camera() -> void:
 	world.position = offset
+	if _japan: building_layer.set_camera(zoom, offset, size)
 	if _japan:
 		_clear_hover()
 		if _drag_button == 0: _hover_after_pan.start()

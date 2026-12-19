@@ -17,6 +17,7 @@ const SOURCES := [
 	[Vector2(392.081,1898.941),Vector2(396.027,1893.538),Vector2(384.205,1896.462),Vector2(388.52,1901.276),Vector2(396.198,1898.534),Vector2(393.408,1889.765),Vector2(384.283,1893.522),Vector2(386.018,1903.281),Vector2(389.602,1897.507)],
 ]
 var _paint: ShaderMaterial
+var _camera_zoom := Vector2.ZERO
 var _drift_bounds: Array[Rect2] = []
 
 static func bind_groves(paint: ShaderMaterial) -> void:
@@ -46,6 +47,7 @@ func setup(extent: Vector2) -> void:
 		# without keeping an off-screen grove active in neighbouring bays.
 		_drift_bounds.append(bounds.grow_individual(1.,4.8,14.6,3.))
 	_paint = ShaderMaterial.new()
+	_camera_zoom = Vector2.ZERO
 	_paint.shader = preload("res://map/sakura.gdshader")
 	var batch := MultiMeshInstance2D.new()
 	batch.material = _paint
@@ -53,15 +55,20 @@ func setup(extent: Vector2) -> void:
 	add_child(batch)
 
 func set_camera(zoom: float,shift: Vector2, dimensions: Vector2) -> void:
-	visible = false
 	var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(zoom)
-	if detail_zoom <= 5.5: return
+	if detail_zoom <= 5.5:
+		hide()
+		return
 	var view := Rect2(-shift / zoom, dimensions / zoom)
 	for bounds: Rect2 in _drift_bounds:
 		if view.intersects(bounds):
 			visible = true
-			_paint.set_shader_parameter("camera_zoom",Vector2(zoom,detail_zoom))
+			var value := Vector2(zoom,detail_zoom)
+			if value != _camera_zoom:
+				_camera_zoom = value
+				_paint.set_shader_parameter("camera_zoom",value)
 			return
+	hide()
 
 func show_time(t: float) -> void:
 	if visible: _paint.set_shader_parameter("seconds",t)

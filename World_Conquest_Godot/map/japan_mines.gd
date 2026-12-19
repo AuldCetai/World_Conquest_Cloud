@@ -71,11 +71,17 @@ func preview(id: String) -> void:
 	if old!="": _update(old)
 	if next!="": _update(next)
 
-func apply_snapshot(state: Dictionary, sight_changed: bool) -> void:
+func apply_snapshot(state: Dictionary, sight_changed: bool, changes: Dictionary = {}) -> void:
 	if _clearance==null: return
 	var player := str(state.get("player_tag",_observer))
 	var levels: Dictionary = state.get("settlement_buildings", _levels if player==_observer else {})
 	var caps: Dictionary = state.get("mine_limits", limits if player==_observer else {})
+	if not changes.is_empty() and not sight_changed and player==_observer:
+		_levels=levels
+		limits=caps
+		for id: String in changes:
+			if _plans.has(id) and (_active.has(id) or levels.get(id,{}).get("Mine",0)>0): _update(id)
+		return
 	if not sight_changed and player==_observer and levels==_levels and caps==limits: return
 	_levels=levels
 	limits=caps

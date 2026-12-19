@@ -10,10 +10,76 @@ static func read_json(path: String) -> Dictionary:
 	return data if data is Dictionary else {}
 
 static func invoke(command: String, arguments: Dictionary = {}) -> Dictionary:
-	var response = JSON.parse_string(invoke_raw(command, arguments))
+	return _decode(invoke_raw(command, arguments))
+
+static func _decode(raw: String) -> Dictionary:
+	var response = JSON.parse_string(raw)
 	return response if response is Dictionary else {"ok": false, "message": "Invalid simulation JSON."}
 
+# Godot's frame thread alone submits and collects work. The worker gets a
+# private response and a shallow snapshot of the immutable map layers.
+static var _decoded: Dictionary
+static var _decode_task := -1
+
+# Keep just one previous frame until the next decode. Dropping thousands
+# of replaced dictionary entries during _render_state used to stall the
+# camera. Only the private holder is cleared, never a shared snapshot.
+static var _retired := []
+
+static func _decode_frame(raw: String, base: Dictionary, retired: Array) -> void:
+	retired.clear()
+	var result := _decode(raw)
+	if result.has("map_delta") and result.get("map_base") == base.get("map_frame") and base.has_all(result.map_delta.keys()):
+		prepare_patches(result, base)
+	_decoded = result
+
+static func prepare_patches(response: Dictionary, base: Dictionary) -> void:
+	var bases := {}
+	for key: String in response.map_delta:
+		bases[key] = base[key]
+		var layer: Dictionary = base[key].duplicate()
+		var patch: Dictionary = response.map_delta[key]
+		for id: String in patch:
+			if patch[id] == null:
+				layer.erase(id)
+			else:
+				layer[id] = patch[id]
+		response[key] = layer
+	response["_patch_base"] = bases
+
+static func poll_advance(state: Dictionary) -> Dictionary:
+	if _decode_task != -1:
+		if not WorkerThreadPool.is_task_completed(_decode_task):
+			return {"pending": true}
+		return _collect_decode()
+	var raw := invoke_raw("poll_advance")
+	# Pending, cancelled and small replies are cheaper than scheduling a task.
+	if raw.length() < 16384:
+		return _decode(raw)
+	var retired := _retired
+	_retired = [state]
+	_decode_task = WorkerThreadPool.add_task(_decode_frame.bind(raw, state.duplicate(), retired), true, "Read campaign day")
+	if _decode_task == -1:
+		return _decode(raw)
+	return {"pending": true}
+
+static func _collect_decode() -> Dictionary:
+	WorkerThreadPool.wait_for_task_completion(_decode_task)
+	_decode_task = -1
+	var result := _decoded
+	_decoded = {}
+	return result
+
+static func discard_decode() -> void:
+	if _decode_task != -1:
+		_collect_decode()
+	_retired.clear()
+
 static func invoke_raw(command: String, arguments: Dictionary = {}) -> String:
+	# The native future is already consumed. Keep orders serialized until
+	# the UI can publish the corresponding day and signal day_advanced.
+	if _decode_task != -1 and command != "cancel_advance":
+		return JSON.stringify({"ok": false, "message": "The campaign is advancing."})
 	if not ClassDB.class_exists(NATIVE_CLASS):
 		GDExtensionManager.load_extension(LIBRARY)
 	if not ClassDB.class_exists(NATIVE_CLASS):

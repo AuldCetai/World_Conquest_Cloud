@@ -1,5 +1,6 @@
 #pragma once
 #include "province_ram.hpp"
+#include "sim_jobs.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -63,9 +64,54 @@ inline void initialize(json& w,bool new_campaign=false){
     }
 }
 
-// O(provinces + provinces * own authority sources); called on structural changes
-// or month ticks, not on camera/UI requests. No pathfinding or graph mutation.
-inline void refresh_authority(json& w){
+inline void recover_authority(json& p,int today,double rate);
+
+namespace authority_detail {
+// Scratch data is valid for this pass only. The ordered map stays fixed while
+// workers touch disjoint province objects. IDs and owner strings stay in place.
+struct Row {
+    json* province;
+    std::string_view id,owner,controller;
+    const json* modifiers=nullptr;
+    long long population=0;
+    double base=0.,local=0.,x=0.,y=0.,courts=0.,dev=0.;
+    bool habitable=false,eligible=false;
+};
+inline std::vector<Row> collect(json& w,bool census,bool daily_tick) {
+    auto& provinces=w.at("provinces");
+    const int today=day(w);
+    const double rate=daily_tick?setting(w,"authority_recovery_per_day",.25):0.;
+    std::vector<Row> rows;
+    rows.reserve(provinces.size());
+    for(auto it=provinces.begin();it!=provinces.end();++it)
+        rows.push_back({&*it,it.key()});
+    sim_jobs::parallel_for(rows.size(),96,[&](std::size_t begin,std::size_t end){
+        for(auto i=begin;i<end;++i){
+            auto& row=rows[i];
+            auto& p=*row.province;
+            if(daily_tick)recover_authority(p,today,rate);
+            row.habitable=p.value("habitable",false);
+            if(!row.habitable)continue;
+            row.owner=text_view(p,"owner");
+            row.eligible=!p.value("water",false)&&!p.value("impassable",false);
+            if(!row.eligible)continue;
+            if(census&&row.owner!="Neutral")
+                row.population=p.value("urban",0LL)+p.value("rural",0LL);
+            row.controller=text_view(p,"controller",row.owner);
+            row.base=num(p,"base_authority",100);
+            row.local=num(p,"authority_local_modifier");
+            row.x=num(p,"x");row.y=num(p,"y");
+            row.courts=num(obj(p,"buildings"),"Courthouse");
+            row.dev=development(p);
+            if(auto it=p.find("authority_modifiers");it!=p.end())row.modifiers=&*it;
+        }
+    });
+    return rows;
+}
+
+// O(provinces + provinces * own authority sources). Reuse the census on a
+// signature change rather than repeating every provincial JSON lookup.
+inline void refresh(json& w,const std::vector<Row>& rows){
     auto& provinces = w.at("provinces");
     const auto& settings = rules(w);
     const int today = day(w);
@@ -78,10 +124,9 @@ inline void refresh_authority(json& w){
     const double corruption_penalty = num(settings,"corruption_authority_penalty",.5);
     const double diagonal=std::max(1.,std::hypot(num(w,"width",2000),num(w,"height",1200)));
     struct Source { double x, y, strength; };
-    struct Location { json* province; double x, y; bool occupied; };
     struct CountryAuthority {
         std::vector<Source> sources;
-        std::vector<Location> locations;
+        std::size_t count = 0;
         double development = 0.;
         int courts = 0;
         double corruption = 0.;
@@ -97,46 +142,50 @@ inline void refresh_authority(json& w){
         country.corruption = -num(state,"corruption") * corruption_penalty;
         country.religion = (num(state,"effective_authority",100)-100.)*.15;
     }
-    for (auto& province : provinces) {
-        const auto owner = text_view(province,"owner");
-        if (!land(province) || owner == "Neutral") {
-            province["authority"] = 0.;
-            continue;
-        }
-        auto& country = countries[owner];
-        const double x = num(province,"x"), y = num(province,"y");
-        const bool occupied = text_view(province,"controller",owner) != owner;
-        const int courts = static_cast<int>(num(obj(province,"buildings"),"Courthouse"));
-        country.locations.push_back({&province,x,y,occupied});
-        country.development += development(province);
+    std::vector<const CountryAuthority*> jurisdictions(rows.size());
+    for (std::size_t i=0;i<rows.size();++i) {
+        const auto& row=rows[i];
+        if (!row.eligible || row.owner=="Neutral")continue;
+        auto& country = countries[row.owner];
+        jurisdictions[i]=&country;
+        const int courts = static_cast<int>(row.courts);
+        ++country.count;
+        country.development += row.dev;
         country.courts += courts;
-        if (courts > 0 && !occupied) country.sources.push_back({x,y,court_strength});
+        if (courts > 0 && row.controller==row.owner) country.sources.push_back({row.x,row.y,court_strength});
     }
     for (auto& entry : w.at("countries").items()) {
         const auto& country = countries.at(entry.key());
         auto& state = entry.value();
-        state["governed_territories"] = country.locations.size();
+        state["governed_territories"] = country.count;
         state["administrative_capacity"] = money(std::max(1.,base_capacity
             + country.development*development_capacity + country.courts*court_capacity
             + num(state,"administrative_capacity_modifier")));
         state["courthouse_count"] = country.courts;
     }
-    for (const auto& [owner, country] : countries) for (const auto& location : country.locations) {
+    // Source order and reduction order within a province are unchanged.
+    sim_jobs::parallel_for(rows.size(),64,[&](std::size_t begin,std::size_t end){
+      for (auto i=begin;i<end;++i) {
+        const auto& location=rows[i];
         auto& p = *location.province;
+        if(!jurisdictions[i]){p["authority"]=0.;continue;}
+        const auto& country=*jurisdictions[i];
+        const auto owner=location.owner;
+        const bool occupied=location.controller!=owner;
         double reach = 0.;
         for (const auto& source : country.sources) {
             const double d = std::hypot(location.x-source.x,location.y-source.y)/diagonal;
             reach = std::max(reach,source.strength-distance_scale*std::expm1(std::min(12.,d*distance_exponent)));
         }
         double temporary = 0.;
-        if(auto list=p.find("authority_modifiers");list!=p.end()){
-            for(const auto& modifier:*list)
+        if(location.modifiers){
+            for(const auto& modifier:*location.modifiers)
                 if(num(modifier,"expires_day")>today) temporary+=num(modifier,"amount");
         }
-        const double base = num(p,"base_authority",100);
-        const double local = num(p,"authority_local_modifier");
+        const double base = location.base;
+        const double local = location.local;
         const double distance = reach-100;
-        const double occupation = location.occupied ? -30. : 0.;
+        const double occupation = occupied ? -30. : 0.;
         const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+local+temporary,0.,100.));
         if (!p.contains("authority_owner")) {
             p["authority_owner"] = owner;
@@ -150,7 +199,7 @@ inline void refresh_authority(json& w){
             p["authority_day"] = today;
         }
         p["authority_target"] = target;
-        if (location.occupied) {
+        if (occupied) {
             p["authority"] = 0.;
             p["authority_recovering"] = true;
             p["authority_day"] = today;
@@ -178,7 +227,13 @@ inline void refresh_authority(json& w){
         details["local"] = local;
         details["temporary"] = temporary;
         if(province_ram::packed(p))province_ram::pack_numbers(details,province_ram::authority_keys);
-    }
+      }
+    });
+}
+} // namespace authority_detail
+
+inline void refresh_authority(json& w){
+    authority_detail::refresh(w,authority_detail::collect(w,false,false));
 }
 
 inline void recover_authority(json& p,int today,double rate){
@@ -200,29 +255,25 @@ inline void daily_loans(json& w);
 // in this same traversal. Standalone refreshes must not advance any timers.
 inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive){
     const int today = day(w);
-    const double rate=daily_tick?setting(w,"authority_recovery_per_day",.25):0.;
+    const auto rows=authority_detail::collect(w,true,daily_tick);
     std::size_t signature=0;
     std::map<std::string_view,long long> residents;
     auto mix=[&](std::size_t value){signature^=value+0x9e3779b9+(signature<<6)+(signature>>2);};
     auto word=[&](std::string_view value){mix(std::hash<std::string_view>{}(value));};
     auto scalar=[&](double value){mix(std::hash<double>{}(value));};
-    for(auto& item:w.at("provinces").items()){
-        auto& p=item.value();
-        if(daily_tick)recover_authority(p,today,rate);
-        if(!p.value("habitable",false))continue;
-        const auto owner=text_view(p,"owner");
+    for(const auto& row:rows){
+        if(!row.habitable)continue;
         // Victory counts all habitable land. Its test intentionally precedes
         // finance's additional water and impassable exclusions.
-        const bool excluded=p.value("water",false)||p.value("impassable",false);
-        if(owner!="Neutral"){
-            auto& population=residents[owner];
-            if(!excluded)population+=p.value("urban",0LL)+p.value("rural",0LL);
+        if(row.owner!="Neutral")residents[row.owner]+=row.population;
+        if(!row.eligible)continue;
+        word(row.id);word(row.owner);word(row.controller);
+        scalar(row.base);scalar(row.local);scalar(row.x);scalar(row.y);scalar(row.courts);scalar(row.dev);
+        if(row.modifiers)for(const auto& m:*row.modifiers){
+            const double expiry=num(m,"expires_day");
+            if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}
         }
-        if(excluded)continue;
-        word(item.key());word(owner);word(text_view(p,"controller",owner));
-        scalar(num(p,"base_authority",100));scalar(num(p,"authority_local_modifier"));scalar(num(p,"x"));scalar(num(p,"y"));scalar(num(obj(p,"buildings"),"Courthouse"));scalar(development(p));
-        const auto modifiers = p.find("authority_modifiers");
-        if(modifiers != p.end()) for(const auto& m:*modifiers){const double expiry = num(m,"expires_day");if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}}}
+    }
     if(alive)for(const auto& [owner,count]:residents)alive->emplace(owner);
     if(daily_tick)daily_loans(w);
     for(auto& item:w.at("countries").items()){
@@ -231,7 +282,7 @@ inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive)
         c["merchant_population"] = found == residents.end() ? 0LL : found->second;
     }
     auto& receipt=w["governance_finance"];
-    if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){refresh_authority(w);receipt["authority_signature"]=signature;}
+    if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){authority_detail::refresh(w,rows);receipt["authority_signature"]=signature;}
 }
 inline void refresh_if_needed(json& w){refresh_inputs(w,false,nullptr);}
 inline void daily_and_refresh(json& w,std::set<std::string>* alive=nullptr){refresh_inputs(w,true,alive);}

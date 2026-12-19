@@ -8,6 +8,13 @@ const LoadBudget = preload("res://map/map_load_budget.gd")
 var data: MapData
 var natural_background: Texture2D
 var province_meshes: Dictionary = {}
+# Province tint is per CanvasItem. The shader parameters are shared by all
+# unoccupied provinces, and by occupations with the same controller tint.
+var _plain: ShaderMaterial
+var _thematic: ShaderMaterial
+var _occupied := {}
+var _market_colors := {}
+var _faith_colors := {}
 var invalid_parts := 0
 var mode := "Political"
 var mode_values: Dictionary = {}
@@ -23,6 +30,11 @@ func configure(value: MapData, budget: LoadBudget = null) -> void:
 		remove_child(child)
 		child.queue_free()
 	province_meshes.clear()
+	_occupied.clear()
+	_market_colors.clear()
+	_faith_colors.clear()
+	_plain = _make_fill(false)
+	_thematic = _make_fill(true)
 	data.meshes.clear()
 	invalid_parts = 0
 	for index in range(data.province_ids.size()):
@@ -52,13 +64,7 @@ func configure(value: MapData, budget: LoadBudget = null) -> void:
 		item.name = id.replace("-", "_")
 		item.mesh = mesh
 		item.set_meta("province_id", id)
-		var material := ShaderMaterial.new()
-		material.shader = FILL_SHADER
-		material.set_shader_parameter("map_dimensions", data.map_size)
-		material.set_shader_parameter("has_background", data.background != null)
-		if data.background != null:
-			material.set_shader_parameter("terrain_background", data.background)
-		item.material = material
+		item.material = _plain
 		add_child(item)
 		province_meshes[id] = item
 	# Uploaded meshes serve fills, highlights and fog. Release the transient
@@ -94,10 +100,36 @@ func _json_mesh(id: String) -> ArrayMesh:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return mesh
 
+func _make_fill(thematic: bool) -> ShaderMaterial:
+	var material := ShaderMaterial.new()
+	material.shader = FILL_SHADER
+	material.set_shader_parameter("map_dimensions", data.map_size)
+	material.set_shader_parameter("has_background", data.background != null)
+	if data.background != null:
+		material.set_shader_parameter("terrain_background", data.background)
+	material.set_shader_parameter("natural_political", _natural() and not thematic)
+	material.set_shader_parameter("occupied", false)
+	material.set_shader_parameter("relief_strength", 0.0 if thematic else 0.78)
+	material.set_shader_parameter("political_opacity", 0.72)
+	return material
+
+func _natural() -> bool:
+	return natural_background != null and data.scenario.get("id","") == "japan_1400"
+
+func _occupation(tint: Color) -> ShaderMaterial:
+	if not _occupied.has(tint):
+		var material: ShaderMaterial = _plain.duplicate()
+		material.set_shader_parameter("occupied", true)
+		material.set_shader_parameter("controller_color", tint)
+		_occupied[tint] = material
+	return _occupied[tint]
+
 func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadBudget = null) -> void:
 	if data == null:
 		return
 	# Refresh colours behind the active view without making hidden fills visible.
+	var thematic := mode not in ["Political", "Provinces"]
+	var natural := _natural()
 	var targets: Variant = province_meshes if changed_ids.is_empty() else changed_ids
 	var index := 0
 	for id: String in targets:
@@ -110,24 +142,26 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 		if not province_meshes.has(id):
 			continue
 		var item: MeshInstance2D = province_meshes[id]
-		var thematic := mode not in ["Political", "Provinces"]
-		var natural := natural_background != null and str(data.scenario.get("id", "")) == "japan_1400" and not thematic
-		var color := _color_for_mode(id) if thematic else data.country_color(data.owner(id))
-		color.a = 0.20 if data.owner(id).to_lower() == "neutral" else 0.62
-		if natural: color.a = .11 if data.owner(id).to_lower() == "neutral" else .38
-		if mode == "Provinces": color.a = .32 if data.owner(id).to_lower() == "neutral" else .72
+		var material := _thematic
+		var color: Color
 		if thematic:
+			color = _color_for_mode(id)
 			color.a = 1.0
-		item.modulate = color
-		var material := item.material as ShaderMaterial
-		material.set_shader_parameter("natural_political", natural)
-		var occupied := not thematic and data.controller(id) != data.owner(id)
-		var control := data.country_color(data.controller(id))
-		control.a = color.a
-		material.set_shader_parameter("occupied", occupied)
-		material.set_shader_parameter("controller_color", control)
-		material.set_shader_parameter("relief_strength", 0.0 if thematic or mode == "Ownership (polygons)" else 0.78)
-		material.set_shader_parameter("political_opacity", 0.72)
+		else:
+			var owner := data.owner(id)
+			var control := data.controller(id)
+			var neutral := owner.to_lower() == "neutral"
+			color = data.country_color(owner)
+			if mode == "Provinces": color.a = .32 if neutral else .72
+			elif natural: color.a = .11 if neutral else .38
+			else: color.a = .20 if neutral else .62
+			material = _plain
+			if control != owner:
+				var tint := data.country_color(control)
+				tint.a = color.a
+				material = _occupation(tint)
+		if item.modulate != color: item.modulate = color
+		if item.material != material: item.material = material
 
 
 func _catalog_colors(path: String) -> Dictionary:
@@ -160,7 +194,9 @@ func _color_for_mode(id: String) -> Color:
 	if mode == "Markets":
 		var hub: String = p.get("market", "")
 		if hub.is_empty(): return Color("#697482")
-		return Color.from_hsv(float(hub.sha256_text().left(8).hex_to_int()) / 4294967295.0, 0.45, 0.82)
+		if not _market_colors.has(hub):
+			_market_colors[hub] = Color.from_hsv(float(hub.sha256_text().left(8).hex_to_int()) / 4294967295.0, 0.45, 0.82)
+		return _market_colors[hub]
 	if mode == "Local Culture":
 		if value.is_empty(): value = _dominant(p.get("demographics", {}).get("cultures", {}))
 		var palette := ["#d97706", "#0d9488", "#7c3aed", "#dc2626", "#2563eb", "#65a30d"]
@@ -170,7 +206,9 @@ func _color_for_mode(id: String) -> Color:
 	if mode == "Religion":
 		if value.is_empty(): value = _dominant(p.get("demographics", {}).get("religions", {}))
 		if religion_colors.has(value): return Color(religion_colors[value])
-		return Color.from_hsv(float(value.sha256_text().left(8).hex_to_int()) / 4294967296.0, 0.6, 0.8)
+		if not _faith_colors.has(value):
+			_faith_colors[value] = Color.from_hsv(float(value.sha256_text().left(8).hex_to_int()) / 4294967296.0, 0.6, 0.8)
+		return _faith_colors[value]
 	return Color(value) if value.begins_with("#") else Color("#596579")
 
 

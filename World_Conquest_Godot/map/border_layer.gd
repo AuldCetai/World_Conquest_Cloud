@@ -202,14 +202,29 @@ func _classify_packed_edges(budget: LoadBudget) -> void:
 				nation_lines.append(a)
 				nation_lines.append(b)
 
-func _refresh_country_edges(signature: PackedStringArray) -> void:
+func patch_owners(ids: PackedStringArray) -> void:
+	if not _has_batches or _owner_signature.size() != data.province_ids.size():
+		rebuild()
+		return
+	var signature := _owner_signature.duplicate()
+	for id: String in ids:
+		var index := data.province_ids.find(id)
+		if index < 0:
+			rebuild()
+			return
+		signature[index] = data.owner(id)
+	_refresh_country_edges(signature, ids)
+
+func _refresh_country_edges(signature: PackedStringArray, ids := PackedStringArray()) -> void:
 	# Existing province adjacency identifies the exact affected source edges.
 	# A transfer never changes the static coast/province/water stroke geometry.
 	var incident: Dictionary = {}
-	for index in range(data.province_ids.size()):
-		if signature[index] == _owner_signature[index]:
-			continue
-		var indices: PackedInt32Array = province_edge_indices.get(data.province_ids[index], PackedInt32Array())
+	if ids.is_empty():
+		for index in range(data.province_ids.size()):
+			if signature[index] != _owner_signature[index]:
+				ids.append(data.province_ids[index])
+	for id: String in ids:
+		var indices: PackedInt32Array = province_edge_indices.get(id, PackedInt32Array())
 		for source_index: int in indices:
 			incident[source_index / 6 if not packed_edges.is_empty() else source_index] = true
 	_owner_signature = signature

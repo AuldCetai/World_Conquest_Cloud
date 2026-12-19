@@ -88,10 +88,16 @@ func preview(id: String) -> void:
 	if _preview != "": _sync(_preview)
 	_visibility()
 
-func apply_snapshot(state: Dictionary, sight_changed := false) -> void:
+func apply_snapshot(state: Dictionary, sight_changed := false, changes: Dictionary = {}) -> void:
 	if not _japan: return
 	var player := str(state.get("player_tag",_observer))
 	var levels: Dictionary = state.get("settlement_buildings",_built if _observer==player else {})
+	if not changes.is_empty() and not sight_changed and player==_observer:
+		_built = levels
+		for id: String in changes:
+			if has_site(id) and (drawings.has(id) or levels.get(id,{}).get("River Dam",0)>0): _sync(id)
+		_visibility()
+		return
 	if not sight_changed and player==_observer and levels==_built: return
 	if player != _observer: _preview = ""
 	_observer = player

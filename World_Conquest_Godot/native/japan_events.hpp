@@ -209,96 +209,86 @@ public:
 
     // Call once on the first day of a month. Shared fields are read first;
     // a province scan is only needed after passing a gate or on a due branch.
-    bool monthly(json& w,int month)const {
-        if(!enabled() || number(w.at("date"),"day")!=1)return false;
+    void monthly(json& w,int month)const {
+        if(!enabled() || number(w.at("date"),"day")!=1)return;
         auto& rng=w["events"];
         const int year=number(w.at("date"),"year");
-        if(year<1400 || year>1600 || number(rng,"jp_month",-1)>=month)return false;
+        if(year<1400 || year>1600 || number(rng,"jp_month",-1)>=month)return;
         rng["jp_month"]=month;
-        const auto human=str(w,"player_tag");
+        // Personal events are for the player. A loaded AI history stays inert.
+        const auto tag=str(w,"player_tag");
+        if(!rng.at("pending").empty() || military_detail::neutral(tag))return;
+        const auto& country=w.at("countries").at(tag);
+        if(country.value("eliminated",false) || ming::member(country))return;
+        const auto& provinces=w.at("provinces");
+        if(std::none_of(provinces.begin(),provinces.end(),[&](const json& p){
+            return p.at("owner")==tag && military_detail::national_land(p);
+        }))return;
         const auto& gate=rules_.at("monthly_gate_pct");
-        std::set<string> active,at_war;
-        for(const auto& p:w.at("provinces"))if(military_detail::national_land(p))active.insert(str(p,"owner"));
-        for(const auto& war:object(object(w,"military"),"wars"))if(war.value("active",false)){
-            at_war.insert(str(war,"a"));at_war.insert(str(war,"b"));
+        auto& history=rng["jp"][tag];
+        if(month-number(history,"last",-100)<std::max(12,number(rules_,"minimum_month_index_gap",12)))return;
+        auto& due=history["due"];
+        if(!due.is_array())due=json::array();
+        std::sort(due.begin(),due.end(),[](const auto& a,const auto& b){
+            return a.at("due")!=b.at("due") ? a.at("due")<b.at("due") : a.at("id")<b.at("id");
+        });
+        const double mean=average(history,month);
+        std::optional<jp_conditions::Context> scope;
+        auto valid=[&](const json& definition,const json& previous=json()) -> json {
+            if(!eligible_date(definition,history,year,month))return nullptr;
+            if(!scope)scope.emplace(w,tag);
+            auto target=scope->target(definition,previous);
+            if(target.is_null())return nullptr;
+            for(const auto& choice:definition.at("options"))
+                if(available(w,tag,choice,target,mean))return target;
+            return nullptr;
+        };
+        string selected;
+        json context;
+        while(!due.empty() && number(due.front(),"due")<=month){
+            const auto next=due.front();
+            due.erase(due.begin());
+            const auto id=str(next,"id");
+            if(ids_.count(id) && get(id).at("trigger")=="chain_followup"){
+                context=valid(get(id),object(next,"context"));
+                if(!context.is_null()){selected=id;break;}
+            }
+            log(w,tag+" · "+id+" – the conditions for this follow-up no longer hold.");
         }
-        bool changed=false;
-        for(const auto& [tag,country]:w.at("countries").items()){
-            if(military_detail::neutral(tag) || !active.count(tag) || country.value("eliminated",false) || ming::member(country))continue;
-            if(tag==human && !rng.at("pending").empty())continue;
-            auto& history=rng["jp"][tag];
-            if(month-number(history,"last",-100)<std::max(12,number(rules_,"minimum_month_index_gap",12)))continue;
-            auto& due=history["due"];
-            if(!due.is_array())due=json::array();
-            std::sort(due.begin(),due.end(),[](const auto& a,const auto& b){
-                return a.at("due")!=b.at("due") ? a.at("due")<b.at("due") : a.at("id")<b.at("id");
-            });
-            const double mean=average(history,month);
-            std::optional<jp_conditions::Context> scope;
-            auto valid=[&](const json& definition,const json& previous=json()) -> json {
-                if(!eligible_date(definition,history,year,month))return nullptr;
-                if(!scope)scope.emplace(w,tag);
-                auto target=scope->target(definition,previous);
-                if(target.is_null())return nullptr;
-                for(const auto& choice:definition.at("options"))
-                    if(available(w,tag,choice,target,mean))return target;
-                return nullptr;
-            };
-            string selected;
-            json context;
-            while(!due.empty() && number(due.front(),"due")<=month){
-                const auto next=due.front();
-                due.erase(due.begin());
-                const auto id=str(next,"id");
-                if(ids_.count(id) && get(id).at("trigger")=="chain_followup"){
-                    context=valid(get(id),object(next,"context"));
-                    if(!context.is_null()){selected=id;break;}
+        if(selected.empty()){
+            int chance=number(gate,"peace");
+            if(real(country,"stability",75)<40)chance=std::max(chance,number(gate,"stability_below_40"));
+            for(const auto& war:object(object(w,"military"),"wars")){
+                if(war.value("active",false) && (war.at("a")==tag || war.at("b")==tag)){
+                    chance=std::max(chance,number(gate,"at_war"));
+                    break;
                 }
-                log(w,tag+" · "+id+" – the conditions for this follow-up no longer hold.");
             }
-            if(selected.empty()){
-                int chance=number(gate,"peace");
-                if(real(country,"stability",75)<40)chance=std::max(chance,number(gate,"stability_below_40"));
-                if(at_war.count(tag))chance=std::max(chance,number(gate,"at_war"));
-                if(int(sample(rng,100))>=chance)continue;
-                struct Entry {string id;json target;int cumulative;};
-                std::vector<Entry> bag;
-                int total=0;
-                for(bool repeat:{false,true}){
-                    for(const auto& e:events_){
-                        if(e.at("trigger")!="pool" || number(e,"selection_weight")<1)continue;
-                        const auto id=str(e,"id");
-                        if(object(history,"choices").contains(id)!=repeat)continue;
-                        if(e.at("chain_id").is_string() && std::any_of(due.begin(),due.end(),[&](const json& pending){
-                            return str(pending,"chain")==str(e,"chain_id");}))continue;
-                        json found=valid(e);
-                        if(found.is_null())continue;
-                        total+=number(e,"selection_weight");
-                        bag.push_back({id,std::move(found),total});
-                    }
-                    if(total)break;
+            if(int(sample(rng,100))>=chance)return;
+            struct Entry {string id;json target;int cumulative;};
+            std::vector<Entry> bag;
+            int total=0;
+            for(bool repeat:{false,true}){
+                for(const auto& e:events_){
+                    if(e.at("trigger")!="pool" || number(e,"selection_weight")<1)continue;
+                    const auto id=str(e,"id");
+                    if(object(history,"choices").contains(id)!=repeat)continue;
+                    if(e.at("chain_id").is_string() && std::any_of(due.begin(),due.end(),[&](const json& pending){
+                        return str(pending,"chain")==str(e,"chain_id");}))continue;
+                    json found=valid(e);
+                    if(found.is_null())continue;
+                    total+=number(e,"selection_weight");
+                    bag.push_back({id,std::move(found),total});
                 }
-                if(!total)continue;
-                const int roll=int(sample(rng,total));
-                for(const auto& entry:bag)if(roll<entry.cumulative){selected=entry.id;context=entry.target;break;}
+                if(total)break;
             }
-            const auto& event=get(selected);
-            if(tag==human) {
-                rng["pending"].push_back(preview(w,tag,event,context,mean));
-                history["last"]=month;
-            }else{
-                int weights[2]={0,0};
-                for(int i=0;i<2;++i){
-                    const auto& choice=event.at("options").at(i);
-                    if(available(w,tag,choice,context,mean))weights[i]=std::max(1,number(choice,"ai_weight",1));
-                }
-                if(weights[0]+weights[1]==0)continue;
-                const int choice=int(sample(rng,weights[0]+weights[1]))<weights[0]?0:1;
-                resolve(w,tag,event,choice,context,mean,month);
-                changed=true;
-            }
+            if(!total)return;
+            const int roll=int(sample(rng,total));
+            for(const auto& entry:bag)if(roll<entry.cumulative){selected=entry.id;context=entry.target;break;}
         }
-        return changed;
+        const auto& event=get(selected);
+        rng["pending"].push_back(preview(w,tag,event,context,mean));
+        history["last"]=month;
     }
 };
 } // namespace wc::jp_events

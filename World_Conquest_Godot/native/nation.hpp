@@ -6,6 +6,7 @@
 #include "economy.hpp"
 #include "society.hpp"
 #include "people.hpp"
+#include "sim_jobs.hpp"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -115,6 +116,7 @@ inline double indexed_garrisons(const GarrisonIndex& index,const std::string& id
 // Neutral land has no unrest calculation or rebellion lifecycle. Only its linked
 // obsolete rebel army is removed; neutral combatants on owned land are preserved.
 inline void nation_clear_neutral_province(json& world,const std::string& id,json& p) {
+    p.erase("ai_unrest");
     p["unrest"]=0.;auto& n=world["nation"];n["rebel_progress"].erase(id);
     if(n["rebellions"].contains(id)) {
         const auto army=nation_detail::str(n["rebellions"][id],"army_id","");
@@ -402,70 +404,118 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
             json expiry=kind=="core"?json(nullptr):json(day+integer(j,"claim_lifetime_days",integer(rules,"claim_lifetime_days",1825)));
             p[kind=="core"?"cores":"claims"][tag]={{"since_day",day},{"expires_day",expiry}};
             if(kind=="claim")p["claims"][tag]["quality"]=integer(j,"claim_quality",2);
-            if(kind=="core")p["unrest"]=std::max(0.,num(p,"unrest")-20.);
+            if(kind=="core"){
+                p["unrest"]=std::max(0.,num(p,"unrest")-20.);
+                p.erase("ai_unrest");
+            }
             events.push_back({{"type",kind},{"province",id},{"owner",tag}});nation_release_project_advisor(world,j,it.key());it=n["projects"].erase(it);
         }else ++it;
     }
+    // Read shared inputs once. Province jobs own disjoint rows; spending from
+    // estates, spawning revolts and mutating the shared maps stay in ID order.
     struct UnrestInputs {
-        json* country = nullptr;
-        double exhaustion = 0.;
-        double stability = 0.;
-        double taxes = 0.;
-        double estates = 0.;
-        double research = 0.;
-        std::map<std::string_view,double> cultures;
+        const json* country;
+        double exhaustion,stability,taxes,estates,research;
+        bool peaceful_ai;
     };
-    std::map<std::string_view,UnrestInputs> inputs;
-    auto& countries = world.at("countries");
-    const double threshold = num(rules,"rebellion_threshold",100.);
+    const bool japan=state_finance::text_view(world,"id")=="japan_1400";
+    const auto player=state_finance::text_view(world,"player_tag");
+    const auto& military=object(world,"military");
+    const auto& sieges=object(military,"sieges");
+    std::set<std::string_view> fighting;
+    if(japan)for(const auto& war:object(military,"wars"))if(flag(war,"active")){
+        fighting.insert(state_finance::text_view(war,"a"));
+        fighting.insert(state_finance::text_view(war,"b"));
+    }
+    auto& countries=world.at("countries");
+    const auto inputs=[&]{
+        std::map<std::string_view,UnrestInputs> table;
+        for(const auto& [tag,c]:countries.items()){
+            if(tag=="Neutral")continue;
+            table.emplace(tag,UnrestInputs{&c,num(c,"war_exhaustion")*.45,
+                std::max(0.,60.-num(c,"stability",75.))*.5,
+                std::max(0.,num(object(c,"budget"),"taxation",50.)-50.)*.25,
+                disloyalty(c,rules),
+                world.contains("jp_research_month")?10.*num(object(c,"jp_tech_effects"),"unrest_points"):0.,
+                japan && !player.empty() && tag!=player && !fighting.count(tag)});
+        }
+        return table;
+    }();
+    const double threshold=num(rules,"rebellion_threshold",100.);
     const auto stationed=garrison_index(world);
-    auto& provinces = world.at("provinces");
-    auto& rebellions = n["rebellions"];
-    auto& progress_by_province = n["rebel_progress"];
-    for(auto it=provinces.begin();it!=provinces.end();++it) {
-        auto& p=it.value();const auto& tag=owner(p);
-        if(tag=="Neutral"){nation_clear_neutral_province(world,it.key(),p);continue;}
-        const auto inhabited=p.find("habitable");
-        if(!(inhabited==p.end()?habitable(p):inhabited->is_boolean()&&inhabited->get<bool>())||
-            state_finance::text_view(p,"resource")=="none")continue;
-        auto [row, added] = inputs.try_emplace(tag);
-        auto& input = row->second;
-        if (added) {
-            const auto country = countries.find(tag);
-            if (country != countries.end()) {
-                input.country = &*country;
-                input.exhaustion = num(*country,"war_exhaustion")*.45;
-                input.stability = std::max(0.,60.-num(*country,"stability",75.))*.5;
-                input.taxes = std::max(0.,num(object(*country,"budget"),"taxation",50.)-50.)*.25;
-                input.estates = disloyalty(*country,rules);
-                // The Japanese research table uses 0-10, province unrest uses 0-100.
-                if(world.contains("jp_research_month"))
-                    input.research = 10.*num(object(*country,"jp_tech_effects"),"unrest_points");
+    auto& provinces=world.at("provinces");
+    const auto& rebellions=n.at("rebellions");
+    const auto& progress_by_province=n.at("rebel_progress");
+
+    struct Row {
+        const std::string* id;
+        json* province;
+        enum Action { keep, neutral, progress, revolt } action=keep;
+        double value=0.;
+    };
+    std::vector<Row> rows;
+    rows.reserve(provinces.size());
+    for(auto it=provinces.begin();it!=provinces.end();++it)rows.push_back({&it.key(),&it.value()});
+    sim_jobs::parallel_for(rows.size(),128,[&](std::size_t begin,std::size_t end){
+        for(auto index=begin;index<end;++index){
+            auto& row=rows[index];
+            auto& p=*row.province;
+            const auto& id=*row.id;
+            const auto& tag=owner(p);
+            if(tag=="Neutral"){row.action=Row::neutral;continue;}
+            if(!habitable(p)||state_finance::text_view(p,"resource")=="none")continue;
+            const auto entry=inputs.find(tag);
+            if(entry==inputs.end())continue;
+            const auto& input=entry->second;
+            auto& unrest_value=p["unrest"];
+            const double current=num(unrest_value);
+            const auto previous=progress_by_province.find(id);
+            const double progress=previous==progress_by_province.end()?0.:num(*previous);
+            const bool occupied=!controlled(p),rebelling=rebellions.contains(id);
+            const bool quiet=input.peaceful_ai && !occupied && !rebelling && !progress &&
+                current<45. && !flag(p,"authority_recovering") && !stationed.count(id) && !sieges.contains(id);
+
+            // A quiet AI province keeps its target for at most a week. Store
+            // [owner, next review, target] so reload cannot delay a review.
+            // Movement toward that target and the revolt test remain daily.
+            double target=-1.;
+            auto cached=p.find("ai_unrest");
+            if(quiet && cached!=p.end() && cached->is_array() && cached->size()==3){
+                const auto& receipt=*cached;
+                const double due=num(receipt[1]);
+                if(receipt[0]==tag && due>day && due<=day+6)target=num(receipt[2],-1.);
             }
+            if(target<0. || target>100.){
+                const double acceptance=cultural_unrest(*input.country,object(object(p,"demographics"),"cultures"));
+                target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
+                    input.stability+input.taxes+input.estates+input.research+acceptance+
+                    (occupied?15.:0.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,id,tag)*3.),0.,100.);
+                if(quiet){
+                    uint32_t hash=2166136261u;
+                    for(unsigned char c:id)hash=(hash^c)*16777619u;
+                    const int next=day+1+(int(hash%7)+6-day%7)%7;
+                    p["ai_unrest"]=json::array({tag,next,target});
+                }else if(cached!=p.end())p.erase(cached);
+            }
+            const double updated=round3(std::clamp(current+(target-current)/60.,0.,100.));
+            if(updated!=current || !unrest_value.is_number_float())unrest_value=updated;
+            if(rebelling)continue;
+            row.value=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
+            if(row.value>=threshold)row.action=Row::revolt;
+            else if(row.value!=progress || previous==progress_by_province.end())row.action=Row::progress;
         }
-        if (!input.country) continue;
-        const double acceptance = weighted_cultural_unrest(object(object(p,"demographics"),"cultures"),
-            [&](const std::string& culture) {
-                auto [effect, inserted] = input.cultures.try_emplace(culture,0.);
-                if (inserted) effect->second = unrest[culture_index(*input.country,culture)];
-                return effect->second;
-            });
-        double target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
-            input.stability+input.taxes+input.estates+input.research+acceptance+
-            (controlled(p)?0.:15.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,it.key(),tag)*3.),0.,100.);
-        auto& unrest_value=p["unrest"];
-        const double current=num(unrest_value);
-        unrest_value=round3(std::clamp(current+(target-current)/60.,0.,100.));
-        if(rebellions.contains(it.key()))continue;
-        auto& progress_value=progress_by_province[it.key()];
-        double progress=num(progress_value);
-        progress=current>=55?std::max(0.,progress+(current-55.)/45.):std::max(0.,progress-1.);
-        progress_value=progress;
-        if(progress>=threshold) {
-            int regiments=systems::rebel_regiments(*input.country,std::clamp(2+static_cast<int>(development(p)/5.),3,10));
-            rebellions[it.key()]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
-            progress_by_province[it.key()]=0.;events.push_back({{"type","rebellion"},{"province",it.key()},{"owner",tag},{"regiments",regiments}});
-        }
+    });
+    for(const auto& row:rows){
+        if(row.action==Row::keep)continue;
+        auto& p=*row.province;
+        const auto& id=*row.id;
+        if(row.action==Row::neutral){nation_clear_neutral_province(world,id,p);continue;}
+        if(row.action==Row::progress){n["rebel_progress"][id]=row.value;continue;}
+        const auto& tag=owner(p);
+        const int regiments=systems::rebel_regiments(countries.at(tag),std::clamp(2+static_cast<int>(development(p)/5.),3,10));
+        n["rebellions"][id]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
+        n["rebel_progress"][id]=0.;
+        events.push_back({{"type","rebellion"},{"province",id},{"owner",tag},{"regiments",regiments}});
     }
     for(auto& leader:n["leaders"])if(day>=integer(leader,"until_day"))leader["retired"]=true;
     for(auto it=n["assignments"].begin();it!=n["assignments"].end();) {

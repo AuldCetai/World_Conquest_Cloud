@@ -1,5 +1,7 @@
 #pragma once
 #include "province_ram.hpp"
+#include "sim_jobs.hpp"
+#include <set>
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -49,29 +51,44 @@ inline std::string climate(const json& w,const json& p){
 inline void weather_month(json& w,int month_index,int month,bool initial=false){
     auto& state=w["world_systems"];if(!initial&&num(state,"weather_month",-1)>=month_index)return;
     const auto& config=rules(w);const auto& names=config.at("weather_names");
-    for(auto& p:w["provinces"]){
+    // Consume the campaign random stream in its historical order before
+    // distributing the expensive climate and transition calculations.
+    struct Weather {json* province; bool extreme; double draw;};
+    std::vector<Weather> updates;
+    updates.reserve(w.at("provinces").size());
+    const double extreme_rate=num(config,"extreme_jump_probability",.001);
+    for(auto& p:w.at("provinces")){
+        const bool extreme=!initial && random(w)<extreme_rate;
+        updates.push_back({&p,extreme,initial||extreme?0.:random(w)});
+    }
+    sim_jobs::parallel_for(updates.size(),64,[&](size_t first,size_t end){
+      for(size_t i=first;i<end;++i){
+        auto& p=*updates[i].province;
         const auto kind=climate(w,p);const auto lat=latitude(w,p);const auto part=season(lat,month);
         const auto& allowed=config.at("climates").at(kind);int centre=static_cast<int>(num(obj(config,"climate_centres"),kind,4));
         if(kind!="Tropical")centre+=part=="Winter"?-2:part=="Summer"?2:0;
         int target=allowed[0];for(const auto& index:allowed)if(std::abs(index.get<int>()-centre)<std::abs(target-centre))target=index;
         int current=static_cast<int>(num(p,"weather_index",target));if(std::find(allowed.begin(),allowed.end(),current)==allowed.end())current=target;
         int next=target;
-        if(!initial&&random(w)<num(config,"extreme_jump_probability",.001)){
+        if(updates[i].extreme){
             next=current;for(const auto& index:allowed)if(std::abs(index.get<int>()-current)>std::abs(next-current))next=index;
         }else if(!initial){
             auto weight=[&](int value){int delta=std::abs(value-current);double continuity=delta==0?.45:delta==1?1.:delta==2?.08:delta==3?.003:std::pow(.005,delta);return continuity*std::pow(.6,std::abs(value-target));};
             double total=0.;for(const auto& index:allowed)total+=weight(index.get<int>());
-            double roll=random(w)*total;next=current;
+            double roll=updates[i].draw*total;next=current;
             for(const auto& index:allowed){roll-=weight(index.get<int>());if(roll<=0){next=index;break;}}
         }
         p["latitude"]=lat;p["climate"]=kind;p["season"]=part;p["weather_index"]=next;p["weather"]=names.at(next);p["weather_effects"]=config.at("weather_effects").at(next);
         if(province_ram::packed(p))province_ram::pack_numbers(p["weather_effects"],province_ram::weather_keys);
-    }state["weather_month"]=month_index;
+      }
+    });
+    state["weather_month"]=month_index;
 }
 inline double population(const json& p){return std::max(0.,num(p,"urban")+num(p,"rural"));}
 inline double share(const json& p,const std::string& faith){const auto& parts=obj(obj(p,"demographics"),"religions");double sum=0;for(const auto& v:parts)if(v.is_number())sum+=std::max(0.,v.get<double>());return sum>0?std::max(0.,num(parts,faith))/sum:0.;}
 inline std::string family(const json& w,const std::string& faith){return text(obj(rules(w),"religion_families"),faith,faith);}
-inline void refresh_religion(json& w){
+inline void refresh_religion(json& w,const std::set<std::string>* scope=nullptr,
+                             const std::vector<json*>* holdings=nullptr){
     // Keep the same province order for floating point totals. Fold the two
     // demographic reads into one and evaluate each country's policy just once.
     struct Faith {
@@ -81,17 +98,19 @@ inline void refresh_religion(json& w){
     struct Local { json* province; const Faith* policy; double heretic,heathen; };
     std::map<std::string,Faith> policies;
     for (const auto& [tag,c]:w.at("countries").items()) {
+        if(scope && !scope->count(tag))continue;
         auto& faith=policies[tag];
         faith.name=text(c,"primary_religion");
         faith.group=family(w,faith.name);
     }
     const auto& groups=obj(rules(w),"religion_families");
     std::vector<Local> locations;
-    locations.reserve(w.at("provinces").size());
-    for (auto& p:w.at("provinces")) {
+    locations.reserve(holdings?holdings->size():w.at("provinces").size());
+    auto observe=[&](json& p){
         const auto tag=text(p,"owner");
+        if(scope && !scope->count(tag))return;
         if(tag=="Neutral"||!p.value("habitable",false)) {
-            p["religious_unrest"]=0.;p["religious_supply"]=1.;continue;
+            p["religious_unrest"]=0.;p["religious_supply"]=1.;return;
         }
         auto& faith=policies[tag];
         const auto& parts=obj(obj(p,"demographics"),"religions");
@@ -105,10 +124,13 @@ inline void refresh_religion(json& w){
             (state_finance::text_view(groups,name,name)==faith.group?heretic:heathen)+=fraction;
         }
         locations.push_back({&p,&faith,heretic,heathen});
-    }
+    };
+    if(holdings){for(auto* p:*holdings)observe(*p);}
+    else for(auto& p:w.at("provinces"))observe(p);
     const int day=static_cast<int>(num(w,"day",1));
-    double next_expiry=1e12;
+    double next_expiry=scope?num(w.at("world_systems"),"next_policy_expiry",1e12):1e12;
     for(auto& entry:w["countries"].items()){
+        if(scope && !scope->count(entry.key()))continue;
         auto& c=entry.value();c["religious_dirty"]=false;
         for(const auto& modifier:obj(c,"religious_modifiers"))if(num(modifier,"expires_day",1e12)>day)next_expiry=std::min(next_expiry,num(modifier,"expires_day",1e12));
         double heretic=num(c,"heretic_tolerance",-5),heathen=num(c,"heathen_tolerance",-5),authority=0;
@@ -130,9 +152,13 @@ inline void refresh_religion(json& w){
     }
 }
 inline void refresh_if_needed(json& w){
-    bool dirty=num(obj(w,"world_systems"),"next_policy_expiry",1e12)<=num(w,"day");
-    if(!dirty)for(const auto& c:w["countries"])if(c.value("religious_dirty",false)){dirty=true;break;}
-    if(dirty)refresh_religion(w);
+    if(num(obj(w,"world_systems"),"next_policy_expiry",1e12)<=num(w,"day")){
+        refresh_religion(w);
+        return;
+    }
+    std::set<std::string> dirty;
+    for(const auto& [tag,c]:w.at("countries").items())if(c.value("religious_dirty",false))dirty.insert(tag);
+    if(!dirty.empty())refresh_religion(w,&dirty);
 }
 inline void estate_weights(json& c){
     double power=0,rate=0;json weights=json::object();

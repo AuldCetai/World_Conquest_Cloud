@@ -68,22 +68,12 @@ inline bool arrive(json& w,const std::string& id,json& p,int day,bool occupied) 
     if(day==town.value("built_day",-1))return false;
     const int elapsed=town.value("months",0)+1;
     town["months"]=elapsed;
-    for(int i=0;i<int(offers.size());++i){
-        const auto& offer=offers[i];
-        if(elapsed!=offer.month)continue;
-        const auto tag=p.at("owner").get<std::string>();
-        if(tag==w.value("player_tag","")){
+    if(p.at("owner")==w.at("player_tag")){
+        for(int i=0;i<int(offers.size());++i){
+            if(elapsed!=offers[i].month)continue;
             // Only store the site and offer number. Resolve terms and current
             // funds from native rules, also after loading or postponement.
             w["events"]["pending"].push_back({{"type","dutch_offer"},{"province",id},{"offer",i}});
-        }else{
-            auto& country=w.at("countries").at(tag);
-            const double gold=country.value("treasury",0.);
-            if(gold>=offer.cost+800 && country.contains("last_economy_report") &&
-               country.at("last_economy_report").value("net",0.)>=5.){
-                country["treasury"]=std::round((gold-offer.cost)*100.)/100.;
-                town["deals"]=town.value("deals",0)|(1<<i);
-            }
         }
     }
     if(elapsed<wait_months)return false;

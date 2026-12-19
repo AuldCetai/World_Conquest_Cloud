@@ -5,6 +5,7 @@
 // Persist world.intelligence in saves; update after loading and after mutations.
 #include "economy.hpp"
 #include "military.hpp"
+#include "sim_jobs.hpp"
 #include <algorithm>
 #include <limits>
 #include <map>
@@ -116,6 +117,50 @@ inline bool developer_reveal(const json& world,const std::string& tag) {
 inline bool visible_army(const json& world,const json& army,const std::string& tag,const std::set<std::string>& visible,const std::map<std::string,std::string>& contracts) {
     return related(world,owner(army),tag,contracts)||visible.count(location(army));
 }
+// Exact day-to-day inputs to the one-hop sight calculation on fixed maps.
+// The observer's source locations, controller relationships and the legal
+// owner of every province must all agree. Never keep pointers into a save.
+class SightInputs {
+    struct Territory {
+        std::string owner,controller;
+        bool shares=false;
+    };
+    std::vector<Territory> borders;
+    std::set<std::string> armies;
+public:
+    void clear(){borders.clear();armies.clear();}
+    bool unchanged(const json& world){
+        const auto& ps=world.at("provinces");
+        const auto& tag=world.at("player_tag").get_ref<const std::string&>();
+        const auto contracts=subjects(world);
+        std::map<std::string_view,bool> sources;
+        auto shares=[&](const std::string& controller){
+            auto [entry,added]=sources.try_emplace(controller,false);
+            if(added)entry->second=related(world,controller,tag,contracts);
+            return entry->second;
+        };
+        bool same=borders.size()==ps.size()&&!borders.empty();
+        borders.resize(ps.size());
+        size_t i=0;
+        for(const auto& p:ps){
+            const auto& legal=owner(p);
+            const auto it=p.find("controller");
+            const auto& host=it!=p.end() && it->is_string()?it->get_ref<const std::string&>():legal;
+            const bool grants=shares(host);
+            auto& prev=borders[i++];
+            if(prev.owner!=legal || prev.controller!=host || prev.shares!=grants){
+                same=false;
+                prev={legal,host,grants};
+            }
+        }
+        std::set<std::string> now;
+        for(const auto& a:object(object(world,"military"),"armies"))
+            if(live(a)&&shares(owner(a)))now.insert(location(a));
+        same=same && armies==now;
+        armies.swap(now);
+        return same;
+    }
+};
 } // namespace intelligence_detail
 
 // Source visibility is shared with allies and ancestor/descendant vassals, not
@@ -288,7 +333,8 @@ inline json travel_view(const json& world,const json& army) {
         {"expected_battle_days_remaining",nullptr},{"expected_battle_arrival_day",nullptr}};
 }
 
-inline void add_travel_views(const json& world,json& armies,const std::set<std::string>& visible) {
+template<class Visible>
+inline void add_travel_views(const json& world,json& armies,const Visible& in_view) {
     struct Presence {
         const json* army;
         std::string province;
@@ -328,7 +374,7 @@ inline void add_travel_views(const json& world,json& armies,const std::set<std::
     }
     std::map<std::string,std::vector<const Presence*>> by_province;
     for(const auto& path:paths)for(const auto& presence:path) {
-        if(visible.count(presence.province))by_province[presence.province].push_back(&presence);
+        if(in_view(presence.province))by_province[presence.province].push_back(&presence);
     }
     for(std::size_t index=0;index<armies.size();++index) {
         auto& army=armies[index];
@@ -340,7 +386,7 @@ inline void add_travel_views(const json& world,json& armies,const std::set<std::
         std::string contact;
         bool uncertain=false;
         for(const auto& own_presence:paths[index]) {
-            if(!visible.count(own_presence.province)){uncertain=true;continue;}
+            if(!in_view(own_presence.province)){uncertain=true;continue;}
             const auto found=by_province.find(own_presence.province);
             if(found==by_province.end())continue;
             for(const auto* other:found->second) {
@@ -368,19 +414,33 @@ inline void add_travel_views(const json& world,json& armies,const std::set<std::
 
 inline json intelligence_view(const json& world,const std::string& observer="",bool include_location_lists=true) {
     using namespace intelligence_detail;auto tag=intelligence_detail::observer(world,observer);const auto& s=state(world,tag);
-    auto known=strings(array(s,"known")),visible=strings(array(s,"visible"));auto contracts=subjects(world);
+    const auto contracts=subjects(world);
     const bool reveal=developer_reveal(world,tag);
-    if(reveal)for(const auto& item:object(world,"provinces").items()){known.insert(item.key());visible.insert(item.key());}
+    const auto& ps=object(world,"provinces");
+    // A fully revealed map already has one sorted, authoritative list of IDs.
+    // Avoid allocating two extra trees per snapshot, without making invalid
+    // routes visible or granting any new intelligence to a fogged observer.
+    const auto known=reveal?std::set<std::string>{}:strings(array(s,"known"));
+    const auto visible=reveal?std::set<std::string>{}:strings(array(s,"visible"));
+    const auto in_view=[&](const std::string& id){return reveal?ps.contains(id):visible.contains(id);};
+    const auto explored=[&](const std::string& id){return reveal?ps.contains(id):known.contains(id);};
     json result={{"visibility",json::object()},{"territory_owner",json::object()},{"territory_controller",json::object()},
         {"settlement_buildings",json::object()},
         {"armies",json::array()},{"revision",num(s,"revision")}};
-    if(include_location_lists){result["known"]=values(known);result["visible"]=values(visible);}
+    if(include_location_lists){
+        if(reveal){
+            auto& ids=result["known"]=json::array();
+            ids.get_ref<json::array_t&>().reserve(ps.size());
+            for(const auto& item:ps.items())ids.push_back(item.key());
+            result["visible"]=ids;
+        }else{result["known"]=values(known);result["visible"]=values(visible);}
+    }
     const bool render_japanese_settlements = str(world,"id","") == "japan_1400";
     if (render_japanese_settlements) {
         auto& construction=result["building_projects"]=json::object();
         for(const auto& [id,jobs]:object(world,"building_projects").items()){
             const auto& p=object(object(world,"provinces"),id);
-            if(!visible.count(id)||owner(p)!=tag)continue;
+            if(!in_view(id)||owner(p)!=tag)continue;
             for(const auto& [name,job]:jobs.items()){
                 if(str(job,"owner","")!=tag)continue;
                 construction[id][name]={{"days",num(job,"days")},{"progress",num(job,"progress")},
@@ -392,14 +452,72 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["road_upgrades"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
     }
-    const auto& ps=object(world,"provinces");
     const auto& seen_owners=object(s,"seen_owners");
     const auto& seen_controllers=object(s,"seen_controllers");
-    // One byte in sorted province ID order, shared by compact and full Japanese
-    // snapshots. A hidden location must not disclose its current weather.
-    std::string weather_codes;
-    if(render_japanese_settlements)weather_codes.reserve(ps.size());
-    // All three empty objects are populated in sorted province order.
+    // Hold stable references for the duration of this read-only snapshot.
+    // Each tile seeks once, then walks its sorted visibility and memory ranges.
+    struct ViewRow {
+        const json::object_t::value_type* source;
+        const std::string* owner=nullptr;
+        const std::string* controller=nullptr;
+        int visibility=0,road=0,mines=0,development=0;
+        bool inhabited=false;
+        json buildings;
+    };
+    std::vector<ViewRow> rows;
+    rows.reserve(ps.size());
+    for(const auto& item:ps.get_ref<const json::object_t&>())rows.push_back({&item});
+    std::string weather_codes(render_japanese_settlements?rows.size():0,'-');
+    sim_jobs::parallel_for(rows.size(),96,[&](std::size_t begin,std::size_t end){
+        const auto& first=rows[begin].source->first;
+        auto sight=visible.lower_bound(first),chart=known.lower_bound(first);
+        ProvinceCursor owner_cursor(seen_owners,ps.size()),controller_cursor(seen_controllers,ps.size());
+        if(!reveal){
+            owner_cursor.pos=owner_cursor.entries.lower_bound(first);
+            controller_cursor.pos=controller_cursor.entries.lower_bound(first);
+        }
+        for(auto i=begin;i<end;++i){
+            auto& row=rows[i];
+            const auto& [id,p]=*row.source;
+            while(sight!=visible.end() && *sight<id)++sight;
+            while(chart!=known.end() && *chart<id)++chart;
+            const bool in_sight=reveal || (sight!=visible.end() && *sight==id);
+            row.visibility=in_sight?2:chart!=known.end() && *chart==id?1:0;
+            // Keep the live fallback for unknown territory. Visibility 0 hides
+            // that colour, and inspection still checks exploration separately.
+            const auto* remembered=reveal?nullptr:owner_cursor.next(id);
+            const auto* controller=reveal?nullptr:controller_cursor.next(id);
+            row.owner=remembered && remembered->is_string()?&remembered->get_ref<const std::string&>():&owner(p);
+            if(controller && controller->is_string())row.controller=&controller->get_ref<const std::string&>();
+            else {
+                const auto live=p.find("controller");
+                row.controller=live!=p.end() && live->is_string()?&live->get_ref<const std::string&>():&owner(p);
+            }
+            // Never disclose current weather or buildings through the fog.
+            if(!in_sight)continue;
+            if(render_japanese_settlements){
+                const int index=static_cast<int>(num(p,"weather_index",-1));
+                if(index>=0 && index<8)weather_codes[i]=static_cast<char>('0'+index);
+            }
+            if(!flag(p,"habitable"))continue;
+            row.inhabited=true;
+            if(render_japanese_settlements){
+                row.road=japan_roads::level(p);
+                row.mines=japan_land_site(p,id).mines;
+                const auto& dev=object(p,"development");
+                row.development=static_cast<int>(num(dev,"Agriculture")+num(dev,"Commerce")+num(dev,"Infrastructure"));
+            }
+            if(flag(p,"water"))continue;
+            for(const auto& [name,level]:object(p,"buildings").items()){
+                if(level.is_number_integer() && level.get<std::int64_t>()>0)
+                    row.buildings[name]=level;
+            }
+            if(render_japanese_settlements && row.buildings.contains("Artificial Island") && dutch::founded(p))
+                row.buildings["Dutch Settlement"]=dutch::tier(p);
+        }
+    });
+    // One writer per independent output tree. Ordered hints avoid costly
+    // per-node lookups and merging or copying partial JSON maps.
     auto& visibility=result["visibility"].get_ref<json::object_t&>();
     auto& owners=result["territory_owner"].get_ref<json::object_t&>();
     auto& controllers=result["territory_controller"].get_ref<json::object_t&>();
@@ -407,53 +525,17 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     auto* development_view=render_japanese_settlements?&result["settlement_development"].get_ref<json::object_t&>():nullptr;
     auto* mines=render_japanese_settlements?&result["mine_limits"].get_ref<json::object_t&>():nullptr;
     auto* roads=render_japanese_settlements?&result["road_upgrades"].get_ref<json::object_t&>():nullptr;
-    ProvinceCursor owner_cursor(seen_owners,ps.size()),controller_cursor(seen_controllers,ps.size());
-    auto sight=visible.begin(),chart=known.begin();
-    for(auto it=ps.begin();it!=ps.end();++it) {
-        const auto& p=it.value();const auto& id=it.key();
-        while(sight!=visible.end() && *sight<id)++sight;
-        while(chart!=known.end() && *chart<id)++chart;
-        const bool in_sight=sight!=visible.end() && *sight==id;
-        const bool inhabited=in_sight && flag(p,"habitable");
-        visibility.emplace_hint(visibility.end(),id,in_sight?2:chart!=known.end() && *chart==id?1:0);
-        if(render_japanese_settlements) {
-            const int index = in_sight ? static_cast<int>(num(p,"weather_index",-1)) : -1;
-            weather_codes.push_back(index>=0 && index<8 ? static_cast<char>('0'+index) : '-');
+    sim_jobs::parallel_for(render_japanese_settlements?7:4,1,[&](std::size_t begin,std::size_t end){
+        for(auto layer=begin;layer<end;++layer)switch(layer){
+            case 0: for(const auto& r:rows)owners.emplace_hint(owners.end(),r.source->first,*r.owner);break;
+            case 1: for(const auto& r:rows)controllers.emplace_hint(controllers.end(),r.source->first,*r.controller);break;
+            case 2: for(const auto& r:rows)visibility.emplace_hint(visibility.end(),r.source->first,r.visibility);break;
+            case 3: for(auto& r:rows)if(!r.buildings.empty())settlements.emplace_hint(settlements.end(),r.source->first,std::move(r.buildings));break;
+            case 4: for(const auto& r:rows)if(r.inhabited)development_view->emplace_hint(development_view->end(),r.source->first,r.development);break;
+            case 5: for(const auto& r:rows)if(r.mines>0)mines->emplace_hint(mines->end(),r.source->first,r.mines);break;
+            case 6: for(const auto& r:rows)if(r.road)roads->emplace_hint(roads->end(),r.source->first,r.road);break;
         }
-        if (render_japanese_settlements && inhabited) {
-            if(const int road=japan_roads::level(p))roads->emplace_hint(roads->end(),id,road);
-            // The map and "Next mine" share the construction rule. This is
-            // public only in current sight, just like completed levels.
-            const auto site=japan_land_site(p,id);
-            if(site.mines>0)mines->emplace_hint(mines->end(),id,site.mines);
-            const auto& development = object(p,"development");
-            development_view->emplace_hint(development_view->end(),id,static_cast<int>(
-                num(development,"Agriculture") + num(development,"Commerce") + num(development,"Infrastructure")));
-        }
-        // Full replacement, on both full and compact snapshots. Only completed
-        // positive levels in current sight are public: remembered ownership is
-        // not permission to expose live economic data through the fog.
-        if (inhabited && !flag(p,"water")) {
-            auto completed = json::object();
-            for (const auto& building : object(p,"buildings").items()) {
-                if (building.value().is_number_integer() && building.value().get<std::int64_t>() > 0)
-                    completed[building.key()] = building.value();
-            }
-            if(render_japanese_settlements && completed.contains("Artificial Island") && dutch::founded(p))
-                completed["Dutch Settlement"]=dutch::tier(p); // visual stage, not a second building
-            if (!completed.empty())settlements.emplace_hint(settlements.end(),id,std::move(completed));
-        }
-        // Like map_observed_owner, unknown provinces use a live fallback; their
-        // owner color is hidden by visibility0 and must not be used by an inspect UI.
-        const auto* known_owner=owner_cursor.next(id);
-        const auto* known_controller=controller_cursor.next(id);
-        if(!reveal && known_owner && known_owner->is_string())
-            owners.emplace_hint(owners.end(),id,*known_owner);
-        else owners.emplace_hint(owners.end(),id,owner(p));
-        if(!reveal && known_controller && known_controller->is_string())
-            controllers.emplace_hint(controllers.end(),id,*known_controller);
-        else controllers.emplace_hint(controllers.end(),id,str(p,"controller",owner(p)));
-    }
+    });
     if(render_japanese_settlements)result["weather_codes"]=std::move(weather_codes);
     military_detail::SupplyAtlas supply;
     const auto& armies=object(object(world,"military"),"armies");
@@ -461,7 +543,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const auto& a=it.value();if(!live(a))continue;
         auto physical=location(a);
         const bool friendly=related(world,owner(a),tag,contracts);
-        if(!friendly&&!visible.count(physical))continue;
+        if(!friendly&&!in_view(physical))continue;
         auto view=a;view["id"]=it.key();view["province"]=physical;view.erase("travel");
         view.erase("reinforce_retry_day");
         view.erase("replacement_credit");
@@ -488,15 +570,15 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             auto& m=view["movement"];auto source=str(m,"source",physical),target=str(m,"target",physical);
             json route=json::array();
             if(friendly) {
-                for(const auto& id:array(m,"route")){if(!id.is_string()||!known.count(str(id)))break;route.push_back(id);}
+                for(const auto& id:array(m,"route")){if(!id.is_string()||!explored(str(id)))break;route.push_back(id);}
                 m["route"]=route;view["route"]=route;view["target"]=target;
                 if(!route.empty())m["destination"]=route.back();else m["destination"]=target;
             }else {
                 m.erase("destination");m.erase("waypoints");view.erase("destination");view.erase("waypoints");
-                if(!visible.count(source)) {
+                if(!in_view(source)) {
                     view.erase("movement");view["moving"]=false;view.erase("target");view.erase("route");
                 }else {
-                    if(!visible.count(target)) {
+                    if(!in_view(target)) {
                         m.erase("crossing");m.erase("crossing_delay");
                         target=source;m["target"]=source;m["departure_day"]=static_cast<int>(num(world,"day"));m["arrival_day"]=static_cast<int>(num(world,"day"))+1;m["hide_route"]=true;
                     }
@@ -507,7 +589,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         }
         result["armies"].push_back(std::move(view));
     }
-    add_travel_views(world,result["armies"],visible);
+    add_travel_views(world,result["armies"],in_view);
     return result;
 }
 

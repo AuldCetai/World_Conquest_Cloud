@@ -1,4 +1,5 @@
 #pragma once
+#include "sim_jobs.hpp"
 // Native C++17 campaign port. Source: v235 core/{manpower,movement,
 // military_logistics,campaign_combat,campaign_attrition,war_campaign}.py.
 // Population is deliberately not deducted by recruitment: source behavior.
@@ -288,32 +289,63 @@ public:
                           CapitalIndex::LimitsByOwner* limits=nullptr):previous_(scoped_capitals) {
         if(!occupation&&previous_&&previous_->world==&w)return;
         data_.world=&w;const bool japan=str(w,"id")=="japan_1400";const auto& cs=object(w,"countries");const auto& ps=object(w,"provinces");
-        for(const auto& item:ps.items()) {
-            const auto& p=item.value();const auto tag=str(p,"owner");
-            const auto& host=controller(p);const bool habitable=land(p);data_.owned[tag].push_back(item.key());data_.controlled[host].push_back(item.key());
+        // A single immutable snapshot feeds the reserves, food supply,
+        // occupation and military planners. Keep reductions in map order.
+        struct Entry {
+            const std::string& id;
+            const json& p;
+            std::string tag,host;
+            double weight=1.,food=0.;
+            int buildings=0,reserve=0;
+            bool habitable=false;
+        };
+        std::vector<Entry> rows;
+        rows.reserve(ps.size());
+        for(const auto& [id,p]:ps.items())rows.push_back({id,p});
+        const bool at_war=occupation && occupation->at_war;
+        const auto* rates=limits;
+        sim_jobs::parallel_for(rows.size(),96,[&](size_t begin,size_t end){
+            for(auto i=begin;i<end;++i){
+                auto& row=rows[i];
+                const auto& p=row.p;
+                row.tag=str(p,"owner");
+                row.host=controller(p);
+                row.habitable=land(p);
+                if(at_war)for(const auto& d:object(p,"development"))if(d.is_number())row.weight+=d.get<double>();
+                if(row.host!=row.tag)continue;
+                row.buildings=military_buildings(p,japan);
+                if(!row.habitable)continue;
+                if(rates && state_finance::text_view(p,"resource")!="none"){
+                    auto owner=rates->find(row.tag);
+                    row.reserve=manpower::population_capacity_at_rate(p,owner==rates->end()?.02:owner->second.rate);
+                }
+                row.food=level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.);
+            }
+        });
+        for(const auto& row:rows) {
+            const auto& tag=row.tag;
+            const auto& host=row.host;
+            data_.owned[tag].push_back(row.id);
+            data_.controlled[host].push_back(row.id);
             if(occupation){
                 auto& counts=occupation->counts[tag];
                 ++counts.first;
                 if(host!=tag)++counts.second;
-                if(occupation->at_war){
-                    double weight=1.;
-                    for(const auto& d:object(p,"development"))if(d.is_number())weight+=d.get<double>();
-                    occupation->weights[tag]+=weight;
-                    occupation->by_pair[{tag,host}]+=weight;
+                if(at_war){
+                    occupation->weights[tag]+=row.weight;
+                    occupation->by_pair[{tag,host}]+=row.weight;
                 }
             }
             if(host==tag){
-                const int buildings=military_buildings(p,japan);
-                data_.force_extra[tag]+=buildings;
-                if(limits) {
-                    auto& row=(*limits)[tag];
-                    row.force+=buildings;
-                    if(habitable && state_finance::text_view(p,"resource")!="none")
-                        row.reserve+=manpower::population_capacity_at_rate(p,row.rate);
+                data_.force_extra[tag]+=row.buildings;
+                if(limits){
+                    auto& limit=(*limits)[tag];
+                    limit.force+=row.buildings;
+                    limit.reserve+=row.reserve;
                 }
-                if(habitable)data_.daily_provisions[tag]+=level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.);
+                if(row.habitable)data_.daily_provisions[tag]+=row.food;
             }
-            if(cs.contains(tag)&&habitable&&!data_.capitals.count(tag))data_.capitals[tag]=item.key();
+            if(row.habitable && !data_.capitals.count(tag) && cs.contains(tag))data_.capitals[tag]=row.id;
         }
         for(const auto& item:cs.items())for(const auto& key:{"capital","capital_province","capital_id"}) {
             const auto id=str(item.value(),key);auto p=ps.find(id);

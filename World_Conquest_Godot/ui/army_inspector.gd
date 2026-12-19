@@ -254,6 +254,9 @@ func show_selection(selected: Array) -> void:
 	_replenish.text="Replenish lead"
 	_replenish.tooltip_text=""
 	summary.text="%d selected %s" % [selected.size(),"army" if selected.size()==1 else "armies"]
+	# Multiple selected formations often belong to one clan. Keep the
+	# lookup local to this refresh so deaths and promotions show immediately.
+	var people_by_owner := {}
 	for army: Dictionary in selected:
 		var id: String=str(army.id);active[id]=true
 		if not rows.has(id):
@@ -331,7 +334,9 @@ func show_selection(selected: Array) -> void:
 			var leader: String=str(army.get("general_id",""));var general: String="None"
 			if not leader.is_empty():
 				general=leader
-				for person: Dictionary in Native.invoke("persons",{"country":army.owner}).get("persons",{}).values():
+				if not people_by_owner.has(army.owner):
+					people_by_owner[army.owner] = Native.invoke("persons",{"country":army.owner}).get("persons",{}).values()
+				for person: Dictionary in people_by_owner[army.owner]:
 					if person.get("leader_id")==leader:
 						general=str(person.name)+" (age %d)" % person.age
 						preload("res://ui/character_card.gd").bind_person(rows[id].label,app,str(person.id))

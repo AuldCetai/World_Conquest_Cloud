@@ -19,6 +19,8 @@ func build(overlay: Control, budget = null) -> void:
 	var started := Time.get_ticks_usec()
 	builds += 1
 	provinces.clear(); areas.clear()
+	_province_cells.clear()
+	_area_cells.clear()
 	if font == null:
 		font = load("res://assets/fonts/Sekuya-Regular.ttf") as Font
 	var groups: Dictionary = {}
@@ -31,7 +33,10 @@ func build(overlay: Control, budget = null) -> void:
 		if overlay.data.is_water(id): continue
 		var province: Dictionary = overlay.data.provinces[id]
 		var record := _record(overlay, str(province.get("name", id)), [id], 4.0, height, ascent, true)
-		if not record.is_empty(): provinces.append(record)
+		if not record.is_empty():
+			provinces.append(record)
+			_index_record(_province_cells, record)
+			if budget != null and provinces.size() % 128 == 0: overlay.queue_redraw()
 		var area_id := str(province.get("area", province.get("area_id", "")))
 		if not area_id.is_empty():
 			if not groups.has(area_id): groups[area_id] = []
@@ -43,9 +48,10 @@ func build(overlay: Control, budget = null) -> void:
 		var entry: Variant = overlay.data.scenario.get("areas", {}).get(id, {})
 		var text := str(entry.get("name", id)) if entry is Dictionary else str(entry)
 		var record := _record(overlay, text, groups[id], 2.0, height, ascent)
-		if not record.is_empty(): areas.append(record)
-	_province_cells = _index(provinces)
-	_area_cells = _index(areas)
+		if not record.is_empty():
+			areas.append(record)
+			_index_record(_area_cells, record)
+			if budget != null and areas.size() % 128 == 0: overlay.queue_redraw()
 	build_usec = Time.get_ticks_usec() - started
 
 func _record(overlay: Control, text: String, ids: Array, threshold: float, height: float, ascent: float, search_interior := false) -> Dictionary:
@@ -128,13 +134,17 @@ func _pack_glyphs(glyphs: Array) -> PackedFloat64Array:
 func _index(records: Array) -> Dictionary:
 	var cells: Dictionary = {}
 	for record: Dictionary in records:
-		# Callers can also supply records directly from curved_glyphs().
-		if record.glyphs is Array:
-			record.glyphs = _pack_glyphs(record.glyphs)
-		var key := Vector2i(floori(record.point.x / CELL_SIZE), floori(record.point.y / CELL_SIZE))
-		if not cells.has(key): cells[key] = []
-		cells[key].append(record)
+		_index_record(cells, record)
 	return cells
+
+func _index_record(cells: Dictionary, record: Dictionary) -> void:
+	# Publish incrementally in paint order. Avoid a single indexing spike
+	# once all six thousand names have been measured.
+	if record.glyphs is Array:
+		record.glyphs = _pack_glyphs(record.glyphs)
+	var key := Vector2i(floori(record.point.x / CELL_SIZE), floori(record.point.y / CELL_SIZE))
+	if not cells.has(key): cells[key] = []
+	cells[key].append(record)
 
 func visible_records(overlay: Control, records: Array) -> Array:
 	var visible: Array = []

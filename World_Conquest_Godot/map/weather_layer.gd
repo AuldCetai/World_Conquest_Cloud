@@ -28,7 +28,19 @@ var _blend := 1.
 var _strength := 1.
 var _zoom := 1.
 var _area := Rect2()
+var _view_style := -1
 var updates := 0
+
+# Only the presentation texture is staged. Keep the last complete texture on
+# screen while the next weather field is being built over several frames.
+const STATIONS_PER_FRAME := 768
+const PIXELS_PER_FRAME := 8192
+var _weights := PackedVector3Array()
+var _pixels := PackedByteArray()
+var _station_index := 0
+var _pixel_index := 0
+var _codes := ""
+var _season_month := 1
 
 static func _lighting() -> ImageTexture:
 	if _light != null: return _light
@@ -46,6 +58,8 @@ static func _lighting() -> ImageTexture:
 
 func setup(data, active: bool) -> void:
 	name = "WeatherFronts"
+	_view_style = -1
+	_area = Rect2()
 	_chart = data.world_rect
 	_sky = _chart
 	# Let offshore clouds cross the western margin, but never expand
@@ -85,16 +99,24 @@ func _sync_processing() -> void:
 	set_process(enabled and is_visible_in_tree() and DisplayServer.get_name()!="headless")
 
 func set_view(zoom: float, shift: Vector2, dimensions: Vector2, mode: String) -> void:
-	_zoom = maxf(.001,zoom)
-	_area = Rect2(-shift/_zoom,dimensions/_zoom).intersection(_sky)
+	var z := maxf(.001,zoom)
+	var view := Rect2(-shift/z,dimensions/z).intersection(_sky)
+	# The shader uses world coordinates. Retain the same quad until the
+	# camera leaves its padded coverage. Weather and time remain live.
+	if view.has_area() and not _area.encloses(view):
+		_area = view.grow(256. / z).intersection(_sky)
+		queue_redraw()
 	var natural := mode in ["Political","Terrain","Provinces","Ownership (polygons)"]
+	var style := int(natural) + 2*int(Detail.enabled)
+	if _zoom == z and _view_style == style: return
+	_zoom = z
+	_view_style = style
 	var fade := smoothstep(13.5,24.,_zoom)
 	_strength = lerpf(1.,.165,fade) * (1. if natural else .32)
 	if not Detail.enabled: _strength *= .62
 	_front.set_shader_parameter("strength",_strength)
 	_front.set_shader_parameter("zoom",_zoom)
 	_front.set_shader_parameter("economy_mode",not Detail.enabled)
-	queue_redraw()
 
 func apply_snapshot(state: Dictionary) -> void:
 	if state.has("weather_codes"): _pending = state.weather_codes
@@ -111,14 +133,22 @@ func apply_snapshot(state: Dictionary) -> void:
 	_blend = 1.
 	if visible: _refresh_climate()
 
-func _refresh_climate() -> void:
-	# Splat observations onto a small lattice once, never per camera movement.
-	# Each pixel stores weighted precipitation, snow and observation weight.
-	var weights := PackedVector3Array()
-	weights.resize(_grid.x*_grid.y)
-	if _pending.length() == _stations.size():
-		for i in _stations.size():
-			var code := _pending.unicode_at(i)-48
+func _refresh_climate(sliced := false) -> void:
+	# Restart if visibility or the month changed mid-build. In particular,
+	# never publish observations collected before a fog-of-war change.
+	if not sliced or _weights.is_empty() or _codes != _pending or _season_month != _month:
+		_codes = _pending
+		_season_month = _month
+		_weights = PackedVector3Array()
+		_weights.resize(_grid.x * _grid.y)
+		_pixels = PackedByteArray()
+		_pixels.resize(_weights.size() * 3)
+		_station_index = 0
+		_pixel_index = 0
+	if _codes.length() == _stations.size() and _station_index < _stations.size():
+		var until := mini(_stations.size(), _station_index + STATIONS_PER_FRAME) if sliced else _stations.size()
+		for i in range(_station_index, until):
+			var code := _codes.unicode_at(i)-48
 			if code<0 or code>=CONDITIONS.size(): continue
 			var climate: Vector2 = CONDITIONS[code]
 			var v := Vector3(climate.x,climate.y,1.)
@@ -129,17 +159,22 @@ func _refresh_climate() -> void:
 					var at := cell+Vector2i(dx,dy)
 					if at.x<0 or at.y<0 or at.x>=_grid.x or at.y>=_grid.y: continue
 					var weight := (1.-absf(pt.x-at.x))*(1.-absf(pt.y-at.y))
-					weights[at.y*_grid.x+at.x] += v*weight
-	var pixels := PackedByteArray()
-	pixels.resize(weights.size()*3)
-	for i in weights.size():
-		var w := weights[i]
+					_weights[at.y*_grid.x+at.x] += v*weight
+		_station_index = until
+		if _station_index < _stations.size(): return
+	var limit := mini(_weights.size(), _pixel_index + PIXELS_PER_FRAME) if sliced else _weights.size()
+	for i in range(_pixel_index, limit):
+		var w := _weights[i]
 		if w.z==0.: continue
 		var amount := minf(1.,w.z*2.0)
-		pixels[i*3] = roundi(255.*amount*w.x/w.z)
-		pixels[i*3+1] = roundi(255.*amount*w.y/w.z)
-		pixels[i*3+2] = roundi(255.*amount)
-	var tex := ImageTexture.create_from_image(Image.create_from_data(_grid.x,_grid.y,false,Image.FORMAT_RGB8,pixels))
+		_pixels[i*3] = roundi(255.*amount*w.x/w.z)
+		_pixels[i*3+1] = roundi(255.*amount*w.y/w.z)
+		_pixels[i*3+2] = roundi(255.*amount)
+	_pixel_index = limit
+	if _pixel_index < _weights.size(): return
+	var tex := ImageTexture.create_from_image(Image.create_from_data(_grid.x,_grid.y,false,Image.FORMAT_RGB8,_pixels))
+	_weights = PackedVector3Array()
+	_pixels = PackedByteArray()
 	var fresh := _latest == null
 	_front.set_shader_parameter("older",tex if fresh else _latest)
 	_front.set_shader_parameter("newer",tex)
@@ -158,7 +193,7 @@ func _process(delta: float) -> void:
 		_blend = minf(1.,_blend+step/MORPH)
 		_front.set_shader_parameter("transition",smoothstep(0.,1.,_blend))
 	elif _pending != _current or _shown_month != _month:
-		_refresh_climate()
+		_refresh_climate(is_processing() and _latest != null and _stations.size() > STATIONS_PER_FRAME)
 	set_time(elapsed+step)
 
 func set_time(seconds: float) -> void:

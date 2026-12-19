@@ -34,6 +34,45 @@ inline void ai_tactical_capabilities(json& w,const std::string& player){
         const auto target=systems::text(object(a,"movement"),"target");if(w["provinces"].contains(target)&&systems::effect(w["provinces"][target],"attrition",0.)>=.003)ai_receipt(w,systems::text(a,"owner"),"stop_move",military_stop_move(w,systems::text(a,"owner"),key));
     }
 }
+// The military tick already has current holdings. Review readiness and
+// envoys without another world census. The full planner still runs monthly.
+inline void ai_field_reviews(json& w,const json& rules,const military_detail::CapitalIndex& index){
+    using namespace military_detail;
+    const auto& player=w.at("player_tag").get_ref<const std::string&>();
+    const int today=day(w);
+    const auto& provinces=w.at("provinces");
+    std::set<std::string> fighting;
+    for(const auto& war:object(object(w,"military"),"wars"))if(war.value("active",false)){
+        fighting.insert(str(war,"a"));
+        fighting.insert(str(war,"b"));
+    }
+    for(const auto& tag:index.active){
+        if(tag==player || neutral(tag))continue;
+        auto& country=w.at("countries").at(tag);
+        const bool front=fighting.count(tag)!=0;
+        const int offset=ai_review_day(tag);
+        if(front && (today+offset)%7==0)country["budget"]["army_maintenance"]=100;
+        // Allow the existing opening embassy round to complete first. Never
+        // change a treaty cooldown or a human Accept/Decline decision.
+        if(today<=28 || (today+offset)%(front?3:7)!=0 ||
+           number(country,"jp_next_embassy")>today ||
+           ai_review_day(tag)==number(w.at("date"),"day"))continue;
+        const auto own=index.owned.find(tag);
+        if(own==index.owned.end())continue;
+        std::set<std::string> neighbours;
+        for(const auto& id:own->second){
+            const auto& p=provinces.at(id);
+            if(!national_land(p))continue;
+            for(const auto& edge:array(p,"neighbors"))if(edge.is_string()){
+                auto pos=provinces.find(edge.get_ref<const std::string&>());
+                if(pos==provinces.end())continue;
+                const auto& other=province_owner(*pos);
+                if(other!=tag && index.active.count(other))neighbours.insert(other);
+            }
+        }
+        clan_envoys(w,rules,tag,neighbours);
+    }
+}
 inline void ai_country_month(json& w,const json& nation_rules,const json& content,const json& economy,const std::string& tag,int month,const ProvinceIds* holdings=nullptr){
     using namespace nation_detail;
     if(tag==systems::text(w,"player_tag")||!known(w,tag))return;

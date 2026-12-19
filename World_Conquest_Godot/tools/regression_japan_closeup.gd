@@ -91,7 +91,7 @@ func verify() -> void:
 	check(map._whales.visible and map._whales._live.size()==2,"Kumano adult and calf")
 	check(not map._passage._blossom.visible,"No distant petal batch in Kumano")
 	map.set_map_mode("Population")
-	check(not map._whales.visible and not map._passage.visible,"Analytical mode hides wildlife")
+	check(map._whales.visible and map._passage.visible,"Ambient wildlife survives analytical mode as of v257")
 	map.set_map_mode("Political")
 	map.set_closeup(false)
 	check(not map._whales.visible and not map._passage.visible,"Classic mode hides wildlife")
@@ -102,7 +102,7 @@ func verify() -> void:
 	var count: int = map.countryside.get_child_count()
 	var batch: MultiMesh = map.carts.multimesh
 	map.set_map_mode("Population")
-	check(not map.countryside.visible and not map.carts.visible,"Analytical maps keep clear")
+	check(map.countryside.visible and map.carts.visible and map.carts.multimesh == batch,"Analytical maps retain the live landscape and existing traffic")
 	map.set_map_mode("Political")
 	map.set_closeup(false)
 	check(not map.countryside.visible and not map.carts.visible,"Disabled detail")

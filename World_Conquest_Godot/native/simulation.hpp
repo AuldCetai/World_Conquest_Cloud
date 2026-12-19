@@ -6,6 +6,7 @@
 #include <set>
 #include <stdexcept>
 #include <string>
+#include "sim_jobs.hpp"
 #include "economy.hpp"
 #include "military.hpp"
 #include "society.hpp"
@@ -63,7 +64,12 @@ public:
 
     json request(const json& in, const std::atomic_bool* cancel = nullptr) {
         const auto command = in.at("command").get<std::string>();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 259}, {"native", true}};
+        // An open inspector queries the same campaign after every day. These
+        // read-only requests cannot change borders or vision sources.
+        if(command!="advance" && command!="inspect" && command!="map_layer" &&
+           command!="snapshot" && command!="ping")sight_inputs_.clear();
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 259}, {"native", true},
+            {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
@@ -109,20 +115,23 @@ public:
             if (cancel && cancel->load(std::memory_order_relaxed)) return {{"ok", true}, {"cancelled", true}};
             auto result = snapshot(in.value("compact_snapshot", false));
             if (const auto mode = in.value("map_overlay", std::string{}); !mode.empty()) {
-                result["map_overlay"] = {{"mode", mode}, {"colors", map_layer(mode).at("colors")}};
+                auto layer = map_layer(mode, &result);
+                auto& overlay = result["map_overlay"];
+                overlay["mode"] = mode;
+                overlay["colors"] = std::move(layer.at("colors"));
             }
             return result;
         }
         if (command == "event" && !state["events"]["pending"].empty() && state["events"]["pending"][0].value("type",std::string{})=="ai_diplomacy") {
             auto outcome=ai_diplomatic_answer(state,in.value("option",0));
-            if(outcome.value("ok",false)){record(outcome);intelligence_update(state);return snapshot();}return outcome;
+            if(outcome.value("ok",false)){record(outcome);intelligence_update(state);return snapshot(in.value("compact_snapshot", false));}return outcome;
         }
         if(command=="event" && !state.at("events").at("pending").empty() &&
             state.at("events").at("pending").front().value("type","")=="dutch_offer"){
             const auto response=dutch::answer(state,in.value("option",-1));
             if(!response.value("ok",false))return response;
             record(response,true);
-            return snapshot();
+            return snapshot(in.value("compact_snapshot", false));
         }
         if (command=="event" && !state.at("events").at("pending").empty() &&
             state.at("events").at("pending").front().value("type","")=="jp_choice") {
@@ -130,12 +139,12 @@ public:
             if(!result.value("ok",false))return result;
             systems::refresh_if_needed(state);
             record(result,true);
-            return snapshot();
+            return snapshot(in.value("compact_snapshot", false));
         }
         if (command == "event") {
             auto result = campaign_events::acknowledge(state, in.value("option", -1), prices);
             systems::refresh_if_needed(state);
-            return result.at("ok") ? snapshot() : result;
+            return result.at("ok") ? snapshot(in.value("compact_snapshot", false)) : result;
         }
         if (command == "inspect") return inspect(id,in.value("building_previews",false));
         if (command == "map_layer") return map_layer(in.value("mode", std::string{}));
@@ -344,6 +353,7 @@ public:
 private:
     json state = json::object();
     CountyAccounts accounts_;
+    intelligence_detail::SightInputs sight_inputs_;
     CountyAccounts* live_accounts() {
         return state.at("id")=="japan_1400"?&accounts_:nullptr;
     }
@@ -723,10 +733,40 @@ private:
         return snapshot();
     }
 
+    // Freeze the rota with the receipts. A conquest during the month must
+    // never move a payday backwards or grant a second round of AI spending.
+    // Old mid-month saves finish their existing schedule before switching.
+    void plan_paydays(const std::string& player,int month) {
+        auto& ledger=state.at("economy");
+        if(ledger.value("payday_month",-1)==month)return;
+        std::vector<std::pair<int,std::string>> roster;
+        for(const auto& [tag,c]:state.at("countries").items()) {
+            if(tag==player || tag=="Neutral" || tag.empty())continue;
+            roster.emplace_back(-std::max(1,c.value("governed_territories",0)),tag);
+        }
+        // Place the biggest realms on different days, then fill lighter days
+        // first. The whole tag breaks ties, independently of worker timing.
+        std::sort(roster.begin(),roster.end());
+        std::array<int,27> load{};
+        json days=json::object();
+        for(const auto& [weight,tag]:roster) {
+            const size_t start=(ai_review_day(tag)+8)%load.size();
+            auto slot=start;
+            for(size_t offset=1;offset<load.size();++offset) {
+                const auto k=(start+offset)%load.size();
+                if(load[k]<load[slot])slot=k;
+            }
+            days[tag]=2+int(slot);
+            load[slot]+=12-weight;
+        }
+        ledger["paydays"]=std::move(days);
+        ledger["payday_month"]=month;
+    }
+
     void monthly_maintenance() {
         const auto& date = state.at("date");
         const int calendar_day = date.at("day");
-        bool society_changed=false;
+        std::set<std::string> settled;
         const auto player = state.at("player_tag").get<std::string>();
         const int month = month_index();
         if(calendar_day==1)jp_population::advance(state,economy_rules,month);
@@ -735,6 +775,15 @@ private:
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month,live_accounts());
         const auto& provinces=state.at("provinces");
         const bool japan=state.at("id")=="japan_1400";
+        if(japan && calendar_day==1)plan_paydays(player,month);
+        const auto& ledger=state.at("economy");
+        const auto& schedule=economy_detail::object(ledger,"paydays");
+        const bool distributed=japan && ledger.value("payday_month",-1)==month;
+        auto payday_for=[&](const std::string& tag){
+            if(tag==player)return 1;
+            const int legacy=military_ai_pay_day(tag);
+            return distributed?std::clamp(schedule.value(tag,legacy),2,28):legacy;
+        };
         std::set<std::string> active;
         bool payday=false;
         // Schedule once per clan, then collect only its holdings. Japan has
@@ -745,7 +794,7 @@ private:
             for(const auto& item:state.at("countries").items()){
                 const auto& tag=item.key();
                 if(tag.empty()||tag=="Neutral")continue;
-                const int pay=tag==player ? 1 : std::clamp(tag.front()-'A'+1,1,26);
+                const int pay=payday_for(tag);
                 if(calendar_day==pay){payday=true;due.insert(tag);}
                 else if(tag!=player && ai_review_day(tag)==calendar_day)due.insert(tag);
             }
@@ -757,10 +806,12 @@ private:
         const auto upkeep=japan && payday ? military_detail::upkeep_by_owner(state) : std::map<std::string,double>{};
         for (auto& [tag, country] : state["countries"].items()) {
             if (tag == "Neutral" || !active.count(tag)) continue;
-            const int pay_day = tag == player ? 1 : std::clamp(tag.front() - 'A' + 1, 1, 26);
+            const int pay_day = payday_for(tag);
             if (pay_day != calendar_day) continue;
             const auto& owned = ownership.owned(tag);
-            monthly_society(state, tag, &owned);society_changed=true;
+            if(japan && ledger.at("month")==month && economy_detail::contains_tag(ledger.at("paid"),tag))continue;
+            monthly_society(state, tag, &owned);
+            settled.insert(tag);
             if(japan) {
                 const auto amount=upkeep.find(tag);
                 country["monthly_army_upkeep"]=amount==upkeep.end()?0.0:std::ceil(amount->second-1e-9);
@@ -768,7 +819,7 @@ private:
             const auto finances = collect_economy_country_ready(state, economy_rules, tag, month, &owned);
             if(finances.value("ok",false)){
                 systems::settle_estates(state,tag,finances);
-                if(!ming::member(country))japanese_events.income(state,tag,month,finances.value("income",0.));
+                if(tag==player && !ming::member(country))japanese_events.income(state,tag,month,finances.value("income",0.));
             }
             nation_monthly_ready(state, nation_rules, tag, month, finances.value("income", 0.0));
             state_finance::settle(state,tag);
@@ -784,7 +835,42 @@ private:
                 if(!ming::realm(state,tag)){jp_service::court_ai(state,tag);jp_service::ai(state,tag);}
                 ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
             }
-        if(society_changed)systems::refresh_religion(state);
+        if(!settled.empty()){
+            if(!japan)systems::refresh_religion(state);
+            else {
+                // A staggered payday must not turn a monthly world pass
+                // into 28 world passes. Policies still have their own expiry.
+                std::vector<json*> affected;
+                for(const auto& tag:settled)for(const auto& id:ownership.owned(tag))
+                    affected.push_back(&state.at("provinces").at(id));
+                systems::refresh_religion(state,&settled,&affected);
+            }
+        }
+    }
+
+    bool market_refresh_due(const json& jobs) const {
+        // The global market closes on day 1, after construction. A quiet
+        // AI's local project can wait for that close. The signature still
+        // checks seat control, merchant availability, treaties and routes
+        // every day. Player projects always refresh immediately.
+        if(!jobs.empty() && state.at("id")!="japan_1400")return true;
+        for(const auto& job:jobs)if(job.at("type")=="completed"){
+            const auto& tag=job.at("owner");
+            if(tag==state.at("player_tag")){return true;}
+            const auto& p=state.at("provinces").at(job.at("province").get_ref<const std::string&>());
+            const auto& hub=economy_detail::object(state,"market_centres");
+            const auto seat=hub.find(economy_detail::str(p,"market",""));
+            if(seat!=hub.end()){
+                const auto id=seat->is_string()?economy_detail::str(*seat):
+                    economy_detail::str(*seat,"province",economy_detail::str(*seat,"centre",""));
+                if(economy_detail::owner(economy_detail::object(state.at("provinces"),id))==state.at("player_tag").get_ref<const std::string&>()){
+                    return true;
+                }
+            }
+            for(const auto& war:state.at("military").at("wars"))if(war.value("active",false)&&
+               (war.at("a")==tag || war.at("b")==tag)){return true;}
+        }
+        return false;
     }
 
     void advance_day() {
@@ -825,7 +911,10 @@ private:
             std::optional<military_detail::CapitalScope> observed;
             military_tick(state, next, state.at("date").at("day") == 1,state.at("id")=="japan_1400"?&observed:nullptr);
             military_ai_step(state, state.at("player_tag"), true);
-            if(observed)active_realms=observed->view().active;
+            if(observed){
+                ai_field_reviews(state,nation_rules,observed->view());
+                active_realms=observed->view().active;
+            }
         }
         ai_tactical_capabilities(state,state.at("player_tag"));
         const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
@@ -846,15 +935,17 @@ private:
         jp_service::daily(state);
         mobilization::daily(state);
         campaign_events::advance(state, event_rules, prices);
-        const bool changed_by_events=japanese_events.monthly(state,month_index());
+        japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
         // The finance census already visits every habitable territory after peace.
         std::set<std::string> alive;
         state_finance::daily_and_refresh(state,&alive);
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory(alive);
-        economy_refresh_trade_route_usage(state,economy_rules,!jobs.empty() || changed_by_events,live_accounts());
-        intelligence_update(state,{},state.at("id")=="japan_1400");
+        const bool market_changed=market_refresh_due(jobs);
+        economy_refresh_trade_route_usage(state,economy_rules,market_changed,live_accounts());
+        const bool fixed=state.at("id")=="japan_1400";
+        if(!fixed || !sight_inputs_.unchanged(state)){intelligence_update(state,{},fixed);}
     }
 
     json stop_move(json& world,const std::string& tag,const std::string& id){return military_stop_move(world,tag,id);}
@@ -958,23 +1049,53 @@ private:
         return result;
     }
 
-    json map_layer(const std::string& mode) const {
+    json map_layer(const std::string& mode, const json* frame=nullptr) const {
         json result = json::object();
         const auto player = state.at("player_tag").get<std::string>();
+        if (mode == "Economy") {
+            // Provinces are independent. Workers write one private colour
+            // per row, then the caller publishes the sorted map once.
+            struct Row { const json::object_t::value_type* source; const char* color; };
+            const auto& provinces = state.at("provinces").get_ref<const json::object_t&>();
+            std::vector<Row> rows;
+            rows.reserve(provinces.size());
+            for (const auto& entry : provinces)
+                if (!entry.second.at("water").get<bool>()) rows.push_back({&entry, nullptr});
+            sim_jobs::parallel_for(rows.size(), 64, [&](std::size_t begin, std::size_t end) {
+                for (auto i=begin; i<end; ++i) {
+                    const auto& p = rows[i].source->second;
+                    if (p.value("impassable", false)) { rows[i].color="#50524e"; continue; }
+                    const auto& tech = economy_detail::tech_effects(state,economy_detail::owner(p));
+                    const double income = province_gross(p, economy_rules, tech);
+                    rows[i].color = income >= 12 ? "#176b45" : income >= 8 ? "#3b9567" : income >= 5 ? "#a8a04b" : "#8a9099";
+                }
+            });
+            json layer = {{"ok", true}};
+            layer["colors"] = json::object();
+            auto& colors = layer["colors"].get_ref<json::object_t&>();
+            for (const auto& row : rows) colors.emplace_hint(colors.end(),row.source->first,row.color);
+            return layer;
+        }
         const bool uses_owner = mode == "Claims" || mode == "Relations" || mode == "Primary Culture";
         const auto& memory = intelligence_detail::state(state, player);
         const auto& seen_owners = intelligence_detail::object(memory, "seen_owners");
-        const auto visibility = mode == "Army strength" ? intelligence_view(state, player) : json::object();
+        const bool reveal = uses_owner && intelligence_detail::developer_reveal(state,player);
+        // During advance the exact same observer-filtered frame already exists.
+        json standalone;
+        if (mode == "Army strength" && !frame) {
+            standalone = intelligence_view(state, player, false);
+            frame = &standalone;
+        }
         std::map<std::string, std::size_t> regiments;
         std::set<std::string> unknown_strength;
-        if (mode == "Army strength") for (const auto& army : visibility.at("armies")) {
+        if (mode == "Army strength") for (const auto& army : frame->at("armies")) {
             if(army.value("known_strength",false))regiments[army.at("province").get<std::string>()] += army.at("regiments").size();
             else unknown_strength.insert(army.at("province").get<std::string>());
         }
         for (const auto& [id, p] : state.at("provinces").items()) {
             if (p.at("water")) continue;
             if (p.value("impassable", false)) { result[id] = "#50524e"; continue; }
-            const auto owner = uses_owner ? (intelligence_detail::developer_reveal(state,player)?intelligence_detail::owner(p):intelligence_detail::str(seen_owners, id, intelligence_detail::owner(p))) : std::string{};
+            const auto owner = uses_owner ? (reveal?intelligence_detail::owner(p):intelligence_detail::str(seen_owners, id, intelligence_detail::owner(p))) : std::string{};
             if (mode == "Development") {
                 int score = 0;
                 for (const auto& level : p.at("development")) score += level.get<int>();
@@ -999,11 +1120,12 @@ private:
                 result[id] = owner == "Neutral" ? "#596579" : owner == player ? "#38bdf8" :
                     military_detail::war(state, owner, player) ? "#f14d5d" : relation.value("status", std::string{}) == "alliance" ? "#35c979" : "#a6b2c1";
             } else if (mode == "Army strength") {
-                const auto n = regiments[id];
-                result[id] = visibility.at("visibility").at(id) != 2 || unknown_strength.count(id) ? "#596579" : n >= 15 ? "#8b1e1e" :
+                const auto found = regiments.find(id);
+                const auto n = found == regiments.end() ? 0u : found->second;
+                result[id] = frame->at("visibility").at(id) != 2 || unknown_strength.count(id) ? "#596579" : n >= 15 ? "#8b1e1e" :
                     n >= 8 ? "#d97706" : n >= 4 ? "#e6c86e" : "#91a7b8";
             } else if (mode == "Primary Culture") {
-                const auto shares = p.at("demographics").value("cultures", json::object());
+                const auto& shares = economy_detail::object(p.at("demographics"),"cultures");
                 if (owner != player || shares.empty()) result[id] = "#36434b";
                 else {
                     static const json colors = {{"Primary", "#15803d"}, {"Integrated", "#65a30d"}, {"Accepted", "#a3c84a"},
@@ -1011,14 +1133,13 @@ private:
                     result[id] = colors.at(nation_culture_status(state, player, std::max_element(shares.begin(), shares.end()).key()));
                 }
             } else if (mode == "Local Culture" || mode == "Religion") {
-                const auto parts = p.at("demographics").value(mode == "Religion" ? "religions" : "cultures", json::object());
+                const auto& parts = economy_detail::object(p.at("demographics"),mode == "Religion" ? "religions" : "cultures");
                 if (!parts.empty()) result[id] = std::max_element(parts.begin(), parts.end()).key();
-            } else if (mode == "Economy") {
-                const double income = province_economy(p, economy_rules,economy_detail::tech_effects(state,economy_detail::owner(p))).value("gross", 0.0);
-                result[id] = income >= 12 ? "#176b45" : income >= 8 ? "#3b9567" : income >= 5 ? "#a8a04b" : "#8a9099";
             }
         }
-        return {{"ok", true}, {"colors", result}};
+        json layer = {{"ok", true}};
+        layer["colors"] = std::move(result);
+        return layer;
     }
 
     json snapshot(bool compact = false) const {

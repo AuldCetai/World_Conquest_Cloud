@@ -1,5 +1,5 @@
 extends MeshInstance2D
-## Completed construction, grouped into one world-space atlas mesh.
+## Completed construction, grouped into world-space atlas meshes.
 ## Every type keeps its own reserved plots as other industries grow or close.
 const ATLAS := "res://assets/graphics_lab/building_objects.png"
 const THRESHOLDS := [1, 4, 10, 20]
@@ -372,7 +372,9 @@ class ResidentialBatch extends MeshInstance2D:
 			_quad_indices.append_array(PackedInt32Array([start,start+1,start+2,start+2,start+1,start+3]))
 		var indices := _quad_indices if _quad_indices.size() == count else _quad_indices.slice(0,count)
 		if not vertices.is_empty() and texture == null: texture = _atlas()
-		mesh = get_parent()._sprite_mesh(vertices,uv,indices)
+		var layer := get_parent()
+		if layer is ResidentialBatch: layer = layer.get_parent()
+		mesh = layer._sprite_mesh(vertices,uv,indices)
 
 var _residential: ResidentialBatch
 var _annexes: MeshInstance2D
@@ -398,6 +400,25 @@ var local_lane_count := 0
 var cottage_count := 0
 var _plans := {}
 var _town_batches := {}
+# Live campaigns stream small patches. Keep each group in world coordinates
+# so the renderer can cull it without involving the camera or rebuilding it.
+const PAGE_SIZE := 320.0
+class Page:
+	var ids := {}
+	var batch: TownBatch
+	var houses := ResidentialBatch.new()
+	var lanes := MeshInstance2D.new()
+	var shops := MeshInstance2D.new()
+	var annexes := MeshInstance2D.new()
+
+	func dispose() -> void:
+		for node: MeshInstance2D in [houses, lanes, shops, annexes]:
+			node.get_parent().remove_child(node)
+			node.queue_free()
+
+var _pages := {}
+var _pending_pages := {}
+var _page_window := Rect2i()
 var _smoke_sources: Array[Dictionary] = []
 var _school_sites: Array[Dictionary] = []
 var _seed := 0
@@ -411,6 +432,8 @@ const FIRES := ["Smithy", "Porcelain Kiln", "Glassworks", "Gunsmith", "Cannon Fo
 var local_lanes: Array[Dictionary] = []
 
 func configure(value) -> void:
+	_page_window = Rect2i()
+	_clear_pages()
 	_data = value
 	_levels = {}
 	_districts = {}
@@ -501,19 +524,27 @@ func configure(value) -> void:
 func set_display(show_locations: bool, _mode: String) -> void:
 	visible = show_locations
 
-func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
-	if _road_state!=null:_road_state.apply_snapshot(state,visibility_changed)
+func apply_snapshot(state: Dictionary, visibility_changed: bool, changes: Dictionary = {}) -> void:
 	var levels: Dictionary = state.get("settlement_buildings", _levels)
 	var seed_value := int(state.get("settlement_layout_seed", _seed))
 	var new_seed := seed_value != _seed
-	if not new_seed and not visibility_changed and levels == _levels: return
+	var partial := not new_seed and not visibility_changed and not changes.is_empty()
+	# WorldMap only passes patches after checking observer, development and
+	# sight. Comparing 6,000 unrelated road or building rows here defeats that.
+	if _road_state != null and not partial:
+		_road_state.apply_snapshot(state,visibility_changed)
+	if not partial and not new_seed and not visibility_changed and levels == _levels: return
+	var stream := _japan and (partial or (state.has("map_frame") and (not _sites_loaded or not visibility_changed)))
 	_levels = levels
 	_seed = seed_value
 	if new_seed:
 		_plans.clear()
 		_town_batches.clear()
-	var counts := {}
-	for id: String in levels:
+	var counts := placed_counts.duplicate() if partial else {}
+	for id: String in changes if partial else levels:
+		if partial and not levels.has(id):
+			counts.erase(id)
+			continue
 		if int(_data.visibility.get(id, 0)) != 2: continue
 		if _data.provinces[id].get("region_pack","") in ["korea","ming"]: continue
 		var province := {}
@@ -532,10 +563,16 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 				if level >= threshold: count += 1
 			if count: province[kind] = count
 		if not province.is_empty(): counts[id] = province
+		elif partial: counts.erase(id)
 	# The market path remains usable even with no industrial lots occupied.
 	for pid: String in _island_towns:
 		if int(_data.visibility.get(pid,0)) == 2 and not counts.has(pid): counts[pid] = {}
-	if not new_seed and counts == placed_counts: return
+	var edited := {}
+	if partial:
+		for id: String in changes:
+			if counts.get(id) != placed_counts.get(id): edited[id] = true
+		if edited.is_empty(): return
+	elif not new_seed and counts == placed_counts: return
 	if not _sites_loaded and not counts.is_empty():
 		_sites_loaded = true
 		var id := str(_data.scenario.get("id", ""))
@@ -552,7 +589,10 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool) -> void:
 		_atlas_texel = Vector2.ONE / texture.get_size() if texture != null else Vector2.ZERO
 		if _layouts.is_empty(): _layouts = _data._read_json("res://data/content/town_quarters.json").get("layouts", [])
 	placed_counts = counts
-	_rebuild_mesh()
+	if stream and (not _pages.is_empty() or counts.size() >= 64):
+		_rebuild_pages(edited)
+	else:
+		_rebuild_mesh()
 
 func _plan(id: String) -> Dictionary:
 	if _plans.has(id): return _plans[id]
@@ -790,7 +830,9 @@ func _add_live_lane(id: String, lane: PackedVector2Array, last: int, half_width:
 
 func set_smoke_zoom(zoom: float) -> void:
 	_smoke_zoom = zoom
-	if is_instance_valid(_residential): _residential.set_zoom(zoom)
+	if is_instance_valid(_residential):
+		_residential.set_zoom(zoom)
+		for page: Page in _pages.values(): page.houses.set_zoom(zoom)
 	if not is_instance_valid(_smoke):
 		return
 	var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(zoom) if _japan else zoom
@@ -830,8 +872,8 @@ func _chimneys(sources: Array[Dictionary]) -> void:
 		_smoke.mesh = batch
 	set_smoke_zoom(_smoke_zoom)
 
-# Accumulate visible districts in the original order, still using a single
-# render batch per material. Only changed Japanese towns need new geometry.
+# One draw per material in each group. Individual towns keep their authored
+# plot choices and geometry when another town in the same group changes.
 class TownBatch:
 	var counts := {}
 	var streets: Array[Dictionary] = []
@@ -944,54 +986,158 @@ func _append_town(id: String, batch: TownBatch) -> void:
 			_add_sprite(home, home.cell, batch.vertices, batch.uv, batch.indices)
 			batch.cottage_count += 1
 
+func _town(id: String) -> TownBatch:
+	var town: TownBatch = _town_batches.get(id)
+	if town == null or town.counts != placed_counts[id]:
+		town = TownBatch.new()
+		town.counts = placed_counts[id]
+		_append_town(id,town)
+		_town_batches[id] = town
+	return town
+
+func _clear_pages() -> void:
+	_pending_pages.clear()
+	for page: Page in _pages.values(): page.dispose()
+	_pages.clear()
+
+func _page(key: Vector2i) -> Page:
+	if _pages.has(key): return _pages[key]
+	var page := Page.new()
+	_pages[key] = page
+	# Keep all homes and streets behind all roofs, with academy and smoke
+	# passes above. Use the same materials, filters and transforms as before.
+	_residential.add_child(page.houses)
+	_lane_layer.add_child(page.lanes)
+	page.lanes.use_parent_material = true
+	page.shops.texture = texture
+	add_child(page.shops)
+	move_child(page.shops, _annexes.get_index())
+	_annexes.add_child(page.annexes)
+	page.annexes.self_modulate = _annexes.self_modulate
+	return page
+
+func _rebuild_pages(edited: Dictionary) -> void:
+	var reset := edited.is_empty() or _pages.is_empty()
+	if reset:
+		_clear_pages()
+		mesh = null
+		_lane_layer.mesh = null
+		_annexes.mesh = null
+		_residential.districts = []
+		_residential.mesh = null
+		_residential.dirty = false
+		for id: String in _town_batches.keys():
+			if not placed_counts.has(id): _town_batches.erase(id)
+	var dirty := {}
+	for id: String in placed_counts if reset else edited:
+		var center: Vector2 = _data.centers.get(id,Vector2.ZERO)
+		var key := Vector2i((center / PAGE_SIZE).floor())
+		if placed_counts.has(id):
+			_page(key).ids[id] = true
+		elif _pages.has(key):
+			_pages[key].ids.erase(id)
+			_town_batches.erase(id)
+		else:
+			continue
+		dirty[key] = true
+	# Logical levels are already current. Coalesce remote visual changes
+	# until the camera approaches their page. Full resets remain synchronous
+	# so switching observers cannot retain anything the player may not see.
+	if not reset and _page_window.has_area():
+		for key: Vector2i in dirty.keys():
+			if not _page_window.has_point(key):
+				_pending_pages[key] = true
+				dirty.erase(key)
+	if not dirty.is_empty(): _upload_pages(dirty)
+
+func set_camera(zoom: float, shift: Vector2, viewport: Vector2) -> void:
+	if not _japan or zoom <= 0. or not viewport.x or not viewport.y: return
+	# Include a margin for districts and approach roads crossing page edges.
+	var bounds := Rect2(-shift / zoom, viewport / zoom).grow(128.)
+	var first := Vector2i((bounds.position / PAGE_SIZE).floor())
+	var last := Vector2i((bounds.end / PAGE_SIZE).floor())
+	var window := Rect2i(first, last - first + Vector2i.ONE)
+	if window == _page_window: return
+	_page_window = window
+	if _pending_pages.is_empty(): return
+	var entering := {}
+	for key: Vector2i in _pending_pages:
+		if window.has_point(key): entering[key] = true
+	if not entering.is_empty(): _upload_pages(entering)
+
+func _upload_pages(dirty: Dictionary) -> void:
+	for key: Vector2i in dirty:
+		_pending_pages.erase(key)
+		var page: Page = _pages[key]
+		if page.ids.is_empty():
+			page.dispose()
+			_pages.erase(key)
+			continue
+		var batch := TownBatch.new()
+		for id: String in page.ids: batch.append(_town(id))
+		_upload(batch, page.shops, page.houses, page.lanes, page.annexes)
+		page.batch = batch
+	# Keep campaign-wide lane queries, chimney caps and schools in sync.
+	# Neither smoke nor academy geometry changes with ordinary construction.
+	var summary := TownBatch.new()
+	for page: Page in _pages.values():
+		var batch := page.batch
+		if batch == null: continue # Newly chartered, outside the camera window.
+		summary.chimneys.append_array(batch.chimneys)
+		summary.schools.append_array(batch.schools)
+		summary.streets.append_array(batch.streets)
+		summary.cottage_count += batch.cottage_count
+		summary.local_lane_count += batch.local_lane_count
+	_publish(summary)
+
 func _rebuild_mesh() -> void:
+	# Editor/full replacement snapshots also expose one contiguous lane mesh.
+	_clear_pages()
 	var batch := TownBatch.new()
 	if _japan:
-		var retained := {}
-		for id: String in placed_counts:
-			var town: TownBatch = _town_batches.get(id)
-			if town == null or town.counts != placed_counts[id]:
-				town = TownBatch.new()
-				town.counts = placed_counts[id]
-				_append_town(id,town)
-			retained[id] = town
-			batch.append(town)
-		_town_batches = retained
+		for id: String in _town_batches.keys():
+			if not placed_counts.has(id): _town_batches.erase(id)
+		for id: String in placed_counts: batch.append(_town(id))
 	else:
-		for id: String in placed_counts:
-			_append_town(id,batch)
-	if _residential != null:
-		_residential.districts = batch.residents
-		_residential.dirty = true
+		for id: String in placed_counts: _append_town(id,batch)
+	_upload(batch, self, _residential, _lane_layer, _annexes)
+	_publish(batch)
+
+func _publish(batch: TownBatch) -> void:
 	local_lanes = batch.streets
 	local_lane_count = batch.local_lane_count
 	cottage_count = batch.cottage_count
 	if _academies != null and _school_sites != batch.schools:
 		_school_sites = batch.schools
 		_academies.rebuild(batch.schools)
-	if _annexes != null:
-		if not batch.annex_vertices.is_empty() and _annexes.texture == null:
-			_annexes.texture = QuarterAtlas.sheet()
-		_annexes.mesh = _sprite_mesh(batch.annex_vertices,batch.annex_uv,batch.annex_indices)
 	if _smoke_sources != batch.chimneys:
 		_smoke_sources = batch.chimneys
 		_chimneys(batch.chimneys)
-	else:
-		set_smoke_zoom(_smoke_zoom)
 	mesh_builds += 1
-	if is_instance_valid(_lane_layer):
-		if batch.lane_vertices.is_empty():_lane_layer.mesh=null
+
+func _upload(batch: TownBatch, shops: MeshInstance2D, homes: ResidentialBatch, roads: MeshInstance2D, annexes: MeshInstance2D) -> void:
+	if homes != null:
+		homes.districts = batch.residents
+		homes.dirty = true
+		homes.set_zoom(_smoke_zoom)
+	if annexes != null:
+		if not batch.annex_vertices.is_empty() and annexes.texture == null:
+			annexes.texture = QuarterAtlas.sheet()
+		annexes.mesh = _sprite_mesh(batch.annex_vertices,batch.annex_uv,batch.annex_indices)
+	if roads != null:
+		if batch.lane_vertices.is_empty():
+			roads.mesh = null
 		else:
-			var lanes:=[]
+			var lanes := []
 			lanes.resize(Mesh.ARRAY_MAX)
-			lanes[Mesh.ARRAY_VERTEX]=batch.lane_vertices
-			lanes[Mesh.ARRAY_TEX_UV]=batch.lane_uv
-			lanes[Mesh.ARRAY_COLOR]=batch.lane_colors
-			lanes[Mesh.ARRAY_INDEX]=batch.lane_indices
-			var lane_mesh:=ArrayMesh.new()
+			lanes[Mesh.ARRAY_VERTEX] = batch.lane_vertices
+			lanes[Mesh.ARRAY_TEX_UV] = batch.lane_uv
+			lanes[Mesh.ARRAY_COLOR] = batch.lane_colors
+			lanes[Mesh.ARRAY_INDEX] = batch.lane_indices
+			var lane_mesh := ArrayMesh.new()
 			lane_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,lanes,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-			_lane_layer.mesh=lane_mesh
-	mesh = _sprite_mesh(batch.vertices,batch.uv,batch.indices)
+			roads.mesh = lane_mesh
+	shops.mesh = _sprite_mesh(batch.vertices,batch.uv,batch.indices)
 
 func _sprite_mesh(vertices: PackedVector2Array, uv: PackedVector2Array, indices: PackedInt32Array) -> ArrayMesh:
 	if vertices.is_empty(): return null

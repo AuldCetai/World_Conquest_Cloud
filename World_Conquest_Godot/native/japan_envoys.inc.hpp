@@ -1,5 +1,5 @@
-// Included from ai_capabilities.hpp, in wc. Handles one clan at its existing
-// staggered monthly review, using the same execution path as player treaties.
+// Shared by monthly and staggered field reviews. Existing cooldowns and
+// player consent rules apply regardless of the planner that initiated it.
 inline json clan_answer(json& w,const json& proposal,int option){
     using namespace military_detail;
     const auto actor=str(proposal,"sender"),player=str(w,"player_tag"),action=str(proposal,"action");
@@ -54,11 +54,21 @@ inline void clan_envoys(json& w,const json& rules,const std::string& tag,const s
     std::set<std::string> corridors;
     if(!foes.empty()){
         const auto& provinces=object(w,"provinces");
-        for(const auto& location:provinces){
-            const auto& owner=province_owner(location);
-            if(!neighbours.count(owner)||foes.count(owner)||corridors.count(owner))continue;
+        auto borders_foe=[&](const json& location){
             for(const auto& id:travel_neighbors(location))if(id.is_string()&&
-                foes.count(province_owner(object(provinces,id.get_ref<const std::string&>())))){corridors.insert(owner);break;}
+                foes.count(province_owner(object(provinces,id.get_ref<const std::string&>()))))return true;
+            return false;
+        };
+        if(scoped_capitals && scoped_capitals->world==&w){
+            for(const auto& owner:neighbours){
+                const auto group=scoped_capitals->owned.find(owner);
+                if(foes.count(owner)||group==scoped_capitals->owned.end())continue;
+                for(const auto& id:group->second)if(borders_foe(provinces.at(id))){corridors.insert(owner);break;}
+            }
+        }else for(const auto& location:provinces){
+            const auto& owner=province_owner(location);
+            if(neighbours.count(owner)&&!foes.count(owner)&&!corridors.count(owner)&&borders_foe(location))
+                corridors.insert(owner);
         }
     }
     for(const auto& other:partners){

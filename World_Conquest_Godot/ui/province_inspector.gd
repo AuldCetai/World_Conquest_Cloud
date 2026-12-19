@@ -95,6 +95,7 @@ func show_province(view: Dictionary) -> void:
 			_modifiers=preload("res://ui/modifier_strip.gd").new();_pages.Details.add_child(_modifiers)
 		_modifiers.configure(host,"province",str(province.get("id","")))
 	var prior: Dictionary = _last_view.get("province", {})
+	var prior_jobs: Dictionary = _last_view.get("jobs", {})
 	var same_location := str(prior.get("id", prior.get("name", ""))) == str(province.get("id", province.get("name", "")))
 	var position := _scroll.scroll_vertical if same_location else 0
 	_last_view = view.duplicate(true)
@@ -107,13 +108,16 @@ func show_province(view: Dictionary) -> void:
 	if not same_location:
 		for page: ScrollContainer in _page_scrolls.values(): page.scroll_vertical = 0
 	_title.text = str(province.get("name", province.get("id", "Location")))
-	_set_impassable(bool(province.get("impassable",false)))
 	_update_preview(province)
-	_update_environment_icons(province)
+	_update_environment_icons(province, prior)
 	for key: String in ["region", "area", "market", "resource"]:
 		_put(key, _text(province.get(key)))
 	_sync_titles(province)
-	_set_details_actions(_pages.Details,bool(province.get("impassable",false)))
+	# Rebuilt title buttons also need the terrain restriction. Ordinary
+	# passable-to-passable updates need no recursive button traversal.
+	var impassable := bool(province.get("impassable",false))
+	if impassable or prior.is_empty() or prior.get("impassable",false):
+		_set_impassable(impassable)
 	var projects := PackedStringArray()
 	for project: Dictionary in view.get("projects", []):
 		projects.append("%s: %d / %d days%s" % [str(project.get("kind", "Project")).capitalize(), project.get("progress", 0),
@@ -122,7 +126,11 @@ func show_province(view: Dictionary) -> void:
 	_project_status.visible = not projects.is_empty()
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
-	_sync_population(province if inhabited else {})
+	# Daily authority, weather and construction timers can change while
+	# census data, demographics and completed buildings stay identical.
+	var reuse_sections := same_location and not prior.is_empty() and not bool(prior.get("water",false)) and bool(prior.get("habitable",true))
+	if not reuse_sections or not inhabited or prior.get("jp_population") != province.get("jp_population") or prior.get("jp_vacancies") != province.get("jp_vacancies"):
+		_sync_population(province if inhabited else {})
 	_rice_yield.visible = inhabited and view.has("irrigation")
 	if _rice_yield.visible:
 		var works: Dictionary = view.irrigation
@@ -158,15 +166,18 @@ func show_province(view: Dictionary) -> void:
 		var economy: Dictionary = view.get("economy", {})
 		for key: String in ["gross", "upkeep", "net"]:
 			_put(key, _number(economy.get(key), 2))
-		_sync_buildings(province.get("buildings", {}))
-		_sync_jobs(view.get("jobs", {}))
+		if not reuse_sections or prior.get("buildings") != province.get("buildings"):
+			_sync_buildings(province.get("buildings", {}))
+		if not reuse_sections or prior_jobs != view.get("jobs", {}):
+			_sync_jobs(view.get("jobs", {}))
 		var demographics: Dictionary = province.get("demographics", {})
-		_cultures.hide() # Culture is fixed and hidden on the Japan branch.
-		_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
-		_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
-		for kind: String in _charts:
-			if kind != "cultures": _charts[kind].configure(demographics.get(kind, {}))
-		_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
+		if not reuse_sections or prior.get("demographics", {}) != demographics:
+			_cultures.hide() # Culture is fixed and hidden on the Japan branch.
+			_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
+			_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
+			for kind: String in _charts:
+				if kind != "cultures": _charts[kind].configure(demographics.get(kind, {}))
+			_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
 	else:
 		_buildings.hide()
 		_jobs.hide()
@@ -641,11 +652,14 @@ func _update_preview(province: Dictionary) -> void:
 	_missing_image.tooltip_text=""
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
 
-func _update_environment_icons(province: Dictionary) -> void:
+func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> void:
 	for kind: String in _environment_icons:
 		var value := str(province.get(kind, "Not simulated (TODO)"))
-		var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".svg"
-		_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://assets/ui/location_icons/"+kind+".png")
+		if prior.is_empty() or value != str(prior.get(kind, "Not simulated (TODO)")):
+			var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".svg"
+			_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://assets/ui/location_icons/"+kind+".png")
+		elif kind != "weather" and kind != "climate":
+			continue
 		var definition: Dictionary = _tooltip_catalog.get(kind, {})
 		_environment_icons[kind].tooltip_text = "%s: %s\n%s\n%s" % [kind.capitalize(), value,
 			definition.get("description", ""), definition.get("values", {}).get(value, "")]

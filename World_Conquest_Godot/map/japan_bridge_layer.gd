@@ -120,6 +120,23 @@ func apply_snapshot(state: Dictionary, visibility_changed := false) -> void:
 	_update_styles()
 
 
+# Verified daily patches have unchanged sight, observer and development.
+# Only provinces with a bridge can affect the batch.
+func apply_changes(state: Dictionary, roads: Dictionary, lanes: Dictionary) -> void:
+	if not active: return
+	if not roads.is_empty(): _upgrades = state.road_upgrades
+	if _has_local_lanes: _buildings = state.settlement_buildings
+	for id: String in roads:
+		if styles.has(id):
+			_update_styles()
+			return
+	if _has_local_lanes:
+		for id: String in lanes:
+			if styles.has(id):
+				_update_styles()
+				return
+
+
 func _update_styles() -> void:
 	styles.clear()
 	var visible_ids := PackedStringArray()

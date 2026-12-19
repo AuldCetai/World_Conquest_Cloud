@@ -18,6 +18,7 @@ var _ports := {}
 var _mines := {}
 var _tiles := {}
 var _shown := {}
+var _window := Rect2i()
 var _info := {}
 var _kinds := {}
 var _landmarks := {}
@@ -147,15 +148,24 @@ static func _entrance(site: Array, ways: Array, seed_value: int) -> float:
 			previous = point
 	return float(seed_value%360)*PI/180.
 
-func apply_snapshot(state: Dictionary, development: Dictionary) -> void:
+func apply_snapshot(state: Dictionary, development: Dictionary, patch: Dictionary = {}) -> void:
 	if _towns.is_empty(): return
 	var owner := str(state.get("player_tag",_observer))
+	# WorldMap only passes patches when sight, ownership and development
+	# have stayed unchanged. Full snapshots still check every block.
+	var local := _ready_state and owner == _observer and not patch.is_empty()
 	_levels = state.get("settlement_buildings",_levels if owner==_observer else {})
 	_observer = owner
 	_dev = development
 	_ready_state = true
+	var affected := {}
+	if local:
+		for id: String in patch:
+			if not _towns.has(id): continue
+			var key := Vector2i((_xy(_towns[id].site)/CELL).floor())
+			if _tiles.has(key): affected[key] = _tiles[key]
 	# No unseen enemy town, dock, fires or fort remain after a sight change.
-	for block: Block in _tiles.values():
+	for block: Block in affected.values() if local else _tiles.values():
 		var changes := {}
 		for id: String in block.ids:
 			if int(_data.visibility.get(id,0))!=2: continue
@@ -168,13 +178,21 @@ func apply_snapshot(state: Dictionary, development: Dictionary) -> void:
 		if visible and block.visible: _build(block)
 
 func set_camera(z: float, shift: Vector2, viewport: Vector2, mode: String) -> void:
+	var same_zoom := _zoom == z
 	_zoom = z
 	visible = not _tiles.is_empty() and z>1.3 and mode in MODES
-	if not visible: return
-	modulate.a = smoothstep(1.3,3.8,z)
+	if not visible:
+		_window = Rect2i()
+		return
 	var area := Rect2(-shift/z,viewport/z).grow(36.)
 	var lo := Vector2i((area.position/CELL).floor())
 	var hi := Vector2i((area.end/CELL).floor())
+	var window := Rect2i(lo,hi-lo+Vector2i.ONE)
+	# Visible dirty blocks are built by apply_snapshot. Re-entering the
+	# layer after a mode change always checks deferred builds.
+	if window == _window and same_zoom: return
+	_window = window
+	modulate.a = smoothstep(1.3,3.8,z)
 	var next := {}
 	for y in range(lo.y,hi.y+1):
 		for x in range(lo.x,hi.x+1):
@@ -182,8 +200,8 @@ func set_camera(z: float, shift: Vector2, viewport: Vector2, mode: String) -> vo
 			if not _tiles.has(key): continue
 			var block: Block = _tiles[key]
 			if block.dirty and _ready_state: _build(block)
+			else: block.fade(z)
 			block.show()
-			block.fade(z)
 			next[key] = true
 	for key: Vector2i in _shown:
 		if not next.has(key): _tiles[key].hide()

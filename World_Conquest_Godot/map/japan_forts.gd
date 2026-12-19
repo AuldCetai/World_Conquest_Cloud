@@ -41,14 +41,15 @@ func center(id: String) -> Vector2:
 	var xy: Array = Clearance.fort_sites[id].point
 	return Vector2(xy[0],xy[1])
 
-func apply_snapshot(state: Dictionary, development: Dictionary) -> void:
+func apply_snapshot(state: Dictionary, development: Dictionary, changes: Dictionary = {}) -> void:
 	if _clearance == null: return
 	var player := str(state.get("player_tag",_observer))
 	_levels = state.get("settlement_buildings",_levels if player==_observer else {})
 	_observer = player
-	var next := {}
-	for id: String in _levels:
-		if int(_levels[id].get("Fort",0))<1: continue
+	var next := {} if changes.is_empty() else completed.duplicate()
+	for id: String in _levels if changes.is_empty() else changes:
+		next.erase(id)
+		if int(_levels.get(id,{}).get("Fort",0))<1: continue
 		if int(_data.visibility.get(id,0))!=2 or not has_site(id): continue
 		var value := int(development.get(id,0))
 		next[id] = int(value>=3)+int(value>=6)+int(value>=10)

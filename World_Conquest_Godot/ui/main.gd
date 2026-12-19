@@ -120,6 +120,7 @@ var _bindings_dialog: AcceptDialog
 var _battle_dialog: AcceptDialog
 var _road_menu: Control
 var _road_builder: Button
+var _building_grid: GridContainer
 var _building_category := "all"
 var _battle_province: String=""
 var _peace_dialog: AcceptDialog
@@ -170,9 +171,12 @@ func _ready() -> void:
 	# Only applies to Japan campaigns without an explicit saved visibility setting.
 	rule_data["default_reveal_map"] = true
 	scenarios = Native.read_json("res://data/scenarios/index.json").get("scenarios", []).filter(func(entry: Dictionary): return entry.get("id", "") == "japan_1400")
-	if not Native.invoke("ping").get("ok", false):
+	var engine_status := Native.invoke("ping")
+	if not engine_status.get("ok", false):
 		_message("The C++ library could not be loaded. Rebuild it with tools/build_native.cmd.")
 		return
+	print("Simulation CPU | %s | physical cores %d | logical CPUs %d | simulation threads %d" % [
+		OS.get_processor_name(), engine_status.get("physical_cores", 0), engine_status.get("logical_cpus", 0), engine_status.get("sim_lanes", 1)])
 	if "--smoke" not in OS.get_cmdline_user_args():
 		_show_title()
 
@@ -441,26 +445,40 @@ func _hud_period_dates(period: Dictionary) -> String:
 	return "%s – %d %s %d" % [start, int(last.day), MONTHS[int(last.month) - 1], int(last.year)]
 
 
-func _hud_monthly_lines(field: String) -> PackedStringArray:
-	var lines := PackedStringArray()
+# All six resource tooltips use the same reporting periods. Resolve their
+# dates once per snapshot, including the first partial month after a load.
+func _hud_periods() -> Array[Dictionary]:
+	var periods: Array[Dictionary] = []
 	var observed: Dictionary = state.get("hud_monthly_change", {})
-	# A stale result for a different observer must never describe this country.
 	if observed.get("country", "") != state.get("player_tag", ""):
-		lines.append("Monthly change: not observed yet.")
-		return lines
+		periods.append({"title": "Monthly change: not observed yet."})
+		return periods
 	var closed: Variant = observed.get("last_closed")
 	if closed is Dictionary:
-		var title := "Last observed period (since load; %s)" % _hud_period_dates(closed)
+		var title: String
 		if closed.get("full_month", false):
 			var date: Dictionary = closed.from_date
 			title = "Last completed month (%s %d)" % [MONTHS[int(date.month) - 1], int(date.year)]
-		lines.append("%s: %s" % [title, _hud_signed_change(field, float(closed.change.get(field, 0.0)))])
+		else:
+			title = "Last observed period (since load; %s)" % _hud_period_dates(closed)
+		periods.append({"title": title, "change": closed.change})
 	else:
-		lines.append("Last completed month: not observed yet.")
+		periods.append({"title": "Last completed month: not observed yet."})
 	var current: Dictionary = observed.get("current", {})
 	if not current.is_empty():
 		var title := "Since load" if current.get("origin", "") == "load" else "This month so far"
-		lines.append("%s (%s): %s" % [title, _hud_period_dates(current), _hud_signed_change(field, float(current.get("change", {}).get(field, 0.0)))])
+		periods.append({"title": "%s (%s)" % [title, _hud_period_dates(current)], "change": current.get("change", {})})
+	return periods
+
+
+func _hud_monthly_lines(field: String, periods: Array[Dictionary] = []) -> PackedStringArray:
+	if periods.is_empty(): periods = _hud_periods()
+	var lines := PackedStringArray()
+	for period in periods:
+		var line: String = period.title
+		if period.has("change"):
+			line += ": " + _hud_signed_change(field, float(period.change.get(field, 0.0)))
+		lines.append(line)
 	return lines
 
 
@@ -696,6 +714,7 @@ func _build_interface() -> void:
 		tab.add_theme_font_size_override("font_size",13)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var buildings := GridContainer.new()
+	_building_grid = buildings
 	buildings.name = "BuildingIcons"
 	buildings.columns = 4
 	building_page.add_child(buildings)
@@ -1295,6 +1314,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	payload.difficulty = _difficulty
 	payload.seed = 235 if "--smoke" in OS.get_cmdline_user_args() else int(randi())
 	if entry.id == "japan_1400": payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)
+	payload.prime_map = true
 	var response := Native.invoke("start", payload)
 	if not response.ok:
 		_message(response.get("message", "Could not start campaign."))
@@ -1352,7 +1372,7 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_weather_button.visible = japan
 	_sync_weather_button()
 	_sync_border_button()
-	var building_grid := find_child("BuildingIcons",true,false)
+	var building_grid := _building_grid
 	var filter_bar := find_child("BuildingFilters",true,false)
 	filter_bar.visible = japan
 	filter_bar.get_child(0).button_pressed = true
@@ -1473,7 +1493,7 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command in ["advisor","decision","agent_task","upgrade_road","maritime_order","clan_order"]: _nation_panel.invalidate("Finance")
 			if command in ["royal_marriage","clan_order"]: _nation_panel.invalidate("Diplomacy")
 			if command in ["take_loan","repay_loan","bankruptcy","hire_person","hire_general","developer_option","reform","government","royal_marriage","advisor","decision","agent_task"]: _nation_panel.invalidate("Country")
-		_render_state(Native.invoke("snapshot"))
+		_render_state(Native.invoke("snapshot", {"prime_map": true}))
 		if command == "decision":_realm_text.configure(state.countries)
 		if is_instance_valid(_nation_panel):
 			var section: String=NationManagement.SECTIONS[_nation_panel.current_tab]
@@ -1488,7 +1508,7 @@ func advance(days: int) -> void:
 		return
 	var mode := current_map_mode if not world_map.borders_only and current_map_mode in NATIVE_MAP_MODES else ""
 	var response := Native.invoke("advance_background", {"days": days, "map_overlay": mode,
-		"compact_snapshot": true, "map_base": int(state.get("map_frame", 0))})
+		"compact_snapshot": true, "map_delta": true, "map_base": int(state.get("map_frame", 0))})
 	if not response.get("ok", false):
 		_finish_advance(response)
 		return
@@ -1497,8 +1517,12 @@ func advance(days: int) -> void:
 	await day_advanced
 
 
+func _exit_tree() -> void:
+	Native.discard_decode()
+
+
 func _process(_delta: float) -> void:
-	var response := Native.invoke("poll_advance")
+	var response := Native.poll_advance(state)
 	if response.get("pending", false):
 		return
 	set_process(false)
@@ -1544,22 +1568,31 @@ func _finish_advance(response: Dictionary) -> void:
 		_message(response.get("message", "Could not advance."))
 		return
 	var before: Dictionary = state.get("date",{})
-	# A fresh start, load, or non-compact snapshot has no map_frame. Only
-	# reuse whole read-only layers from the exact frame the worker compared.
-	if response.has("reuse_map"):
-		var layers: Array = response.reuse_map
-		if response.map_base == state.get("map_frame") and state.has_all(layers):
+	_render_frame(response)
+	_maybe_autosave(before,state.get("date",{}))
+
+
+func _render_frame(response: Dictionary) -> void:
+	# Rebuild only against the exact acknowledged map. Shallow-copy edited
+	# dictionaries to keep every previous layer immutable for render caches.
+	if response.has("reuse_map") or response.has("map_delta"):
+		var layers: Array = response.get("reuse_map", [])
+		var patches: Dictionary = response.get("map_delta", {})
+		if response.map_base == state.get("map_frame") and state.has_all(layers) and state.has_all(patches.keys()):
 			for key: String in layers:
 				response[key] = state[key]
+			if not patches.is_empty() and not response.has("_patch_base"):
+				Native.prepare_patches(response, state)
 			response.erase("reuse_map")
 			response.erase("map_base")
 		else:
-			var full := Native.invoke("snapshot")
+			var full := Native.invoke("snapshot", {"prime_map": true})
 			if response.has("map_overlay"):
 				full.map_overlay = response.map_overlay
 			response = full
 	_render_state(response)
-	_maybe_autosave(before,state.get("date",{}))
+	response.erase("map_delta")
+	response.erase("_patch_base")
 
 
 func _set_clock_level(level: int) -> void:
@@ -1655,8 +1688,9 @@ func _render_state(next: Dictionary) -> void:
 	realm_name.tooltip_text = realm_name.text
 	treasury_label.text = "Gold\n%.2f" % country.get("treasury", 0.0)
 	stability_label.text = "Stability\n%d" % country.get("stability", 0)
+	var periods := _hud_periods()
 	var gold_lines := PackedStringArray(["Treasury balance. Actual net changes include spending, loans and events."])
-	gold_lines.append_array(_hud_monthly_lines("treasury"))
+	gold_lines.append_array(_hud_monthly_lines("treasury", periods))
 	var office: Dictionary = state.get("shogunate",{})
 	if not office.get("tag","").is_empty():
 		var holder := str(state.countries.get(office.tag,{}).get("name",office.tag))
@@ -1668,10 +1702,10 @@ func _render_state(next: Dictionary) -> void:
 	if monthly.has("finance_settlement_net"):
 		gold_lines.append("Last Finance settlement net: %s." % _hud_signed_change("treasury", float(monthly.finance_settlement_net)))
 	_set_hud_tooltip(treasury_label, "\n".join(gold_lines))
-	_set_hud_tooltip(stability_label, "Stability.\n" + "\n".join(_hud_monthly_lines("stability")))
-	_refresh_manpower(state.military)
+	_set_hud_tooltip(stability_label, "Stability.\n" + "\n".join(_hud_monthly_lines("stability", periods)))
+	_refresh_manpower(state.military, periods)
 	prestige_label.text = "Prestige\n%.1f" % country.get("prestige", 0.)
-	_set_hud_tooltip(prestige_label, "Prestige (-100 to 100): an earned diplomatic resource. Spent on agreements, diets and religious policy. Earned gradually and through victories.\n" + "\n".join(_hud_monthly_lines("prestige")))
+	_set_hud_tooltip(prestige_label, "Prestige (-100 to 100): an earned diplomatic resource. Spent on agreements, diets and religious policy. Earned gradually and through victories.\n" + "\n".join(_hud_monthly_lines("prestige", periods)))
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
 		var role_name := "Ninja" if role=="adventurer" else role.capitalize()
@@ -1684,9 +1718,9 @@ func _render_state(next: Dictionary) -> void:
 			agent_buttons[role].tooltip_text = hint + "\n" + TradeRouteView.merchant_tooltip(count)
 	_queue_economy_refresh()
 	infamy_label.text = "Infamy\n%.1f" % country.get("infamy", 0.)
-	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy")))
+	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy", periods)))
 	corruption_label.text = "Corruption\n%.1f%%" % country.get("corruption", 0.)
-	_set_hud_tooltip(corruption_label, "Corruption raises non-money power costs by +%.1f%%.\nAdministrative capacity: %d / %.1f territories.\nProjected monthly corruption: %+.2f points.\nInflation: %.2f%% (higher gold prices).\n%s" % [country.get("corruption", 0), country.get("governed_territories", 0), country.get("administrative_capacity", 0), country.get("corruption_monthly_change", 0), country.get("inflation", 0), "\n".join(_hud_monthly_lines("corruption"))])
+	_set_hud_tooltip(corruption_label, "Corruption raises non-money power costs by +%.1f%%.\nAdministrative capacity: %d / %.1f territories.\nProjected monthly corruption: %+.2f points.\nInflation: %.2f%% (higher gold prices).\n%s" % [country.get("corruption", 0), country.get("governed_territories", 0), country.get("administrative_capacity", 0), country.get("corruption_monthly_change", 0), country.get("inflation", 0), "\n".join(_hud_monthly_lines("corruption", periods))])
 
 	var has_roster := not (state.military.get("unit_roster", []) as Array).is_empty()
 	_province_roster.visible = has_roster
@@ -1726,11 +1760,11 @@ func _render_state(next: Dictionary) -> void:
 		_resume_after_event = false
 		_pause_clock()
 		_message("The historical campaign concludes.")
-	if "--smoke" not in OS.get_cmdline_user_args():
+	if not state.get("events", []).is_empty() and "--smoke" not in OS.get_cmdline_user_args():
 		_defer_next_event()
 
 
-func _refresh_manpower(military: Dictionary) -> void:
+func _refresh_manpower(military: Dictionary, periods: Array[Dictionary] = []) -> void:
 	var reserve := int(military.manpower)
 	var reserve_limit := int(military.manpower_capacity)
 	var source_country: Dictionary=state.countries.get(str(state.player_tag),{})
@@ -1739,9 +1773,10 @@ func _refresh_manpower(military: Dictionary) -> void:
 	var next_gain := mini(int(floor(daily+credit+0.000000001)), maxi(0, reserve_limit - reserve))
 	var spent := int(military.manpower_spent_today)
 	var queued := int(military.manpower_queued)
-	manpower_label.text = "Manpower\n%d / %d" % [reserve, reserve_limit]
 	if maxi(reserve,reserve_limit) >= 100000:
 		manpower_label.text = "Manpower\n%dk / %dk" % [roundi(reserve/1000.),roundi(reserve_limit/1000.)]
+	else:
+		manpower_label.text = "Manpower\n%d / %d" % [reserve, reserve_limit]
 	var lines := PackedStringArray([
 		"Manpower reserves  %d / %d" % [reserve, reserve_limit],
 		"Daily recovery  +%.2f (average; fractions accumulate)" % daily,
@@ -1752,7 +1787,7 @@ func _refresh_manpower(military: Dictionary) -> void:
 	lines.append("Army size / limit  %d / %d" % [military.men, military.army_capacity])
 	var guard := int(state.get("shogunate",{}).get("force_bonus",0))
 	if guard > 0: lines.append("Includes +%d army capacity for holding Kyoto." % guard)
-	lines.append_array(_hud_monthly_lines("manpower"))
+	lines.append_array(_hud_monthly_lines("manpower", periods))
 	var recovery_estimate := mini(int(floor(maxf(0, daily) * 30+credit+0.000000001)), maxi(0, reserve_limit - reserve))
 	lines.append("30-day recovery estimate  +%d (current cap; no spending/cap changes)" % recovery_estimate)
 	_set_hud_tooltip(manpower_label, "\n".join(lines))
@@ -1861,12 +1896,19 @@ func _event_answer(option: int) -> void:
 	event_dialog = null
 	closed.hide()
 	closed.queue_free()
-	var result := Native.invoke("event", {"option": option})
+	# Keep the current level of detail when resuming from a timed event.
+	# Opening decisions still return full records until the first advance.
+	var payload := {"option": option}
+	if state.has("map_frame") and not state.has("known"):
+		payload.merge({"map_base": int(state.map_frame), "compact_snapshot": true, "map_delta": true})
+	else:
+		payload.prime_map = true
+	var result := Native.invoke("event", payload)
 	if result.get("ok", false):
-		_render_state(result)
+		_render_frame(result)
 		if current.get("type", "") == "peace":
 			call_deferred("_open_peace", current.get("target", ""))
-		if result.get("events", []).is_empty() and _resume_after_event:
+		if state.get("events", []).is_empty() and _resume_after_event:
 			_resume_after_event = false
 			_run_clock()
 	else:
@@ -1896,7 +1938,6 @@ func _select_province(province: String, clear_army: bool = true) -> void:
 		_update_army_selection()
 	selected_province = province
 	_selection_kind="province" if clear_army or selected_army.is_empty() else "army"
-	_sync_sidebar_visibility()
 	world_map.set_selected_province(province)
 	_render_inspection(province)
 
@@ -2634,8 +2675,7 @@ func _filter_buildings(category:String) -> void:
 	_building_category = category
 	_road_builder.category_visible = category in ["all","admin"]
 	_road_builder.sync()
-	var grid := find_child("BuildingIcons",true,false)
-	for child in grid.get_children():
+	for child in _building_grid.get_children():
 		if child is BuildingButton:
 			child.update_availability(_province_inspector.building_preview(child.building), category=="all" or child.category==category)
 
@@ -2857,7 +2897,7 @@ func _set_trade_routes(hub: String, manual: bool, shares: Dictionary) -> void:
 	_message(message)
 	if success:
 		_trade_routes_menu.accept_policy()
-		_render_state(Native.invoke("snapshot"))
+		_render_state(Native.invoke("snapshot", {"prime_map": true}))
 		var result := Native.invoke("finance", {"compact": true})
 		if result.get("ok", false) and result.market.get("policies", {}).has(hub):
 			_trade_routes_menu.refresh_market(_trade_destinations(result.market, hub), result.market.policies[hub].manual, _trade_context(result.market, hub))
@@ -3032,6 +3072,7 @@ func _load_saved(path: String) -> void:
 		payload.map_json = FileAccess.get_file_as_string(entry.map)
 		payload.save_json = FileAccess.get_file_as_string(path)
 		if entry.id == "japan_1400": payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)
+		payload.prime_map = true
 		var result := Native.invoke("load", payload)
 		payload.clear()
 		if result.get("ok", false):

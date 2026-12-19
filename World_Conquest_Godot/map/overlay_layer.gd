@@ -29,9 +29,12 @@ var country_label_builds := 0
 var country_layout_jobs := 0
 var _country_cache: Dictionary = {}
 var _previous_owners: Dictionary = {}
+var _pending_owners := {}
 var country_layout = preload("res://map/country_label_layout.gd").new()
 var tactical_records: Array = []
 var goods_records: Array = []
+const GOODS_CELL := 96.
+var _good_cells := {}
 var market_records: Array = []
 var goods_textures: Dictionary = {}
 var _label_rings: Dictionary = {}
@@ -131,6 +134,8 @@ func _request_static_labels() -> void:
 	if label_mode not in ["Provinces", "Areas"] and not automatic:
 		return
 	_static_label_budget = LoadBudget.new()
+	# This job starts on first zoom while the user is already playing.
+	_static_label_budget.slice_usec = 1600
 	_build_static_labels.call_deferred(static_labels, _static_label_budget)
 
 func _build_static_labels(labels, budget: LoadBudget) -> void:
@@ -141,6 +146,12 @@ func _build_static_labels(labels, budget: LoadBudget) -> void:
 		return
 	_static_label_budget = null
 	queue_redraw()
+
+func affects_capitals(ids: PackedStringArray) -> bool:
+	for country: Dictionary in data.countries.values():
+		if str(country.get("capital", country.get("capital_province", ""))) in ids:
+			return true
+	return false
 
 func rebuild_markers() -> void:
 	# All settlements share one roof atlas and at most two mesh draws.
@@ -290,28 +301,52 @@ func update_camera() -> void:
 	if is_instance_valid(capital_batch):
 		capital_batch.visible = show_capitals
 
-func rebuild_country_centers(budget: LoadBudget = null) -> void:
+func update_country_owners(transfers: PackedStringArray) -> void:
+	# Ownership, colours, borders and picking are already live. At province
+	# zoom the curved country names are invisible, even over land. Collapse
+	# repeated transfers into one layout when the names become visible.
+	for id: String in transfers: _pending_owners[id] = true
+	if not borders_only and name_opacities().x > .001: _flush_country_names()
+
+func _flush_country_names() -> void:
+	if not _pending_owners.is_empty():
+		rebuild_country_centers(null, PackedStringArray(_pending_owners.keys()))
+
+func rebuild_country_centers(budget: LoadBudget = null, transfers := PackedStringArray()) -> void:
+	_pending_owners.clear()
 	var layout_started := Time.get_ticks_usec()
 	var paused_at_start := budget.paused_usec if budget != null else 0
 	country_label_builds += 1
-	country_centers.clear()
+	var partial := not transfers.is_empty() and not _previous_owners.is_empty()
+	var prior_owners := _previous_owners
+	if not partial:
+		country_centers.clear()
+		_previous_owners = {}
 	country_layout.font = font
 	country_layout.geometry = _label_rings
 	country_layout.bounds = data.bounds
 	var holdings: Dictionary = {}
 	var dirty: Dictionary = {}
-	for id: String in data.province_ids:
+	# The owner index is populated in province order. A transfer changes
+	# membership of the losing and gaining realms only, preserving that order.
+	for id: String in transfers if partial else data.province_ids:
 		if data.is_water(id): continue
 		var tag := data.owner(id)
-		var previous := str(_previous_owners.get(id, "Unknown"))
-		if previous not in ["Unknown", ""] and tag not in ["Unknown", ""] and previous != tag:
-			dirty[previous] = true; dirty[tag] = true
+		var previous := str(prior_owners.get(id, "Unknown"))
+		if previous != tag and (partial or (previous not in ["Unknown", ""] and tag not in ["Unknown", ""])):
+			dirty[previous] = true
+			dirty[tag] = true
 		_previous_owners[id] = tag
+	for id: String in _previous_owners:
+		var tag: String = _previous_owners[id]
+		if partial and not dirty.has(tag): continue
 		if tag.to_lower() in ["neutral", "unknown", ""] or int(data.visibility.get(id, 2)) == 0: continue
 		if not holdings.has(tag): holdings[tag] = []
 		holdings[tag].append(id)
-	for tag: String in _country_cache.keys():
-		if not holdings.has(tag): _country_cache.erase(tag)
+	for tag: String in dirty.keys() if partial else _country_cache.keys():
+		if not holdings.has(tag):
+			_country_cache.erase(tag)
+			country_centers.erase(tag)
 	for tag: String in holdings:
 		if budget != null:
 			await budget.yield_if_needed(get_tree())
@@ -395,7 +430,8 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	if map_view.zoom < float(record.minimum_zoom): return
 	var point: Vector2 = map_view.world_to_screen(record.position)
 	var zoom: float = map_view.zoom
-	if record.get("regional",false):
+	var regional: bool = record.get("regional",false)
+	if regional:
 		# Cap long names while approaching. Keep the whole caption visible
 		# or omit it if the actual territory is undiscovered.
 		zoom = minf(zoom, .59 / float(record.font_scale))
@@ -407,9 +443,9 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	var outline := Color("#16232d"); outline.a = opacity
 	var ink := Color.WHITE; ink.a = opacity
 	for glyph: Dictionary in record.glyphs:
-		if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): continue
 		var screen: Vector2 = point + glyph.offset * zoom
 		if not _on_screen(screen, 100): continue
+		if not regional and (glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0)): continue
 		draw_set_transform(screen, glyph.angle, Vector2.ONE * scale_factor)
 		draw_string_outline(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, 3, outline)
 		draw_string(font, glyph.baseline, glyph.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 48, ink)
@@ -433,16 +469,39 @@ func battle_card(point: Vector2) -> Rect2:
 
 func build_economic_markers() -> void:
 	goods_records.clear()
+	_good_cells.clear()
 	market_records.clear()
 	for id: String in data.province_ids:
 		if data.is_water(id): continue
 		var good := str(data.provinces[id].get("resource", "none"))
 		if not goods_textures.has(good): goods_textures[good] = data.load_texture("res://assets/ui/goods/" + good + ".png")
-		if goods_textures[good] != null: goods_records.append({"province": id, "good": good})
+		if goods_textures[good] == null or not data.centers.has(id): continue
+		var point: Vector2 = data.centers[id]
+		var cell := Vector2i((point / GOODS_CELL).floor())
+		if not _good_cells.has(cell): _good_cells[cell] = []
+		_good_cells[cell].append(goods_records.size())
+		goods_records.append({"province": id, "good": good, "point": point})
 	for hub: String in data.scenario.get("market_centres", {}):
 		var entry: Variant = data.scenario.market_centres[hub]
 		var id := str(entry.get("province", entry.get("centre", ""))) if entry is Dictionary else str(entry)
 		if data.centers.has(id): market_records.append({"province": id, "market": hub})
+
+# Group by icon anchor, not by province bounds. Each marker occurs once.
+# Sort the local indices to preserve paint order for overlapping islands.
+func _visible_goods() -> Array:
+	var area := Rect2(Vector2.ZERO, size).grow(25.)
+	var lo := Vector2i((map_view.screen_to_world(area.position) / GOODS_CELL).floor())
+	var hi := Vector2i((map_view.screen_to_world(area.end) / GOODS_CELL).floor())
+	if (hi.x-lo.x+1)*(hi.y-lo.y+1) >= _good_cells.size(): return goods_records
+	var indices := []
+	for x in range(lo.x, hi.x+1):
+		for y in range(lo.y, hi.y+1):
+			var cell := Vector2i(x,y)
+			if _good_cells.has(cell): indices.append_array(_good_cells[cell])
+	indices.sort()
+	var result := []
+	for i: int in indices: result.append(goods_records[i])
+	return result
 
 func _draw_tactical() -> void:
 	battle_hit_boxes.clear()
@@ -457,8 +516,9 @@ func _draw_tactical() -> void:
 		if not data.centers.has(id) or int(data.visibility.get(id, 0)) < 2: continue
 		var point := _point(id)
 		var offset: Vector2 = {"fort": Vector2(-14, -12), "battle": Vector2(0, -20), "siege": Vector2(14, -12)}.get(record.kind, Vector2.ZERO)
-		if _on_screen(point): _sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
-		if record.kind == "battle" and _on_screen(point):
+		if not _on_screen(point): continue
+		_sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
+		if record.kind == "battle":
 			var flags: Array = record.get("flags",[])
 			var rect := battle_card(point)
 			draw_rect(rect,Color("#d9c89b")); draw_rect(rect,Color("#746b5c") if record.get("resolved",false) else Color("#9b352c"),false,2)
@@ -467,9 +527,9 @@ func _draw_tactical() -> void:
 				if flag != null: draw_texture_rect(flag,Rect2(rect.position+Vector2(3+i*26,3),Vector2(24,18)),false)
 			battle_hit_boxes.append({"rect":rect,"province":id})
 	if label_mode == "Trade goods":
-		for record: Dictionary in goods_records:
+		for record: Dictionary in _visible_goods():
 			if int(data.visibility.get(record.province, 0)) < 1: continue
-			var point := _point(record.province)
+			var point: Vector2 = map_view.world_to_screen(record.point)
 			if _on_screen(point): draw_texture_rect(goods_textures[record.good], Rect2(point - Vector2.ONE * 9, Vector2.ONE * 18), false)
 	if label_mode == "Markets":
 		for record: Dictionary in market_records:
@@ -493,11 +553,14 @@ func _draw() -> void:
 		army_hit_boxes = []
 		battle_hit_boxes = []
 		return
-	refresh_army_layout()
+	var empty_armies := army_markers.defer_empty_draw(self)
+	if empty_armies: army_hit_boxes = []
+	else: refresh_army_layout()
 	recruitment.build(self)
 	construction.build(self)
 	var names := name_opacities()
 	if names.x > .001:
+		_flush_country_names()
 		for records: Array in country_centers.values():
 			for record: Dictionary in records: _draw_cached_label(record, names.x)
 	var site_boxes: Array[Rect2] = []
@@ -510,7 +573,7 @@ func _draw() -> void:
 	recruitment.draw_leaders(self)
 	construction.draw_leaders(self)
 	_draw_tactical()
-	_draw_armies()
+	if not empty_armies: army_markers.draw_prepared(self)
 	recruitment.draw(self)
 	construction.draw(self)
 	if selection_box.has_area():
@@ -525,7 +588,8 @@ func name_opacities() -> Vector2:
 func _name_blockers() -> Array[Rect2]:
 	var blockers: Array[Rect2] = []
 	for item: Dictionary in army_hit_boxes: blockers.append(item.rect.grow(3))
-	for item: Dictionary in army_markers.forecasts: blockers.append(item.rect.grow(4))
+	if army_markers._dormant == null:
+		for item: Dictionary in army_markers.forecasts: blockers.append(item.rect.grow(4))
 	for item: Dictionary in tactical_records:
 		var id := str(item.get("province", ""))
 		if item.get("kind", "") == "battle" and data.centers.has(id) and int(data.visibility.get(id, 0)) >= 2:
@@ -539,8 +603,7 @@ func sync_march_clock(clock: Timer, day: int, visible_armies: Array) -> void:
 	set_process(not borders_only and marches.is_running())
 
 func _process(_delta: float) -> void:
-	if show_armies and is_visible_in_tree() and marches.advance():
-		army_markers.invalidate()
+	if show_armies and is_visible_in_tree() and marches.advance() and army_markers.advance_march():
 		queue_redraw()
 
 func army_location(id: String) -> Vector2:
@@ -556,10 +619,6 @@ func refresh_army_layout() -> void:
 		army_hit_boxes = []
 		return
 	army_markers.build(self)
-	army_hit_boxes = army_markers.hit_boxes()
-
-func _draw_armies() -> void:
-	army_markers.draw(self)
 	army_hit_boxes = army_markers.hit_boxes()
 
 func pick_army(point: Vector2) -> String:

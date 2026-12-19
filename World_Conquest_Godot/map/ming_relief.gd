@@ -22,6 +22,7 @@ var _fine := {}
 var _requested := {}
 var _waiting: Array[Vector2i] = []
 var _window := Rect2i()
+var _view_style := Vector3.ZERO
 var _near := false
 var _extent := Rect2()
 var resident_texels := 0
@@ -44,6 +45,7 @@ func configure(data) -> void:
 	uploads = 0
 	_near = false
 	_window = Rect2i()
+	_view_style = Vector3.ZERO
 	_extent = Rect2()
 	_ink = null
 	material = null
@@ -112,9 +114,13 @@ func set_camera(zoom: float, offset: Vector2, viewport_size: Vector2, mode: Stri
 			resident_texels = 0
 			queue_redraw()
 		return
-	_ink.set_shader_parameter("view_zoom", Detail.visual_zoom(zoom))
-	_ink.set_shader_parameter("camera_zoom", zoom)
-	_ink.set_shader_parameter("detailed", Detail.enabled and mode in LAND_MODES)
+	var detailed := Detail.enabled and mode in LAND_MODES
+	var style := Vector3(zoom, Detail.visual_zoom(zoom), float(detailed))
+	if style != _view_style:
+		_view_style = style
+		_ink.set_shader_parameter("view_zoom", style.y)
+		_ink.set_shader_parameter("camera_zoom", zoom)
+		_ink.set_shader_parameter("detailed", detailed)
 	var close := Detail.enabled and zoom >= (1.42 if _near else 1.65)
 	var area := view.grow(2.0).intersection(_extent)
 	var stride := CELL if close else ATLAS

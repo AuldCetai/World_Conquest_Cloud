@@ -1,5 +1,6 @@
 #pragma once
 #include "manpower.hpp"
+#include "sim_jobs.hpp"
 #include "world_systems.hpp"
 
 #include <algorithm>
@@ -25,10 +26,25 @@ using CountryIndex = std::map<std::string, CountryFacts>;
 inline CountryIndex country_index(const json& world) {
     CountryIndex result;
     const auto& provinces = world.at("provinces");
-    for (const auto& p : provinces) if (p.at("habitable")) {
-        auto& row = result[p.at("owner").get<std::string>()];
-        ++row.territories;
-        for (const auto& level : p.at("development")) row.development += level.get<int>();
+    constexpr size_t block=192;
+    std::vector<const json*> rows;
+    rows.reserve(provinces.size());
+    for(const auto& p:provinces) rows.push_back(&p);
+    std::vector<CountryIndex> sums((rows.size()+block-1)/block);
+    sim_jobs::parallel_for(rows.size(),block,[&](size_t first,size_t end){
+        auto& partial=sums[first/block];
+        for(auto i=first;i<end;++i) {
+            const auto& p=*rows[i];
+            if(!p.at("habitable"))continue;
+            auto& row=partial[p.at("owner").get_ref<const std::string&>()];
+            ++row.territories;
+            for(const auto& level:p.at("development"))row.development+=level.get<int>();
+        }
+    });
+    for(const auto& partial:sums)for(const auto& [tag,entry]:partial){
+        auto& row=result[tag];
+        row.territories+=entry.territories;
+        row.development+=entry.development;
     }
     for (const auto& army : world.at("military").at("armies")) {
         auto p = provinces.find(army.value("province", std::string{}));
@@ -135,13 +151,10 @@ inline void initialize(json& world, const json& rules, unsigned seed) {
     const auto objectives = rules.value("secret_objectives", json::array());
     if (objectives.empty()) return;
     const auto player = world.at("player_tag").get<std::string>();
-    for (const auto& [tag, country] : world.at("countries").items()) {
-        if (tag == "Neutral") continue;
-        const auto& entry = objectives.at(sample(events, objectives.size()));
-        events["objectives"][tag] = {{"id", entry.at("id")}, {"completed", false}};
-        if (tag == player) events["pending"].push_back({{"type", "notice"}, {"heading", "Secret Objective"},
-            {"title", entry.at("title")}, {"description", entry.at("description")}});
-    }
+    const auto& entry = objectives.at(sample(events, objectives.size()));
+    events["objectives"][player] = {{"id", entry.at("id")}, {"completed", false}};
+    events["pending"].push_back({{"type", "notice"}, {"heading", "Secret Objective"},
+        {"title", entry.at("title")}, {"description", entry.at("description")}});
 }
 
 inline void advance(json& world, const json& rules, const json& prices) {
@@ -151,8 +164,12 @@ inline void advance(json& world, const json& rules, const json& prices) {
     const int year = date.at("year"), turn = world.at("day");
     const int elapsed = year - world.at("start_year").get<int>();
     const auto player = world.at("player_tag").get<std::string>();
+    const bool anniversary = date.at("month") == 1 && date.at("day") == 1 && events["last_anniversary"] != turn;
+    auto& objectives = events["objectives"];
+    const bool pursuing = objectives.contains(player) && !objectives.at(player).value("completed", false);
+    if (!anniversary && !pursuing) return;
     const auto geography = country_index(world);
-    if (date.at("month") == 1 && date.at("day") == 1 && events["last_anniversary"] != turn) {
+    if (anniversary) {
         events["last_anniversary"] = turn;
         if (elapsed % 5 == 0) {
             const auto globals = rules.value("global_events", json::array());
@@ -172,8 +189,8 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 events["pending"].push_back(event);
             }
         }
-        if (elapsed % 2 == 0 && !rules.value("japan_catalog_active",false)) for (auto& [tag, country] : world["countries"].items()) {
-            if (tag == "Neutral" || facts(geography, tag).territories == 0) continue;
+        if (elapsed % 2 == 0 && !rules.value("japan_catalog_active",false) && facts(geography, player).territories > 0) {
+            const auto& tag = player;
             auto& seen = events["national_seen"][tag];
             if (!seen.is_array()) seen = json::array();
             json all = json::array(), candidates = json::array();
@@ -182,26 +199,23 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 if (std::find(seen.begin(), seen.end(), item.at("id")) == seen.end()) candidates.push_back(item);
             }
             if (candidates.empty()) { candidates = all; seen = json::array(); }
-            if (candidates.empty()) continue;
-            auto event = candidates[sample(events, candidates.size())];
-            seen.push_back(event.at("id"));
-            if (tag == player) {
+            if (!candidates.empty()) {
+                auto event = candidates[sample(events, candidates.size())];
+                seen.push_back(event.at("id"));
                 event["type"] = "choice";
                 event["heading"] = "National Event";
                 events["pending"].push_back(event);
-            } else {
-                auto option = event.at("options").at(0);double best=-1e30;
-                for(const auto& candidate:event.at("options")){const auto effect=candidate.value("effect",json::object());double score=systems::num(effect,"treasury")+systems::num(effect,"stability")*(country.value("stability",75.)<50?8:3)+systems::num(effect,"manpower")*.03+systems::num(effect,"prestige")*4-systems::num(effect,"infamy")*4;if(score>best){best=score;option=candidate;}}
-                std::string description;
-                apply(country, option_effect(events, option, description), prices, world.at("day"));
             }
         }
     }
-    for (auto& [tag, status] : events["objectives"].items()) if (!status.value("completed", false) && facts(geography, tag).territories > 0) {
+    // Older saves can still contain AI objectives. Never roll or pay those.
+    if (pursuing && facts(geography, player).territories > 0) {
+        const auto& tag = player;
+        auto& status = objectives.at(tag);
         for (const auto& goal : rules.at("secret_objectives")) if (goal.at("id") == status.at("id") && eligible(world, tag, goal.value("requirements", json::object()), &geography)) {
             status["completed"] = true;
             const auto result = apply(world["countries"][tag], goal.value("reward", json::object()), prices, world.at("day"));
-            if (tag == player) events["pending"].push_back({{"type", "notice"}, {"heading", "Secret Objective Completed"},
+            events["pending"].push_back({{"type", "notice"}, {"heading", "Secret Objective Completed"},
                 {"title", goal.at("title")}, {"description", result}});
             break;
         }

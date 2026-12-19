@@ -5,16 +5,22 @@ extends Control
 var map_view: Control
 var _data: RefCounted
 var _paths: Dictionary = {}
+var _coverage: Dictionary[String, Rect2i] = {}
 var _lake_paths: Dictionary = {}
 var _uncharted := ""
 var _world_rect := Rect2()
 var _map_to_raster := Vector2.ONE
 var _draw_order: Array[String] = []
+const CELL := 12
+var _cell_order := {}
 var _raster_size := Vector2i(384, 192)
 var _texture: ImageTexture
+var _raster: Image
+var _dirty := Rect2i()
 var _pending := false
 var _dragging := false
 var raster_builds := 0
+var partial_builds := 0
 var geometry_builds := 0
 var last_build_ms := 0.0
 var geometry_build_ms := 0.0
@@ -31,13 +37,16 @@ func bind_map(view: Control) -> void:
 	if is_instance_valid(map_view):
 		map_view.view_changed.disconnect(_camera_changed)
 		map_view.presentation_changed.disconnect(refresh)
+		map_view.ownership_patched.disconnect(_ownership_patched)
 		map_view.scenario_loaded.disconnect(_scenario_changed)
 	map_view = view
 	_data = null
 	_texture = null
+	_raster = null
 	_paths.clear()
 	map_view.view_changed.connect(_camera_changed)
 	map_view.presentation_changed.connect(refresh)
+	map_view.ownership_patched.connect(_ownership_patched)
 	map_view.scenario_loaded.connect(_scenario_changed)
 	refresh()
 
@@ -48,6 +57,30 @@ func _camera_changed(_zoom: float, _offset: Vector2) -> void:
 	queue_redraw()
 
 func refresh() -> void:
+	# An empty pending rectangle always means a full refresh. In particular
+	# a visibility change must supersede any queued ownership changes.
+	_dirty = Rect2i()
+	_queue_rebuild()
+
+func _ownership_patched(ids: PackedStringArray) -> void:
+	if ids.is_empty() or (_pending and not _dirty.has_area()): return
+	if _raster == null or _data != map_view.data or ids.size() > 64:
+		refresh()
+		return
+	var frame := Rect2i(Vector2i.ZERO, _raster_size)
+	for id: String in ids:
+		if not _coverage.has(id):
+			refresh()
+			return
+		var region := _coverage[id].intersection(frame)
+		if not region.has_area(): continue
+		_dirty = _dirty.merge(region) if _dirty.has_area() else region
+	if _dirty.get_area() * 3 > frame.get_area():
+		refresh()
+	elif _dirty.has_area():
+		_queue_rebuild()
+
+func _queue_rebuild() -> void:
 	if _pending: return
 	_pending = true
 	_rebuild.call_deferred()
@@ -67,13 +100,18 @@ func _path(points: Variant, precise: bool) -> String:
 
 func _rebuild() -> void:
 	_pending = false
+	var patch := _dirty
+	_dirty = Rect2i()
 	if not is_instance_valid(map_view) or map_view.data == null: return
 	var started := Time.get_ticks_usec()
 	var data = map_view.data
 	var new_geometry: bool = _data != data
 	if new_geometry:
+		patch = Rect2i()
+		_raster = null
 		_data = data
 		_paths.clear()
+		_coverage.clear()
 		geometry_builds += 1
 		_world_rect = data.world_rect
 		var fit := minf(384.0 / _world_rect.size.x, 192.0 / _world_rect.size.y)
@@ -91,17 +129,35 @@ func _rebuild() -> void:
 			for ring: Variant in data.precise_outlines.get(id, []) if precise else data.outlines.get(id, []):
 				parts.append(_path(ring, precise))
 			_paths[id] = "".join(parts)
+			if not data.bounds.has(id):
+				# Legacy editor geometry can contain a province with no rings.
+				continue
+			var bounds: Rect2 = data.bounds[id]
+			var start := Vector2i(((bounds.position - _world_rect.position) * _map_to_raster).floor())
+			var end := Vector2i(((bounds.end - _world_rect.position) * _map_to_raster).ceil())
+			# Include the rounded outline and antialiasing fringe.
+			_coverage[id] = Rect2i(start, end - start).grow(2)
 			if expanded and not data.is_water(id):
 				# Draw the islands over the sea. Keep tiny islands navigable even
 				# when rounding has collapsed the outline to a single pixel.
 				land.append(id)
-				var bounds: Rect2 = data.bounds[id]
 				if _paths[id].is_empty() or (bounds.size * _map_to_raster).length() < 1.5:
 					var dot := (Vector2(data.centers[id]) - _world_rect.position) * _map_to_raster
+					_coverage[id] = Rect2i(Vector2i(dot.floor()), Vector2i.ONE).grow(2)
 					_paths[id] = "M%.2f,%.2fh1.6v1.6h-1.6Z" % [dot.x - .8, dot.y - .8]
 			else:
 				_draw_order.append(id)
 		_draw_order.append_array(land)
+		_cell_order.clear()
+		var frame := Rect2i(Vector2i.ZERO, _raster_size)
+		for index in _draw_order.size():
+			var cover := _coverage[_draw_order[index]].intersection(frame)
+			if not cover.has_area(): continue
+			for y in range(cover.position.y / CELL, (cover.end.y - 1) / CELL + 1):
+				for x in range(cover.position.x / CELL, (cover.end.x - 1) / CELL + 1):
+					var cell := Vector2i(x,y)
+					if not _cell_order.has(cell): _cell_order[cell] = []
+					_cell_order[cell].append(index)
 		_uncharted = ""
 		if data.get("uncharted_rings") != null:
 			var unknown := PackedStringArray()
@@ -109,19 +165,43 @@ func _rebuild() -> void:
 				unknown.append(_path(ring,false))
 			_uncharted = "".join(unknown)
 	if new_geometry: geometry_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
-	var image := _rasterize_overview(data)
-	if image.is_empty(): return
-	if _texture != null and _texture.get_size() == Vector2(image.get_size()): _texture.update(image)
-	else: _texture = ImageTexture.create_from_image(image)
+	var image := _rasterize_overview(data, patch)
+	if image.is_empty():
+		_raster = null
+		return
+	if patch.has_area():
+		_raster.blit_rect(image, patch, patch.position)
+		partial_builds += 1
+	else:
+		_raster = image
+	if _texture != null and _texture.get_size() == Vector2(_raster.get_size()): _texture.update(_raster)
+	else: _texture = ImageTexture.create_from_image(_raster)
 	raster_builds += 1
 	texture_bytes = image.get_data_size()
 	last_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	if new_geometry: first_build_ms = last_build_ms
 	queue_redraw()
 
-func _rasterize_overview(data) -> Image:
+func _patch_order(patch: Rect2i) -> Array[String]:
+	# Keep exact paint order across cell boundaries and overlapping islands.
+	var found := {}
+	for y in range(patch.position.y / CELL, (patch.end.y - 1) / CELL + 1):
+		for x in range(patch.position.x / CELL, (patch.end.x - 1) / CELL + 1):
+			for index: int in _cell_order.get(Vector2i(x,y), []): found[index] = true
+	var indices := found.keys()
+	indices.sort()
+	var result: Array[String] = []
+	for index: int in indices:
+		var id := _draw_order[index]
+		if _coverage[id].intersects(patch): result.append(id)
+	return result
+
+func _rasterize_overview(data, patch := Rect2i()) -> Image:
+	# Preserve the SVG coordinate system and original paint order, including
+	# coast overlaps, islands, lakes and terra incognita above the provinces.
+	var partial := patch.has_area()
 	var svg := PackedStringArray(['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d"><rect width="100%%" height="100%%" fill="#08131a"/>' % [_raster_size.x, _raster_size.y]])
-	for id: String in _draw_order:
+	for id: String in _patch_order(patch) if partial else _draw_order:
 		var visibility := int(data.visibility.get(id, 0))
 		if visibility == 0 or _paths[id].is_empty(): continue
 		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))

@@ -37,7 +37,7 @@ func run() -> void:
 		var icon: Control = group.get_child(0)
 		check(group.mouse_filter == Control.MOUSE_FILTER_PASS and icon.mouse_filter == Control.MOUSE_FILTER_IGNORE and label.mouse_filter == Control.MOUSE_FILTER_IGNORE,
 			label.name + " icon and text share one hover hitbox")
-		check(group.tooltip_text == label.tooltip_text and group.tooltip_text.contains("This month so far") and group.tooltip_text.contains("Last completed month: not observed yet.") and sign.search(group.tooltip_text) != null,
+		check(group.tooltip_text == label.text + "\n" + label.tooltip_text and group.tooltip_text.contains("This month so far") and group.tooltip_text.contains("Last completed month: not observed yet.") and sign.search(group.tooltip_text) != null,
 			label.name + " first-month signed net is explicitly MTD, not a monthly rate")
 	check(app.treasury_label.tooltip_text.contains("Last Finance settlement net:"), "Gold preserves available Finance settlement net")
 	check(app.corruption_label.tooltip_text.contains("Projected monthly corruption:") and app.corruption_label.tooltip_text.contains("Administrative capacity:"), "Corruption preserves its separate projection and capacity detail")
@@ -61,16 +61,26 @@ func run() -> void:
 	var military: Dictionary = app.state.military.duplicate(true)
 	military.manpower_capacity = 100
 	military.manpower = 93
-	military.manpower_recovery = 10
+	# The current campaign stores fractional recovery and its carry on the
+	# country. Use a disposable country copy to check both sides of the cap.
+	var original: Dictionary = app.state.countries[app.state.player_tag]
+	var country: Dictionary = original.duplicate()
+	country.manpower_daily_rate = 10.25
+	country.manpower_recovery_credit = .75
+	app.state.countries[app.state.player_tag] = country
 	military.manpower_spent_today = 15
 	military.manpower_queued = 25
 	app._refresh_manpower(military)
 	var tooltip: String = app.manpower_label.get_parent().tooltip_text
-	check(tooltip.contains("Daily recovery  +10") and tooltip.contains("Next day  +7 (reserve cap)") and tooltip.contains("Spent today  −15") and tooltip.contains("Queued recruitment  −25 on completion") and tooltip.contains("Army size / limit"), "all existing manpower detail survives monthly enhancement")
+	check(tooltip.contains("Daily recovery  +10.25") and tooltip.contains("Next day  +7 people") and tooltip.contains("Spent today  −15") and tooltip.contains("Queued recruitment  −25 on completion") and tooltip.contains("Army size / limit"), "all existing manpower detail survives monthly enhancement")
 	check(tooltip.contains("30-day recovery estimate  +7 (current cap; no spending/cap changes)"), "recovery estimate respects remaining reserve capacity")
 	military.manpower = 100
 	app._refresh_manpower(military)
 	check(app.manpower_label.tooltip_text.contains("30-day recovery estimate  +0"), "full reserves never promise uncapped daily regen times 30")
+	military.manpower = 80
+	app._refresh_manpower(military)
+	check(app.manpower_label.tooltip_text.contains("Next day  +11 people"), "fractional carry contributes once to daily recovery")
+	app.state.countries[app.state.player_tag] = original
 	var observer: String = app.state.hud_monthly_change.country
 	app.state.hud_monthly_change.country = "OTHER"
 	check(app._hud_monthly_lines("treasury") == PackedStringArray(["Monthly change: not observed yet."]), "stale observer delta is suppressed")

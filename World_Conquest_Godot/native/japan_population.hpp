@@ -2,7 +2,9 @@
 #include "economy.hpp"
 #include "military.hpp"
 #include "social_status.hpp"
-#include <map>
+#include "sim_jobs.hpp"
+#include <unordered_map>
+#include <vector>
 #include <set>
 #include <cmath>
 
@@ -21,7 +23,8 @@ struct Settlement {
     int total=0,urban=0,capacity=0,natural=0,incoming=0,outgoing=0,town_in=0,town_out=0;
     double rate=0,carry=0,appeal=0,access=1,town_share=0;
     bool occupied=false;
-    json migrants=json::object();
+    int migration_months=1,deferred=0;
+    json migrants;
 };
 
 // Incoming shares are measured in persons times percentage. Keep the receiver's
@@ -54,7 +57,8 @@ inline void event_change(json& p,int month,int delta){
     if(province_ram::packed(p))province_ram::pack_report(report);
 }
 
-inline Settlement inspect(const json& w,const json& p,const std::set<string>& at_war) {
+inline Settlement inspect(const json& w,const json& p,const std::set<string>& at_war,
+                          int month=0,const string& id={}) {
     Settlement s;
     s.owner=str(p,"owner");
     s.urban=number(p,"urban");
@@ -85,7 +89,12 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const double space=(1.-density)*1.48;
     const double strain=.014*unrest+.006*exhaustion+.003*(taxes-50.)+.004*(70.-stability);
     s.rate=std::clamp(space+(harvest-1.)*1.25-strain-(war?.14:0.)-(s.occupied?1.95:0.),-3.6,1.25);
-    const auto exact=s.total*s.rate/1200.+province_ram::population_carry(p);
+    // Read the previous receipt once, including when stored as MessagePack.
+    json unpacked;
+    const auto saved=p.find("jp_population");
+    const json* prior=saved==p.end()?&md::empty_object():&*saved;
+    if(prior->is_binary()){unpacked=json::from_msgpack(prior->get_binary());prior=&unpacked;}
+    const auto exact=s.total*s.rate/1200.+real(*prior,"carry");
     s.natural=std::max(std::min(100,s.total)-s.total,int(std::trunc(exact)));
     s.carry=exact-std::trunc(exact);
     s.total+=s.natural;
@@ -105,6 +114,19 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     if(rice>0.)reason("irrigated rice");
     if(market||port)reason("trade jobs");
     if(s.access>1.)reason("improved roads");
+    // Natural growth, fractional people and jobs stay current each month.
+    // Only the quiet AI's domestic departure search is batched. Store elapsed
+    // months, not migrants. Never apply old pressure as extra war refugees.
+    if(month>1 && !id.empty() && s.owner!=str(w,"player_tag") && !war && !s.occupied &&
+       unrest<35. && !object(object(w,"military"),"sieges").contains(id) &&
+       !object(object(w,"nation"),"rebellions").contains(id)){
+        const int wait=number(*prior,"month")==month-1 && str(*prior,"migration_owner")==s.owner ?
+            std::clamp(number(*prior,"migration_wait"),0,2):0;
+        if(wait<2 && (month+ai_review_day(id))%3!=0){
+            s.deferred=1+wait;
+            s.migration_months=0;
+        }else s.migration_months=1+wait;
+    }
     return s;
 }
 
@@ -115,41 +137,86 @@ inline void advance(json& world,const json& config,int month){
         war.insert(str(entry,"a"));war.insert(str(entry,"b"));
     }
     auto& ps=world.at("provinces");
-    std::map<string,Settlement> census;
-    for(const auto& [id,p]:ps.items()){
+    // Keep source order for competition for housing, religion and event queues.
+    // Both the province keys and the outer object stay fixed throughout.
+    struct Row {
+        const string& id;
+        json& p;
+        Settlement state;
+        Row* target=nullptr;
+        int immigrants=0;
+    };
+    std::vector<Row> census;
+    census.reserve(ps.size());
+    std::unordered_map<std::string_view,size_t> indices;
+    indices.reserve(ps.size());
+    const auto& countries=world.at("countries");
+    for(auto& [id,p]:ps.items()){
         const auto owner=str(p,"owner");
         if(!p.value("habitable",false)||p.value("water",false)||md::neutral(owner)||
-           !world.at("countries").contains(owner)||number(p,"urban")+number(p,"rural")<=0)continue;
-        census.emplace(id,inspect(world,p,war));
+           !countries.contains(owner)||number(p,"urban")+number(p,"rural")<=0)continue;
+        indices.emplace(id,census.size());
+        census.push_back({id,p,{}});
     }
-    for(auto& [id,from]:census){
-        const auto& province=ps.at(id);
-        double best=from.appeal+2.5;
-        auto found=census.end();
-        for(const auto& edge:md::array(province,"neighbors")){
-            if(!edge.is_string())continue;
-            auto it=census.find(edge.get_ref<const string&>());
-            if(it==census.end() || it->second.owner!=from.owner)continue;
-            const auto& to=it->second;
-            if(to.occupied || to.total>=to.capacity || to.appeal<=best)continue;
-            found=it;best=to.appeal;
+    sim_jobs::parallel_for(census.size(),48,[&](size_t begin,size_t end){
+        for(size_t i=begin;i<end;++i){
+            auto& row=census[i];
+            row.state=inspect(world,row.p,war,month,row.id);
         }
-        if(found==census.end())continue;
-        auto& to=found->second;
-        const double pull=std::min(from.access,to.access)*(best-from.appeal-2.5);
+    });
+    const auto& lookup=indices;
+    sim_jobs::parallel_for(census.size(),64,[&](size_t begin,size_t end){
+        for(size_t i=begin;i<end;++i){
+            auto& row=census[i];
+            const auto& from=row.state;
+            if(!from.migration_months)continue;
+            double best=from.appeal+2.5;
+            for(const auto& edge:md::array(row.p,"neighbors")){
+                if(!edge.is_string())continue;
+                auto it=lookup.find(edge.get_ref<const string&>());
+                if(it==lookup.end())continue;
+                const auto& to=census[it->second].state;
+                if(to.owner!=from.owner || to.occupied || to.total>=to.capacity || to.appeal<=best)continue;
+                row.target=&census[it->second];best=to.appeal;
+            }
+        }
+    });
+    for(auto& row:census){
+        if(!row.target)continue;
+        auto& from=row.state;
+        auto& to=row.target->state;
+        const double pull=std::min(from.access,to.access)*(to.appeal-from.appeal-2.5);
         const double fraction=from.occupied?std::min(.004,.001+pull*.00006):std::min(.0006,pull*.000023);
-        const auto count=std::min({int(std::llround(from.total*fraction)),from.total-100,
-            to.capacity-to.total-to.incoming,int(std::ceil(to.total*(from.occupied?.009:.002)))-to.incoming});
+        const auto count=std::min({int(std::llround(from.total*fraction*from.migration_months)),from.total-100,
+            to.capacity-to.total-to.incoming,int(std::ceil(to.total*(from.occupied?.009:.002)*from.migration_months))-to.incoming});
         if(count<=0)continue;
         from.outgoing=count;
-        from.destination=str(ps.at(found->first),"name",found->first);
+        from.destination=str(row.target->p,"name",row.target->id);
         from.town_out=int(std::llround(double(count)*from.urban/from.total));
         to.town_in+=from.town_out;
         to.incoming+=count;
-        accumulate(to.migrants,province,count);
+        accumulate(to.migrants,row.p,count);
     }
-    for(const auto& [id,s]:census){
-        auto& p=ps.at(id);
+    // Only the few island contracts can touch national treasuries or the
+    // event queue. Resolve in order, then apply arrivals after domestic moves.
+    for(auto& row:census){
+        auto& p=row.p;
+        if(number(object(p,"buildings"),"Artificial Island")<=0 ||
+           !dutch::arrive(world,row.id,p,number(world,"day"),row.state.occupied))continue;
+        row.immigrants=dutch::settlers(p);
+        if(row.state.owner==str(world,"player_tag")){
+            world["events"]["pending"].push_back({{"type","notice"},{"island_art",true},{"settled",true},
+                {"heading","Dutch settlement"},{"place",str(p,"name",row.id)},{"title","The sign worked!"},
+                {"description","The first families have moved in. They took down the sign to build a dock and put up an entire town behind it.\n\n"+
+                    std::to_string(row.immigrants)+" Dutch residents, including "+std::to_string(dutch::merchants(p))+" merchants, have joined the town.\n\n"
+                    "You can now recruit Dutch Musketeers here while you control the province."}});
+        }
+    }
+    sim_jobs::parallel_for(census.size(),32,[&](size_t begin,size_t end){
+      for(size_t i=begin;i<end;++i){
+        const auto& row=census[i];
+        auto& p=row.p;
+        const auto& s=row.state;
         const int residents=s.total-s.outgoing;
         const int total=residents+s.incoming;
         const int urban=s.urban+s.town_in-s.town_out;
@@ -161,28 +228,24 @@ inline void advance(json& world,const json& config,int month){
         mix(p,s.migrants,residents);
         // New arrivals from overseas enter after domestic moves, so they
         // cannot immediately emigrate or consume a neighboring town's quota.
-        const bool landing=number(object(p,"buildings"),"Artificial Island")>0 &&
-            dutch::arrive(world,id,p,number(world,"day"),s.occupied);
-        const int immigrants=landing?dutch::settlers(p):0;
-        if(landing){
+        const int immigrants=row.immigrants;
+        if(immigrants){
             mix(p,{{"cultures",{{"Dutch",100.*immigrants}}}},total);
             p["urban"]=urban+shift+immigrants;
-            if(s.owner==str(world,"player_tag")){
-                world["events"]["pending"].push_back({{"type","notice"},{"island_art",true},{"settled",true},
-                    {"heading","Dutch settlement"},{"place",str(p,"name",id)},{"title","The sign worked!"},
-                    {"description","The first families have moved in. They took down the sign to build a dock and put up an entire town behind it.\n\n"+
-                        std::to_string(immigrants)+" Dutch residents, including "+std::to_string(dutch::merchants(p))+" merchants, have joined the town.\n\n"
-                        "You can now recruit Dutch Musketeers here while you control the province."}});
-            }
         }
         refresh_social_status(p);
-        japan_record_vacancies(world,config,id);
+        japan_record_vacancies(p,config,row.id,world);
         p["jp_population"]={{"month",month},{"natural",s.natural},{"carry",s.carry},{"incoming",s.incoming+immigrants},
             {"outgoing",s.outgoing},{"urbanized",shift},{"capacity",s.capacity+immigrants},{"annual_rate",s.rate},
             {"destination",s.destination},{"pressures",s.pressures},{"event_delta",0}};
-        if(landing)p["jp_population"]["dutch_arrivals"]=immigrants;
+        if(immigrants)p["jp_population"]["dutch_arrivals"]=immigrants;
+        if(s.deferred){
+            p["jp_population"]["migration_wait"]=s.deferred;
+            p["jp_population"]["migration_owner"]=s.owner;
+        }
         if(province_ram::packed(p))province_ram::pack_report(p["jp_population"]);
-    }
+      }
+    });
     world["jp_population_month"]=month;
 }
 } // namespace wc::jp_population

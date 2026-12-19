@@ -4,25 +4,140 @@ extends RefCounted
 const Closeup = preload("res://map/japan_closeup.gd")
 const JapanBadge = preload("res://map/japan_army_badge.gd")
 var _badge: JapanBadge
-var records: Array[Dictionary] = []
-var forecasts: Array[Dictionary] = []
+# A draw over open water can leave the entire tactical layout pending.
+# Pick/inspection tools still get the full layout, including distant records.
+var _dormant: Control
+var _empty_view := Rect2()
+var _empty_zoom := 0.0
+var records: Array[Dictionary] = []:
+	get:
+		if is_instance_valid(_dormant): build(_dormant)
+		return records
+var forecasts: Array[Dictionary] = []:
+	get:
+		if is_instance_valid(_dormant): build(_dormant)
+		return forecasts
 var _signature: Array = []
 var _hits: Array = []
 
+# All obstacle tests are local in screen space. A strip may contain the same
+# blocker as its neighbour, so a candidate must still test exact overlap.
+const STRIP := 96.0
+# Only snapshots and zoom changes affect lanes, labels, and route geometry.
+# Placement is in stable ID order. Painting and picking share selection order.
+var _placement_order: Array[Dictionary] = []
+var _expected := {}
+var _reserved_towns := PackedVector2Array()
+var _prepared_offset := Vector2.ZERO
+var _source_offset := Vector2.ZERO
+var _last_offset := Vector2.ZERO
+var _march_dirty := false
+var _pan_limit := 0.0
+# Leave space for the label search (16 rings), the badge and its ETA.
+const MARCH_MARGIN := 1024.0
+var _march_in_view := false
+var _cards: Array[Dictionary] = []
+var _swords: Array[Dictionary] = []
+
 func invalidate() -> void:
+	_empty_view = Rect2()
 	_signature.clear()
 
+func advance_march() -> bool:
+	_march_dirty = needs_march_frame()
+	return _march_dirty
+
+func needs_march_frame() -> bool:
+	return _march_in_view or (_signature.is_empty() and _dormant == null)
+
+func _track_march(leg: PackedVector2Array, viewport: Vector2) -> void:
+	# A bend can enter the view even with both endpoints far away. Only
+	# the current leg changes between days. Future legs are static.
+	if _march_in_view or leg.is_empty(): return
+	var box := Rect2(leg[0], Vector2.ZERO)
+	for point in leg: box = box.expand(point)
+	var gap := (box.position - viewport).max(-box.end)
+	var room := maxf(gap.x, gap.y) - MARCH_MARGIN
+	if room <= 0.0:
+		_march_in_view = true
+	else:
+		# Force a rebuild before panning into a dormant leg, even if the
+		# timer has since been paused. Its phase still advances off screen.
+		_pan_limit = minf(_pan_limit, room)
+
+# Only the draw pass may defer work. The projected envelope includes the
+# full 16-ring label search, ETA, leader and sword. Check every road bend,
+# even when both endpoint towns are far away from the camera.
+func defer_empty_draw(overlay: Control) -> bool:
+	var view: Control = overlay.map_view
+	if not overlay.show_armies or not overlay.marches.enabled() or view.zoom < 7.5:
+		return false
+	var area := Rect2(-view.offset, overlay.size)
+	if _empty_zoom == view.zoom and _empty_view.encloses(area): return true
+	# A nearby layout is already cheap to translate. Retry the broad phase
+	# when the next army update arrives or when leaving the last empty view.
+	if not _signature.is_empty(): return false
+	var padded := area.grow(256.0)
+	var check := Rect2(padded.position + view.offset, padded.size).grow(1280.0)
+	var world := Rect2((check.position - view.offset) / view.zoom, check.size / view.zoom)
+	for army: Dictionary in overlay.armies:
+		var id := str(army.get("province", army.get("location", "")))
+		if not overlay.data.centers.has(id): continue
+		if check.has_point(overlay._point(id)) or check.has_point(overlay.army_location(id)): return false
+		var travel: Variant = army.get("travel")
+		if not travel is Dictionary or travel.is_empty(): continue
+		var friendly: bool = army.get("owner") == overlay.player_tag or army.get("friendly", false)
+		var ids := _known_route(overlay, travel, friendly)
+		for town in ids:
+			if check.has_point(overlay._point(town)): return false
+		for i in range(1, ids.size()):
+			var leg: PackedVector2Array = overlay.marches.between(ids[i-1], ids[i])
+			if leg.is_empty():
+				# A curved fallback can bend by 14 px plus its lane offset.
+				var a: Vector2 = overlay.army_location(ids[i-1])
+				var b: Vector2 = overlay.army_location(ids[i])
+				if check.intersects(Rect2(a, Vector2.ZERO).expand(b).grow(14.0 + 3.0 * overlay.armies.size())): return false
+			else:
+				var bounds := Rect2(leg[0], Vector2.ZERO)
+				for point in leg: bounds = bounds.expand(point)
+				if world.intersects(bounds, true): return false
+	_empty_zoom = view.zoom
+	_empty_view = padded
+	_dormant = overlay
+	_march_in_view = false
+	_hits = []
+	return true
+
 func build(overlay: Control) -> void:
+	_dormant = null
+	_empty_view = Rect2()
 	if overlay.data == null or overlay.map_view == null:
-		records.clear(); forecasts.clear(); _signature.clear(); _hits = []; return
+		records.clear(); _placement_order.clear(); forecasts.clear(); _signature.clear(); _hits = []; return
 	var view: Control = overlay.map_view
 	var closeup: bool = Closeup.enabled and view.zoom >= 7.5 and overlay.marches.enabled()
-	var next: Array = [overlay.data.get_instance_id(), view.zoom, view.offset, overlay.size,
+	var next: Array = [overlay.data.get_instance_id(), view.zoom, overlay.size,
 		overlay.player_tag, overlay.show_armies, closeup]
-	if next == _signature: return
-	_signature = next
-	records.clear(); forecasts.clear()
-	_hits = []
+	if next != _signature:
+		_signature = next
+		_prepare(overlay, view, closeup)
+	elif not _march_dirty:
+		if view.offset == _last_offset: return
+		# Translate existing placements up to the nearest clamping edge.
+		var shift: Vector2 = view.offset - _source_offset
+		if maxf(absf(shift.x), absf(shift.y)) < _pan_limit:
+			_last_offset = view.offset
+			_translate(shift, overlay.size)
+			return
+	_march_dirty = false
+	_last_offset = view.offset
+	_layout(overlay)
+
+func _prepare(overlay: Control, view: Control, closeup: bool) -> void:
+	records.clear()
+	_expected.clear()
+	_placement_order.clear()
+	_reserved_towns.clear()
+	_prepared_offset = view.offset
 	if not overlay.show_armies: return
 	if closeup and _badge == null: _badge = JapanBadge.new()
 	var lanes: Dictionary = {}
@@ -42,7 +157,7 @@ func build(overlay: Control) -> void:
 		var record: Dictionary = {"id": str(army.get("id", "")), "owner": owner, "province": province,
 			"selected": bool(army.get("selected", false)), "friendly": friendly, "hostile": bool(army.get("hostile", false)),
 			"army": army, "travel": travel, "route_ids": route_ids, "leg_key": leg_key,
-			"anchor": overlay._point(province) if army.get("status") == "engaged" else overlay.army_location(province), "progress": clampf(float(travel.get("progress", 0.0)), 0.0, 1.0),
+			"base_anchor": overlay._point(province) if army.get("status") == "engaged" else overlay.army_location(province), "progress": clampf(float(travel.get("progress", 0.0)), 0.0, 1.0),
 			"route_points": PackedVector2Array(), "progress_points": PackedVector2Array(), "forecast_target": "",
 			"eta_text": "", "eta_rect": Rect2()}
 		records.append(record)
@@ -53,7 +168,7 @@ func build(overlay: Control) -> void:
 	for group: Array in lanes.values():
 		group.sort_custom(func(a: Dictionary, b: Dictionary): return a.id < b.id)
 		for index in group.size(): group[index]["lane"] = (float(index) - float(group.size() - 1) / 2.0) * 6.0
-	var expected: Dictionary = {}
+	var protected_cities := {}
 	records.sort_custom(func(a: Dictionary, b: Dictionary): return a.id < b.id)
 	for record: Dictionary in records:
 		var travel: Dictionary = record.travel
@@ -79,11 +194,9 @@ func build(overlay: Control) -> void:
 				if index == 0: first_leg = leg
 				for point: Vector2 in leg:
 					if route.is_empty() or point.distance_squared_to(route[-1]) > .0001: route.append(point)
-			record.route_points = route
-			if overlay.marches.enabled() and travel.get("leg_days_remaining") != null:
-				record.progress = overlay.marches.fraction(record.army, travel, record.progress)
-			record.progress_points = prefix(first_leg, float(record.progress))
-			if not record.progress_points.is_empty(): record.anchor = record.progress_points[-1]
+			record["base_route"] = route
+			record["first_leg"] = first_leg
+			record["start_progress"] = record.progress
 		if not travel.is_empty():
 			if bool(travel.get("paused", false)):
 				record.eta_text = "Paused"
@@ -100,33 +213,13 @@ func build(overlay: Control) -> void:
 			var target := str(travel.get("expected_battle_target", ""))
 			if target in ids and travel.get("battle_forecast", "") == "expected" and overlay.data.centers.has(target) and int(overlay.data.visibility.get(target, 0)) == 2:
 				record.forecast_target = target
-				if not expected.has(target): expected[target] = []
-				expected[target].append(str(record.id))
-	# Reserve actual positions and city anchors before placing any labels. The
-	# march head and the settlement underneath remain visible even in a stack.
-	var placed: Array[Rect2] = []
-	var bounds: Rect2 = overlay.marker_bounds()
-	var protected_cities: Dictionary = {}
-	for record: Dictionary in records:
-		placed.append(Rect2(record.anchor - Vector2.ONE * 8, Vector2.ONE * 16))
-		protected_cities[str(record.province)] = true
-		for id: String in record.route_ids: protected_cities[id] = true
+				if not _expected.has(target): _expected[target] = []
+				_expected[target].append(str(record.id))
+		protected_cities[record.province] = true
+		for id: String in ids: protected_cities[id] = true
 	for id: String in protected_cities:
-		placed.append(Rect2(overlay.army_location(id) - Vector2.ONE * 12, Vector2.ONE * 24))
-	for tactical: Dictionary in overlay.tactical_records:
-		var id := str(tactical.get("province", ""))
-		if not overlay.data.centers.has(id) or int(overlay.data.visibility.get(id, 0)) < 2: continue
-		var point: Vector2 = overlay._point(id)
-		match str(tactical.get("kind", "")):
-			"battle": placed.append(overlay.battle_card(point).grow_individual(2, 2, 2, 17))
-			"fort": placed.append(Rect2(point + Vector2(-23, -21), Vector2.ONE * 18))
-			"siege": placed.append(Rect2(point + Vector2(5, -21), Vector2.ONE * 18))
-	# Forecasts get their own nearby space first, and are also painted last.
-	for target: String in expected:
-		var anchor: Vector2 = overlay._point(target)
-		var rect := _place_forecast(anchor, bounds, placed)
-		placed.append(rect.grow(3))
-		forecasts.append({"province": target, "position": rect.get_center(), "rect": rect, "army_ids": expected[target], "anchor": anchor})
+		_reserved_towns.append(overlay.army_location(id))
+	_placement_order.assign(records)
 	for record: Dictionary in records:
 		var detailed: bool = record.friendly or bool(record.army.get("known_strength", false))
 		var caption := "%0.1fk" % (float(record.army.get("men", 0.0)) / 1000.0) if detailed else "??"
@@ -149,33 +242,138 @@ func build(overlay: Control) -> void:
 			body_size = Vector2(47.0 * scale + text_width, 28.0 * scale)
 			if not str(record.eta_text).is_empty(): eta_width = overlay.font.get_string_size(record.eta_text, HORIZONTAL_ALIGNMENT_LEFT, -1, roundi(12.0 * scale)).x + 12.0 * scale
 		var footprint := body_size + Vector2(eta_width + (4.0 if eta_width > 0 else 0.0), 0)
+		record["body_size"] = body_size
+		record["footprint"] = footprint
+		record["eta_width"] = eta_width
+	# Selected cards and routes win the final paint/hit order, without changing
+	# layout or crowding when selection toggles.
+	records.sort_custom(func(a: Dictionary, b: Dictionary): return not a.selected if a.selected != b.selected else a.id < b.id)
+
+func _layout(overlay: Control) -> void:
+	_cards.clear()
+	_swords.clear()
+	_hits = []
+	forecasts.clear()
+	_march_in_view = false
+	_source_offset = overlay.map_view.offset
+	var bounds: Rect2 = overlay.marker_bounds()
+	_pan_limit = 1024.0 if bounds.has_area() else 0.0
+	if not overlay.show_armies: return
+	# Always project from the prepared snapshot, including after a long pan.
+	var shift := _source_offset - _prepared_offset
+	var transform := Transform2D(0.0, shift)
+	var expected := _expected
+	# Reserve actual positions and city anchors before placing any labels. The
+	# march head and the settlement underneath remain visible even in a stack.
+	var placed := {}
+	for record: Dictionary in _placement_order:
+		record.anchor = record.base_anchor + shift
+		if record.has("first_leg"):
+			var first_leg: PackedVector2Array = transform * record.first_leg
+			record.route_points = transform * record.base_route
+			record.progress = record.start_progress
+			if overlay.marches.enabled() and record.travel.get("leg_days_remaining") != null and float(record.travel.leg_days_remaining) > 0.0:
+				_track_march(first_leg, overlay.size)
+				record.progress = overlay.marches.fraction(record.army, record.travel, record.start_progress)
+			record.progress_points = prefix(first_leg, record.progress)
+			if not record.progress_points.is_empty(): record.anchor = record.progress_points[-1]
+		_reserve(placed, Rect2(record.anchor - Vector2.ONE * 8, Vector2.ONE * 16))
+	for town in _reserved_towns:
+		_reserve(placed, Rect2(town + shift - Vector2.ONE * 12, Vector2.ONE * 24))
+	for tactical: Dictionary in overlay.tactical_records:
+		var id := str(tactical.get("province", ""))
+		if not overlay.data.centers.has(id) or int(overlay.data.visibility.get(id, 0)) < 2: continue
+		var point: Vector2 = overlay._point(id)
+		match str(tactical.get("kind", "")):
+			"battle":
+				_track_edge(Rect2(point + Vector2(-42, -53), Vector2(84, 26)), point, bounds.grow(-4))
+				_reserve(placed, overlay.battle_card(point).grow_individual(2, 2, 2, 17))
+			"fort": _reserve(placed, Rect2(point + Vector2(-23, -21), Vector2.ONE * 18))
+			"siege": _reserve(placed, Rect2(point + Vector2(5, -21), Vector2.ONE * 18))
+	# Forecasts get their own nearby space first, and are also painted last.
+	for target: String in expected:
+		var anchor: Vector2 = overlay._point(target)
+		var rect := _place_forecast(anchor, bounds, placed)
+		_reserve(placed, rect.grow(3))
+		forecasts.append({"province": target, "position": rect.get_center(), "rect": rect, "army_ids": expected[target], "anchor": anchor})
+	for record: Dictionary in _placement_order:
+		var body_size: Vector2 = record.body_size
+		var footprint: Vector2 = record.footprint
+		var eta_width: float = record.eta_width
+		var scale: float = record.scale
 		var rect := _place_card(record.anchor, body_size, footprint, bounds, placed)
-		placed.append(rect.grow_individual(0, 16, 0, 0))
+		_reserve(placed, rect.grow_individual(0, 16, 0, 0))
 		record["body_rect"] = Rect2(rect.position, body_size)
 		if eta_width > 0:
 			record.eta_rect = Rect2(Vector2(rect.position.x + body_size.x + 4.0, rect.position.y + 3.0 * scale), Vector2(eta_width, 22.0 * scale))
 		record["hit_rect"] = rect.grow(4.0)
 		record["on_screen"] = Rect2(Vector2.ZERO, overlay.size).grow(40).intersects(rect)
-	# Selected cards and routes win the final paint/hit order, without changing
-	# layout or crowding when selection toggles.
-	records.sort_custom(func(a: Dictionary, b: Dictionary): return not a.selected if a.selected != b.selected else a.id < b.id)
+	_update_hits()
+
+func _update_hits() -> void:
 	# Pointer motion and drawing share the same camera-specific hit list.
 	for record: Dictionary in records:
 		if record.on_screen: _hits.append({"rect": record.hit_rect, "body_rect": record.body_rect, "eta_rect": record.eta_rect, "id": record.id, "owner": record.owner, "anchor": record.anchor})
 
+func _translate(shift: Vector2, viewport: Vector2) -> void:
+	# Project from the original placement each time to avoid cumulative drift.
+	if _cards.is_empty() and _swords.is_empty():
+		for card in records: _cards.append(card.duplicate())
+		for sword in forecasts: _swords.append(sword.duplicate())
+	var transform := Transform2D(0.0, shift)
+	var frame := Rect2(Vector2.ZERO, viewport).grow(40)
+	for i in records.size():
+		var card := records[i]
+		var base := _cards[i]
+		card.anchor = base.anchor + shift
+		card.hit_rect = Rect2(base.hit_rect.position + shift, base.hit_rect.size)
+		card.body_rect = Rect2(base.body_rect.position + shift, base.body_rect.size)
+		if base.eta_rect.has_area(): card.eta_rect = Rect2(base.eta_rect.position + shift, base.eta_rect.size)
+		if not base.route_points.is_empty():
+			card.route_points = transform * base.route_points
+			card.progress_points = transform * base.progress_points
+		card.on_screen = frame.intersects(card.hit_rect.grow(-4.0))
+	for i in forecasts.size():
+		var base := _swords[i]
+		forecasts[i].rect = Rect2(base.rect.position + shift, base.rect.size)
+		forecasts[i].position = base.position + shift
+		forecasts[i].anchor = base.anchor + shift
+	_hits = []
+	_update_hits()
+
+func _track_edge(rect: Rect2, anchor: Vector2, bounds: Rect2) -> void:
+	if _pan_limit <= 0.0: return
+	if not bounds.has_point(anchor):
+		# Off-screen labels are never clamped unless their anchor enters.
+		var gap := (anchor - anchor.clamp(bounds.position, bounds.end)).abs()
+		_pan_limit = minf(_pan_limit, maxf(gap.x, gap.y))
+		return
+	# Count rejected candidates too. A clamped one could change its collision.
+	var margin := (rect.position.min(anchor) - bounds.position).min(bounds.end - rect.end.max(anchor))
+	_pan_limit = minf(_pan_limit, minf(margin.x, margin.y) - 4.0)
+
 func _clamp_label(rect: Rect2, anchor: Vector2, bounds: Rect2) -> Rect2:
+	_track_edge(rect, anchor, bounds)
 	# Do not pull labels of off-screen armies into the viewport.
 	if bounds.has_point(anchor):
 		var start := bounds.position + Vector2(4, 4)
 		rect.position = rect.position.clamp(start, (bounds.end - rect.size - Vector2(4, 4)).max(start))
 	return rect
 
-func _free(rect: Rect2, placed: Array[Rect2]) -> bool:
-	for other: Rect2 in placed:
-		if other.grow(3).intersects(rect): return false
+func _reserve(placed: Dictionary, box: Rect2) -> void:
+	var padded := box.grow(3)
+	for row in range(floori(padded.position.y / STRIP), floori(padded.end.y / STRIP) + 1):
+		if not placed.has(row): placed[row] = []
+		placed[row].append(padded)
+
+func _free(rect: Rect2, placed: Dictionary) -> bool:
+	for row in range(floori(rect.position.y / STRIP), floori(rect.end.y / STRIP) + 1):
+		if not placed.has(row): continue
+		for other: Rect2 in placed[row]:
+			if other.intersects(rect): return false
 	return true
 
-func _place_forecast(anchor: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
+func _place_forecast(anchor: Vector2, bounds: Rect2, placed: Dictionary) -> Rect2:
 	var rect := Rect2(anchor + Vector2(-12, -42), Vector2.ONE * 24)
 	for ring in range(5):
 		var distance := 30.0 + ring * 31.0
@@ -184,7 +382,7 @@ func _place_forecast(anchor: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Re
 			if _free(candidate, placed): return candidate
 	return _clamp_label(rect, anchor, bounds)
 
-func _place_card(anchor: Vector2, body_size: Vector2, footprint: Vector2, bounds: Rect2, placed: Array[Rect2]) -> Rect2:
+func _place_card(anchor: Vector2, body_size: Vector2, footprint: Vector2, bounds: Rect2, placed: Dictionary) -> Rect2:
 	var rect := Rect2(anchor + Vector2(-body_size.x / 2, -body_size.y - 17), footprint)
 	for ring in range(16):
 		var distance := 17.0 + ring * (body_size.y + 7)
@@ -239,8 +437,8 @@ static func prefix(points: PackedVector2Array, progress: float) -> PackedVector2
 func hit_boxes() -> Array:
 	return _hits
 
-func draw(overlay: Control) -> void:
-	build(overlay)
+# Overlay already built this frame's layout before placing other labels.
+func draw_prepared(overlay: Control) -> void:
 	for record: Dictionary in records: _draw_route(overlay, record)
 	# At board scale long leader lines must stay behind every nearby banner.
 	for record: Dictionary in records:

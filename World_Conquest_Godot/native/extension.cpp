@@ -1,6 +1,7 @@
 #include "vendor/gdextension_interface.h"
 #include "simulation.hpp"
 #include "map_transport.hpp"
+#include "sim_cpu.hpp"
 
 #include <atomic>
 #include <chrono>
@@ -78,7 +79,10 @@ std::string dispatch(const void* input) {
             pending_advance = std::async(std::launch::async, advance_on_worker, std::move(request));
             return R"({"ok":true})";
         }
-        return campaign.request(request).dump();
+        auto reply = campaign.request(request);
+        if (request.value("prime_map", false) || (command == "event" && request.contains("map_base")))
+            return map_transport.encode(std::move(reply), request);
+        return reply.dump();
     } catch (const std::exception& error) {
         return error_response(error);
     }
@@ -113,6 +117,7 @@ void free_unused(void*, GDExtensionClassInstancePtr) {}
 
 void initialize(void*, GDExtensionInitializationLevel level) {
     if (level != GDEXTENSION_INITIALIZATION_SCENE) return;
+    wc::sim_jobs::start(wc::sim_jobs::detect());
     make_name = api<GDExtensionInterfaceStringNameNewWithLatin1Chars>("string_name_new_with_latin1_chars");
     make_string = api<GDExtensionInterfaceStringNewWithUtf8CharsAndLen>("string_new_with_utf8_chars_and_len");
     string_to_utf8 = api<GDExtensionInterfaceStringToUtf8Chars>("string_to_utf8_chars");
@@ -159,6 +164,7 @@ void deinitialize(void*, GDExtensionInitializationLevel level) {
         pending_advance.wait();
         pending_advance = {};
     }
+    wc::sim_jobs::shutdown();
     Name name("WorldConquestNative");
     api<GDExtensionInterfaceClassdbUnregisterExtensionClass>("classdb_unregister_extension_class")(library, &name);
 }

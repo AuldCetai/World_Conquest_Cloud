@@ -235,9 +235,8 @@ inline bool rice_conversion(const std::string& building,const json& job) {
 // In Japan a disaster or migration may leave a previously legal job vacant.
 // Only jobs that already existed (including reservations) can be short-staffed.
 // Normal construction still checks the real local population.
-inline void japan_record_vacancies(json& world,const json& config,const std::string& id) {
+inline void japan_record_vacancies(json& p,const json& config,const std::string& id,const json& world) {
     using namespace economy_detail;
-    auto& p=world.at("provinces").at(id);
     auto needed=labor_used(p,config);
     for(const auto& [key,job]:object(object(world,"building_projects"),id).items()){
         if(rice_conversion(key,job))continue;
@@ -248,6 +247,10 @@ inline void japan_record_vacancies(json& world,const json& config,const std::str
     p.erase("jp_vacancies");
     for(const auto& kind:{"urban","rural"})if(integer(needed,kind)>integer(p,kind))
         p["jp_vacancies"][kind]=integer(needed,kind)-integer(p,kind);
+}
+
+inline void japan_record_vacancies(json& world,const json& config,const std::string& id) {
+    japan_record_vacancies(world.at("provinces").at(id),config,id,world);
 }
 
 inline bool valid_labor(const json& p,const json& labor,const std::string& kind,bool japan){
@@ -289,12 +292,27 @@ inline ProductionBasis production_basis(const json& province,const json& config,
     }
     return {gross,economy_money(economy_money(operating)+fixed_upkeep),capacity,exports,crafts};
 }
+inline double production_gross(const ProductionBasis& base,double effect,double authority,bool active) {
+    return economy_money((active?base.gross:0.)*effect*std::clamp(authority/100.,0.,1.));
+}
+
+// The economy map needs only gross output. Use the same staffing, technology,
+// weather, authority and rounding rules without constructing an inspector.
+inline double province_gross(const json& p,const json& config,const json& technology) {
+    using namespace economy_detail;
+    if(!flag(p,"active",true))return 0.;
+    const bool vacancies=p.contains("jp_vacancies") || p.contains("service_vacancies");
+    const auto labor=vacancies?labor_used(p,config):json();
+    const auto base=production_basis(p,config,technology,labor);
+    return production_gross(base,systems::effect(p,"production"),num(p,"authority",100.),true);
+}
+
 struct ProductionAmounts {
     double gross,households,upkeep,net;
 };
 inline ProductionAmounts price_production(const ProductionBasis& base,double population,double household_rate,
                                          double effect,double authority,bool active) {
-    const double gross=economy_money((active?base.gross:0.)*effect*std::clamp(authority/100.,0.,1.));
+    const double gross=production_gross(base,effect,authority,active);
     const double households=economy_money(population/1000.*household_rate);
     return {gross,households,economy_money(base.operating+households),economy_money(gross-base.operating-households)};
 }
@@ -1517,7 +1535,25 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
     const auto& catalog = object(config,"buildings");
     const auto& projects = object(world,"building_projects");
     const double balance = num(country,"treasury");
-    const bool room=economy_can_recruit(world,config,tag,200,false,&holdings);
+    // A large, peaceful AI realm plans from its latest national totals and
+    // a rotating sample of sites. All actual orders still run the full price,
+    // construction and workforce checks. War and small states use every site.
+    bool quiet=str(world,"id","")=="japan_1400" && owned && tag!=str(world,"player_tag","") &&
+               holdings.size()>64 && country.contains("army_capacity");
+    if(quiet)for(const auto& war:object(object(world,"military"),"wars"))
+        if(flag(war,"active") && (str(war,"a","")==tag || str(war,"b","")==tag)){quiet=false;break;}
+    const bool room=quiet?economy_military_men(world,tag)+200<=num(country,"army_capacity"):
+        economy_can_recruit(world,config,tag,200,false,&holdings);
+    ProvinceIds rotation;
+    if(quiet){
+        const size_t offset=(size_t(month)*64)%holdings.size();
+        rotation.reserve(65);
+        for(size_t i=0;i<64;++i)rotation.push_back(holdings[(i+offset)%holdings.size()]);
+        const auto capital=str(country,"capital","");
+        if(std::binary_search(holdings.begin(),holdings.end(),capital) &&
+           std::find(rotation.begin(),rotation.end(),capital)==rotation.end())rotation.push_back(capital);
+    }
+    const auto& candidates=quiet?rotation:holdings;
     std::vector<std::string> choices=room?
         std::vector<std::string>{"Smithy","Market","Farm","Mine","Armory"}:
         std::vector<std::string>{"Armory","Smithy","Market","Farm","Mine"};
@@ -1532,6 +1568,8 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         int reservoir_rank=0,remaining_fields=0;
         bool building_dam=false;
         double pending_fees=0.;
+        // Keep national limits and committed upkeep exact, even outside
+        // the search window. Do not lose an irrigation project mid-build.
         for(const auto& id:holdings){
             const auto& p=provinces.at(id);
             if(!controlled(p)||!habitable(p))continue;
@@ -1642,7 +1680,7 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         const auto spec = catalog.find(building);
         if (building=="Academy" && !plan_academy) continue;
         if (spec == catalog.end() || balance < construction_cost(world,tag,building,*spec) + 30.) continue;
-        for (const auto& id : holdings) {
+        for (const auto& id : candidates) {
             if (!controlled(provinces.at(id)) || object(projects,id).contains(building)) continue;
             if(japan && balance<30.+construction_cost(world,tag,building,*spec,integer(levels(provinces.at(id)),building)))continue;
             if (!economy_workforce_message(world,config,id,building).empty()) continue;

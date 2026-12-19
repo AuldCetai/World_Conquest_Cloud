@@ -79,19 +79,26 @@ func _new_whale() -> Sprite2D:
 	return sprite
 
 func set_camera(zoom: float, shift: Vector2, dimensions: Vector2, _mode: String) -> void:
+	var old_fade := _fade
 	_fade = smoothstep(2.,5.,zoom) if Detail.enabled else 0.
-	for i in _live: _whales[i].hide()
-	_live.clear()
+	var next := PackedInt32Array()
 	if _fade > 0.:
 		var view := Rect2(-shift / zoom, dimensions / zoom)
 		for i in _routes.size():
 			var pod: Array = _routes[i][0]
 			if not view.grow(pod[2]+9.).has_point(pod[0]): continue
 			if _whales[i] == null: _whales[i] = _new_whale()
-			_live.append(i)
-			_whales[i].show()
+			next.append(i)
+	# The world transform handles panning. Only refresh poses here when
+	# membership or opacity changes, otherwise _process does it once.
+	var changed := next != _live
+	if changed:
+		for i in _live:
+			if i not in next: _whales[i].hide()
+		for i in next: _whales[i].show()
+		_live = next
 	visible = not _live.is_empty()
-	if visible: show_time(_seconds)
+	if visible and (changed or old_fade != _fade): show_time(_seconds)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_VISIBILITY_CHANGED:

@@ -5,6 +5,7 @@ var app: Control
 var offer: Dictionary = {}
 var category_visible := true
 var _resource_shortage := false
+var _icon_token := ""
 
 func setup(host: Control) -> void:
 	app = host
@@ -23,16 +24,19 @@ func setup(host: Control) -> void:
 	pressed.connect(_purchase)
 
 func sync() -> void:
-	visible = category_visible and not app.selected_province.is_empty() and app._province_inspector.buildings_selected()
-	if not visible: return
-	offer = Native.invoke("road_quote", {"province":app.selected_province})
 	var province: Dictionary = app._province_inspector._last_view.get("province",{})
-	visible = bool(offer.get("ok",false)) and province.get("owner","") == app.state.get("player_tag","") and not province.get("impassable",false)
+	if not category_visible or app.selected_province.is_empty() or not app._province_inspector.buildings_selected() or province.get("owner","") != app.state.get("player_tag","") or province.get("impassable",false):
+		hide()
+		return
+	offer = Native.invoke("road_quote", {"province":app.selected_province})
+	visible = bool(offer.get("ok",false))
 	if not visible: return
 	var current := int(offer.level)
 	var entry: Dictionary = offer.tiers[current]
 	var token: String = "highway" if current==2 else "post" if current==1 else "stone" if entry.name=="Stone Road" else "dirt"
-	icon = app._texture("res://assets/ui/roads/"+token+".svg")
+	if token != _icon_token or icon == null:
+		_icon_token = token
+		icon = app._texture("res://assets/ui/roads/"+token+".svg")
 	disabled = not offer.get("can_upgrade",false)
 	var shortage: bool = disabled and str(offer.get("reason","")).begins_with("Insufficient gold")
 	if shortage != _resource_shortage:
