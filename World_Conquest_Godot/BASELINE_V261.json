@@ -1,0 +1,36 @@
+{
+  "version": 261,
+  "protected_world_sha256": "083fd58de9cd132d624b6bd0bd5eedb95d3971da9a853a199f9f2c3934da66ca",
+  "save_format": "world-conquest-godot-1",
+  "branch": "Not-main",
+  "source_parent": "36df5327b6308030c717b12cdce78bb7d0058601",
+  "native_revision": 260,
+  "native_dll_sha256": "c2939fb0487debb9d87d425764d055513484f0cbeb3579bd4211915017408be9",
+  "locations": 8067,
+  "frontier_reviewed": 2005,
+  "frontier_changed": 1103,
+  "changes_by_chart": {
+    "north": 447,
+    "philippines": 226,
+    "vietnam": 340,
+    "taiwan": 90
+  },
+  "mixed_culture_provinces": 619,
+  "mixed_religion_provinces": 812,
+  "new_campaign_for_authored_affiliations": true,
+  "checks": {
+    "data_unittest": 6,
+    "preview_unittest": 3,
+    "production_native_regional_checks": 28,
+    "python_compilation": "passed",
+    "existing_palette_entries_unchanged": true
+  },
+  "files_sha256": {
+    "project.godot": "80c0bb440ca578070e5ad6844210bb6fae49c2deb2e02c2cf7725615cda97deb",
+    "data/scenarios/japan_1400/campaign_frontier.json": "4c864452fdccb692d29f0d2b5fb5c4d70c75f80a34ba3b2a845fb5cb1f791be6",
+    "data/regions/frontier/demographics_1400.json": "1291a070b5f6c08d22d3e58a12883af18032963c6ea40f81a22e826c83d68469",
+    "data/content/religion_colors.json": "a4295155cd89632a4df424128f3eecea9727a216f020116402ddadc071381837",
+    "assets/campaign_previews/japan_1400/index.json": "f8872dc300fb396c9625351736fe9aab1f429c22fd39ee754e96875a57f1398a"
+  },
+  "performance_scope": "No geometry, location-count or renderer changes; no new GUI or speed acceptance claim."
+}

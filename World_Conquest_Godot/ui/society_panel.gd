@@ -4,7 +4,7 @@ const Native = preload("res://ui/native_campaign.gd")
 
 func configure(app: Control, result: Dictionary) -> void:
 	custom_minimum_size = Vector2(580, 280)
-	for group: String in ["religions"]: # Japan branch has no culture-changing UI.
+	for group: String in ["cultures", "religions"]:
 		var page := VBoxContainer.new()
 		page.name = group.capitalize()
 		add_child(page)
@@ -44,7 +44,7 @@ func configure(app: Control, result: Dictionary) -> void:
 				for delta: int in [-1, 1]: app._button(actions, "−" if delta < 0 else "+", func(): _change(app, name, delta))
 			else: app._button(actions, "National religion", func():
 				await app._act("state_religion", {"religion": name})
-				_rebuild(app, 0))
+				_rebuild(app, 1))
 
 func _change(app: Control, name: String, delta: int) -> void:
 	await app._act("culture_status", {"culture": name, "direction": delta})

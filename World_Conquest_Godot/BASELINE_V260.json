@@ -1,0 +1,55 @@
+{
+  "version": 260,
+  "save_format": "world-conquest-godot-1",
+  "branch": "Not-main",
+  "source_parent": "36df5327b6308030c717b12cdce78bb7d0058601",
+  "storage_identity": "World Conquest v250 ? Godot",
+  "active_chart": "data/scenarios/japan_1400/campaign_frontier.json",
+  "locations": 8067,
+  "land_locations": 7889,
+  "japan_population": 11197000,
+  "china_korea_areas": 1337,
+  "native_dll_sha256": "c2939fb0487debb9d87d425764d055513484f0cbeb3579bd4211915017408be9",
+  "files_sha256": {
+    "project.godot": "acf3072529601b6af6260820bb7e3a71603e1d9c3bece1253e7652b1bd1cf6fb",
+    "data/scenarios/index.json": "2c5ee696f4abe574ab6c27d6be9836aee5db9147b11d47368ebcf9d852956598",
+    "data/content/country_governance.json": "d2273e8a067dae7151419b36a9339ada9c37ea78430453382ddc171120de8557",
+    "data/content/ai_capabilities.json": "80d93499892583ab08ea8f9825e3e40f252c85f1968ec57aeb4b46d1268c5a87",
+    "data/events/japan_events_1400_1600.json": "a34c41843aa6721ecf2d7a568a5819e7290596080019908d5de2f3c5b95251f3",
+    "data/scenarios/japan_1400/map.json": "ba07840def7e95a409af8781e37e8db06d3eeab2e391e565a98a3d9b0eaec164",
+    "data/scenarios/japan_1400/campaign_ryukyu.json": "78e0d431416a368a3f1dc7e3a57df6f789ae3c0d0aeb532e894a5d4a119e9e4f",
+    "data/scenarios/japan_1400/campaign.json": "e2ab6d9ee0d8c5a5a7eced42138235cd1b725db682525afd372d7f2dacd0b828",
+    "data/scenarios/japan_1400/campaign_ming.json": "6c8a5b492ce78174a154fc357e6aaabebed00b61cd94c375944e1f017ae547e9",
+    "data/scenarios/japan_1400/campaign_frontier.json": "435b563a2c748cdcebc26886ec15be89f3f4b53eb0c54d5b759c20b957e41ce1",
+    "data/scenarios/japan_1400/polygons.json": "602a3013297b517d89a0df4ef21bd23c38c504cda4b1d3a69775fc70f6888787",
+    "data/scenarios/japan_1400/geometry_cache.bin": "ba6a5b18482f34743a3994db7d9f3884286a02557ebc71be2f344a7985f10688"
+  },
+  "checks": {
+    "native_behavior": 163,
+    "regional_api_save_load": 28,
+    "actual_windows_opengl_ui": 16,
+    "data_unittest": 5,
+    "selector_preview_unittest": 3,
+    "ai_registry_commands_classified": 91,
+    "geography_ownership_market_invariant_locations": 8067,
+    "tick_smoke_days": 40
+  },
+  "tick_smoke_ms": {
+    "mean_ms": 106.7781,
+    "median_ms": 89.1835,
+    "p95_ms": 201.661,
+    "worst_ms": 305.061
+  },
+  "optional_fields": [
+    "ronin_court.mercenaries_initialized",
+    "ronin_court.companies.*.kind",
+    "ronin_court.companies.*.allows_promise",
+    "ronin_court.court.support_rulers",
+    "ronin_court.court.shogun_person",
+    "ronin_court.court.sponsor",
+    "countries.*.spy_networks"
+  ],
+  "geography_unchanged_from_fetched_commit": true,
+  "new_campaign_for_authored_demographics_areas": true,
+  "performance_scope": "Focused GUI/native/data and 40-day native smoke only; no paired speedup, whole-game or GT510 acceptance."
+}

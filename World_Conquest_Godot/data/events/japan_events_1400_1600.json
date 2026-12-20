@@ -1312,6 +1312,15 @@
               "text_hu": "-2 nemesi lojalitáspont",
               "tone": "negative",
               "text_en": "-2 nobility loyalty"
+            },
+            {
+              "kind": "imperial_favor",
+              "value": 1,
+              "target": "ruler",
+              "duration_months": 24,
+              "reference": "",
+              "tone": "positive",
+              "text_en": "Favor of the Emperor: +0.25 monthly support for 24 months"
             }
           ],
           "random_outcomes": [],
@@ -1350,6 +1359,15 @@
               "text_hu": "-1 stabilitáspont",
               "tone": "negative",
               "text_en": "-1 stability"
+            },
+            {
+              "kind": "imperial_favor",
+              "value": -1,
+              "target": "ruler",
+              "duration_months": 24,
+              "reference": "",
+              "tone": "negative",
+              "text_en": "Ire of the Emperor: -0.25 monthly support for 24 months"
             }
           ],
           "random_outcomes": [],

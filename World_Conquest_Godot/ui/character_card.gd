@@ -47,12 +47,11 @@ static func open(app: Control, id: String) -> void:
  if result.get("children",[]).is_empty():app._label(left,"None")
  for retainer: String in result.get("retainers",[]):_person_link(retainers,app,result.related[retainer])
  if result.get("retainers",[]).is_empty():app._label(retainers,"None recorded")
- var agent_trait := "Trained Scout" if app.map_catalog.countries.get(person.get("country",app.state.player_tag),{}).get("region_pack","") in ["frontier","ming"] else "Trained Ninja"
  for trait_entry in person.get("traits",[]):
   var row:=HBoxContainer.new();traits.add_child(row)
   var icon:=TextureRect.new();icon.texture=Modifiers.texture("character");icon.custom_minimum_size=Vector2(28,28);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;row.add_child(icon)
-  var label: Label=app._label(row,(agent_trait if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  label.tooltip_text={"marksman":"Talent: +1 Fire (maximum 6).","shock_specialist":"Talent: +1 Shock (maximum 6).","pathfinder":"Talent: +1 Maneuver (maximum 6).","besieger":"Talent: +1 Siege (maximum 6).","bold":"A bold temperament. Personality is descriptive for now.","patient":"A patient temperament. Personality is descriptive for now.","cautious":"A cautious temperament. Personality is descriptive for now.","resolute":"A resolute temperament. Personality is descriptive for now."}.get(str(trait_entry),(agent_trait if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()))
+  var label: Label=app._label(row,("Trained "+app._agent_role_name("adventurer",str(person.get("country",""))) if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+  label.tooltip_text={"marksman":"Talent: +1 Fire (maximum 6).","shock_specialist":"Talent: +1 Shock (maximum 6).","pathfinder":"Talent: +1 Maneuver (maximum 6).","besieger":"Talent: +1 Siege (maximum 6).","bold":"A bold temperament. Personality is descriptive for now.","patient":"A patient temperament. Personality is descriptive for now.","cautious":"A cautious temperament. Personality is descriptive for now.","resolute":"A resolute temperament. Personality is descriptive for now."}.get(str(trait_entry),("Trained "+app._agent_role_name("adventurer",str(person.get("country",""))) if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()))
  if person.get("traits",[]).is_empty():app._label(traits,"None recorded")
  var strip:=Modifiers.new();modifier_column.add_child(strip);strip.configure(app,"character",id)
  preload("res://ui/popup_layout.gd").show_body(body)

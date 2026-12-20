@@ -305,7 +305,7 @@ func _switch(index: int, reset_scroll := true) -> void:
 func _tabs(at_war: bool) -> void:
 	var bar := HBoxContainer.new()
 	content.add_child(bar)
-	var labels := ["Treaties","Influence","War & claims"] if not at_war else ["Peace","Operations"]
+	var labels := ["Treaties","Influence","Hostile Actions"] if not at_war else ["Peace","Operations"]
 	for i in labels.size():
 		var tab: Button = app._button(bar,labels[i],_switch.bind(i),false)
 		tab.name="Group"+str(i)
@@ -548,6 +548,7 @@ func refresh() -> void:
 	if not data.get("ok",false) or not data.has("clans") or not data.clans.any(func(entry: Dictionary):return entry.tag==target):
 		if not ours: select_clan(str(app.state.player_tag))
 		return
+	if not ours: data.espionage = Native.invoke("actors", {"target":target})
 	_picker_rows(data)
 	var at_war: bool = app.state.player_tag in data.enemies
 	if _active_war != at_war:
@@ -620,5 +621,26 @@ func refresh() -> void:
 		_options(data)
 		_info(_sections[0],"Percentages show acceptance chances. Hover for conditions and effects.")
 	_province_options(data)
+	_espionage()
 	_flags(data)
 	host.add_child(content)
+
+func _espionage() -> void:
+	if _sections.is_empty(): return
+	var page: Control = _sections.back()
+	var intelligence: Dictionary = _last.get("espionage", {})
+	if intelligence.is_empty(): intelligence=Native.invoke("actors", {"target":target})
+	_info(page, "Spy network: %.1f / 100" % float(intelligence.get("spy_network", 0)))
+	for kind: String in ["build_spy_network", "steal_technology", "assassinate_ruler"]:
+		var spec: Dictionary = intelligence.get("options", {}).get(kind, {})
+		var task := ""
+		for id: String in intelligence.get("tasks", {}):
+			var job: Dictionary = intelligence.tasks[id]
+			if job.type == kind and job.target == target: task = id
+		if not task.is_empty():
+			_choice(page, "Recall " + str(spec.get("name", kind)), _act.bind("agent_task", {"action":"cancel", "task":task}), "Release the assigned agent.")
+		else:
+			var tip := str(spec.get("description", ""))
+			if kind == "steal_technology": tip = "Requires 25 network; consumes 20. Recover research knowledge from a more advanced country. Can fail."
+			if kind == "assassinate_ruler": tip = "Requires 60 network; consumes 50. Failure costs 20 prestige, +12 Infamy in total and up to -100 diplomatic ties."
+			_choice(page, str(spec.get("name", kind)), _act.bind("agent_task", {"type":kind, "target":target}), tip, ("No available " + app._agent_role_name("adventurer") + ".") if int(intelligence.get("summary",{}).get("adventurer",{}).get("available",0))<=0 else str(spec.get("reason", "")))

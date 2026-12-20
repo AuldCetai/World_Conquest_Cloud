@@ -22,6 +22,9 @@ var shogun: Label
 var emperor := Button.new()
 var audience := Button.new()
 var petition := Button.new()
+var depose := Button.new()
+var monthly: Label
+var claimant_label: Label
 var price: Label
 var status: Label
 var emperor_id := ""
@@ -46,6 +49,8 @@ func configure(host: Control) -> void:
 	_caption(canvas, "S H O G U N", Rect2(690, 601, 282, 29), 17, GOLD)
 	shogun = _caption(canvas, "", Rect2(681, 621, 300, 45), 32, PAPER)
 	shogun.mouse_filter = MOUSE_FILTER_STOP
+	claimant_label = _caption(canvas, "", Rect2(600, 680, 480, 85), 24, PAPER)
+	claimant_label.mouse_filter = MOUSE_FILTER_STOP
 	_build_scroll()
 	_build_banner()
 	var close := Button.new()
@@ -65,12 +70,8 @@ func present() -> void:
 func _fit_window() -> void:
 	if not dialog.visible: return
 	var available := app.get_window().get_visible_rect().size
-	var ratio := (available - Vector2(24, 24)) / DESIGN
-	# Fill 16:9 frames to avoid narrow strips of the map around all four edges.
-	if absf(available.aspect() - DESIGN.aspect()) < 0.01:
-		dialog.size = Vector2i(available)
-	else:
-		dialog.size = Vector2i(DESIGN * minf(ratio.x, ratio.y))
+	var ratio := (available * 0.82) / DESIGN
+	dialog.size = Vector2i(DESIGN * minf(ratio.x, ratio.y))
 	dialog.position = Vector2i((available - Vector2(dialog.size)) * 0.5)
 	_fit_art()
 
@@ -142,7 +143,8 @@ func _build_scroll() -> void:
 	fill.color = SEAL
 	fill.mouse_filter = MOUSE_FILTER_IGNORE
 	track.add_child(fill)
-	_caption(canvas, "Monthly decay   0.5", Rect2(187, 787, 263, 38), 20, INK)
+	monthly = _caption(canvas, "", Rect2(157, 787, 323, 38), 20, INK)
+	monthly.mouse_filter = MOUSE_FILTER_STOP
 
 
 func _build_banner() -> void:
@@ -160,7 +162,10 @@ func _build_banner() -> void:
 	petition.accessibility_name = "Petition for the shogunate"
 	_caption(petition, "Petition for the\nshogunate", Rect2(0, 3, 225, 58), 23, PAPER)
 	_caption(petition, "20 prestige", Rect2(0, 63, 225, 31), 19, GOLD)
-	status = _caption(canvas, "", Rect2(1306, 468, 212, 68), 19, GOLD)
+	_button(depose, "DeposeEmperor", Rect2(1310, 478, 225, 75), _order.bind("depose"))
+	depose.text = "Depose Emperor"
+	depose.add_theme_font_size_override("font_size", 23)
+	status = _caption(canvas, "", Rect2(1306, 563, 212, 68), 19, GOLD)
 
 
 func _open_emperor() -> void:
@@ -172,6 +177,7 @@ func _order(action: String) -> void:
 	submitting = true
 	audience.disabled = true
 	petition.disabled = true
+	depose.disabled = true
 	await app._act("imperial_order", {"action":action})
 	submitting = false
 	refresh()
@@ -216,6 +222,10 @@ func refresh() -> void:
 		emperor.disabled = not person.get("ok", false)
 		Card.bind_person(emperor, app, emperor_id)
 	var value := float(data.get("support", 0))
+	claimant_label.text = "Leading claimant\n" + str(data.get("claimant_name", "Vacant"))
+	claimant_label.tooltip_text = "The living ruler with the highest imperial support inherits the shogunate when its holder dies.\n" + str(data.get("claimant_name", ""))
+	monthly.text = "Monthly support  %+.2f" % float(data.get("monthly_change", 0))
+	monthly.tooltip_text = "Sponsor +0.05; Kyoto owner +0.10; legitimacy -0.20 to +0.10.\nFavor / Ire of the Emperor: +0.25 / -0.25.\nSupport resets when the clan ruler changes."
 	support.text = "Your support   %.1f / 100" % value
 	fill.size = Vector2(2.5 * clampf(value, 0, 100), 9)
 	var inflation := clampf(float(app.state.countries[player].get("inflation", 0)), 0, 1000)
@@ -226,6 +236,7 @@ func refresh() -> void:
 	var petition_block := str(data.get("petition_reason", ""))
 	_availability(audience, audience_block, "Gain support based on diplomacy and Infamy.\nAvailable once every three months.\nCost with inflation: " + price.text)
 	_availability(petition, petition_block, "Requires 60 support, at least 10 more than the incumbent,\nand 25 prestige. Investiture costs 20 prestige.\nAt least a year must pass between appointments.")
+	_availability(depose, str(data.get("depose_reason", "")), "Own and core Kyoto. Cost: 80 prestige and 40 ruler legitimacy.\nInstall a new Emperor of your clan. The former sponsor and its allies receive -100 opinion, recovering 1 per month.")
 	if holder == player:
 		status.text = "Your clan holds\nthe title"
 	elif petition_block.is_empty():
@@ -262,6 +273,9 @@ func _update_ledger(rows: Array, player: String) -> void:
 		row.color = Color("#b1371c30") if own else Color("#7d480c0d" if i % 2 else "#00000000")
 		row.mouse_filter = MOUSE_FILTER_PASS
 		row.tooltip_text = "%s%s    %.1f / 100" % [entry.name, " (you)" if own else "", entry.support]
+		row.tooltip_text += "\n" + str(entry.get("ruler_name", "")) + "\nMonthly support: %+.2f" % float(entry.get("monthly_change", 0))
+		for cause: String in entry.get("breakdown", {}):
+			row.tooltip_text += "\n%s: %+.2f" % [cause, float(entry.breakdown[cause])]
 		ledger.add_child(row)
 		_caption(row, str(i + 1), Rect2(0, 0, 34, 40), 19, Color("#724529"))
 		var flag := TextureRect.new()

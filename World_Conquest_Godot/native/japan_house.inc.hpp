@@ -582,22 +582,13 @@ inline Influence council(const json& w,const string& t,json* rows=nullptr){
         const bool adult=age(w,records(w).at(heir))>=16;
         family(heir,"Heir",heir==governor||!adult?0.:.2,heir==governor?"Already counted as regent.":adult?"Assists the council at 20% influence.":"Begins council duties at age 16.");
     }
+    std::map<string,int> types;
     for(const auto& item:md::array(c,"employed_advisors")){
-        const auto& id=item.get_ref<const string&>();
-        if(!lives(w,id))continue;
-        const auto& p=records(w).at(id);
-        const auto& stats=obj(p,"skills");const auto job=text(p,"advisor_trait");
-        Influence effect;
-        const char* title;const char* description;
-        if(job=="steward"){
-            title="Steward";description="Adds 1% income plus 1% per ADM.";effect.income=1+num(stats,"administrative");
-        }else if(job=="quartermaster"){
-            title="Quartermaster";description="Cuts army upkeep by 1% plus 1% per MIL.";effect.upkeep=-1-num(stats,"military");
-        }else{
-            title="Negotiator";description="Removes 0.05 infamy plus 0.05 per DIP.";effect.decay=.05*(1+num(stats,"diplomatic"));
-        }
-        const bool engaged=id!=governor&&id!=consort&&id!=heir;
-        contribute(p,title,engaged?effect:Influence{},engaged,engaged?description:"Specialist duties suspended while governing.");
+        const auto id=item.get<string>();if(!lives(w,id))continue;const auto& p=records(w).at(id);
+        const bool engaged=id!=governor&&id!=consort&&id!=heir;const auto type=text(p,"advisor_trait","negotiator");
+        const auto b=advisor_types::bonus(p,engaged?1./++types[type]:0.);
+        Influence effect{num(b,"income"),num(b,"trade"),num(b,"upkeep"),num(b,"decay")};
+        contribute(p,type.c_str(),effect,engaged,"Identical specialties contribute at 1/n strength, in appointment order.");
     }
     return total;
 }

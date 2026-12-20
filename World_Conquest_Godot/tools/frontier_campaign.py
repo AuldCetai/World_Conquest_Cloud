@@ -498,6 +498,8 @@ def assemble(points,rows,realms,cells,regions,mod,adj,travel):
     save(file,mod)
     w['region_modules'].append(dict(id='frontier',label='Frontier',charts=regions,
         geometry='res://data/regions/frontier/geometry.json',sha256=digest(file)))
+    from frontier_demographics import apply as apply_demographics, RULES as DEMOGRAPHIC_RULES
+    apply_demographics(w, read(DEMOGRAPHIC_RULES))
     save(DEST/'campaign_frontier.json',w)
     index=read(DEST.parent/'index.json')
     entry=next(e for e in index['scenarios'] if e['id']=='japan_1400')

@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+PASS Tick smoke {"days":40,"mean_ms":106.7781,"median_ms":89.1835,"p95_ms":201.661,"samples_ms_sorted":[70.342,70.517,70.521,71.242,74.028,74.866,75.389,75.971,78.634,78.794,79.245,80.747,82.763,85.048,85.366,86.457,87.295,87.329,89.04,89.169,89.198,92.071,92.408,96.725,96.886,98.387,102.362,103.522,105.424,109.033,109.058,109.325,121.319,138.522,153.655,157.479,174.317,201.661,221.948,305.061],"scope":"40-day headless production native API including compact snapshot/serialization; JSON decoding, rendering and UI excluded. New starting population/buildings differ from prior benchmark, so not a paired speed comparison.","worst_ms":305.061}

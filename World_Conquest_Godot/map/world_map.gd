@@ -899,9 +899,8 @@ func set_display_options(options: Dictionary) -> void:
 	_refresh_overlay_options()
 
 func get_province_at_screen(point: Vector2) -> String:
-	# Sea zones still exist for ports and travel. Only land is interactive
-	# on the campaign map, including the small islands inside sea polygons.
-	return data.pick(screen_to_world(point), not _japan) if data != null else ""
+	# Land keeps priority over overlapping coast polygons; charted water is inspectable.
+	return data.pick(screen_to_world(point), true) if data != null else ""
 
 func get_debug_stats() -> Dictionary:
 	return {"provinces": data.province_ids.size() if data != null else 0,

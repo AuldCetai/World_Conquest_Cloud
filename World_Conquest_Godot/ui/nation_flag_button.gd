@@ -8,23 +8,25 @@ func _ready() -> void:
 
 func _make_custom_tooltip(_text: String) -> Object:
 	var box := VBoxContainer.new()
-	box.custom_minimum_size.x = 340
+	box.custom_minimum_size.x = 360
+	box.size.x = 360
 	var rules: Dictionary = preload("res://ui/native_campaign.gd").read_json("res://data/content/recommended_nations.json").get("nations", {})
 	var data: Dictionary = rules.get(str(nation.tag), {})
 	var title := Label.new(); title.text = str(nation.name) + " - 1400"; box.add_child(title)
 	var situation := Label.new(); situation.custom_minimum_size.x = 340
 	situation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	situation.text = str(data.get("situation", "Scenario position: consolidate your realm and manage neighboring powers."))
+	situation.text = str(data.get("situation", "Consolidate your realm and manage neighboring powers."))
 	if nation.get("region_pack","")=="frontier": situation.text = nation.historical_context
 	var owned := 0
 	for province: Dictionary in catalog.provinces.values():
 		if province.get("owner") == nation.tag and province.get("habitable", false): owned += 1
-	situation.text += "\nScenario: %d inhabited provinces. Capital: %s." % [owned, catalog.provinces.get(str(nation.get("capital", "")), {}).get("name", "Unknown")]
+	situation.text += "\n%d inhabited provinces. Capital: %s." % [owned, catalog.provinces.get(str(nation.get("capital", "")), {}).get("name", "Unknown")]
 	box.add_child(situation)
 	var space := PanelContainer.new(); space.custom_minimum_size = Vector2(340, 70)
 	var border := StyleBoxFlat.new(); border.bg_color = Color("#17212b"); border.border_color = Color("#78634c"); border.set_border_width_all(1)
 	space.add_theme_stylebox_override("panel", border); box.add_child(space)
 	var feature := Label.new()
+	feature.custom_minimum_size.x = 340
 	if nation.get("region_pack","")=="frontier":
 		feature.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		feature.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -53,4 +55,10 @@ func _make_custom_tooltip(_text: String) -> Object:
 		feature.text=str(data.get("unique_content", "Unique content (TODO)"))
 	space.add_child(feature)
 	preload("res://ui/campaign_style.gd").white_tooltip(box)
-	return box
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.custom_minimum_size.x = 360
+	scroll.add_child(box)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.set_script(preload("res://ui/bounded_tooltip.gd"))
+	return scroll

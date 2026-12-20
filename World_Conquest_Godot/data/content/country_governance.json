@@ -1907,14 +1907,21 @@
         "role": "adventurer",
         "days": 180,
         "gold": 100,
-        "description": "Target the current ruler. Success depends on Ninja military skill and the ruler's defensive skill; the mission ends if the ruler changes. Every attempt costs 2 Infamy and 30 opinion. One attempt per target per year. Current success chance: 30% + 7 percentage points per Ninja Military skill - 2.5 per ruler Military skill (bounds 10%-85%)."
+        "description": "Target the current ruler. Success depends on Adventurer military skill and the ruler's defensive skill; the mission ends if the ruler changes. Every attempt costs 2 Infamy and 30 opinion. One attempt per target per year. Current success chance: 30% + 7 percentage points per Adventurer Military skill - 2.5 per ruler Military skill (bounds 10%-85%)."
       },
       "steal_technology": {
-        "name": "Steal research",
+        "name": "Steal state secrets",
         "role": "adventurer",
         "days": 90,
         "gold": 75,
         "description": "Requires knowledge your country lacks. Success grants 200 + 50 per Military skill research points. Same discovery risks and yearly target cooldown."
+      },
+      "build_spy_network": {
+        "name": "Build spy network",
+        "role": "adventurer",
+        "days": 30,
+        "gold": 10,
+        "description": "Continuous mission. Reserve one Adventurer and gain 1 network point/month, +15% per Military skill. Cancel to release the agent."
       }
     }
   },

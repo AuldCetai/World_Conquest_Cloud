@@ -620,7 +620,7 @@ inline void seed_economy(json& world,const json& config,bool fresh_campaign=fals
         if(!p.contains("economy_seeded")) {
             json b=object(p,"buildings");
             if(old.contains("levels")) b=object(old,"levels");
-            else if(inhabited&&!already_populated && (!survey_start || b.empty())) {
+            else if(inhabited&&(!already_populated || (fresh_campaign&&p.value("seed_workforce_buildings",false))) && (!survey_start || b.empty())) {
                 int farms=integer(p,"rural")/1000;
                 if(survey_start) {
                     const auto site=japan_land_site(p,id);

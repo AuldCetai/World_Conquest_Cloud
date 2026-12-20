@@ -596,13 +596,13 @@ func _build_interface() -> void:
 	strip.add_child(speed)
 	var agent_row:=HBoxContainer.new();agent_row.name="AgentInfobar";root.add_child(agent_row)
 	for role: String in ["adventurer","merchant","priest"]:
-		var button := _button(agent_row, ("Ninja" if role=="adventurer" else role.capitalize())+" 1/1", _agent_pressed.bind(role))
+		var button := _button(agent_row, _agent_role_name(role)+" 1/1", _agent_pressed.bind(role))
 		if role == "merchant":
 			button.gui_input.connect(func(event: InputEvent):
 				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and state.get("id","") == "japan_1400":
 					button.accept_event()
 					_after_day(button, _open_agents.bind("merchant")))
-		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://assets/ui/agents/"+role+".svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+("Ninja" if role=="adventurer" else role)+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
+		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://assets/ui/agents/"+role+".svg");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+_agent_role_name(role)+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
 	agent_row.add_child(_quick_bar)
 	_quick_bar.setup(self)
 	map_stage = Control.new()
@@ -678,8 +678,6 @@ func _build_interface() -> void:
 		if not capital.is_empty(): world_map.focus_province(capital))
 	_province_inspector.nation_diplomacy.connect(func(tag: String): _after_day(_province_inspector, _diplomacy.bind(tag)))
 	location.add_child(_province_inspector)
-	var peasants:=preload("res://ui/peasant_service.gd").new()
-	_province_inspector.page_body("Recruitment").add_child(peasants);peasants.configure(self)
 	var building_page := _province_inspector.page_body("Buildings")
 	var goods_page := _province_inspector.page_body("Goods")
 	_mount_sidebar_close(province_heading.get_node("CloseSelection"), _province_inspector._preview)
@@ -825,6 +823,12 @@ func _build_interface() -> void:
 	_frontier_panel.add_actions(status_row)
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
+	status_row.move_child(_imperial_button, mapmode_menu.get_index()+1)
+	_imperial_button.icon = _texture("res://assets/ui/army_actions/governing.svg")
+	_imperial_button.expand_icon = true
+	_imperial_button.add_theme_constant_override("icon_max_width",28)
+	_imperial_button.custom_minimum_size = Vector2(42,36)
+	_imperial_button.accessibility_name = "Governing institutions"
 	_imperial_button.tooltip_text = "Approach the Emperor, review court support and petition for the shogunate."
 	_imperial_button.hide()
 	status_row.add_child(_music_bar)
@@ -1372,10 +1376,11 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_music_bar.visible = japan
 	_borders_only_button.visible = japan
 	_fog_button.visible = japan
-	_imperial_button.visible = japan and response.get("player_tag","") != "JJOS" and map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","") != "frontier"
+	var court_member: bool=Native.invoke("imperial_court").get("member",false)
+	_imperial_button.visible = japan and (map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","")=="ming" or court_member)
 	var ming: bool = map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","") == "ming"
-	_imperial_button.text = "Mandate" if ming else "Imperial Court"
-	_imperial_button.tooltip_text = "Mandate of Heaven · Emperor, command seats and sworn vassals" if ming else "Approach the Emperor, review court support and petition for the shogunate."
+	_imperial_button.text = ""
+	_imperial_button.tooltip_text = "Mandate of Heaven · Emperor, command seats and sworn vassals" if ming and not court_member else "Approach the Emperor, review court support and petition for the shogunate."
 	_weather_button.visible = japan
 	_frontier_panel.reset(japan and map_catalog.get("region_modules", []).any(func(p: Dictionary):return p.id=="frontier"))
 	_sync_weather_button()
@@ -1717,9 +1722,8 @@ func _render_state(next: Dictionary) -> void:
 	_set_hud_tooltip(prestige_label, "Prestige (-100 to 100): an earned diplomatic resource. Spent on agreements, diets and religious policy. Earned gradually and through victories.\n" + "\n".join(_hud_monthly_lines("prestige", periods)))
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
-		var role_name := "Ninja" if role=="adventurer" else role.capitalize()
+		var role_name := _agent_role_name(role)
 		if role=="adventurer":
-			if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") in ["ming","frontier"]: role_name = "Scout"
 			agent_buttons[role].tooltip_text = "Select a province to send a %s. Available / maximum." % role_name
 		agent_buttons[role].text="%s %d/%d" % [role_name,count.get("available",0),count.get("max",1)]
 		if role == "merchant":
@@ -2426,7 +2430,9 @@ func _open_generals() -> void:
 	if is_instance_valid(previous):previous.hide();remove_child(previous);previous.queue_free()
 	var body := _dialog("Generals")
 	body.get_meta("dialog").name="GeneralPicker"
-	_button(body, "Hire General (10 ruler legitimacy)", func(): _act("hire_general"))
+	_button(body, "Hire General (10 ruler legitimacy)", func():
+		await _act("hire_general")
+		_open_generals())
 	var summary: Dictionary = Native.invoke("society").get("nation", {})
 	for key in summary.get("leaders", {}):
 		var leader: Dictionary = summary.leaders[key]
@@ -2597,11 +2603,12 @@ func _open_mandate() -> void:
 	PopupLayout.show_body(body)
 
 func _open_imperial_court() -> void:
-	if map_catalog.get("countries",{}).get(state.get("player_tag",""),{}).get("region_pack","") == "frontier": return
-	if state.get("id", "") != "japan_1400" or state.get("player_tag", "") == "JJOS": return
-	if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") == "ming":
+	if state.get("id", "") != "japan_1400": return
+	var member: bool=Native.invoke("imperial_court").get("member",false)
+	if not member and map_catalog.countries.get(state.player_tag,{}).get("region_pack","") == "ming":
 		_open_mandate()
 		return
+	if not member: return
 	if not is_instance_valid(_imperial_dialog) or _imperial_dialog.is_queued_for_deletion():
 		_imperial_dialog = AcceptDialog.new()
 		_imperial_dialog.name = "ImperialCourtWindow"
@@ -2636,8 +2643,11 @@ func _open_military(body: VBoxContainer = null) -> void:
 		return
 	var pages:=TabContainer.new();body.add_child(pages)
 	var armies_page:=VBoxContainer.new();armies_page.name="Armies";pages.add_child(armies_page)
-	if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") != "frontier":
+	var pools := Native.invoke("ronins")
+	if pools.get("ronin_available",false):
 		var ronins:=preload("res://ui/ronin_panel.gd").new();pages.add_child(ronins);ronins.configure(self)
+	if pools.get("mercenary_available",false):
+		var mercenaries:=preload("res://ui/ronin_panel.gd").new();pages.add_child(mercenaries);mercenaries.configure(self,"mercenary")
 	_open_military_overview(armies_page)
 
 func _open_military_overview(body: VBoxContainer) -> void:
@@ -3242,7 +3252,7 @@ func _choose_claim_advisor() -> void:
 		button.tooltip_text="Duration divided by %.2f. Busy advisors cannot take another assignment." % (1+.15*dip)
 
 func _open_agents(role: String) -> void:
-	var scout := "Scout" if map_catalog.countries.get(state.player_tag,{}).get("region_pack","") in ["ming","frontier"] else "Ninja"
+	var scout := _agent_role_name("adventurer")
 	var body:=_dialog((scout if role=="adventurer" else role.capitalize())+" assignments")
 	var target:=selected_province
 	var data:=Native.invoke("actors",{"target":target})
@@ -3251,7 +3261,7 @@ func _open_agents(role: String) -> void:
 		var spec: Dictionary=data.options[id]
 		if spec.role!=role:continue
 		var task_target: String=target
-		if id=="improve_relations" or id in ["assassinate_ruler","steal_technology"]:
+		if id=="improve_relations" or id in ["assassinate_ruler","steal_technology","build_spy_network"]:
 			task_target = _known_clan(target) if state.id=="japan_1400" else str(world_map.data.provinces.get(target,{}).get("owner",""))
 		var option: Dictionary=Native.invoke("actors",{"target":task_target}).options[id]
 		var button: Button=_button(body,str(spec.name),func():body.get_meta("dialog").queue_free();_act("agent_task",{"type":id,"target":task_target}))
@@ -3261,3 +3271,10 @@ func _open_agents(role: String) -> void:
 		var task: Dictionary=data.tasks[id]
 		if task.role!=role:continue
 		_button(body,"Cancel %s at %s (%d days left)" % [task.type,task.target,maxi(0,int(task.end_day)-int(state.day))],func():body.get_meta("dialog").queue_free();_act("agent_task",{"action":"cancel","task":id}))
+
+func _agent_role_name(role: String, country := "") -> String:
+	if role != "adventurer": return role.capitalize()
+	var tag := country if not country.is_empty() else str(state.get("player_tag", ""))
+	var capital := str(state.get("countries", {}).get(tag, {}).get("capital", ""))
+	var region := str(map_catalog.get("provinces", {}).get(capital, {}).get("region", ""))
+	return "Ninja" if region in ["Hokkaido", "Tohoku", "Kanto", "Chubu", "Kansai", "Chugoku", "Shikoku", "Kyushu and islands", "Japan"] else "Adventurer"

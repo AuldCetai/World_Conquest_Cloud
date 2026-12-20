@@ -12,9 +12,13 @@ func configure(app: Control) -> void:
 		app._label(self,"Stewards raise revenue, negotiators reduce infamy and quartermasters lower army upkeep. Individual contributions appear below. A regent temporarily sets aside specialist duties.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	else:
 		app._label(self,"Steward: +1% income per ADM+1. Negotiator: extra 0.05 Infamy decay per DIP+1/month. Quartermaster: -1% army upkeep per MIL+1. Bonuses apply while employed, including during assignments.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var hire: Button=app._button(self,"Hire advisor",func():await app._act("advisor",{"action":"hire"}))
-	hire.disabled=data.employed.size()>=3
-	hire.tooltip_text="Council is full (3/3 advisors)." if hire.disabled else "Hire and employ a new council advisor."
+	app._label(self,"Repeated specialties give 100%, 50%, then 33% of their bonus. Employment costs 25 gold before inflation.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	var specialists := HFlowContainer.new();add_child(specialists)
+	var descriptions := {"steward":"Income +1% per ADM+1.","quartermaster":"Army upkeep -1% per MIL+1.","negotiator":"Monthly Infamy decay +0.05 per DIP+1.","factor":"Trade bonus +1 percentage point per DIP+1.","chancellor":"Income +0.5% per ADM+1; monthly Infamy decay +0.025 per DIP+1.","logistician":"Army upkeep -0.5% per MIL+1; trade +0.5 percentage point per ADM+1."}
+	for specialty: String in descriptions:
+		var hire: Button=app._button(specialists,"Hire " + specialty.capitalize(),func():await app._act("advisor",{"action":"hire","specialty":specialty}))
+		hire.disabled=data.employed.size()>=3
+		hire.tooltip_text=("Council is full (3/3 advisors).\n" if hire.disabled else "25 gold before inflation.\n")+str(descriptions[specialty])
 	for id: String in data.persons:
 		var p: Dictionary=data.persons[id]
 		if not "advisor" in p.get("roles",[]):continue
@@ -28,7 +32,7 @@ func configure(app: Control) -> void:
 		if active:
 			button.tooltip_text="Firing cancels any current claim assignment without refund. The person remains in court."
 		else:
-			button.tooltip_text="Council is full (3/3 advisors)." if button.disabled else "Employ this court advisor in the council."
+			button.tooltip_text="Council is full (3/3 advisors)." if button.disabled else "Employ for 25 gold before inflation. "+str(descriptions.get(str(p.get("advisor_trait","")),""))
 		add_child(HSeparator.new())
 
 func _process(_delta: float) -> void:

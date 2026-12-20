@@ -29,7 +29,7 @@ func refresh() -> void:
 	grid.add_theme_constant_override("v_separation", 12)
 	add_child(grid)
 	var flavor: Dictionary = Native.read_json("res://data/content/world_systems.json").get("estate_flavor", {})
-	for group: String in ["estates"]: # Foreign estate records remain in saves, hidden on Japan.
+	for group: String in ["estates", "foreign_estates"]:
 		var names: Array = nation.get(group, {}).keys()
 		names.sort()
 		if "crown" in names: names.erase("crown"); names.push_front("crown")

@@ -307,7 +307,7 @@
     },
     "agent_task": {
       "kind": "planner",
-      "implementation": "actors::ai: bounded monthly provincial tasks and hostile-country Ninja operations using the same actor capacity, eligibility, costs and saved RNG as player commands."
+      "implementation": "actors::ai builds persistent spy networks, recalls mature network agents, and uses shared validated espionage/assignment rules."
     },
     "decision": {
       "kind": "planner",
@@ -331,11 +331,11 @@
     },
     "hire_ronin": {
       "kind": "planner",
-      "implementation": "jp_service::ai uses shared paid hire with reserve; promises only with an already occupied origin core and at least80 warscore against AI. peace_build_ai_offer prioritizes the promised liberation."
+      "implementation": "jp_service::ai uses the globally shared mercenary/ronin pool, geographic access, treasury reserve and validated promise contracts."
     },
     "imperial_order": {
       "kind": "planner",
-      "implementation": "jp_service::court_ai uses the same influence and petition validation on monthly country updates."
+      "implementation": "jp_service::court_ai uses shared audience, petition and deposition rules; only eligible capital-in-Japan monarchies participate."
     },
     "peasant_levy": {
       "kind": "planner",
@@ -352,6 +352,18 @@
     "ronin_targets": {
       "kind": "interface",
       "implementation": "Read-only service eligibility/provenance; no decision to automate."
+    },
+    "settlement_quote": {
+      "kind": "interface",
+      "implementation": "Read-only upstream frontier expedition eligibility and cost view."
+    },
+    "settlement_start": {
+      "kind": "interface",
+      "implementation": "Upstream frontier expeditions are explicitly player-only; preserved regional design, no autonomous AI planner in this version."
+    },
+    "settlement_cancel": {
+      "kind": "interface",
+      "implementation": "Recall a player frontier expedition; follows the upstream player-only expedition contract."
     }
   },
   "automatic": [

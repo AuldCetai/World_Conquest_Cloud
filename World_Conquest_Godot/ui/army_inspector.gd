@@ -6,6 +6,9 @@ const RECRUIT_LIMIT := 5
 const JapanUnitRoster = preload("res://ui/japan_unit_roster.gd")
 const Training = preload("res://ui/japan_training.gd")
 const Command = preload("res://ui/battle_command.gd")
+var show_units := false
+var _selection: Array=[]
+var _view_button: Button
 var app: Control
 var image: TextureRect
 var frame: PanelContainer
@@ -51,7 +54,7 @@ func configure(host: Control) -> void:
 	_recruit_button.toggled.connect(func(open: bool):
 		_recruit_panel.visible = open
 		if open: _refresh_recruitment()
-		frame.visible = not (open and _roster.visible))
+		frame.show())
 	_recruit_panel = VBoxContainer.new()
 	_recruit_panel.name = "RecruitRegimentList"
 	add_child(_recruit_panel)
@@ -73,10 +76,16 @@ func configure(host: Control) -> void:
 		_recruit_rows[kind] = {"minus": minus, "plus": plus, "quantity": quantity}
 	_recruit_commit = app._button(_recruit_panel, "Queue Reinforcements", _queue_reinforcements, false)
 	_recruit_commit.name = "QueueReinforcements"
+	_recruit_commit.icon=app._texture("res://assets/ui/army_actions/recruit.svg")
+	_recruit_commit.expand_icon=true
+	_recruit_commit.add_theme_constant_override("icon_max_width",26)
 	_recruit_status = app._label(_recruit_panel)
 	_recruit_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_recruit_sites = app._label(_recruit_panel)
 	_recruit_sites.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var peasants:=preload("res://ui/peasant_service.gd").new();add_child(peasants);peasants.configure(app)
+	_view_button=app._button(actions,"Current units",func():show_units=not show_units;show_selection(_selection),false)
+	_style_actions(actions)
 	cards=VBoxContainer.new();cards.name="SelectedArmyCards";add_child(cards)
 
 
@@ -212,6 +221,9 @@ static func art_path(year: int,region: String) -> String:
 	return str(art_catalog.get(expected_art(year,region),""))
 
 func show_selection(selected: Array) -> void:
+	_selection=selected
+	_view_button.accessibility_name="Army details" if show_units else "Current units"
+	_view_button.tooltip_text=_view_button.accessibility_name
 	var active: Dictionary={}
 	if selected.is_empty():return
 	var first: Dictionary=selected[0]
@@ -238,20 +250,16 @@ func show_selection(selected: Array) -> void:
 	var region: String=str(app.world_map.data.provinces.get(capital,{}).get("region",""))
 	var path:=art_path(int(app.state.date.year),region)
 	var japanese: bool = app.state.military.has("unit_roster")
-	frame.visible = not (japanese and _recruit_panel.visible)
-	if path.is_empty() and japanese: path = "japan_military_woodcut"
+	frame.show()
 	if path != image_path:
 		image_path = path
-		if path == "japan_military_woodcut":
-			image.texture = preload("res://ui/japan_technology_art.gd").scene("military")
-		else:
-			image.texture = Province._asset(path) if not path.is_empty() else null
+		image.texture = Province._asset(path) if not path.is_empty() else null
 	missing_image.visible=image.texture==null
-	missing_image.text=""
-	missing_image.tooltip_text=""
+	missing_image.text="Missing texture\n"+expected_art(int(app.state.date.year),region)
+	missing_image.tooltip_text="res://assets/ui/armies/"+expected_art(int(app.state.date.year),region)
 	image.tooltip_text="Army of "+tag+" | Capital region: "+region
 	frame.get_theme_stylebox("panel").border_color=Color("#d9ad62") if app.dark_theme else Color("#78634c")
-	_replenish.text="Replenish lead"
+	_replenish.text=""
 	_replenish.tooltip_text=""
 	summary.text="%d selected %s" % [selected.size(),"army" if selected.size()==1 else "armies"]
 	# Multiple selected formations often belong to one clan. Keep the
@@ -265,7 +273,8 @@ func show_selection(selected: Array) -> void:
 			var content := VBoxContainer.new()
 			panel.add_child(content)
 			var label:=Label.new();label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;content.add_child(label)
-			rows[id]={"panel":panel,"label":label,"content":content}
+			var general_label:=Label.new();general_label.name="General";general_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;content.add_child(general_label);content.move_child(general_label,0)
+			rows[id]={"panel":panel,"label":label,"content":content,"general":general_label}
 		if army.get("owner")==app.state.player_tag:
 			var origins_signature: Array=[]
 			for regiment: Dictionary in army.get("regiments",[]):
@@ -276,6 +285,7 @@ func show_selection(selected: Array) -> void:
 				if rows[id].has("origins"):rows[id].content.remove_child(rows[id].origins);rows[id].origins.queue_free()
 				var origins:=preload("res://ui/ronin_origins.gd").new();rows[id].content.add_child(origins);origins.configure(app,id);rows[id].origins=origins;rows[id].origins_signature=origins_signature
 
+		var unit_lines:=PackedStringArray()
 		var known: bool=bool(army.get("known_strength",false)) or army.get("owner")==app.state.player_tag
 		var career: Dictionary = army.get("jp_command", {}) if known else {}
 		if rows[id].has("command"):
@@ -302,7 +312,7 @@ func show_selection(selected: Array) -> void:
 				elif country.get("treasury",0)<=0: wait="Replacements paused · no gold"
 				lines.append(wait)
 			if id == app.selected_army:
-				_replenish.text="Stop refills" if requested else "Replenish lead"
+				_replenish.accessibility_name="Stop refills" if requested else "Replenish lead"
 				_replenish.tooltip_text="Stop requesting replacements." if requested else "Refill surviving regiments while at rest. Each replacement costs one manpower and 0.01 gold before inflation. Better roads from the capital speed up delivery."
 		var travel: Dictionary = army.get("travel", {})
 		if not travel.is_empty():
@@ -339,16 +349,30 @@ func show_selection(selected: Array) -> void:
 				for person: Dictionary in people_by_owner[army.owner]:
 					if person.get("leader_id")==leader:
 						general=str(person.name)+" (age %d)" % person.age
-						preload("res://ui/character_card.gd").bind_person(rows[id].label,app,str(person.id))
+						preload("res://ui/character_card.gd").bind_person(rows[id].general,app,str(person.id))
 						break
-			lines.append("General: "+general)
+			rows[id].general.text="General: "+general
 			for regiment: Dictionary in army.get("regiments", []):
 				var display := JapanUnitRoster.display_name(app.state.military, regiment.unit)
 				if regiment.get("peasant",str(regiment.unit) in ["infantry","militia"]):display+=" [Peasant]"
-				lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
+				unit_lines.append("%s: %d men | Morale %.0f%% | Fortitude %.0f%%" % [display,regiment.men,float(regiment.get("morale",1))*100,float(regiment.get("fortitude",1))*100])
 		else:
 			rows[id].label.set_meta("character_id","")
 			lines.append("Troops: Unknown\nComposition: Unknown\nGeneral: Unknown")
-		rows[id].label.text="\n".join(lines)
+		rows[id].label.text="\n".join(PackedStringArray([str(army.get("name",id))])+unit_lines if show_units and known else lines)
+		if not known: rows[id].general.text="General: Unknown"
 	for id: String in rows.keys():
 		if not active.has(id):rows[id].panel.queue_free();rows.erase(id)
+
+func _style_actions(actions: Control) -> void:
+	var keys := ["replenish", "retreat", "stop", "general", "commands", "recruit", "units"]
+	var index := 0
+	for button: Button in actions.get_children():
+		var key: String=keys[mini(index,keys.size()-1)]
+		button.icon=app._texture("res://assets/ui/army_actions/"+key+".svg")
+		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
+		button.accessibility_name=button.text
+		button.tooltip_text=button.text
+		button.text=""
+		button.custom_minimum_size=Vector2(44,44)
+		index+=1

@@ -1,3 +1,61 @@
+WORLD CONQUEST v261 - Frontier affiliations (2026-12-20)
+
+Reviewed 2,005 new frontier districts and updated 1,103 with local cultural/religious
+shares: north 447, Philippines 226, Vietnam 340, Taiwan 90. Existing local cultural
+anchors stay dominant; nearby non-ferry land boundaries gain conservative
+minority estimates. Religion profiles distinguish early Sulu Islam from later
+Mindanao conversion, Vietnamese/Cham/Khmer and upland traditions, Taiwanese Utux
+and ancestral practice, and steppe Tengrism with small Yuan-era Buddhist remnants.
+All exact shares are design estimates, not a 1400 census.
+
+Moddable rules: data/regions/frontier/demographics_1400.json.
+Live data: data/scenarios/japan_1400/campaign_frontier.json.
+The frontier compiler reapplies these rules; selector previews are rebaked.
+No population, ownership, geometry, IDs, links, markets or older-region data
+changed. Start a new chronicle for this starting setup; existing saves retain
+their affiliations. Data-only release: native simulation DLL remains revision 260.
+Sources, before/after figures and CSV: reports/FRONTIER_DEMOGRAPHICS_V261.md.
+Focused evidence: reports/VALIDATION_V261.txt. No new GUI/performance claim.
+
+----- Previous release notes -----
+
+WORLD CONQUEST v260 - East Asia integration and court/services (2026-12-20)
+
+Japan branch / Project Sengoku, based on GitHub Not-main commit 36df532.
+The active East Asia chart contains 8,067 locations (7,889 land). The upstream
+frontier expansion, assets, expeditions, storms and compatibility paths are kept.
+Previous unfinished work was backed up before reconciling overlapping files.
+
+- Imperial Court: Japan-capital monarchies, ruler-bound support, monthly sources,
+  claimant, succession, deposition and decaying diplomatic repercussions.
+- Restored Values, Cultures and foreign estates; laws use Values requirements
+  and shifts. Sea zones can be selected. Nation tooltips fit viewport height.
+- Army sidebar: asset icons, temporary Peasant service, Current units/Army details,
+  expected texture filenames; General hire picker refreshes immediately.
+- Hostile Actions: persistent spy networks, state-secret theft and assassination
+  gates/consequences. Adventurer is localized to Ninja for Japanese capitals.
+- Shared Ronin/Mercenary pools with territorial access; 15 mercenary companies,
+  two supporting restoration promises. Company commanders remain locked.
+- Starting advisors unemployed; employment costs gold; six specialties with
+  diminishing same-type contributions of 100%, 50%, 33%.
+- Japan population stays 11,197,000, redistributed in hundreds. Mainland China
+  culture shares are estimates. China/Korea have 1,337 connected Areas of 2-5
+  provinces under 25 former administrative Areas now used as Regions.
+
+Start a new chronicle for the updated population/cultures/administrative setup.
+Existing saves keep their saved demographics/Areas. Save format and Godot storage
+identity remain unchanged. This pass does not alter province IDs, geometry, links,
+ownership or the other worktree. No GitHub push has been made.
+
+Details and comparison: reports/GITHUB_RECONCILIATION_V260.md.
+Historical/data basis and before/after figures: reports/EAST_ASIA_V260.md.
+Validation and performance limits: reports/VALIDATION_V260.txt.
+The expanded chart exceeds earlier measured graphics data; old GT510/whole-game
+performance acceptance must not be inferred. Upstream expeditions remain
+player-only; AI registry classification does not claim an expedition planner.
+
+----- Previous release notes -----
+
 WORLD CONQUEST v259 - Personnel, Japanese estates and army command (2026-12-17)
 
 Japan branch only:

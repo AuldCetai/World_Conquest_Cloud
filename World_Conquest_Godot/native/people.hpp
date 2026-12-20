@@ -2,6 +2,7 @@
 #include "world_systems.hpp"
 #include "military.hpp"
 #include "frontier.hpp"
+#include "advisor_types.hpp"
 #include <set>
 #include <cctype>
 #include <functional>
@@ -240,6 +241,6 @@ inline json dynasty_view(const json& w,const std::string& name){std::set<std::st
     json rows=json::object();for(const auto& id:included)rows[id]=view_person(w,records[id]);return {{"ok",true},{"dynasty",name},{"persons",rows}};
 }
 inline json hire(json& w,const std::string& tag,const std::string& role){if(role!="advisor"&&role!="admiral")return systems::result(false,"Choose advisor or admiral.");auto& c=w["countries"][tag];if(role=="advisor"&&c.contains("employed_advisors")&&c["employed_advisors"].size()>=3)return systems::result(false,"Council is full (maximum3 advisors).");const double price=state_finance::price(w,tag,num(rules(w),role=="advisor"?"hire_advisor_cost":"hire_admiral_cost",role=="advisor"?25:50));if(num(c,"treasury")<price)return systems::result(false,"Insufficient treasury.");const auto family=service_family(w,tag);const auto id=create(w,tag,family+" "+service_name(w,tag,role),role,year(w)-25-static_cast<int>(random(w)*20),family);add(c["court_people"],id);if(role=="advisor"&&c.contains("employed_advisors"))add(c["employed_advisors"],id);c["treasury"]=state_finance::money(num(c,"treasury")-price);return {{"ok",true},{"message","Court person hired."},{"person",id}};}
-inline void ai(json& w,const std::string& tag){if(tag==text(w,"player_tag"))return;auto& c=w["countries"][tag];bool advisor=false;if(c.contains("court_people"))for(const auto& id:c["court_people"])if(alive(w["people"]["records"][id.get<std::string>()]))for(const auto& role:w["people"]["records"][id.get<std::string>()]["roles"])advisor|=role=="advisor";if((!advisor|| (c.contains("employed_advisors")&&c["employed_advisors"].size()<3))&&num(c,"treasury")>100)hire(w,tag,"advisor");
+inline void ai(json& w,const std::string& tag){if(tag==text(w,"player_tag"))return;auto& c=w["countries"][tag];bool advisor=false;if(c.contains("court_people"))for(const auto& id:c["court_people"])if(alive(w["people"]["records"][id.get<std::string>()]))for(const auto& role:w["people"]["records"][id.get<std::string>()]["roles"])advisor|=role=="advisor";if(!advisor&&num(c,"treasury")>100)hire(w,tag,"advisor");
     if(!house::japan(w)&&christian_monarchy(w,tag)&&num(c,"prestige")>=10)for(const auto& other:w["countries"].items()){if(other.key()==text(w,"player_tag")||!royal_marriage_block(w,tag,other.key()).empty())continue;royal_marriage(w,tag,other.key());break;}}
 } // namespace wc::people

@@ -24,7 +24,9 @@ inline int clan_opinion(const json& w,const std::string& observer,const std::str
     };
     if(shared("primary_culture"))add("Shared culture",6);
     if(shared("primary_religion"))add("Shared faith",4);
-    if(!frontier::external(ours)&&jp_shogunate::holder(w)==target)add("Shogunal authority",10);
+    if(str(r,"status")!="alliance" && jp_shogunate::japanese_capital(w,observer) && jp_shogunate::japanese_capital(w,target) && (jp_shogunate::holder(w)==target||jp_shogunate::holder(w)==observer))add("Shogunal rivalry",-50);
+    const auto& deposition=object(object(r,"emperor_deposition"),observer);
+    if(str(deposition,"offender")==target)add("Deposed our Emperor",-std::max(0,100-(month-number(deposition,"month",month))));
     add("Prestige",std::clamp(number(theirs,"prestige")/6,-12,12));
     add("Infamy",-int(real(theirs,"infamy")*.6));
     const auto& provinces=object(w,"provinces");

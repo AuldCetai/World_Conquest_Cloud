@@ -52,7 +52,7 @@ template<size_t N> inline void pack_numbers(json& v,const std::array<const char*
     for(size_t i=0;i<N;++i){
         auto it=v.find(keys[i]);
         if(it==v.end()||!it->is_number_float())return;
-        values[i]=it->get<double>();
+        values[i]=it->template get<double>();
     }
     const auto* begin=reinterpret_cast<const uint8_t*>(values.data());
     v=json::binary(std::vector<uint8_t>(begin,begin+N*sizeof(double)));

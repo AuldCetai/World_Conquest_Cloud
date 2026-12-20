@@ -299,7 +299,8 @@ int main(int argc,char** argv) {
                   !opening.contains("shogunate") && !opening.at("game_over").get<bool>(),"Invalid frontier opening");
             check(!sim.request({{"command","imperial_order"},{"action","influence"}}).at("ok").get<bool>(),
                   "Foreign audience granted");
-            check(request(sim,{{"command","ronins"}}).at("companies").empty(),"Foreign ronin market");
+            const auto companies=request(sim,{{"command","ronins"}});
+            check(!companies.at("ronin_available").get<bool>() && companies.at("mercenary_available").get<bool>(),"Foreign realm sees mercenaries, not the Ronin tab");
             std::cout << "Started " << tag << " with " << opening.at("military").at("men") << " soldiers\n";
             if(tag=="PSUG")voyage(sim,input,roster);
         }

@@ -22,7 +22,6 @@ func configure(host: Control) -> void:
 	var dynasties := _page(self, "Dynasties")
 	var council_page := _page(self, "Council")
 	var values := _page(self, "Values")
-	set_tab_hidden(values.get_index(), true) # Japan branch does not expose Values.
 	var page := _page(self, "Laws")
 	var reforms := _page(self, "Reforms")
 	var decisions_page := _page(self, "Decisions")

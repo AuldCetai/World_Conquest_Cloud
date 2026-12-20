@@ -7,25 +7,27 @@
 namespace wc::jp_service {
 using systems::json;using systems::obj;using systems::num;using systems::text;
 inline bool enabled(const json& w){return text(w,"id")=="japan_1400";}
+inline void court_review(json& w);
 inline int month(const json& w){return (int(num(obj(w,"date"),"year",1400))-1400)*12+int(num(obj(w,"date"),"month",1));}
 inline const json& rules(const json& w){return obj(obj(w,"country_rules"),"ronin_court");}
-inline bool owns(const json& w,const std::string& tag){for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)&&text(p,"owner")==tag)return true;return false;}
+inline bool owns(const json& w,const std::string& tag){const auto& c=obj(obj(w,"countries"),tag);const auto& seat=obj(obj(w,"provinces"),text(c,"capital"));if(military_detail::national_land(seat)&&text(seat,"owner")==tag)return true;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)&&text(p,"owner")==tag)return true;return false;}
 inline std::string origin_name(const json& w,const std::string& tag){return text(obj(obj(w,"countries"),tag),"short_name",text(obj(obj(obj(w,"ronin_court"),"origins"),tag),"name",tag));}
 inline void note(json& w,const std::string& line){w["log"].push_back(line);if(w["log"].size()>150)w["log"].erase(w["log"].begin());}
 inline std::string family(const json& w,const std::string& origin){return text(obj(obj(obj(w,"ronin_court"),"origins"),origin),"dynasty",text(obj(obj(w,"countries"),origin),"dynasty",origin_name(w,origin)));}
 inline int men(const json& company){int result=0;for(const auto& r:military_detail::array(company,"regiments"))result+=int(num(r,"men"));return result;}
-inline std::string commander(json& w,const std::string& origin){
+inline std::string commander(json& w,const std::string& origin,bool cadet=false){
     const auto house=family(w,origin);std::string person;
     const auto ruler=text(obj(obj(obj(w,"countries"),origin),"household_people"),"ruler");
     const auto& records=w["people"]["records"];
     auto available=[&](const json& p){
         if(!people::alive(p)||people::age(w,p)<16)return false;
         const auto leader=text(p,"leader_id");if(leader.empty())return true;
+        for(const auto& company:obj(obj(w,"ronin_court"),"companies"))if(text(company,"leader")==leader)return false;
         for(const auto& [army,g]:obj(obj(w,"nation"),"assignments").items())if(g==leader&&military_detail::live(obj(obj(obj(w,"military"),"armies"),army))&&num(obj(obj(obj(w,"military"),"armies"),army),"men")>0)return false;
         return true;
     };
-    if(records.contains(ruler)&&available(records[ruler]))person=ruler;
-    if(person.empty())for(const auto& [id,p]:records.items())if(text(p,"dynasty")==house&&available(p)){person=id;break;}
+    if(!cadet&&records.contains(ruler)&&available(records[ruler]))person=ruler;
+    if(!cadet&&person.empty())for(const auto& [id,p]:records.items())if(text(p,"dynasty")==house&&available(p)){person=id;break;}
     if(person.empty()){
         person=people::create(w,origin,house+" "+people::house::given(origin+std::to_string(w["people"]["next_id"].get<int>()),false),"general",people::year(w)-28,house);
         w["people"]["records"][person]["source"]="Simulated cadet of the displaced family";
@@ -41,15 +43,16 @@ inline std::string commander(json& w,const std::string& origin){
     }
     return leader;
 }
-inline std::string add_company(json& w,const std::string& origin,json regiments,const std::string& label=""){
+inline std::string add_company(json& w,const std::string& origin,json regiments,const std::string& label="",bool mercenary=false){
     auto& model=w["ronin_court"];const int n=model["next_id"].get<int>();model["next_id"]=n+1;
     const auto id="ronin-"+std::to_string(n);
     for(auto& regiment:regiments)regiment["ronin_company"]=id;
-    model["companies"][id]={{"id",id},{"origin",origin},{"family",family(w,origin)},{"name",label.empty()?origin_name(w,origin)+" retainers":label},{"leader",commander(w,origin)},
+    model["companies"][id]={{"id",id},{"origin",origin},{"family",family(w,origin)},{"name",label.empty()?origin_name(w,origin)+" retainers":label},{"leader",commander(w,origin,mercenary)},
         {"regiments",std::move(regiments)},{"employer",""},{"contract",""},{"deadline_month",-1},{"created_day",int(num(w,"day"))}};
     return id;
 }
 inline json infantry(json& w,int count){json regs=json::array();for(int i=0;i<count;++i){const int n=w["military"].value("next_regiment_id",1);w["military"]["next_regiment_id"]=n+1;regs.push_back({{"regiment_id","reg-"+std::to_string(n)},{"unit","infantry"},{"men",200},{"morale",1.},{"fortitude",1.}});}return regs;}
+#include "mercenary_pool.inc.hpp"
 inline void validate(const json& w){
     if(!enabled(w)||!w.contains("ronin_court"))return;
     const auto& m=w.at("ronin_court");
@@ -70,7 +73,7 @@ inline void validate(const json& w){
 }
 inline void initialize(json& w,bool new_campaign=false){
     if(!enabled(w))return;
-    if(w.contains("ronin_court")){validate(w);return;}
+    if(w.contains("ronin_court")){validate(w);court_review(w);initialize_mercenaries(w);return;}
     w["ronin_court"]={{"version",1},{"next_id",1},{"companies",json::object()},{"origins",json::object()},
         {"court",{{"support",json::object()},{"last_influence",json::object()}}}};
     // Existing campaigns initialize an empty market. Opening bands belong only
@@ -79,6 +82,7 @@ inline void initialize(json& w,bool new_campaign=false){
         const auto tag=text(spec,"origin");w["ronin_court"]["origins"][tag]={{"name",text(spec,"name")},{"dynasty",text(spec,"dynasty")},{"cores",spec.value("cores",json::array())}};
         add_company(w,tag,infantry(w,int(num(spec,"regiments",2))),text(spec,"name")+" retainers");
     }
+    court_review(w);initialize_mercenaries(w);
 }
 inline int relation(const json& w,const std::string& origin,const std::string& employer){
     const auto& c=obj(obj(obj(w,"ronin_court"),"companies"),origin);(void)c;
@@ -91,11 +95,10 @@ inline json quote(const json& w,const std::string& tag,const json& company){
     const double price=state_finance::money((men(company)/200.)*num(rules(w),"gold_per_regiment",10)*multiplier);
     const auto cap=text(obj(obj(w,"countries"),tag),"capital");const auto& p=obj(obj(w,"provinces"),cap);
     const bool home=military_detail::national_land(p)&&text(p,"owner")==tag&&military_detail::controller(p)==tag;
-    const bool listed=text(company,"employer").empty()&&men(company)>0;
-    return {{"gold",price},{"opinion",opinion},{"multiplier",multiplier},{"can_gold",listed&&home&&num(w["countries"][tag],"treasury")>=price},{"can_promise",listed&&home&&opinion>=0},{"has_capital",home}};
+    const bool listed=text(company,"employer").empty()&&men(company)>0&&pool_available(w,tag,text(company,"kind","ronin"));
+    return {{"gold",price},{"opinion",opinion},{"multiplier",multiplier},{"can_gold",listed&&home&&num(w["countries"][tag],"treasury")>=price},{"can_promise",listed&&home&&opinion>=0&&company.value("allows_promise",text(company,"kind","ronin")=="ronin")},{"has_capital",home}};
 }
 inline json hire(json& w,const std::string& tag,const std::string& id,const std::string& kind){
-    if(frontier::realm(w,tag))return systems::result(false,"Ronin service is unavailable outside the Japanese courts.");
     if(!enabled(w)||!obj(obj(w,"ronin_court"),"companies").contains(id))return systems::result(false,"Unknown ronin company.");
     auto& c=w["ronin_court"]["companies"][id];const auto q=quote(w,tag,c);
     if((kind!="gold"&&kind!="promise")||!q.value(kind=="gold"?"can_gold":"can_promise",false))return systems::result(false,"Company unavailable, hostile relations, insufficient funds or no secure capital.");
@@ -113,11 +116,11 @@ inline json hire(json& w,const std::string& tag,const std::string& id,const std:
     return {{"ok",true},{"message","Ronin company hired at the capital."},{"army_id",army}};
 }
 inline void defeat(json& after,const json& before,const std::string& winner,const std::string& loser){
-    if(!enabled(after)||winner==loser||frontier::external_realm(before,loser))return;
+    if(!enabled(after)||winner==loser)return;
     initialize(after);
     after["military"]["relations"][military_detail::pair(winner,loser)]["opinion"]=-100;
     const auto receipt=loser+":"+std::to_string(int(num(before,"day")));
-    if(!owns(before,loser)||owns(after,loser)||obj(after["ronin_court"],"exiles").contains(receipt))return;
+    if(!japanese_capital(before,loser)||!owns(before,loser)||owns(after,loser)||obj(after["ronin_court"],"exiles").contains(receipt))return;
     after["ronin_court"]["exiles"][receipt]=true;
     const auto ruler=text(obj(before["countries"][loser],"household_people"),"ruler");
     const double legitimacy=std::clamp(num(obj(obj(before["people"],"records"),ruler),"legitimacy",100),0.,100.);
@@ -160,14 +163,17 @@ inline bool deadline_due(const json& w,const json& c){
     return num(d,"day",1)>=std::min(int(num(c,"deadline_dom",1)),days);
 }
 inline void daily(json& w){
-    if(!enabled(w))return;initialize(w);
+    if(!enabled(w))return;
+    // Validate at start/load. A normal day only reviews the current court;
+    // it must not revalidate every field regiment or review rulers twice.
+    if(!w.contains("ronin_court"))initialize(w);else court_review(w);
     auto& companies=w["ronin_court"]["companies"];
     bool promises=false;for(const auto& c:companies)promises|=text(c,"contract")=="promise"&&!text(c,"employer").empty()&&!c.value("restored",false);
     for(auto& [id,c]:companies.items()){
         const auto origin=text(c,"origin"),employer=text(c,"employer");
         const auto leader=text(c,"leader"),person=text(obj(obj(w["nation"],"leaders"),leader),"person_id");
         if(!obj(w["people"],"records").contains(person)||!people::alive(w["people"]["records"][person])){
-            c["leader"]=commander(w,origin);
+            c["leader"]=commander(w,origin,text(c,"kind")=="mercenary");
             if(!employer.empty())for(auto& [aid,a]:w["military"]["armies"].items())for(const auto& r:military_detail::array(a,"regiments"))if(text(r,"ronin_company")==id){const auto replacement=text(c,"leader");w["nation"]["leaders"][replacement]["owner"]=employer;a["general_id"]=replacement;a["leader_skills"]=w["nation"]["leaders"][replacement]["skills"];w["nation"]["assignments"][aid]=replacement;break;}
         }
         if(employer.empty())continue;
@@ -195,12 +201,11 @@ inline void daily(json& w){
 }
 inline json view(const json& w,const std::string& tag){
     json rows=json::array();
-    if(frontier::realm(w,tag))return {{"ok",true},{"companies",rows}};
     for(const auto& [id,c]:obj(obj(w,"ronin_court"),"companies").items()){
     if(!text(c,"employer").empty()&&text(c,"employer")!=tag)continue;
-    auto row=c;row["person_id"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"person_id");row["origin_name"]=origin_name(w,text(c,"origin"));row["quote"]=quote(w,tag,c);row["men"]=men(c);row["commander"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"name");
+    auto row=c;row["kind"]=text(c,"kind","ronin");row["promise_targets"]=json::array();for(const auto& [pid,p]:obj(w,"provinces").items())if(core(w,pid,p,text(c,"origin")))row["promise_targets"].push_back({{"id",pid},{"name",text(p,"name",pid)}});row["person_id"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"person_id");row["origin_name"]=origin_name(w,text(c,"origin"));row["quote"]=quote(w,tag,c);row["men"]=men(c);row["commander"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"name");
     if(!text(c,"employer").empty()){int count=0;for(const auto& a:obj(obj(w,"military"),"armies"))for(const auto& r:military_detail::array(a,"regiments"))if(text(r,"ronin_company")==id)count+=int(num(r,"men"));row["men"]=count;}
-    row.erase("regiments");rows.push_back(std::move(row));}return {{"ok",true},{"companies",rows}};}
+    row.erase("regiments");rows.push_back(std::move(row));}return {{"ok",true},{"companies",rows},{"ronin_available",pool_available(w,tag,"ronin")},{"mercenary_available",pool_available(w,tag,"mercenary")}};}
 inline json army_contracts(const json& w,const std::string& tag,const std::string& army){
     const auto& a=obj(obj(obj(w,"military"),"armies"),army);json rows=json::array();if(text(a,"owner")!=tag)return systems::result(false,"Choose your own army.");std::set<std::string> seen;
     for(const auto& r:military_detail::array(a,"regiments")){const auto id=text(r,"ronin_company");const auto& c=obj(obj(obj(w,"ronin_court"),"companies"),id);if(c.empty()||text(c,"employer")!=tag||!seen.insert(id).second)continue;rows.push_back({{"id",id},{"origin",text(c,"origin")},{"origin_name",origin_name(w,text(c,"origin"))},{"contract",text(c,"contract")}});}
@@ -233,66 +238,7 @@ inline json split(json& w,const std::string& tag,const std::string& army,const j
     w["nation"]["leaders"][leader]={{"owner",tag},{"name",text(p,"name")},{"skills",skills},{"person_id",person},{"hired_day",int(num(w,"day"))},{"until_day",1000000},{"retired",false}};
     auto& a=w["military"]["armies"][aid];a["general_id"]=leader;a["leader_skills"]=skills;w["nation"]["assignments"][aid]=leader;people::add(w["countries"][tag]["court_people"],person);people::general_details(w,leader);return out;
 }
-inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
-inline std::string court_block(const json& w,const std::string& tag,const std::string& action){
-    if(frontier::realm(w,tag))return "This realm is independent of the shogunate.";
-    if(tag=="JJOS")return "The Joseon court is independent of the shogunate.";
-    if(ming::realm(w,tag))return "The Ming imperial court is independent of the shogunate.";
-    if(!enabled(w)||!owns(w,tag))return "Only a landed Japanese clan may approach the court.";
-    const auto& c=w["countries"][tag];const auto& court=w["ronin_court"]["court"];
-    if(action=="influence"){
-        if(month(w)<num(obj(court,"last_influence"),tag,-100)+3)return "An audience is available once every three months.";
-        if(num(c,"treasury")<state_finance::price(w,tag,25)||num(c,"prestige")<5)return "Requires 25 gold (before inflation) and 5 prestige.";
-        if(support(w,tag)>=100)return "The Emperor already gives full support.";
-        return "";
-    }
-    if(action!="petition")return "Unknown court action.";
-    const auto holder=jp_shogunate::holder(w);
-    if(holder==tag)return "Your clan already holds the shogunate.";
-    if(support(w,tag)<60)return "At least 60 imperial support is required.";
-    if(!holder.empty()&&support(w,tag)<support(w,holder)+10)return "Exceed the incumbent's support by at least 10.";
-    if(num(c,"prestige")<25)return "At least 25 prestige is required; investiture costs 20.";
-    if(rules(w).value("require_kyoto",false)&&text(obj(obj(w,"provinces"),jp_shogunate::kyoto),"owner")!=tag)return "Ownership of Kyoto is required.";
-    if(month(w)<num(court,"last_appointment",-100)+12)return "An investiture occurred within the last twelve months.";
-    return "";
-}
-inline json court_order(json& w,const std::string& tag,const std::string& action){
-    const auto blocked=court_block(w,tag,action);if(!blocked.empty())return systems::result(false,blocked);
-    auto& c=w["countries"][tag];auto& court=w["ronin_court"]["court"];
-    if(action=="influence"){
-        const auto ruler=text(obj(c,"household_people"),"ruler");const auto& p=obj(obj(w["people"],"records"),ruler);
-        const double gain=std::max(2.,10.+num(obj(p,"skills"),"diplomatic")-num(c,"infamy")*.1);
-        court["support"][tag]=std::min(100.,support(w,tag)+gain);court["last_influence"][tag]=month(w);
-        c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,25));c["prestige"]=num(c,"prestige")-5;
-        return systems::result(true,"The imperial audience strengthened your support.");
-    }
-    court["title_holder"]=tag;court["last_appointment"]=month(w);c["prestige"]=num(c,"prestige")-20;
-    note(w,"The Emperor invested "+origin_name(w,tag)+" with the shogunal title.");
-    return systems::result(true,"Imperial investiture completed.");
-}
-inline void court_month(json& w){
-    if(!enabled(w))return;
-    auto& court=w["ronin_court"]["court"];if(num(court,"last_month",-1)>=month(w))return;court["last_month"]=month(w);
-    if(!court.contains("title_holder")){const auto incumbent=jp_shogunate::holder(w);court["title_holder"]=incumbent;if(!incumbent.empty())court["support"][incumbent]=50.;}
-    for(auto& value:court["support"])value=std::max(0.,value.get<double>()-.5);
-    const auto emperor=text(court,"emperor");
-    if(!obj(w["people"],"records").contains(emperor)||!people::alive(w["people"]["records"][emperor])){
-        const bool opening=emperor.empty()&&people::year(w)==1400;
-        const auto id=people::create(w,"",opening?"Go-Komatsu":"Emperor "+people::service_name(w,"imperial","emperor"),"emperor",opening?1377:people::year(w)-22,"Yamato");court["emperor"]=id;
-        w["people"]["records"][id]["source"]=opening?"Historical opening Emperor":"Simulated imperial succession";
-    }
-}
-inline json court_view(const json& w,const std::string& tag){
-    const auto& court=obj(obj(w,"ronin_court"),"court");json standings=json::array();
-    for(const auto& [id,c]:obj(w,"countries").items())if(id!="Neutral"&&id!="JJOS"&&!frontier::external(c)&&!c.value("eliminated",false)&&owns(w,id))standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"support",support(w,id)}});
-    std::sort(standings.begin(),standings.end(),[](const auto& a,const auto& b){return num(a,"support")>num(b,"support");});
-    return {{"ok",true},{"holder",jp_shogunate::holder(w)},{"emperor",text(court,"emperor")},{"support",support(w,tag)},{"standings",standings},{"influence_reason",court_block(w,tag,"influence")},{"petition_reason",court_block(w,tag,"petition")}};
-}
-inline void court_ai(json& w,const std::string& tag){
-    if(!enabled(w)||tag==text(w,"player_tag")||!owns(w,tag))return;
-    if(court_block(w,tag,"petition").empty()){court_order(w,tag,"petition");return;}
-    const auto& c=w["countries"][tag];if(num(c,"treasury")>150&&num(c,"prestige")>=35&&court_block(w,tag,"influence").empty())court_order(w,tag,"influence");
-}
+#include "imperial_governance.inc.hpp"
 inline void ai(json& w,const std::string& tag){
     if(!enabled(w)||tag==text(w,"player_tag")||!owns(w,tag))return;
     bool fighting=false;for(const auto& war:obj(obj(w,"military"),"wars"))if(war.value("active",false)&&(text(war,"a")==tag||text(war,"b")==tag))fighting=true;

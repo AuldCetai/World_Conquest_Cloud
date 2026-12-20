@@ -22,6 +22,8 @@ inline json rows(const json& w,const std::string& scope,const std::string& id){
             if(num(entity,"advisor_infamy_decay")!=0)council["Monthly infamy reduction"]=num(entity,"advisor_infamy_decay");
         }
         for(const auto& [key,value]:council.items())if(value.is_number()&&value.get<double>()!=0)add("Council / "+key,{{"value",value}},"council");
+        const auto& court=obj(obj(w,"ronin_court"),"court");
+        if(text(court,"sponsor")==id)add("Imperial sponsor",{{"description","Monthly imperial support +0.05"},{"value",.05}},"council");
         if(num(entity,"corruption")>0)add("Corruption",{{"value",num(entity,"corruption")},{"description","Increases power costs."}},"modifier");
         if(num(entity,"inflation")>0)add("Inflation",{{"value",num(entity,"inflation")},{"description","Increases monetary costs."}},"modifier");
     }else if(scope=="province"){

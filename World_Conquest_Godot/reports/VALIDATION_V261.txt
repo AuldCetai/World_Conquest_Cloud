@@ -1,0 +1,39 @@
+WORLD CONQUEST v261 - FRONTIER DEMOGRAPHICS VALIDATION (2026-12-20)
+Data-only continuation of v260, Not-main source parent 36df532.
+
+Scope
+All 2,005 new frontier districts reviewed; 1,103 revised: north 447, Philippines 226,
+Vietnam 340, Taiwan 90. 619 mixed-culture and 812 mixed-religion records.
+Historical/cultural anchors retained; local shares are explicit design estimates.
+
+Focused checks
+- 6 unittest checks PASS: protected-world fingerprint, shares sum 100/palette,
+ nearby non-ferry minority anchors, chronological/local religion guards,
+ idempotence, valid Unicode culture/profile and province references.
+- 3 selector-preview unittest checks PASS after rebuilding current assets.
+- 28 production-native API checks PASS with the final data: four regional starts,
+ court/pool gates, mercenary hire, raw-byte save/load, old chart after new chart.
+ Reused regression_v260_regions.gd intentionally: native revision remains 260.
+- Changed/new Python sources compile, including the frontier compiler and figures.
+- Existing religious palette entries unchanged; 36 missing entries added, no exact
+ duplicate shades among the affiliations used in these districts.
+- Actual geometry, ownership, population/social fields, links, markets, metadata
+ and all pre-existing regions match the pre-update protected-world fingerprint.
+- Native DLL checksum identical to v260. No C++/GDScript runtime code changed;
+ no unnecessary native rebuild or unrelated historical suite.
+
+Failure accounting
+An encoding mismatch in initial authored Tay/Muong profile keys was caught during
+figure/data inspection and corrected. A regression now verifies every profile key
+matches a real culture and Tay districts use the intended spirit-practice profile.
+No remaining failures in the final checks above. Existing Godot Windows root-
+certificate-store warning remains in native_regions.log; it is not newly introduced.
+
+No new GUI verification, pan/zoom benchmark, whole-campaign performance test or
+GT510 acceptance is claimed. Comparison figures are offline retained-polygon
+visualizations, not GUI screenshots. Location/geometry count and preview dimensions
+remain at v260 levels. Save format world-conquest-godot-1 unchanged. Existing saves
+retain their own affiliations; use a new chronicle for this authored setup.
+
+Sources and per-region caveats: reports/FRONTIER_DEMOGRAPHICS_V261.md.
+Figures/changes.csv and native evidence: reports/frontier_demographics_v261/.

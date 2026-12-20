@@ -121,6 +121,11 @@ inline bool can_apply(const json& w,const string& tag,const json& effects,const 
                 !building_allowed(w,tag,source,ref,int(value)))return false;
         }else if(kind=="innovation_unlock"){
             if(!changes.insert("tech:"+ref).second || !innovation_allowed(w,tag,ref))return false;
+        }else if(kind=="imperial_favor"){
+            const auto ruler=text(obj(c,"household_people"),"ruler");
+            const auto home=obj(ps,text(c,"capital"));
+            static const std::set<string> regions={"Hokkaido","Tohoku","Kanto","Chubu","Kansai","Chugoku","Shikoku","Kyushu and islands","Japan"};
+            if(!regions.count(text(home,"region")) || text(c,"government_type")!="monarchy" || !obj(obj(w,"people"),"records").contains(ruler) || (value!=1.&&value!=-1.) || num(effect,"duration_months")<1.)return false;
         }else if(kind=="army_limit_flat" || kind=="trade_bonus_pp"){
             if(num(effect,"duration_months")<1.)return false;
         }else return false;
@@ -278,6 +283,13 @@ inline string apply(json& w,const string& tag,const json& effects,const json& co
             }
             totals_changed=true;
             add(text(p,"name",province)+"  "+delta_text(value)+" "+key);
+        }else if(kind=="imperial_favor"){
+            auto& modifiers=w["people"]["records"][text(obj(c,"household_people"),"ruler")]["modifiers"];
+            if(!modifiers.is_object())modifiers=json::object();
+            modifiers.erase(value>0?"ire_of_the_emperor":"favor_of_the_emperor");
+            const auto id=value>0?"favor_of_the_emperor":"ire_of_the_emperor";
+            modifiers[id]={{"name",value>0?"Favor of the Emperor":"Ire of the Emperor"},{"description",value>0?"Monthly imperial support +0.25":"Monthly imperial support -0.25"},{"value",value*.25},{"expires_month",month+int(num(effect,"duration_months"))},{"icon","council"}};
+            add(text(effect,"text_en",id));
         }else if(kind=="trade_bonus_pp" || kind=="army_limit_flat"){
             const int duration=int(num(effect,"duration_months"));
             c["jp_event_modifiers"][event_id][kind]={{"value",int(value)},{"expires_month",month+duration}};

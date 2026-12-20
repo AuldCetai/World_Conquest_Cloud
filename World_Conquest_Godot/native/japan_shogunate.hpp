@@ -4,6 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <set>
 #include "frontier.hpp"
 
 namespace wc::jp_shogunate {
@@ -11,6 +12,16 @@ using json=nlohmann::json;
 inline constexpr const char *kyoto="JPN-000632";
 inline constexpr int force_bonus=1800;
 inline constexpr int tariff_pct=2;
+inline bool japanese_capital(const json& w,const std::string& tag){
+    const auto countries=w.find("countries"),provinces=w.find("provinces");
+    if(countries==w.end()||provinces==w.end()||!countries->contains(tag))return false;
+    const auto& c=countries->at(tag);const auto capital=c.find("capital");
+    if(capital==c.end()||!capital->is_string())return false;
+    const auto home=provinces->find(capital->get<std::string>());
+    if(home==provinces->end())return false;
+    static const std::set<std::string> regions={"Hokkaido","Tohoku","Kanto","Chubu","Kansai","Chugoku","Shikoku","Kyushu and islands","Japan"};
+    return regions.count(home->value("region",std::string{}))>0;
+}
 
 // The office follows title to Kyoto, not an army's temporary occupation.
 // Resolving against the map also handles annexations and older campaigns.
@@ -22,7 +33,7 @@ inline std::string holder(const json& world) {
     const auto model=world.find("ronin_court");
     if(model!=world.end() && model->contains("court") && model->at("court").contains("title_holder")){
         const auto tag=model->at("court").value("title_holder",std::string{});
-        if(tag.empty()||tag=="JJOS"||!countries->contains(tag)||frontier::external(countries->at(tag)))return {};
+        if(tag.empty()||tag=="Neutral"||!countries->contains(tag))return {};
         // Most callers are bilateral opinion checks. A valid home seat proves
         // survival immediately. During a capital transfer retain the full scan.
         const auto& country=countries->at(tag);
@@ -37,7 +48,7 @@ inline std::string holder(const json& world) {
     const auto seat=provinces->find(kyoto);
     if(seat==provinces->end() || !seat->value("habitable",false))return {};
     const auto tag=seat->value("owner",std::string{});
-    return tag.empty() || tag=="Neutral" || tag=="JJOS" || !countries->contains(tag) || frontier::external(countries->at(tag)) ? std::string{} : tag;
+    return tag.empty() || tag=="Neutral" || !countries->contains(tag) ? std::string{} : tag;
 }
 
 // Each clan gets one field army. The capital's barracks are sized in the
@@ -62,8 +73,8 @@ inline void assess(const json& world,json& owners) {
     long long total=0;
     int count=0;
     for(auto& [clan,row]:owners.items()) {
-        // Independent regional courts are outside the bakufu levy.
-        if(clan==tag || clan=="Neutral" || clan=="JJOS" || frontier::external_realm(world,clan))continue;
+        // Joseon and the Ming commanderies are outside the bakufu levy.
+        if(clan==tag || clan=="Neutral" || ((clan=="JJOS" || frontier::external_realm(world,clan))&&!japanese_capital(world,clan)))continue;
         const auto due=charge_cents(row);
         row["shogun_tariff"]=-due/100.;
         total+=due;
@@ -71,7 +82,7 @@ inline void assess(const json& world,json& owners) {
     }
     owners.at(tag)["shogun_tariff"]=total/100.;
     for(auto& [clan,row]:owners.items()) {
-        if(clan=="Neutral" || clan=="JJOS" || frontier::external_realm(world,clan))continue;
+        if(clan=="Neutral" || ((clan=="JJOS" || frontier::external_realm(world,clan))&&!japanese_capital(world,clan)))continue;
         row["shogun_tag"]=tag;
         row["shogun_payers"]=count;
     }
@@ -106,7 +117,7 @@ inline void validate(const json& rows, const json& world = json()) {
             throw std::invalid_argument("Invalid shogunate receipt.");
         const auto& tag=row.at("shogun_tag").get_ref<const std::string&>();
         if(tag.empty() || tag=="Neutral" || clan=="Neutral" || !rows.contains(tag) ||
-           frontier::external_realm(world,clan) || frontier::external_realm(world,tag) ||
+           (frontier::external_realm(world,clan)&&!japanese_capital(world,clan)) || (frontier::external_realm(world,tag)&&!japanese_capital(world,tag)) ||
            (!recipient.empty() && recipient!=tag))
             throw std::invalid_argument("Invalid shogunate recipient.");
         recipient=tag;

@@ -37,7 +37,7 @@ inline void country_initialize(json& w,const json& rules){
     if(w.contains("country_model")&&(!w["country_model"].is_object()||w["country_model"].value("version",0)!=1))throw std::invalid_argument("Saved country model unsupported.");
     if(w.contains("government_model")&&(!w["government_model"].is_object()||w["government_model"].value("version",0)!=1))throw std::invalid_argument("Unsupported saved government model.");
     const bool upgrade=!w.contains("country_model"),government_upgrade=!w.contains("government_model");w["country_rules"]=rules;w["country_model"]={{"version",1}};
-    for(auto& item:w["countries"].items()){auto& c=item.value();c["ignore_values_requirements"]=systems::text(w,"id")=="japan_1400";
+    for(auto& item:w["countries"].items()){auto& c=item.value();c["ignore_values_requirements"]=false;
         if(!c.contains("reform_award_year"))c["reform_award_year"]=int(systems::num(systems::obj(w,"date"),"year",1400));
         if(!c.contains("professionalism"))c["professionalism"]=0.;
         for(const auto key:{"enacted_laws","law_days","values_base","reforms","reform_days"}){if(!c.contains(key))c[key]=json::object();if(!c[key].is_object())throw std::invalid_argument("Invalid country law/value state.");}

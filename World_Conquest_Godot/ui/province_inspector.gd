@@ -111,7 +111,7 @@ func show_province(view: Dictionary) -> void:
 	_update_preview(province)
 	_update_environment_icons(province, prior)
 	for key: String in ["region", "area", "market", "resource"]:
-		_put(key, _text(province.get(key)))
+		_put(key, _text(province.get("area_name",province.get(key))) if key=="area" else _text(province.get(key)))
 	_sync_titles(province)
 	# Rebuilt title buttons also need the terrain restriction. Ordinary
 	# passable-to-passable updates need no recursive button traversal.
@@ -172,11 +172,12 @@ func show_province(view: Dictionary) -> void:
 			_sync_jobs(view.get("jobs", {}))
 		var demographics: Dictionary = province.get("demographics", {})
 		if not reuse_sections or prior.get("demographics", {}) != demographics:
-			_cultures.hide() # Culture is fixed and hidden on the Japan branch.
+			_cultures.show()
+			_sync_parts(_cultures, _culture_rows, demographics.get("cultures", {}))
 			_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
 			_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
 			for kind: String in _charts:
-				if kind != "cultures": _charts[kind].configure(demographics.get(kind, {}))
+				_charts[kind].configure(demographics.get(kind, {}))
 			_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
 	else:
 		_buildings.hide()
@@ -652,8 +653,8 @@ func _update_preview(province: Dictionary) -> void:
 			_image.texture = _asset(path) if not path.is_empty() else null
 	if _missing_image==null:_missing_image=missing_art_label(_image)
 	_missing_image.visible=_image.texture==null
-	_missing_image.text=""
-	_missing_image.tooltip_text=""
+	_missing_image.text="Missing texture\n"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
+	_missing_image.tooltip_text="res://assets/ui/terrain/"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
 
 func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> void:

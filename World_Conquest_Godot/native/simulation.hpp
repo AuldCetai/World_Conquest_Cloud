@@ -70,7 +70,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 259}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 260}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -195,7 +195,7 @@ public:
         if(command=="repay_loan")return record(state_finance::repay(state,player,in.value("loan",std::string{})));
         if(command=="bankruptcy")return record(state_finance::bankrupt(state,player));
         if(command=="actors")return actors::view(state,player,in.value("target",id));
-        if(command=="advisor")return record(actors::advisor(state,player,in.value("action",std::string{}),in.value("person",std::string{})));
+        if(command=="advisor")return record(actors::advisor(state,player,in.value("action",std::string{}),in.value("person",std::string{}),in.value("specialty",std::string{})));
         if(command=="agent_task")return record(in.value("action",std::string("start"))=="cancel"?actors::cancel(state,player,in.value("task",std::string{})):actors::start(state,player,in.value("type",std::string{}),in.value("target",id)));
         if(command=="decision")return record(actors::decision(state,content_rules,player,in.value("decision",std::string{})));
         if(command=="clan")return people::house::view(state,player);
@@ -861,7 +861,7 @@ private:
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
             {
-                if(!frontier::external_realm(state,tag)){jp_service::court_ai(state,tag);jp_service::ai(state,tag);}
+                jp_service::court_ai(state,tag);jp_service::ai(state,tag);
                 ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
             }
         if(!settled.empty()){

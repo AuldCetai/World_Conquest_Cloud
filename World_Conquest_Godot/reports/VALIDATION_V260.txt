@@ -1,0 +1,67 @@
+WORLD CONQUEST v260 - VALIDATION (2026-12-20)
+Project Sengoku / Not-main. Fetched source parent: 36df532.
+
+Final focused results
+- Native regression_v260.cpp: 163 checks PASS (clang++ C++20 -O1 -static).
+- Actual production native API regional fixture: 28 checks PASS. Four frontier
+  starts, court/pool gates, mercenary hire, raw-byte save/load, old 663-location
+  chart after expanded chart. Installed DLL revision 260 verified.
+- Actual Godot/OpenGL UI fixture: 16 checks PASS at 1280x800 on Intel Iris Xe.
+  Dynamic tooltip, sea pick, restored tabs, bounded Court, claimant/deposition,
+  army actions/units/missing-image notice, immediate General hire refresh.
+- Python unittest: 5 demographic/Area/ID checks and 3 selector preview checks PASS.
+- AI command registry: 91 commands classified. This is coverage metadata, not
+  evidence that every command has an autonomous planner. Upstream expeditions
+  remain player-only, explicitly recorded as interface commands.
+- New Python tools compile; native C++ extension built -O2 -DNDEBUG -static -shared.
+- Godot asset import completed successfully. Final GUI has no script, shader or
+  missing-import errors. Existing Windows root-certificate-store warning remains.
+- 8,067 province IDs and coordinates, geography/travel links, ownership, water,
+  impassability and market assignments match the fetched frontier chart.
+- No province geometry/borders or IDs rebuilt by this continuation.
+
+Failure accounting
+- A pre-existing dependent-template Clang error in province_ram.hpp was fixed
+  with the required template keyword; no gameplay formula changed.
+- Initial merge checks exposed an upstream frontier blanket gate that blocked
+  requested mercenary access. Removed in favor of shared geographic gates;
+  explicit frontier view/hire regression now passes.
+- First native save/load fixture manually crossed a month without updating its
+  HUD accounting; fixture corrected without weakening save validation.
+- First Godot save/load fixture decoded/re-encoded JSON, losing integer types;
+  corrected to production's raw-save-byte path. All four regional and old-chart
+  restores now pass. Production serialization was unchanged.
+- Fresh GitHub flag imports were absent from the local cache; imported, then
+  reran the actual GUI successfully. Existing .import work was preserved.
+- An early GUI icon/text layout problem was corrected with icon-only action
+  buttons and accessibility/tooltips. Final screenshot inspected.
+- An early new event-modifier null-object erase was corrected; native event
+  favor fixture passes. No remaining failure in the final checks above.
+- The full historical/frontier suites were not run. An exploratory upstream
+  frontier C++ run stopped at the now-corrected pool gate; its full voyage/story
+  suite is not claimed as passed. Focused regional checks cover this integration.
+
+Short tick smoke - not paired performance acceptance
+40 consecutive days, seed 20261219, 8,067 locations, JASH, current event catalogs.
+Production native advance including compact snapshot/serialization; excludes
+Godot JSON decode, UI and rendering. Concurrent compilation/GUI tests finished.
+Mean 106.78 ms; median 89.18 ms;
+p95 201.66 ms; worst 305.06 ms.
+No claim of a percentage improvement or one-hour stability follows from this.
+The map, population and starting buildings differ from prior measurements.
+
+Performance/compatibility limits
+Active chart 8,067 locations / 7,889 land exceeds prior measured 6,062-location
+workload. Selector preview 5120x3318; one RGBA texture 67,952,640 bytes. China/Korea
+now contain 1,337 small Areas. No graphics budget increased. No new GT510 or
+whole-campaign/pan/zoom acceptance claim. Actual GUI evidence is a narrow Iris Xe
+check, not verification of every event/war outcome or all mapmodes.
+
+Format world-conquest-godot-1, storage identity and existing save fields retained.
+Start a fresh chronicle for the updated population/cultures/Areas. Saved campaigns
+keep their own demographics/Areas. New service fields are optional/once-only.
+
+Evidence: reports/v260/*.log, native.txt, tick_smoke.json and UI screenshots.
+Data before/after: reports/east_asia_v260/*.png, EAST_ASIA_V260.md.
+Integration comparison: reports/GITHUB_RECONCILIATION_V260.md.
+No remote push, baseline-worktree change or release ZIP.
