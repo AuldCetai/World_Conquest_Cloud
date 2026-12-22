@@ -1,0 +1,42 @@
+{
+  "version": 267,
+  "date": "2026-12-22",
+  "branch": "Not-main",
+  "native_revision": 264,
+  "province_setup_revision": 265,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": false,
+  "checks": {
+    "python_tests": 2,
+    "text_assertions": 12,
+    "actual_gui_assertions": 13,
+    "content_files_audited": 29,
+    "non_ascii_letters_covered": 57,
+    "province_label_records": 5127,
+    "area_label_records": 1539,
+    "python_compilation": "passed"
+  },
+  "files_sha256": {
+    "project.godot": "30352f9e17e5c48a343de8bca177fbe6d89f63a4c09587b4a4947560924e8071",
+    "ui/localization.gd": "83491f9459e2641027a30ad6cd1b7e199b2fade84c3f9951942424bf10466d70",
+    "ui/game_preferences.gd": "0fe9e6d1236259d0b74622c80f69904fb0a5cca650666097614860304d12630d",
+    "ui/nation_map_labels.gd": "9d04845d48b1415376f2705f7376fbe5625b7739a74e9df57dbb888bec50c63e",
+    "ui/family_graph.gd": "a2b04baf5de47f89d5abe7277ccb75c914f1895ff7f900af666e5d049ec33155",
+    "ui/battle_board.gd": "c0bbcd9f41f32f9b98ff4b21ae02114a045ac00f0f4a418785d553c6597e3720",
+    "ui/japan_combat_log.gd": "bba11c28a8eb3c2d03a273adc6e7bc0d03a32ff96270fd2859f86e97a3a4bfd9",
+    "map/overlay_layer.gd": "a468e36aee9ebac09d8bcce901c23fe5fee794dd4ae994bc6fc857e0c39767b3",
+    "map/static_location_labels.gd": "064a49123034a1b90ccc5e5974f304ab4e36172e9ec7dad6ed69ade796ed6b90",
+    "map/japan_army_badge.gd": "7948541de2506ebfa602cd53f562cf415cb3825bc0401f1e7c4035167716c77d",
+    "map/japan_recruitment.gd": "835cf53dca2100f42c45d90e443df417b39a3eb4dc37bd19cdab8a3e7fc33360",
+    "map/japan_construction.gd": "2b6972ee50cd01d0dd8a559a813c0ecf2d1e98a77dc12fc7a10c5e4c061c4175",
+    "map/japan_harbor_layer.gd": "7f551703e8b6ba895688177e91dcc8dc2f5fcc2092613ab4860575a9e0a36cf4",
+    "data/localization/english_transcription.json": "233bf4f4daf2d68dc1edeafc9f575a08e66d50c808f9075deb5130163b27760b",
+    "tools/build_english_transcription.py": "e47e883fb6639357f4c7b51c1c9cadd14d1c787e0fc3809ca54d4f63836130ec",
+    "tools/test_english_transcription.py": "42670ea0ac589fafef072dea168f46eb0f94c6d8dc47c16e94262637936551b4",
+    "tools/regression_english_v267.gd": "12965fb9f6c8d0e613f0593d014ac7daf809c141f71e7f412d4d70e24e9f7839",
+    "tools/regression_english_ui_v267.gd": "eb4ab9ee35066218bad9263afe7198a62f872c37dbe823f80753730938f3cf47",
+    "data/scenarios/japan_1400/campaign_frontier.json": "f3320bf94854d8430af6953aca718943223dbff0659b9a9eeb3d86d312ab0edf",
+    "bin/world_conquest.dll": "2b80e74fb223d26c1b380c0cd8582ab76231f96d4ebe98daf5360160a7a41643"
+  },
+  "validation": "reports/VALIDATION_V267.txt"
+}

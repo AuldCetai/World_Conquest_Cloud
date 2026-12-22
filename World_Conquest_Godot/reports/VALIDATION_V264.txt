@@ -1,0 +1,65 @@
+PROJECT SENGOKU v264 - FOCUSED VALIDATION - 22 December 2026
+Branch Not-main; source parent 0924f501360359c0fb10d61fdb2b4560e8e459db.
+
+FINAL RESULTS
+- Production native build passed (portable clang++, registry 91 commands).
+  Registry coverage is not evidence that every AI behavior was exercised.
+- 26 focused native assertions passed, fixture tools/regression_v263.cpp using
+  final v264 headers. Includes Country API axes/Value shifts, law/reform effects,
+  Adventurer duration/reservation/cancel/exploration and frontier compact release.
+- 64 actual Windows/OpenGL UI assertions passed: final production DLL revision
+  264, full rebuilt map, fog default, all inland national edge batches, sidebar
+  icon bounds, Values labels, water picking and hidden-land ocean fall-through.
+  Intel Iris Xe, GL3.3, actual 1600x900 window; disposable paused campaign.
+  Screenshots and log: reports/v264_ui/. Not a complete interactive playthrough.
+- 7 production-native headless campaign checks passed: start, 32 days including
+  monthly calculation, current save/load, Values after load, old setup starts in
+  isolated fixture and its save is explicitly refused against the new map.
+- 8 focused unittest tests passed in tools/test_regional_density_v264.py: counts,
+  IDs, population per owner, capital/Area/market/link references, geometry/hashes,
+  coastal network and minimum cells, exact water partition, binary road lookup
+  slots, PNG references. No historical/unrelated broad test suite run.
+- 4 focused pixel unittests passed in tools/test_siberian_terrain.py. Actual GPU
+  captures cover nine original/current cases, 45 warmups and 600 presented-frame
+  intervals each. Same draw calls/texture bytes, pixel-identical south control,
+  changed northern detail with preserved mean palette and seasonality.
+- Changed Python helpers compiled. Actual UI/campaign/probe loads validate their
+  GDScript paths. The project version is 264 and native revision is 264.
+
+COMPATIBILITY AND DATA
+6686 locations = 5153 land + 1533 water. Population 80970640 preserved exactly,
+including each owner's subtotal. New campaign required, old saves refused by
+province-set validation. Save container world-conquest-godot-1 unchanged. Original
+storage identity unchanged. Snapshot and retired-ID CSV are documented in README.
+The water audit finds 0.11755 square map units of sub-grid hairline slivers where
+published picking rings fill old hairline holes/round independently of exact WKB.
+No overlap has width 0.0004 map units (0.0048 screen pixels at 12x); water cells
+have no positive-area mutual overlap beyond numeric tolerance. No micro sea zones.
+Road/sailing geometry retained; all 75 shipping routes remain. Status lookup grows
+by 512 bytes, to 1024 bytes. PNG flag cache retains 256x171 thumbnail bounds.
+
+PERFORMANCE SCOPE
+Unpaired actual paused/revealed Siberian UI view: 279 draw calls, 424179777 texture
+bytes (404.5 MiB). No whole-map improvement inferred and no graphics budget raised.
+Isolated shader median timings vary -30% to +47%; Lena July rose 1.075 -> 1.581ms,
+p95 1.333 -> 2.266ms. Recorded warning; not whole-game/GT510 acceptance.
+Headless 32-day smoke (including snapshots and events handled between days):
+median 125.6405ms, p95 205.182ms, max 257.008ms. Unpaired, not a speedup claim.
+
+FAILURE ACCOUNTING
+- Existing: Windows root-certificate-store warning appears in native Godot runs;
+  it does not prevent these fixtures. Missing early_kansai_army.png retains the
+  intended missing-texture placeholder; no illustration was fabricated.
+- Confirmed regression repaired: native Country API stripped all Japan Values
+  axes/law/reform requirements, despite the UI tab being visible.
+- Development failures caught and fixed: new water missing required continent
+  field; generic remapping deduplicating positional road slots; PNG loader paths;
+  tiny precision contacts splitting the water exploration graph; action flow
+  stretching the sidebar. Final reruns passed.
+- The first campaign fixture failed because it did not answer modal events, so
+  days correctly stopped. The harness now answers events before the next day.
+- The first exact-water test treated sub-grid picking/WKB slivers as broad land
+  overlap. Inspection measured their width; final test bounds total area AND
+  disallows any overlap wider than the documented sub-pixel tolerance.
+- Pre-existing thousands of generated .import changes and unrelated untracked
+  UIDs were preserved. No GitHub push, baseline-branch mirror or ZIP created.

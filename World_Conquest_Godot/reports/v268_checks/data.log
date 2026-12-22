@@ -1,0 +1,9 @@
+Physical coasts: 1204 retained plans: 976 new: 228
+test_all_physical_coasts_have_one_plan (__main__.ExpansionData.test_all_physical_coasts_have_one_plan) ... ok
+test_every_tag_has_supported_government (__main__.ExpansionData.test_every_tag_has_supported_government) ... ok
+test_starting_law_and_coring (__main__.ExpansionData.test_starting_law_and_coring) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.795s
+
+OK

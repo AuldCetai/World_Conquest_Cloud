@@ -96,6 +96,7 @@ static func rules() -> Dictionary:
 	var road_routes := FileAccess.get_file_as_string(road_file) if FileAccess.file_exists(road_file) else "{}"
 	return {"battle_rules_json":FileAccess.get_file_as_string("res://data/content/battle_rules.json"), "country_rules_json":FileAccess.get_file_as_string("res://data/content/country_governance.json"), "world_systems_rules_json": FileAccess.get_file_as_string("res://data/content/world_systems.json"), "economy_rules_json": FileAccess.get_file_as_string("res://data/content/trade_type_1.json"),
 		"trade_roads_json": road_routes,
+		"coastal_ports": read_json("res://data/scenarios/japan_1400/coastal_ports.json").get("coastal_provinces",[]),
 		"japan_irrigation": preload("res://map/japan_waterworks.gd").capacities(),
 		"japan_technologies_json": FileAccess.get_file_as_string("res://data/content/japan_technologies.json"),
 		"construction_rules_json": FileAccess.get_file_as_string("res://data/content/construction.json"),

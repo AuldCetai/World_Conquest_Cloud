@@ -36,7 +36,7 @@ func sync() -> void:
 	var token: String = "highway" if current==2 else "post" if current==1 else "stone" if entry.name=="Stone Road" else "dirt"
 	if token != _icon_token or icon == null:
 		_icon_token = token
-		icon = app._texture("res://assets/ui/roads/"+token+".svg")
+		icon = app._texture("res://assets/ui/roads/"+token+".png")
 	disabled = not offer.get("can_upgrade",false)
 	var shortage: bool = disabled and str(offer.get("reason","")).begins_with("Insufficient gold")
 	if shortage != _resource_shortage:

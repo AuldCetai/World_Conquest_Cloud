@@ -13,6 +13,8 @@ func _init() -> void:
 	face.hinting = TextServer.HINTING_LIGHT
 
 func dimensions(caption: String, eta: String, pixels: int) -> Vector2:
+	caption=preload("res://ui/localization.gd").text(caption)
+	eta=preload("res://ui/localization.gd").text(eta)
 	var width := ceilf(face.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x)
 	var extra := 0. if eta.is_empty() else ceilf(face.get_string_size(eta,HORIZONTAL_ALIGNMENT_LEFT,-1,DAYS_SIZE).x)+26.
 	return Vector2(maxf(width,27.) + 47. + (pixels-15)*3.,extra)
@@ -37,6 +39,7 @@ func _plate(canvas: Control, rect: Rect2, lacquer: Color, edge: Color, selected:
 			canvas.draw_circle(center,1.65,INK)
 
 func _text(canvas: Control,text: String,rect: Rect2,pixels: int,colour: Color) -> void:
+	text=preload("res://ui/localization.gd").text(text)
 	var y := rect.position.y+(rect.size.y+face.get_ascent(pixels)-face.get_descent(pixels))*.5
 	canvas.draw_string(face,Vector2(rect.position.x,roundf(y)),text,HORIZONTAL_ALIGNMENT_CENTER,rect.size.x,pixels,colour)
 

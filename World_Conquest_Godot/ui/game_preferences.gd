@@ -122,6 +122,8 @@ func apply(host: Control, options: Dictionary, display: bool = true) -> void:
 	values = normalize(values.merged(options, true))
 	preload("res://ui/localization.gd").set_language(values.language)
 	if host.get("_realm_text")!=null:host._realm_text.language_changed()
+	var label_map=host.get("world_map")
+	if is_instance_valid(label_map) and is_instance_valid(label_map.overlay_layer):label_map.overlay_layer.refresh_label_language()
 	if display:
 		Engine.max_fps = values.fps
 		if DisplayServer.get_name() != "headless" and host.is_inside_tree():

@@ -38,7 +38,7 @@ func configure(host: Control) -> void:
 	image=TextureRect.new();image.name="ArmyImage";image.custom_minimum_size.y=Province.PREVIEW_HEIGHT;image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;frame.add_child(image)
 	missing_image=Province.missing_art_label(image)
 	summary=app._label(self);summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	var actions:=HFlowContainer.new();actions.name="ArmyActions";add_child(actions)
+	var actions:=GridContainer.new();actions.columns=6;actions.name="ArmyActions";add_child(actions)
 	_replenish=app._button(actions,"Replenish lead",func():app._act("replenish",{"army":app.selected_army}),false)
 	app._army_order_buttons.append(_replenish)
 	app._army_order_buttons.append(app._button(actions,"Retreat lead",func():app._act("retreat",{"army":app.selected_army}),false))
@@ -76,16 +76,25 @@ func configure(host: Control) -> void:
 		_recruit_rows[kind] = {"minus": minus, "plus": plus, "quantity": quantity}
 	_recruit_commit = app._button(_recruit_panel, "Queue Reinforcements", _queue_reinforcements, false)
 	_recruit_commit.name = "QueueReinforcements"
-	_recruit_commit.icon=app._texture("res://assets/ui/army_actions/recruit.svg")
+	_recruit_commit.icon=app._texture("res://assets/ui/army_actions/recruit.png")
 	_recruit_commit.expand_icon=true
 	_recruit_commit.add_theme_constant_override("icon_max_width",26)
 	_recruit_status = app._label(_recruit_panel)
 	_recruit_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_recruit_sites = app._label(_recruit_panel)
 	_recruit_sites.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var peasants:=preload("res://ui/peasant_service.gd").new();add_child(peasants);peasants.configure(app)
+	var peasants:=preload("res://ui/peasant_service.gd").new();add_child(peasants);peasants.configure(app,actions)
 	_view_button=app._button(actions,"Current units",func():show_units=not show_units;show_selection(_selection),false)
 	_style_actions(actions)
+	for all_here in [false,true]:
+		var merge: Button=app._button(actions,"",func():app._merge_sidebar_armies(all_here),false)
+		merge.name="MergeAllArmies" if all_here else "MergeSelectedArmies"
+		merge.icon=app._texture("res://assets/ui/army_actions/merge_all.png" if all_here else "res://assets/ui/army_actions/merge.png")
+		merge.tooltip_text="Merge all own armies at this location" if all_here else "Merge selected armies"
+		merge.accessibility_name=merge.tooltip_text
+		merge.expand_icon=true;merge.add_theme_constant_override("icon_max_width",30)
+		merge.custom_minimum_size=Vector2(44,44)
+		app._army_order_buttons.append(merge)
 	cards=VBoxContainer.new();cards.name="SelectedArmyCards";add_child(cards)
 
 
@@ -301,10 +310,10 @@ func show_selection(selected: Array) -> void:
 			var label := "Supply from %s" % capital_name if not home.is_empty() else "Supply"
 			lines.append("%s · %.0f%% · %d links · %d upgraded provinces" % [label,100.*supply.efficiency,supply.links,supply.improved] if supply.connected else label+" cut off · no replacements")
 			var requested := bool(army.get("request_replacements",false))
-			lines.append("At rest  +%.2f morale points/day · %.2f men/day per depleted regiment" % [100.*supply.morale_gain,supply.replacement_rate])
+			lines.append("At rest  +%.2f morale points/day · %.2f men/day per depleted regiment" % [100.*supply.morale_gain,minf(200.,30.*float(supply.replacement_rate))])
 			if requested:
 				var country: Dictionary=app.state.countries.get(army.owner,{})
-				var wait := "Delivering replacements"
+				var wait := "Awaiting monthly replacement delivery"
 				if not army.get("replacement_home",false): wait="Replacements paused · own core province required"
 				elif not supply.connected: wait="Replacements paused · supply cut off"
 				elif army.status not in ["stationed","visiting"]: wait="Replacements paused · army must rest"
@@ -313,7 +322,7 @@ func show_selection(selected: Array) -> void:
 				lines.append(wait)
 			if id == app.selected_army:
 				_replenish.accessibility_name="Stop refills" if requested else "Replenish lead"
-				_replenish.tooltip_text="Stop requesting replacements." if requested else "Refill surviving regiments while at rest. Each replacement costs one manpower and 0.01 gold before inflation. Better roads from the capital speed up delivery."
+				_replenish.tooltip_text="Stop requesting replacements." if requested else "Refill surviving Peasant regiments monthly while at rest on owned core land. Each replacement costs one manpower and 0.01 gold before inflation. Better roads from the capital speed up delivery."
 		var travel: Dictionary = army.get("travel", {})
 		if not travel.is_empty():
 			var provinces: Dictionary = app.world_map.data.provinces
@@ -368,8 +377,9 @@ func _style_actions(actions: Control) -> void:
 	var keys := ["replenish", "retreat", "stop", "general", "commands", "recruit", "units"]
 	var index := 0
 	for button: Button in actions.get_children():
+		if button.has_meta("peasant_action"):continue
 		var key: String=keys[mini(index,keys.size()-1)]
-		button.icon=app._texture("res://assets/ui/army_actions/"+key+".svg")
+		button.icon=app._texture("res://assets/ui/army_actions/"+key+".png")
 		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
 		button.accessibility_name=button.text
 		button.tooltip_text=button.text

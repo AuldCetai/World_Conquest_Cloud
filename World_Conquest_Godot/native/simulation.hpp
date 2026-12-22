@@ -32,6 +32,7 @@
 #include "frontier_settlement.hpp"
 #include "frontier_storms.hpp"
 #include "ming.hpp"
+#include "expansion_governance.hpp"
 
 namespace wc {
 class Simulation {
@@ -70,7 +71,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 260}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 268}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -205,6 +206,8 @@ public:
         if(command=="hire_person" && state.at("id")=="japan_1400" && in.value("role",std::string{})=="admiral")return record(jp_maritime::hire(state,player,economy_rules));
         if(command=="character")return modifier_view::person(state,in.value("person",std::string{}));
         if(command=="modifiers")return {{"ok",true},{"modifiers",modifier_view::rows(state,in.value("scope",std::string("country")),in.value("id",player))}};
+        if(command=="fishing_expedition")return record(expansion::fish(state,player,id));
+        if(command=="mandate_reform")return record(expansion::reform(state,player,in.value("tier",0)),true);
         if(command=="imperial_court")return jp_service::court_view(state,player);
         if(command=="imperial_order")return record(jp_service::court_order(state,player,in.value("action",std::string{})),true);
         if(command=="peasant_levy")return record(mobilization::raise(state,player,in.at("province"),in.value("impress",false)));
@@ -221,12 +224,7 @@ public:
         if(command=="marriage_options")return {{"ok",true},{"reason",people::royal_marriage_block(state,player,in.value("country",std::string{}))}};
         if(command=="hire_person")return record(people::hire(state,player,in.value("role",std::string{})));
         if (command == "country"){
-            auto display=country_rules;if(state.value("id",std::string{})=="japan_1400"){
-                display["axes"]=json::array();
-                for(auto& category:display["categories"])for(auto& law:category["laws"]){law.erase("values");law.erase("requires_values");}
-                for(auto& government:display["government_reforms"])for(auto& tier:government)for(auto& reform:tier){reform.erase("values");reform.erase("requires_values");}
-            }
-            return {{"ok",true},{"country",state["countries"][player]},{"rules",display}};
+            return {{"ok",true},{"country",state["countries"][player]},{"rules",country_rules}};
         }
         if (command == "enact_law")return record(country_enact_law(state,player,in.at("category"),in.at("law")));
         if (command == "road_quote"){
@@ -419,7 +417,7 @@ private:
             economy_rules["buildings"]["Harbor"]=std::move(spec);
             for(const auto& id:economy_rules.at("japan_coast"))economy_rules["_harbor_sites"][id.get<std::string>()]=true;
         }
-        if(japan)economy_japan_buildings(economy_rules);
+        if(japan){economy_japan_buildings(economy_rules);const auto coasts=in.value("coastal_ports",json::array());if(!coasts.empty()){economy_rules["_harbor_sites"]=json::object();economy_rules["_physical_coasts"]=true;for(const auto& id:coasts)economy_rules["_harbor_sites"][id.get<std::string>()]=true;}}
         if (in.contains("war_rules_json") && in.at("war_rules_json") != "") war_rules = exact_input(in, "war_rules");
     }
 
@@ -462,8 +460,10 @@ private:
             base["market_centres"].update(regional.at("market_centres"));
             base["routes"].update(regional.at("routes"));
         }
+        if(economy_rules.value("_physical_coasts",false))return;
         const auto& provinces=chart.at("provinces");
         for(const auto& [id,p]:provinces.items()) {
+            if(expansion::coastal(chart,p))economy_rules["_harbor_sites"][id]=true;
             if(!p.contains("region_pack")) continue;
             const auto zone=economy_detail::str(p,"sea_id","");
             if(zone.empty() || !p.value("habitable",false) || !provinces.contains(zone) ||
@@ -579,6 +579,7 @@ private:
                     return fail("Cannot appoint the opening commander of "+tag+".");
             }
         }
+        expansion::seed(incoming,economy_rules);
         peace_initialize(incoming);
         state = std::move(incoming);
         set_date();
@@ -596,11 +597,11 @@ private:
         // only known after the first finance pass, well after the levy seed.
         // Cap that seed before play, without granting recruits or touching saves.
         if (state.at("id") == "japan_1400") for (auto& [tag,crown] : state["countries"].items()) {
-            if (tag != "JJOS" && !frontier::external(crown)) continue;
+            if(tag=="Neutral")continue;
             const auto [capacity, recovery] = military_detail::limits(state, tag);
             crown["manpower_capacity"] = capacity;
             crown["manpower_daily"] = recovery;
-            crown["manpower"] = std::clamp(military_detail::number(crown, "manpower"), 0, capacity);
+            crown["manpower"] = capacity;
         }
         intelligence_update(state);
         remember_active_countries(state);
@@ -690,6 +691,8 @@ private:
                 }
             }
         }
+        if(restored.value("expansion_model_version",0)!=1)return fail("This save predates the population-reserve and settler model (v268). Start a new campaign; old saves have not been modified.");
+        settlers::validate(restored);
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
         bind_region_ports(map);
@@ -798,7 +801,7 @@ private:
             state_finance::refresh_if_needed(state);
             economy_refresh_trade_route_usage(state,economy_rules,true,live_accounts());
         }
-        if(calendar_day==1)jp_population::advance(state,economy_rules,month);
+        if(calendar_day==1){jp_population::advance(state,economy_rules,month);expansion::growth_reserves(state,month);expansion::month(state,month);}
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if(calendar_day==1){jp_service::court_month(state);jp_maritime::month(state,month,economy_rules);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month,live_accounts());
@@ -861,7 +864,7 @@ private:
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
             {
-                jp_service::court_ai(state,tag);jp_service::ai(state,tag);
+                jp_service::court_ai(state,tag);jp_service::ai(state,tag);expansion::ai(state,tag);
                 ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
             }
         if(!settled.empty()){
@@ -906,7 +909,7 @@ private:
         const int next = state.at("day").get<int>() + 1;
         state["day"] = next;
         set_date();
-        hud_monthly::begin_day(state);
+        hud_monthly::begin_day(state);expansion::daily(state);
         if(state.at("id")=="japan_1400")frontier_storms::daily(state);
         if(japanese_events.enabled() && state.at("date").at("day")==1)jp_effects::expire(state,month_index());
         if(japanese_research.enabled() && state.at("date").at("day")==1)japanese_research.begin_month(state);
@@ -1051,6 +1054,8 @@ private:
             result["province"]["storm_days"]=state.at("storm_recovery").at(id).get<int>()-state.at("day").get<int>();
             result["province"]["weather_effects"]=province_ram::weather_view(p);
         }
+        result["colonize"]={{"reason",actors::block(state,player,"colonize",id)},{"available",systems::num(systems::obj(systems::obj(state["countries"][player],"agent_summary"),"adventurer"),"available")>0}};
+        result["fishing"]={{"reason",expansion::fishing_block(state,player,id)},{"active",systems::obj(systems::obj(state,"fishing_expeditions"),player)}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
         if(state.at("id")=="japan_1400"){
@@ -1191,7 +1196,7 @@ private:
         types["military"] = military_summary(state, player);
         if(state.at("id")=="japan_1400"){
             const auto seat=jp_shogunate::holder(state);
-            auto mandate=ming::mandate(state);
+            auto mandate=expansion::mandate_view(state,player);
             if (!mandate.empty()) types["mandate"]=std::move(mandate);
             if(!frontier::member(countries.at(player)))
                 types["shogunate"]={{"tag",seat},{"rate",jp_shogunate::tariff_pct},

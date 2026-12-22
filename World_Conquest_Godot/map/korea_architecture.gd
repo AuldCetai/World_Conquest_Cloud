@@ -303,6 +303,7 @@ func _district(id: String, town: Dictionary, built: Dictionary, tier: int,
 		var cell: int = _kinds[kind]
 		var order := GROW.find(cell)
 		for stage in 4:
+			if stage>0 and kind in ["Mine","Harbor"]: break
 			if amount<int(_info.lot_thresholds[stage]) or (stage>0 and order<0): break
 			var index := cell if stage==0 else 33+(stage-1)*GROW.size()+order
 			var slot := int(slots[index])

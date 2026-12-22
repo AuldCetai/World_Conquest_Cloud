@@ -1,4 +1,5 @@
 shader_type canvas_item;
+uniform float sea_divisor=255.;
 render_mode unshaded;
 uniform sampler2D available : filter_nearest, repeat_disable;
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
@@ -10,7 +11,7 @@ varying float strength;
 void vertex() {
 	location = VERTEX;
 	float open = texelFetch(available,ivec2(int(round(COLOR.b*255.)),1),0).r;
-	float seen = texelFetch(available,ivec2(int(round(COLOR.g*255.)),0),0).r;
+	float seen = texelFetch(available,ivec2(int(round(COLOR.g*sea_divisor)),0),0).r;
 	strength = COLOR.r*open*seen;
 }
 void fragment() {

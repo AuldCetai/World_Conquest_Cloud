@@ -1,0 +1,64 @@
+REGIONAL REBUILD PIPELINE - v264 / 22 December 2026
+
+Scope: Project Sengoku, Not-main. Do not copy this setup to Office Universalis
+unless explicitly requested. All mutations are offline; never touch live saves.
+
+1. Save campaign, scenario index, all regional packs and flag sources together.
+   This release's input is C:/Riski/backups/province_setup_before_v264.
+   Record input hashes, regional counts, total/per-owner population and anchors.
+2. Select contiguous neighbours in the requested region and owner, protecting
+   capitals, market centres and impassable boundaries. Prefer compact merges of
+   small cells. Reject new holes or disconnected mainland fragments. Preserve
+   survivor IDs and names. Never deduplicate positional road lookup arrays.
+3. tools/regional_density_rebuild.py --apply publishes the v264 density targets
+   and shared coastal network as one coordinated operation. It refuses to run
+   on an already-v264 campaign. It uses Shapely 2.2, NumPy and Pillow, not SciPy.
+   Use the renderer Python environment. Its local checkpoint defaults to
+   .cache/regional_density_v264.json.z; WC_REBUILD_CHECKPOINT can override it.
+   A checkpoint is accepted only when its input campaign hash matches.
+4. Merge population, development, buildings, identity shares, cores and claims;
+   remap references in roads, service sites, events and regional metadata. Keep
+   positional lookup slots, even where several slots now point to one survivor.
+5. Rebuild sea cells from the physical land footprint, including uncharted land;
+   one Arctic zone, coastal bands and nearest-shore island connectors. Discard
+   precision-sized sea scraps. These links support exploration, not army transit.
+6. Node shared borders globally, resolve cross-pack IDs after all packs load,
+   regenerate water meshes and exact hole-preserving WKB audit data. Preserve
+   background textures and existing road/sailing geometry. Rebind fleet sight
+   cells with tools/remap_fleet_zones.py; keep sailing clocks and samples intact.
+7. tools/finalize_density_references.py repairs travel/Area/market references,
+   population profiles, water contacts, hashes and fleet sight metadata. The
+   rebuild calls it automatically. Standalone repair requires --snapshot and
+   the matching --checkpoint; do not combine unrelated setup generations.
+8. Rebuild the selector with tools/prepare_campaign_previews.py --scenario
+   japan_1400 after the final campaign write. Keep the other maps untouched.
+9. Run tools/test_regional_density_v264.py with unittest, compile changed Python,
+   and run the focused native/UI probes. Inspect before/after geometry figures
+   and actual UI captures. Confirm new save/load and rejection of the old map.
+10. Version the campaign's province_setup_revision and project/native revision;
+    update README, CHANGELOG, MEMORY, baseline and validation evidence. Structural
+    ID/count changes require a new campaign. Never silently migrate old saves.
+
+Reproducing v264 requires restoring the complete saved pre-v264 setup into an
+isolated checkout first. Do not restore only its campaign JSON over newer packs.
+The saved input contains original SVG references; use their converted PNG masters
+when reproducing with the current PNG-only loaders. The active current setup is
+data/scenarios/japan_1400/campaign_frontier.json plus polygons_current.json and
+the five region_modules. Original polygons/cache files are retained as sources,
+not used as a fallback for the changed map.
+
+Evidence: reports/regional_density_v264/summary.json, province_id_map.csv,
+current_provinces.csv and *_comparison.png. Geometry figures are offline views;
+reports/v264_ui holds actual Windows/OpenGL UI captures and focused logs.
+
+v265 sea-only follow-up
+tools/merge_coastal_seazones.py --apply --snapshot <saved-input-folder> merges
+the v264 coastal cells to 10% within contiguous named marine basins. It preserves
+the Arctic geometry/ID/name and the complete water footprint. It remaps only sea
+references, fishing sites and fleet visibility, reuses all land meshes and removes
+internal sea edges from the existing global ledger. Marine naming guides live in
+data/content/sea_localization.json. tools/draw_seazone_comparison.py --snapshot
+<saved-input-folder> creates before/after geometry figures. Run the focused
+tools/test_seazone_merge_v265.py and actual UI/save-load probes. The published v265
+setup requires a new campaign. Never rerun the v264 compiler on the current map;
+its guard now refuses every published province_setup_revision >=264.

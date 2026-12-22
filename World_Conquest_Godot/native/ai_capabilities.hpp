@@ -107,9 +107,12 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
     if(!w.contains("jp_research_month") && num(c,"treasury")>140)for(const auto& tech:content.at("technologies")){
         auto answer=country_research(w,content,tag,tech.at("id"));ai_receipt(w,tag,"research",answer);if(answer.value("ok",false))break;
     }
-    if(!c.value("nomadic",false)){
-        const std::string desired=fighting?"feudal_monarchy":"merchant_republic";
-        if(systems::text(c,"governance")!=desired)ai_receipt(w,tag,"government",actors::decision(w,content,tag,"government_"+desired));
+    // A profitable peace does not turn every hereditary house into a republic.
+    // Centralization requires a stable, prestigious, substantial tribal realm.
+    if(!c.value("nomadic",false)&&num(c,"stability")>=80&&num(c,"prestige")>=60){
+        const auto family=systems::text(c,"government_type");
+        const std::string desired=family=="tribal"&&owned.size()>=10?"feudal_monarchy":family=="republic"?"merchant_republic":"";
+        if(!desired.empty()&&systems::text(c,"governance")!=desired)ai_receipt(w,tag,"government",actors::decision(w,content,tag,"government_"+desired));
     }
     for(const auto& hub:object(w,"market_centres").items()){
         const auto id=hub.value().is_string()?str(hub.value()):systems::text(hub.value(),"province",systems::text(hub.value(),"centre"));

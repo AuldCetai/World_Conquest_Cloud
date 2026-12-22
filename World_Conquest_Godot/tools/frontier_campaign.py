@@ -510,6 +510,8 @@ def assemble(points,rows,realms,cells,regions,mod,adj,travel):
     print('total',len(w['provinces']),'land',count)
 
 if __name__=='__main__' and '--check' not in sys.argv:
+    if read(DEST/'campaign_frontier.json').get('province_setup_revision',0)>=264:
+        raise SystemExit('Current provinces are rebuilt. Restore a saved pre-rebuild setup before rerunning this legacy survey compiler; see REGIONAL_REBUILD_PIPELINE.txt.')
     points,rows,realms,cells,regions=build_cells()
     mod,shared,coast=geometry(cells,pid)
     mod['id']='frontier'

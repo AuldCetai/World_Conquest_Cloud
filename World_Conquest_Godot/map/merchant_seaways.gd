@@ -38,7 +38,7 @@ func setup(data) -> void:
 	var width := int(header.columns)
 	var height: int = header.routes.size()*2
 	var bytes := (8*n+ni+width*height*4)*4
-	if n<=0 or ni<=0 or width<2 or height==0 or height>510 or header.seas.size()>255 or bytes!=file.get_length()-file.get_position():
+	if n<=0 or ni<=0 or width<2 or height==0 or height>510 or header.seas.size()>4096 or bytes!=file.get_length()-file.get_position():
 		push_error("Truncated shipping chart")
 		return
 	var raw := file.get_buffer(bytes)
@@ -50,7 +50,8 @@ func setup(data) -> void:
 		return
 	routes = header.routes
 	seas = header.seas
-	_status = Image.create(256,2,false,Image.FORMAT_R8)
+	var status_width:=maxi(256,int(header.get("sea_divisor",255))+1)
+	_status = Image.create(status_width,2,false,Image.FORMAT_R8)
 	_status.fill(Color.BLACK)
 	_available = ImageTexture.create_from_image(_status)
 	var surface := ArrayMesh.new()
@@ -80,6 +81,7 @@ func setup(data) -> void:
 	ribbons.mesh = surface
 	var water := ShaderMaterial.new()
 	water.shader = LANES
+	water.set_shader_parameter("sea_divisor",float(header.get("sea_divisor",255)))
 	water.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
 	water.set_shader_parameter("available",_available)
 	ribbons.material = water

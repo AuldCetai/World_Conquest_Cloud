@@ -1,0 +1,5 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+35-day integration, failures=0; full native request incl JSON decode, unpaired ms: median=466.566 p95=907.06 max=1069.836
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)

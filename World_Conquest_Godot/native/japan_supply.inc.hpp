@@ -102,8 +102,8 @@ inline void japan_rest(json& w,json& army,SupplyAtlas& atlas){
     const auto line=atlas.line(w,tag,str(army,"province"));
     auto& country=w["countries"][tag];
     int budget=0,per=0;
-    if(replacing && replacement_home(w,army) && line.ratio>0.){
-        const double raw=line.rate()+real(army,"replacement_credit");
+    if(replacing && number(object(w,"date"),"day")==1 && replacement_home(w,army) && line.ratio>0.){
+        const double raw=30.*line.rate()+real(army,"replacement_credit");
         per=static_cast<int>(raw);
         for(const auto& r:army["regiments"])if(number(r,"men")>0&&manpower::peasant(r))
             budget+=std::min(per,std::max(0,manpower::regiment_capacity(r)-number(r,"men")));

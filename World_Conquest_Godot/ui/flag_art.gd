@@ -25,14 +25,13 @@ static func texture(path: String) -> Texture2D:
 	var master:=_master(path)
 	if not master.is_empty():
 		if FileAccess.file_exists(master):
-			surface=Image.new()
-			if surface.load_svg_from_string(FileAccess.get_file_as_string(master),2.0/3.0)!=OK:surface=null;master=""
+			surface=Image.load_from_file(ProjectSettings.globalize_path(master))
 		elif ResourceLoader.exists(master):
-			var vector=load(master)
-			if vector is Texture2D:
-				surface=vector.get_image()
-				if surface.is_compressed():surface.decompress()
-				surface.resize(256,171,Image.INTERPOLATE_LANCZOS)
+			var source=load(master)
+			if source is Texture2D:surface=source.get_image()
+		if surface!=null and not surface.is_empty():
+			if surface.is_compressed():surface.decompress()
+			surface.resize(256,171,Image.INTERPOLATE_LANCZOS)
 	if surface==null and ResourceLoader.exists(path):
 		var source=load(path)
 		if source is Texture2D:surface=source.get_image()

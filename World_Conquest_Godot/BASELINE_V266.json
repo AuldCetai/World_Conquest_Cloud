@@ -1,0 +1,40 @@
+{
+  "version": 266,
+  "date": "2026-12-22",
+  "branch": "Not-main",
+  "native_revision": 264,
+  "province_setup_revision": 265,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": false,
+  "checks": {
+    "actual_gui_assertions": 11,
+    "pixel_unittests": 3,
+    "gpu_cases": 9,
+    "python_compilation": "passed"
+  },
+  "audit": {
+    "source_port_records": 1168,
+    "port_provinces": 976,
+    "duplicate_port_provinces": 151,
+    "redundant_port_draws_removed": 192,
+    "max_old_port_records_per_province": 5,
+    "mine_site_provinces": 674,
+    "duplicate_mine_site_provinces": 0,
+    "siberian_nominal_tree_density": 1.25,
+    "province_setup_revision": 265,
+    "campaign_sha256": "f3320bf94854d8430af6953aca718943223dbff0659b9a9eeb3d86d312ab0edf"
+  },
+  "files_sha256": {
+    "project.godot": "287281d2b0798a1a9b40473d53d20b67a8a57e9b1b846f4aa9c7d0dc1bbdde66",
+    "map/japan_harbor_layer.gd": "9ab007cb263d958ebb5faad4d339aa122d3593909d8a9f4739fb3bae4080f08d",
+    "map/building_district_layer.gd": "faadfd743348842a381fc62aa3a5375f6e6c3053bb40cf1f2250cc6350587da3",
+    "map/korea_architecture.gd": "e86b009604a5fb5d11fbbe5616bbf7d875c0da79551c347ca366241762c02c45",
+    "map/frontier_relief.gdshader": "197b4e49291b92df2b99b49b6d66c28ad83e2520bb7a3b27cdf459c1bdc70e46",
+    "tools/regression_visuals_v266.gd": "cea176cb885a395d143803ed98e8c57182870afd2d07b31a3770fc214a05dc46",
+    "tools/test_siberian_foliage_v266.py": "7d0c125329bef7ca8ceb98fa37f9ebb17f2965be945657e13e23af0a716d07af",
+    "data/scenarios/japan_1400/campaign_frontier.json": "f3320bf94854d8430af6953aca718943223dbff0659b9a9eeb3d86d312ab0edf",
+    "bin/world_conquest.dll": "2b80e74fb223d26c1b380c0cd8582ab76231f96d4ebe98daf5360160a7a41643"
+  },
+  "report": "reports/BUILDINGS_AND_FOLIAGE_V266.md",
+  "validation": "reports/VALIDATION_V266.txt"
+}

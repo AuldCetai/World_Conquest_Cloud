@@ -1,0 +1,51 @@
+{
+  "version": 265,
+  "date": "2026-12-22",
+  "branch": "Not-main",
+  "native_revision": 264,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": true,
+  "locations": 5308,
+  "land": 5153,
+  "water_before": 1533,
+  "water_after": 155,
+  "ordinary_before": 1531,
+  "ordinary_after": 153,
+  "arctic_id": "JPN-008068",
+  "checks": {
+    "data_unittests": 5,
+    "actual_ui_checks_per_setup": 3,
+    "headless_native_checks": 5,
+    "python_compilation": 4
+  },
+  "before_metrics": {
+    "draw_calls": 1171.0,
+    "locations": 6686,
+    "median_ms": 35.4585,
+    "p95_ms": 38.395,
+    "scope": "Actual paused 1600x900 UI, same Kyoto camera at 1.25x, revealed Political map, weather off; 60 warmup + 300 presented intervals, vsync off. Not pan/turn or GT510 acceptance.",
+    "texture_bytes": 386823193.0,
+    "water": 1533
+  },
+  "after_metrics": {
+    "draw_calls": 1171.0,
+    "locations": 5308,
+    "median_ms": 35.545,
+    "p95_ms": 38.113,
+    "scope": "Actual paused 1600x900 UI, same Kyoto camera at 1.25x, revealed Political map, weather off; 60 warmup + 300 presented intervals, vsync off. Not pan/turn or GT510 acceptance.",
+    "texture_bytes": 386817169.0,
+    "water": 155
+  },
+  "files_sha256": {
+    "project.godot": "58317eb8879e1e220390878c6c415a02560279ffc26198bc3f98c2ed3abfaa1e",
+    "data/scenarios/japan_1400/campaign_frontier.json": "f3320bf94854d8430af6953aca718943223dbff0659b9a9eeb3d86d312ab0edf",
+    "data/regions/seaways/geometry.json": "3bd8eecb2022fd33d15bc4301cc5f168354eed7737594da355c6a817765ecb10",
+    "data/regions/seaways/water_geometry.json.z": "6e969a7998a1ee057f4b8f555984032b7c633767ff96f3b35f30ebd3e747501e",
+    "data/regions/frontier/merchant_fleet.bin": "7d963a5bfb17063f9b34c4b398ace96481306ab7817e95d78d16da54865f0e5f",
+    "data/content/sea_localization.json": "f7dc7edb86a6986189fe3cbfe4cb2c0001eedae7dbf05bf810892118261ee849",
+    "data/scenarios/index.json": "7ced87b6a9e0029827006cbf33ad0f4940bc9e6f721ce41c93264025510e59e8",
+    "bin/world_conquest.dll": "2b80e74fb223d26c1b380c0cd8582ab76231f96d4ebe98daf5360160a7a41643"
+  },
+  "report": "reports/SEAZONES_V265.md",
+  "validation": "reports/VALIDATION_V265.txt"
+}

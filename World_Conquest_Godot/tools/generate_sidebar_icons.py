@@ -90,4 +90,7 @@ def main():
  for name,art in stats.items():write('estate_stats',name,art)
  for name,art in roads.items():write('roads',name,art)
  print('Generated',sum(map(len,[terrain,vegetation,weather,climate,stats,roads])),'sidebar SVG assets')
-if __name__=='__main__':main()
+if __name__=='__main__':
+ main()
+ from finish_png_assets import finish
+ finish()

@@ -90,6 +90,9 @@ func _content(overlay: Control, id: String, compact: bool) -> Dictionary:
 		var status := "Reinforcing" if order.has("target") else "Training"
 		heading = "%s   ·   %s" % [overlay.data.provinces[id].get("name", id), status]
 		eta = "Paused" if blocked else "Queued" if order.waiting else "%d %s" % [order.eta, "day" if order.eta == 1 else "days"]
+	title = preload("res://ui/localization.gd").text(title)
+	heading = preload("res://ui/localization.gd").text(heading)
+	eta = preload("res://ui/localization.gd").text(eta)
 	var timer_width := _width(eta, 13) + 10.0
 	var pixels := 13 if compact else 15
 	var width := _width(title, pixels) + timer_width + 39.0

@@ -1929,7 +1929,7 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     for(auto& item:w["countries"].items()) {
         const auto& tag=item.key();auto& c=item.value();const auto& cap=daily_limits.at(tag);
         const int force=japan?std::max(0,cap.force):cap.force;
-        c["manpower_capacity"]=cap.reserve;c["manpower_daily"]=law_manpower_rate(c,cap.reserve/730);
+        c["manpower_capacity"]=cap.reserve;c["manpower_daily"]=number(c,"mobilization_pending")>0?real(c,"mobilization_daily"):real(c,"growth_manpower_last_month")/30.;
         c["army_capacity"]=force;manpower::recover(c,cap.reserve);
         auto& q=c["recruitment_queue"];json valid=json::array();
         for(const auto& order:q) {
@@ -2090,7 +2090,7 @@ inline json military_summary(const json& w,const std::string& tag) {
         }
     }
     const int recovery=reserve_capacity/730;
-    json out={{"manpower_capacity",reserve_capacity},{"manpower_daily",law_manpower_rate(country,recovery)},
+    json out={{"manpower_capacity",reserve_capacity},{"manpower_daily",number(country,"mobilization_pending")>0?real(country,"mobilization_daily"):real(country,"growth_manpower_last_month")/30.},
         {"manpower_recovery",recovery},{"manpower",number(country,"manpower")},{"manpower_spent_today",manpower::spent_today(country,day(w))},
         {"army_capacity",std::max(0,force)},{"men",national_men(w,tag)},{"monthly_upkeep",military_monthly_upkeep(w,tag)},
         {"armies",json::array()},{"wars",json::array()},{"recruitment_queue",array(country,"recruitment_queue")}};

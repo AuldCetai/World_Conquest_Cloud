@@ -293,6 +293,13 @@ inline json nation_offer_subject(json& world,const json& rules,const std::string
 inline bool nation_justified(const json& world,const std::string& owner_tag,const std::string& target,int day) {
     using namespace nation_detail;for(const auto& p:object(world,"provinces"))if(owner(p)==target&&(title(p,"claims",owner_tag,day)||title(p,"cores",owner_tag,day)))return true;return false;
 }
+inline std::string nation_free_adventurer(const json& world,const std::string& tag){
+ using namespace nation_detail;std::set<std::string> busy;
+ for(const auto& task:object(object(world,"actors"),"tasks"))busy.insert(str(task,"person",""));
+ for(const auto& project:object(object(world,"nation"),"projects"))busy.insert(str(project,"agent",""));
+ const auto& c=object(object(world,"countries"),tag);const auto& pool=object(c,"agent_pool");if(!pool.contains("adventurer"))return "";
+ for(const auto& id:pool["adventurer"]){const auto name=id.get<std::string>();const auto& p=object(object(object(world,"people"),"records"),name);if(!p.empty()&&p.value("alive",true)&&!busy.count(name))return name;}return "";
+}
 inline json nation_project_availability(const json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day) {
     using namespace nation_detail;
     if(!known(world,tag))return result(false,"Only a non-neutral country can start a province project.");
@@ -300,6 +307,8 @@ inline json nation_project_availability(const json& world,const json& rules,cons
     const auto& p=world["provinces"][id];if(!habitable(p))return result(false,"Choose inhabitable land.");
     const auto holder=owner(p);
     if(kind=="claim") {
+        if(neutral_tag(holder))return result(false,"Uncolonized land cannot be claimed.");
+        if(nation_free_adventurer(world,tag).empty())return result(false,"Requires one free Adventurer for 90 days.");
         if(holder==tag||nation_subject_of(world,holder,tag)||nation_subject_of(world,tag,holder))return result(false,"Cannot fabricate on own, subject or overlord land.");
         if(title(p,"claims",tag,day)||title(p,"cores",tag,day))return result(false,"A core or claim already exists.");
     } else {
@@ -308,9 +317,11 @@ inline json nation_project_availability(const json& world,const json& rules,cons
         if(title(p,"cores",tag,day))return result(false,"This location is already a core.");
     }
     if(object(object(world,"nation"),"projects").contains(kind+":"+tag+":"+id))return result(false,"This project is already in progress.");
-    const double cost=state_finance::price(world,tag,num(rules,kind=="claim"?"claim_cost":"coring_cost"));
-    if(num(world["countries"][tag],"treasury")<cost)return result(false,"Insufficient treasury.");
-    auto out=result(true,kind=="core"?"Core this owned and controlled location.":"Fabricate a claim on this location.");out["cost"]=cost;return out;
+    const int quality=title(p,"claims",tag,day)?integer(object(object(p,"claims"),tag),"quality",2):0;
+    const double cost=kind=="core"?std::max(1.,development(p)*.5)*(quality==3?.67:1.):state_finance::price(world,tag,num(rules,"claim_cost"));
+    if(kind=="core"){const auto ruler=str(object(world["countries"][tag],"household_people"),"ruler","");if(num(object(object(object(world,"people"),"records"),ruler),"legitimacy",100)<cost)return result(false,"Insufficient ruler legitimacy.");}
+    if(kind=="claim"&&num(world["countries"][tag],"treasury")<cost)return result(false,"Insufficient treasury.");
+    auto out=result(true,kind=="core"?"Core this owned and controlled location.":"Fabricate a claim on this location.");out["cost"]=cost;out["currency"]=kind=="core"?"ruler legitimacy":"gold";out["required_days"]=kind=="claim"?90:int(std::ceil(730.*(quality==3?.5:quality==2?.75:quality==1?.9:1.)));return out;
 }
 inline void nation_release_project_advisor(json& world,const json& project,const std::string& key) {
     using namespace nation_detail;
@@ -331,11 +342,12 @@ inline json nation_start_project_ready(json& world,const json& rules,const std::
     }
     auto key=kind+":"+tag+":"+id;auto& projects=world["nation"]["projects"];
     double cost=available.at("cost");auto& c=world["countries"][tag];
-    c["treasury"]=economy_money(num(c,"treasury")-cost);
-    int days=integer(rules,kind=="claim"?"claim_days":"coring_days",kind=="claim"?90:180);
-    if(kind=="claim"){systems::reputation(world,tag,0,.5);if(!advisor.empty())days=std::max(10,static_cast<int>(std::ceil(days/(1.+.15*skill))));}
+    if(kind=="claim")c["treasury"]=economy_money(num(c,"treasury")-cost);else {const auto ruler=str(object(c,"household_people"),"ruler","");world["people"]["records"][ruler]["legitimacy"]=num(world["people"]["records"][ruler],"legitimacy",100)-cost;}
+    const auto& province=world["provinces"][id];const int claim=nation_detail::title(province,"claims",tag,day)?integer(object(object(province,"claims"),tag),"quality",2):0;
+    int days=kind=="claim"?90:static_cast<int>(std::ceil(730.*(claim==3?.5:claim==2?.75:claim==1?.9:1.)));
+    if(kind=="claim"){systems::reputation(world,tag,0,.5);}
     projects[key]={{"kind",kind},{"owner",tag},{"province",id},{"tag",tag},{"start_day",day},{"progress",0},{"required_days",days}};
-    if(kind=="claim"){projects[key]["claim_quality"]=quality;projects[key]["claim_lifetime_days"]=quality==1?365:quality==2?1825:3650;projects[key]["advisor"]=advisor;if(!advisor.empty())world["people"]["records"][advisor]["advisor_task"]=key;}
+    if(kind=="claim"){projects[key]["agent"]=nation_free_adventurer(world,tag);projects[key]["claim_quality"]=quality;projects[key]["claim_lifetime_days"]=quality==1?365:quality==2?1825:3650;projects[key]["advisor"]=advisor;if(!advisor.empty())world["people"]["records"][advisor]["advisor_task"]=key;}
     auto out=result(true,title_case(kind)+" project started.");out["required_days"]=days;out["cost"]=cost;return out;
 }
 inline json nation_start_project(json& world,const json& rules,const std::string& tag,const std::string& id,const std::string& kind,int day,const std::string& requested_advisor="auto") {
@@ -347,7 +359,8 @@ inline json nation_cancel_invalid_projects(json& world) {
     auto& projects=world["nation"]["projects"];
     for(auto it=projects.begin();it!=projects.end();) {
         const auto& j=it.value();auto id=str(j,"province",""),tag=str(j,"owner",""),kind=str(j,"kind","");auto p=object(world,"provinces").find(id);
-        bool invalid=!known(world,tag)||p==object(world,"provinces").end()||(kind!="claim"&&kind!="core");
+        const auto agent=str(j,"agent","");const auto& person=object(object(object(world,"people"),"records"),agent);
+        bool invalid=(!agent.empty()&&(person.empty()||!person.value("alive",true)))||!known(world,tag)||p==object(world,"provinces").end()||(kind!="claim"&&kind!="core");
         if(!invalid)invalid=!habitable(*p)||(kind=="core"?neutral_tag(owner(*p))||owner(*p)!=tag:owner(*p)==tag||nation_subject_of(world,owner(*p),tag)||nation_subject_of(world,tag,owner(*p)));
         if(invalid){events.push_back({{"type","cancelled"},{"province",id},{"owner",tag}});nation_release_project_advisor(world,j,it.key());it=projects.erase(it);}else ++it;
     }
@@ -401,7 +414,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
         if(kind=="core"&&!controlled(p)){++it;continue;}
         j["progress"]=integer(j,"progress")+1;
         if(integer(j,"progress")>=integer(j,"required_days",kind=="claim"?90:180)) {
-            json expiry=kind=="core"?json(nullptr):json(day+integer(j,"claim_lifetime_days",integer(rules,"claim_lifetime_days",1825)));
+            json expiry=(kind=="core"||integer(j,"claim_quality",2)==3)?json(nullptr):json(day+integer(j,"claim_lifetime_days",integer(rules,"claim_lifetime_days",1825)));
             p[kind=="core"?"cores":"claims"][tag]={{"since_day",day},{"expires_day",expiry}};
             if(kind=="claim")p["claims"][tag]["quality"]=integer(j,"claim_quality",2);
             if(kind=="core"){

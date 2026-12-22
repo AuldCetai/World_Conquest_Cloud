@@ -6,6 +6,7 @@
 #include "country_systems.hpp"
 #include "intelligence.hpp"
 #include "agent_operations.hpp"
+#include "settler_colonization.hpp"
 namespace wc::actors {
 using systems::json;using systems::obj;using systems::num;using systems::text;
 inline const json& rules(const json& w){return obj(obj(w,"country_rules"),"actors");}
@@ -61,6 +62,7 @@ inline void refresh(json& w,const std::string& only="",bool agents_only=false){
   ++it;
  }
  const auto& projects=obj(obj(w,"nation"),"projects");
+ for(const auto& project:projects)if(!text(project,"agent").empty()){auto country=w["countries"].find(text(project,"owner"));if(country!=w["countries"].end())++busy[country.key()]["adventurer"];}
  for(auto& c:w["countries"].items()){
   auto& v=c.value();if(!only.empty()&&c.key()!=only)continue;if(c.key()=="Neutral"||num(v,"governed_territories")==0)continue;
   if(!v.contains("employed_advisors"))v["employed_advisors"]=json::array();
@@ -156,13 +158,18 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
  else if(type=="build_spy_network"){if(target==tag||target=="Neutral"||!countries.contains(target)||num(countries[target],"governed_territories")<=0)return "Choose another active country.";if(!intelligence_explored(w,text(countries[target],"capital"),tag))return "Explore the target capital first.";}
  else if(type=="improve_relations"){if(target==tag||!countries.contains(target)||num(countries[target],"governed_territories")==0||military_detail::war(w,tag,target))return "Choose another active country at peace.";}
  else{
-  if(!ps.contains(target)||!state_finance::land(ps[target]))return "Select a land province.";const auto& p=ps[target];const auto owner=text(p,"owner");
-  if(!intelligence_explored(w,target,tag))return "Explore the province first.";
-  if(type=="colonize" && frontier::member(p))return "Use the expedition controls in the district Details tab.";
-  if(type=="colonize"){if(owner!="Neutral")return "Requires uncolonized land.";bool adjacent=false;for(const auto& n:p.at("neighbors"))if(ps.contains(n.get<std::string>())&&text(ps[n.get<std::string>()],"owner")==tag&&state_finance::land(ps[n.get<std::string>()]))adjacent=true;if(!adjacent)return "Requires adjacent owned land.";}
+  if(!ps.contains(target)||(type!="explore"&&!state_finance::land(ps[target])))return "Select a land province.";const auto& p=ps[target];const auto owner=text(p,"owner");
+  if(type=="explore"){
+   if(intelligence_explored(w,target,tag))return "Already explored.";
+   bool border=false;for(const auto& n:p.at("neighbors"))if(intelligence_explored(w,n.get<std::string>(),tag))border=true;
+   if(!border)return "Choose a district or sea zone adjoining the known map.";
+  }else if(!intelligence_explored(w,target,tag))return "Explore the province first.";
+
+  if(type=="colonize"){if(owner!="Neutral")return "Requires uncolonized land.";if(settlers::source(w,tag,p).empty())return "Requires adjacent controlled land or a controlled Harbor within overseas expedition range.";}
   else if(type=="improve_claim"){if(owner==tag||!nation_detail::title(p,"claims",tag,static_cast<int>(num(w,"day"))))return "Requires your existing unexpired foreign claim.";if(num(obj(obj(p,"claims"),tag),"quality",2)>=3)return "Claim is already strong.";}
   else if(type=="undermine_fort"){if(owner==tag||owner=="Neutral"||!military_detail::war(w,tag,owner)||num(obj(p,"buildings"),"Fort")<=0)return "Requires an enemy fort during war.";}
-  else{if(owner!=tag)return "Requires an owned province.";if(type=="lower_unrest"&&num(p,"unrest")<=0)return "No local unrest.";if(type=="infrastructure"&&num(obj(p,"development"),"Infrastructure")>=20)return "Infrastructure is at its task limit.";if(type=="convert"&&num(obj(obj(p,"demographics"),"religions"),text(c,"primary_religion"))>=99.99)return "Population already follows the national religion.";if(type=="market_attraction"&&num(p,"market_attraction_bonus")>=1)return "Market attraction is at its task limit.";if(type=="local_supply"&&num(p,"agent_supply_bonus")>=1)return "Supply is at its task limit.";}
+  else if(type=="frontier_expedition"){if(owner!="Neutral"||!frontier::member(p))return "Choose a neutral frontier district.";}
+  else if(type!="explore"){if(owner!=tag)return "Requires an owned province.";if(type=="lower_unrest"&&num(p,"unrest")<=0)return "No local unrest.";if(type=="infrastructure"&&num(obj(p,"development"),"Infrastructure")>=20)return "Infrastructure is at its task limit.";if(type=="convert"&&num(obj(obj(p,"demographics"),"religions"),text(c,"primary_religion"))>=99.99)return "Population already follows the national religion.";if(type=="market_attraction"&&num(p,"market_attraction_bonus")>=1)return "Market attraction is at its task limit.";if(type=="local_supply"&&num(p,"agent_supply_bonus")>=1)return "Supply is at its task limit.";}
  }
  if(num(c,"treasury")<state_finance::price(w,tag,num(spec,"gold")))return "Insufficient treasury.";
  for(const auto& t:obj(obj(w,"actors"),"tasks"))if(text(t,"owner")==tag&&text(t,"type")==type&&text(t,"target")==target)return "This task is already assigned.";
@@ -170,19 +177,21 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
   return "No free merchant. Release a trade route or finish a merchant assignment first.";
  return "";
 }
-inline json start(json& w,const std::string& tag,const std::string& type,const std::string& target){
- const auto reason=block(w,tag,type,target);if(!reason.empty())return systems::result(false,reason);const auto& spec=rules(w)["tasks"][type];const auto role=text(spec,"role");if(num(obj(obj(w["countries"][tag],"agent_summary"),role),"available")<=0)return systems::result(false,"No available "+role+".");std::set<std::string> busy;for(const auto& t:w["actors"]["tasks"])busy.insert(text(t,"person"));std::string id;
+inline json start(json& w,const std::string& tag,const std::string& type,const std::string& target,bool expedition=false){
+ if(type=="frontier_expedition"&&!expedition)return systems::result(false,"Commission this assignment through the expedition controls.");
+ const auto reason=block(w,tag,type,target);if(!reason.empty())return systems::result(false,reason);const auto& spec=rules(w)["tasks"][type];const auto role=text(spec,"role");if(num(obj(obj(w["countries"][tag],"agent_summary"),role),"available")<=0)return systems::result(false,"No available "+role+".");std::set<std::string> busy;for(const auto& t:w["actors"]["tasks"])busy.insert(text(t,"person"));for(const auto& p:obj(obj(w,"nation"),"projects"))if(!text(p,"agent").empty())busy.insert(text(p,"agent"));std::string id;
  for(const auto& raw:w["countries"][tag]["agent_pool"][role])if(living(w,raw)&&!busy.count(raw)){id=raw;break;}
  if(id.empty() && role=="merchant") id=create_agent(w,tag,role);
  if(id.empty())return systems::result(false,"No available "+role+".");
- const int duration=std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role))))));
+ const double expansion=(type=="explore"||type=="colonize")?std::clamp(num(w["countries"][tag],"expansion_speed",.1),.1,1.):1.;
+ const int duration=std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(expansion*(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role)))))));
  const auto key="task-"+std::to_string(w["actors"]["next_id"].get<int>());w["actors"]["next_id"]=w["actors"]["next_id"].get<int>()+1;
  w["actors"]["tasks"][key]={{"id",key},{"owner",tag},{"person",id},{"role",role},{"type",type},{"target",target},{"start_day",w["day"]},{"end_day",static_cast<int>(num(w,"day"))+duration},{"target_owner",text(obj(obj(w,"provinces"),target),"owner")}};
  if(agent_operations::operation(type))w["countries"][tag]["spy_networks"][target]=std::max(0.,num(obj(w["countries"][tag],"spy_networks"),target)-(type=="assassinate_ruler"?50.:20.));
  if(type=="assassinate_ruler")w["actors"]["tasks"][key]["target_person"]=text(obj(w["countries"][target],"household_people"),"ruler");
  auto& c=w["countries"][tag];c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,num(spec,"gold")));refresh(w,tag);return systems::result(true,"Agent assigned for "+std::to_string(duration)+" days.");
 }
-inline json cancel(json& w,const std::string& tag,const std::string& id){auto& tasks=w["actors"]["tasks"];if(!tasks.contains(id)||text(tasks[id],"owner")!=tag)return systems::result(false,"Unknown assignment.");tasks.erase(id);refresh(w,tag);return systems::result(true,"Assignment cancelled; agent is available. Costs are not refunded.");}
+inline json cancel(json& w,const std::string& tag,const std::string& id){auto& tasks=w["actors"]["tasks"];if(!tasks.contains(id)||text(tasks[id],"owner")!=tag)return systems::result(false,"Unknown assignment.");if(text(tasks[id],"type")=="frontier_expedition"){w["frontier_expeditions"].erase(text(tasks[id],"target"));if(w["frontier_expeditions"].empty())w.erase("frontier_expeditions");}tasks.erase(id);refresh(w,tag);return systems::result(true,"Assignment cancelled; agent is available. Costs are not refunded.");}
 inline void daily(json& w){
  auto& model=w["actors"];if(num(model,"last_day",-1)>=num(w,"day"))return;model["last_day"]=w["day"];auto& tasks=model["tasks"];
  for(auto it=tasks.begin();it!=tasks.end();){const auto& t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool intrigue=agent_operations::operation(type),foreign=type=="improve_relations"||type=="build_spy_network"||intrigue;
@@ -193,15 +202,18 @@ inline void daily(json& w){
   if(foreign)valid=valid&&num(obj(obj(w,"countries"),target),"governed_territories")>0&&(intrigue||type=="build_spy_network"||!military_detail::war(w,tag,target));
   if(type=="assassinate_ruler")valid=valid&&text(t,"target_person")==text(obj(w["countries"][target],"household_people"),"ruler");
   if(!valid){state_finance::log(w,tag,"Agent assignment cancelled: target or actor is no longer eligible.");it=tasks.erase(it);continue;}
+  if(type=="colonize"){const bool done=settlers::tick(w,tag,target);if(done){it=tasks.erase(it);continue;}++it;continue;}
+  if(type=="frontier_expedition"){++it;continue;}
   if(type=="build_spy_network"){
    auto& network=c["spy_networks"][target];network=std::min(100.,(network.is_number()?network.get<double>():0.)+(1.+.15*num(obj(w["people"]["records"][text(t,"person")],"skills"),"military"))/30.);++it;continue;
   }
   if(num(w,"day")<num(t,"end_day")){++it;continue;}
   if(intrigue){agent_operations::complete(w,t);}
   else if(foreign){auto& rel=w["military"]["relations"][military_detail::pair(tag,target)];rel["opinion"]=std::clamp(num(rel,"opinion")+20.,-200.,200.);}
-  else{auto& p=w["provinces"][target];if(type=="improve_claim"){auto& claim=p["claims"][tag];const int quality=std::min(3,static_cast<int>(num(claim,"quality",2))+1);claim["quality"]=quality;claim["expires_day"]=static_cast<int>(num(w,"day"))+(quality==3?3650:1825);}
+  else{auto& p=w["provinces"][target];if(type=="improve_claim"){auto& claim=p["claims"][tag];const int quality=std::min(3,static_cast<int>(num(claim,"quality",2))+1);claim["quality"]=quality;claim["expires_day"]=quality==3?json(nullptr):json(static_cast<int>(num(w,"day"))+1825);}
    if(type=="undermine_fort")p["agent_fort_weakened_until"]=static_cast<int>(num(w,"day"))+180;
-   if(type=="colonize"){p["owner"]=tag;p["controller"]=tag;p["authority"]=0.;p["authority_recovering"]=true;refresh_social_status(p);}
+   if(type=="explore"){auto& known=w["intelligence"]["observers"][tag]["known"];if(!has(known,target))known.push_back(target);std::sort(known.begin(),known.end());}
+
    if(type=="market_attraction")p["market_attraction_bonus"]=std::min(1.,num(p,"market_attraction_bonus")+.1);
    if(type=="local_supply")p["agent_supply_bonus"]=std::min(1.,num(p,"agent_supply_bonus")+.15);
    if(type=="lower_unrest")p["unrest"]=std::max(0.,num(p,"unrest")-15.);

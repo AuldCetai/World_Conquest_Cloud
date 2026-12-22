@@ -561,6 +561,7 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool, changes: Dictio
 			var count := 0
 			for threshold: int in THRESHOLDS:
 				if level >= threshold: count += 1
+			if kind in ["Mine","Harbor"]: count = mini(count,1)
 			if count: province[kind] = count
 		if not province.is_empty(): counts[id] = province
 		elif partial: counts.erase(id)
@@ -751,6 +752,7 @@ func _objects(id: String, counts: Dictionary) -> Array[Dictionary]:
 	var used := {}
 	for tier in THRESHOLDS.size():
 		for kind: String in kinds:
+			if tier>0 and kind in ["Mine","Harbor"]: continue
 			if int(counts[kind]) <= tier: continue
 			if result.size() == plan.points.size(): return result
 			var column := _kinds.find(kind)

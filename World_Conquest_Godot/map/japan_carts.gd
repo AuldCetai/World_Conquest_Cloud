@@ -131,7 +131,7 @@ func _load_paths() -> void:
 	batch.custom_aabb = AABB(Vector3(_bounds.position.x-2,_bounds.position.y-2,-1),Vector3(_bounds.size.x+4.,_bounds.size.y+4.,2))
 	var origin := Transform2D.IDENTITY
 	for i in batch.instance_count: batch.set_instance_transform_2d(i, origin)
-	texture = load("res://assets/terrain/japan_cart.svg")
+	texture = load("res://assets/terrain/japan_cart.png")
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	multimesh = batch
 	loads += 1

@@ -1,0 +1,8 @@
+test_boreal_foliage_changes_without_recolouring_or_losing_seasons (__main__.Foliage.test_boreal_foliage_changes_without_recolouring_or_losing_seasons) ... ok
+test_southern_and_steppe_controls_are_pixel_identical (__main__.Foliage.test_southern_and_steppe_controls_are_pixel_identical) ... ok
+test_texture_memory_and_draw_counts_unchanged (__main__.Foliage.test_texture_memory_and_draw_counts_unchanged) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 1.694s
+
+OK

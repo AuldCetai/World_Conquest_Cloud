@@ -1,4 +1,5 @@
 extends RefCounted
+const Locale=preload("res://ui/localization.gd")
 ## Immutable names and fitting metrics, built once per map. Ownership, fog,
 ## camera and mode changes only select cached records; they never relayout.
 var provinces: Array = []
@@ -32,7 +33,7 @@ func build(overlay: Control, budget = null) -> void:
 			if budget.cancelled: return
 		if overlay.data.is_water(id): continue
 		var province: Dictionary = overlay.data.provinces[id]
-		var record := _record(overlay, str(province.get("name", id)), [id], 4.0, height, ascent, true)
+		var record := _record(overlay, Locale.text(str(province.get("name", id))), [id], 4.0, height, ascent, true)
 		if not record.is_empty():
 			provinces.append(record)
 			_index_record(_province_cells, record)
@@ -47,6 +48,7 @@ func build(overlay: Control, budget = null) -> void:
 			if budget.cancelled: return
 		var entry: Variant = overlay.data.scenario.get("areas", {}).get(id, {})
 		var text := str(entry.get("name", id)) if entry is Dictionary else str(entry)
+		text = Locale.text(text)
 		var record := _record(overlay, text, groups[id], 2.0, height, ascent)
 		if not record.is_empty():
 			areas.append(record)

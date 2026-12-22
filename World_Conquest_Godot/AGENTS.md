@@ -27,3 +27,5 @@
 - v261 frontier affiliation rules live in data/regions/frontier/demographics_1400.json.
   The frontier compiler reapplies them. Preserve them on rebuild and regenerate
   selector previews; validate with tools/test_frontier_demographics.py.
+
+- Current user direction (2026-12-21): work only on the Japan branch unless explicitly requested otherwise; do not mirror changes to the multi-map baseline.

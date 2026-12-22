@@ -46,16 +46,23 @@ func configure(data) -> void:
 	_buildings = {}
 	mesh_builds = 0
 	plan_builds = 0
+	var by_province := {}
 	if data != null and data.scenario.get("id") == "japan_1400":
+		var added: Dictionary = data._read_json("res://data/scenarios/japan_1400/coastal_ports.json")
+		for row: Dictionary in added.get("harbors",[]):
+			if data.provinces.has(row.province):by_province[row.province]=row
 		var source: Dictionary = data._read_json(DATA)
 		if int(source.get("schema",0)) == 1 and source.get("map_id") == "japan_1400":
 			for row: Dictionary in source.harbors:
 				if data.provinces.has(row.province):
-					records.append(row)
+					by_province[row.province] = row
 		for region: Dictionary in data.modules:
 			for row: Dictionary in region.get("harbors", []):
 				if data.provinces.has(row.province):
-					records.append(row)
+					by_province[row.province] = row
+	# Merged districts can inherit several surveys. Match the last-record
+	# selection used by regional architecture, and emit the port only once.
+	records.assign(by_province.values())
 	active = not records.is_empty()
 	_update_visibility()
 
@@ -635,6 +642,7 @@ func _draw_signs() -> void:
 	_letters.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func _letter(board: Transform2D, line: String, width: float, y: float, ink: Color) -> void:
+	line=preload("res://ui/localization.gd").text(line)
 	var extent := _type.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,32).x
 	var scale_xy := Vector2(width/extent,.019 if y<0 else .022)
 	_letters.draw_set_transform_matrix(board * Transform2D(0.,scale_xy,0.,Vector2(-width*.5,y)))

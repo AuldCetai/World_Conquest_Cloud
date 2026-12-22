@@ -1,0 +1,53 @@
+{
+  "version": 264,
+  "date": "2026-12-22",
+  "branch": "Not-main",
+  "source_parent": "0924f501360359c0fb10d61fdb2b4560e8e459db",
+  "native_revision": 264,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": true,
+  "locations": 6686,
+  "land": 5153,
+  "water": 1533,
+  "population": 80970640,
+  "checks": {
+    "native_assertions": 26,
+    "actual_ui_assertions": 64,
+    "campaign_assertions": 7,
+    "data_unittests": 8,
+    "pixel_unittests": 4,
+    "actual_gpu_cases": 9,
+    "python_compilation": 10
+  },
+  "native_dll_sha256": "2b80e74fb223d26c1b380c0cd8582ab76231f96d4ebe98daf5360160a7a41643",
+  "files_sha256": {
+    "project.godot": "6838559e5d066b45ee64850ca6a4cdf9f1e519a2a1f39861bac924f1865e4f52",
+    "bin/world_conquest.dll": "2b80e74fb223d26c1b380c0cd8582ab76231f96d4ebe98daf5360160a7a41643",
+    "data/scenarios/japan_1400/campaign_frontier.json": "9ca060304a7962f5fb7fe3a1488e12d334725478d162798b6bd45af09f80d654",
+    "map/frontier_relief.gdshader": "b2d2bf6614ba3402b8a9e47deec5c1f3a66e2328ef400a41f9e6974ef67da748",
+    "native/simulation.hpp": "d59cc71423ba18d96b62196e5afef17cefc948348113d0d8ec74e06210b89774",
+    "native/actors.hpp": "3d573ec8d5316c0b159a29fcce8a34b58411f1a494da9bb55b0934ecc6483d62",
+    "native/frontier_settlement.hpp": "5dac2ff217958a4cf2aef6bc74bce689d0f212236d34225ce69485d80ff23de9",
+    "native/country_systems.hpp": "c2b0c568ce8b121ada77ab8f3970d4ef47b30dc1da7aba6d7e00bf89a3819196",
+    "ui/main.gd": "bfa403eb96627c74dbe24a66d8fa707438aaf55f7a40f4b911d8472f74f54c33",
+    "ui/army_inspector.gd": "2cd3fb1ca791fe7ffff7fe750354adc0fedbcfd178bff264b2c562460ef18b98",
+    "map/map_data.gd": "f77564e54ac6def065005639fc2df8bde8250eb8ae8b97f5a47fd360c9a2027d",
+    "map/border_layer.gd": "8220f2b8e6035b00953ccd1b3a5d8fa5773b0e34efbdfbbe5c47aed035048f5d",
+    "data/content/country_governance.json": "14012ef180c96b09e6d804883a3a42bfd3bda8db3abf7c8065a4d0bf5efd8e00",
+    "data/scenarios/index.json": "2cbfe24253a685e1aebfa72c27ab88e7e5c5a785ce0564c473b83135c46482e5",
+    "data/scenarios/japan_1400/polygons_current.json": "17c37f6624a1ae28d71986db7ce1497f5195422e8dec081615e7e60554cec746",
+    "tools/regional_density_rebuild.py": "0a198f8d07e35d2562ed4f949e3c261423ff543b5e7640d9f3aa6f04b87f8ea1",
+    "tools/test_regional_density_v264.py": "ed41bbb49764ccdb8941194188baf38377ef6e19b7c3bb942c1a1927952dc160",
+    "tools/test_siberian_terrain.py": "341a1293591d9c172c48d91fdd21232ec18f9734aed5f38ff0387f8bcb7ccfbf"
+  },
+  "performance_scope": "Unpaired actual UI and native 32-day smoke; isolated paired shader. Not whole-game or GT510 acceptance; shader timings mixed with slower Lena summer. No budget changes.",
+  "ui_metrics": {
+    "draw_calls": 279.0,
+    "locations": 6686,
+    "scope": "Unpaired actual 1600x900 UI, paused and revealed Siberian Borders-only view; not whole-game/GT510 acceptance",
+    "texture_bytes": 424179777.0
+  },
+  "input_snapshot": "C:/Riski/backups/province_setup_before_v264",
+  "density_report": "reports/regional_density_v264/summary.json",
+  "validation": "reports/VALIDATION_V264.txt"
+}

@@ -1,0 +1,9 @@
+test_canopy_varies_without_replacing_the_original_palette (__main__.SiberianTerrain.test_canopy_varies_without_replacing_the_original_palette) ... ok
+test_existing_texture_memory_and_draw_budgets_are_retained (__main__.SiberianTerrain.test_existing_texture_memory_and_draw_budgets_are_retained) ... ok
+test_nonflat_canopy_and_seasonality_retained (__main__.SiberianTerrain.test_nonflat_canopy_and_seasonality_retained) ... ok
+test_southern_control_is_pixel_identical (__main__.SiberianTerrain.test_southern_control_is_pixel_identical) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 2.208s
+
+OK

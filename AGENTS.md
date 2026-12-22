@@ -6,3 +6,5 @@
 - Office Universalis is the separate `v251-regional-baseline` worktree. Preserve its regional policies; do not merge Japan-only gameplay into it.
 - The project directory label does not change the Godot user-storage identity, internal campaign IDs or save compatibility.
 - Preserve unrelated local work. Upload only an explicit file list; exclude Legacy, old ZIPs and generated caches.
+
+- Current user direction (2026-12-21): work only on the Japan branch unless explicitly requested otherwise; do not mirror changes to the multi-map baseline.

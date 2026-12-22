@@ -233,66 +233,122 @@
           "name": "Voluntary service",
           "gold": 0,
           "prestige": 3,
-          "legitimacy": 3,
+          "legitimacy": 0,
           "effects": {
-            "conscription_fraction": 0.01,
+            "conscription_fraction": 0.015,
             "income_multiplier": 1.0,
             "army_upkeep_multiplier": 1.05
-          }
+          },
+          "values": {
+            "authority": -1
+          },
+          "stability": 0
         },
         "limited": {
           "name": "Limited levies",
           "gold": 0,
           "prestige": 5,
-          "legitimacy": 5,
+          "legitimacy": 15,
           "effects": {
             "conscription_fraction": 0.02,
             "income_multiplier": 0.98,
             "army_upkeep_multiplier": 1.0
-          }
+          },
+          "values": {
+            "authority": 1
+          },
+          "stability": 10
         },
         "extensive": {
           "name": "Extensive levies",
           "gold": 0,
           "prestige": 8,
-          "legitimacy": 8,
+          "legitimacy": 20,
           "effects": {
             "conscription_fraction": 0.05,
             "income_multiplier": 0.94,
             "army_upkeep_multiplier": 1.05
-          }
+          },
+          "values": {
+            "authority": 1
+          },
+          "stability": 15
         },
         "general": {
           "name": "General conscription",
           "gold": 0,
           "prestige": 12,
-          "legitimacy": 10,
+          "legitimacy": 25,
           "effects": {
             "conscription_fraction": 0.1,
             "income_multiplier": 0.88,
             "army_upkeep_multiplier": 1.1
-          }
+          },
+          "values": {
+            "authority": 1,
+            "society": 1
+          },
+          "stability": 20
         },
         "total": {
           "name": "Total mobilization",
           "gold": 0,
           "prestige": 18,
-          "legitimacy": 15,
+          "legitimacy": 30,
           "effects": {
             "conscription_fraction": 0.2,
             "income_multiplier": 0.75,
             "army_upkeep_multiplier": 1.2
-          }
+          },
+          "values": {
+            "authority": 1,
+            "society": 1
+          },
+          "stability": 25
         },
         "scraping": {
           "name": "Scraping the barrel",
           "gold": 0,
           "prestige": 25,
-          "legitimacy": 20,
+          "legitimacy": 40,
           "effects": {
             "conscription_fraction": 0.25,
             "income_multiplier": 0.6,
             "army_upkeep_multiplier": 1.3
+          },
+          "values": {
+            "authority": 1,
+            "society": 1
+          },
+          "stability": 30
+        }
+      }
+    },
+    "expansion": {
+      "name": "Exploration and settlement",
+      "laws": {
+        "local_frontiers": {
+          "name": "Local frontiers",
+          "prestige": 5,
+          "legitimacy": 2,
+          "values": {
+            "commerce": 1
+          },
+          "effects": {
+            "expansion_speed": 0.1
+          }
+        },
+        "commissioned_expeditions": {
+          "name": "Commissioned expeditions",
+          "prestige": 15,
+          "legitimacy": 5,
+          "values": {
+            "commerce": -1,
+            "progress": 1
+          },
+          "effects": {
+            "expansion_speed": 1.0,
+            "income_multiplier": 0.97
           }
         }
       }
@@ -1335,7 +1391,111 @@
     "MUNS": "theocracy",
     "SALZ": "theocracy",
     "MAIN": "theocracy",
-    "RIGA": "theocracy"
+    "RIGA": "theocracy",
+    "JASH": "monarchy",
+    "JKAM": "monarchy",
+    "JHOS": "monarchy",
+    "JSIB": "monarchy",
+    "JHAT": "monarchy",
+    "JYAM": "monarchy",
+    "JOUC": "monarchy",
+    "JOTM": "monarchy",
+    "JSHM": "monarchy",
+    "JKIK": "monarchy",
+    "JSHN": "monarchy",
+    "JIMA": "monarchy",
+    "JTAK": "monarchy",
+    "JUES": "monarchy",
+    "JDAT": "monarchy",
+    "JSAT": "monarchy",
+    "JNAN": "monarchy",
+    "JAND": "monarchy",
+    "JAIN": "tribal",
+    "JSOU": "monarchy",
+    "JTOK": "monarchy",
+    "JROK": "monarchy",
+    "JKYO": "monarchy",
+    "JOGA": "monarchy",
+    "JTOG": "monarchy",
+    "JISS": "monarchy",
+    "JAKA": "monarchy",
+    "JCHI": "monarchy",
+    "JUTS": "monarchy",
+    "JKON": "monarchy",
+    "JITO": "monarchy",
+    "JMOG": "monarchy",
+    "JASN": "monarchy",
+    "JOSK": "monarchy",
+    "JNIT": "monarchy",
+    "JKUS": "monarchy",
+    "JHOK": "monarchy",
+    "JCHZ": "monarchy",
+    "JNAZ": "monarchy",
+    "JAMA": "tribal",
+    "JMYK": "tribal",
+    "JYAE": "tribal",
+    "JJOS": "monarchy",
+    "JMNG": "monarchy",
+    "JM01": "monarchy",
+    "JM02": "monarchy",
+    "JM03": "monarchy",
+    "JM04": "monarchy",
+    "JM05": "monarchy",
+    "JM06": "monarchy",
+    "JM07": "monarchy",
+    "JM08": "monarchy",
+    "JM09": "monarchy",
+    "JM10": "monarchy",
+    "JM11": "monarchy",
+    "JM12": "monarchy",
+    "JM13": "monarchy",
+    "JM14": "monarchy",
+    "JM15": "monarchy",
+    "JM16": "monarchy",
+    "XNYU": "monarchy",
+    "XOIR": "tribal",
+    "XURI": "tribal",
+    "XBAI": "tribal",
+    "XHUL": "tribal",
+    "XODO": "tribal",
+    "XSUN": "tribal",
+    "XNIV": "tribal",
+    "XAIN": "tribal",
+    "XEVK": "tribal",
+    "XSAK": "tribal",
+    "XYUK": "tribal",
+    "XCHK": "tribal",
+    "XKOR": "tribal",
+    "XITL": "tribal",
+    "PTON": "monarchy",
+    "PPAM": "monarchy",
+    "PPAN": "monarchy",
+    "PIFU": "tribal",
+    "PCAG": "tribal",
+    "PBIK": "tribal",
+    "PMAI": "tribal",
+    "PPAL": "tribal",
+    "PMAD": "tribal",
+    "PSUG": "monarchy",
+    "PWAR": "tribal",
+    "PBUT": "monarchy",
+    "PLAN": "monarchy",
+    "PMAG": "monarchy",
+    "PSUL": "monarchy",
+    "VDAI": "monarchy",
+    "VCHA": "monarchy",
+    "VTAI": "monarchy",
+    "VJAR": "tribal",
+    "VKHM": "monarchy",
+    "TKEG": "tribal",
+    "TTKS": "tribal",
+    "TATA": "tribal",
+    "TKAV": "tribal",
+    "TSIR": "tribal",
+    "TBUN": "tribal",
+    "TPAI": "tribal",
+    "TAMI": "tribal",
+    "TPYU": "tribal"
   },
   "government_bases": {
     "monarchy": {
@@ -1372,7 +1532,10 @@
       "1": {
         "estate_crown": {
           "name": "Crown and estates",
-          "values": {},
+          "values": {
+            "progress": -1,
+            "authority": 1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1382,7 +1545,9 @@
         },
         "free_charters": {
           "name": "Free subject charters",
-          "values": {},
+          "values": {
+            "authority": -1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1394,7 +1559,10 @@
       "2": {
         "crown_offices": {
           "name": "Crown offices",
-          "values": {},
+          "values": {
+            "progress": 1,
+            "authority": 1
+          },
           "requires_values": {
             "authority": 1
           },
@@ -1406,7 +1574,10 @@
         },
         "chartered_diets": {
           "name": "Chartered diets",
-          "values": {},
+          "values": {
+            "authority": -1,
+            "society": 1
+          },
           "requires_values": {
             "authority": -1
           },
@@ -1420,7 +1591,10 @@
       "3": {
         "central_chancery": {
           "name": "Central chancery",
-          "values": {},
+          "values": {
+            "progress": 1,
+            "authority": 1
+          },
           "requires_values": {
             "authority": 2
           },
@@ -1432,7 +1606,10 @@
         },
         "constitutional_crown": {
           "name": "Constitutional crown",
-          "values": {},
+          "values": {
+            "authority": -2,
+            "progress": 1
+          },
           "requires_values": {
             "authority": -2
           },
@@ -1451,7 +1628,9 @@
           "annual_reward": {
             "gold": 160
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "monarchy_service_4": {
           "name": "Expanded service",
@@ -1460,7 +1639,9 @@
           "annual_reward": {
             "manpower": 800
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       },
       "5": {
@@ -1471,7 +1652,9 @@
           "annual_reward": {
             "gold": 200
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "monarchy_service_5": {
           "name": "Consolidated service",
@@ -1480,7 +1663,9 @@
           "annual_reward": {
             "manpower": 1000
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       }
     },
@@ -1488,7 +1673,9 @@
       "1": {
         "merchant_council": {
           "name": "Merchant council",
-          "values": {},
+          "values": {
+            "commerce": -1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1498,7 +1685,10 @@
         },
         "civic_assembly": {
           "name": "Civic assembly",
-          "values": {},
+          "values": {
+            "society": 1,
+            "authority": -1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1510,7 +1700,10 @@
       "2": {
         "free_ports": {
           "name": "Free ports",
-          "values": {},
+          "values": {
+            "commerce": -1,
+            "progress": 1
+          },
           "requires_values": {
             "commerce": -1
           },
@@ -1518,11 +1711,17 @@
           "prestige": 5,
           "annual_reward": {
             "gold": 80
+          },
+          "effects": {
+            "expansion_speed": 1.0
           }
         },
         "guild_councils": {
           "name": "Guild councils",
-          "values": {},
+          "values": {
+            "society": 1,
+            "commerce": 1
+          },
           "requires_values": {
             "society": 1
           },
@@ -1536,7 +1735,9 @@
       "3": {
         "commercial_league": {
           "name": "Commercial league",
-          "values": {},
+          "values": {
+            "commerce": -1
+          },
           "requires_values": {
             "commerce": -2
           },
@@ -1544,11 +1745,17 @@
           "prestige": 5,
           "annual_reward": {
             "gold": 120
+          },
+          "effects": {
+            "expansion_speed": 1.0
           }
         },
         "civic_commons": {
           "name": "Civic commons",
-          "values": {},
+          "values": {
+            "society": 1,
+            "authority": -1
+          },
           "requires_values": {
             "society": 2
           },
@@ -1567,7 +1774,9 @@
           "annual_reward": {
             "gold": 160
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "republic_service_4": {
           "name": "Expanded service",
@@ -1576,7 +1785,9 @@
           "annual_reward": {
             "manpower": 800
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       },
       "5": {
@@ -1587,7 +1798,9 @@
           "annual_reward": {
             "gold": 200
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "republic_service_5": {
           "name": "Consolidated service",
@@ -1596,7 +1809,9 @@
           "annual_reward": {
             "manpower": 1000
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       }
     },
@@ -1604,7 +1819,10 @@
       "1": {
         "canon_rule": {
           "name": "Canon rule",
-          "values": {},
+          "values": {
+            "progress": -1,
+            "authority": 1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1614,7 +1832,9 @@
         },
         "charitable_chapters": {
           "name": "Charitable chapters",
-          "values": {},
+          "values": {
+            "society": 1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1626,7 +1846,9 @@
       "2": {
         "ecclesial_courts": {
           "name": "Ecclesial courts",
-          "values": {},
+          "values": {
+            "authority": 1
+          },
           "requires_values": {
             "progress": -1
           },
@@ -1638,7 +1860,10 @@
         },
         "communal_orders": {
           "name": "Communal orders",
-          "values": {},
+          "values": {
+            "society": 1,
+            "authority": -1
+          },
           "requires_values": {
             "society": 1
           },
@@ -1652,7 +1877,9 @@
       "3": {
         "sacred_chancery": {
           "name": "Sacred chancery",
-          "values": {},
+          "values": {
+            "authority": 1
+          },
           "requires_values": {
             "progress": -2
           },
@@ -1664,7 +1891,9 @@
         },
         "conciliar_rule": {
           "name": "Conciliar rule",
-          "values": {},
+          "values": {
+            "authority": -1
+          },
           "requires_values": {
             "society": 2
           },
@@ -1683,7 +1912,9 @@
           "annual_reward": {
             "gold": 160
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "theocracy_service_4": {
           "name": "Expanded service",
@@ -1692,7 +1923,9 @@
           "annual_reward": {
             "manpower": 800
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       },
       "5": {
@@ -1703,7 +1936,9 @@
           "annual_reward": {
             "gold": 200
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "theocracy_service_5": {
           "name": "Consolidated service",
@@ -1712,7 +1947,9 @@
           "annual_reward": {
             "manpower": 1000
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       }
     },
@@ -1720,7 +1957,10 @@
       "1": {
         "clan_council": {
           "name": "Clan council",
-          "values": {},
+          "values": {
+            "society": 1,
+            "authority": -1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
@@ -1730,19 +1970,42 @@
         },
         "war_chiefs": {
           "name": "War chiefs",
-          "values": {},
+          "values": {
+            "authority": 1
+          },
           "requires_values": {},
           "gold": 50,
           "prestige": 5,
           "annual_reward": {
             "prestige": 3
           }
+        },
+        "fishing_mechanism": {
+          "name": "Fishing mechanism",
+          "gold": 5,
+          "prestige": 0,
+          "tags": [
+            "XITL",
+            "XKOR",
+            "XCHK"
+          ],
+          "values": {},
+          "effects": {
+            "income_multiplier": 1.02
+          },
+          "annual_reward": {
+            "gold": 5
+          },
+          "description": "Commission a 90-day fishing expedition to an explored neighbouring sea for 5 gold. Random catch, prestige or stability reward.",
+          "ai_priority": 100
         }
       },
       "2": {
         "clan_compacts": {
           "name": "Clan compacts",
-          "values": {},
+          "values": {
+            "society": 1
+          },
           "requires_values": {
             "society": 1
           },
@@ -1754,7 +2017,9 @@
         },
         "chiefs_retinues": {
           "name": "Chiefs retinues",
-          "values": {},
+          "values": {
+            "authority": 1
+          },
           "requires_values": {
             "authority": 1
           },
@@ -1768,7 +2033,10 @@
       "3": {
         "tribal_federation": {
           "name": "Tribal federation",
-          "values": {},
+          "values": {
+            "society": 1,
+            "progress": 1
+          },
           "requires_values": {
             "society": 2
           },
@@ -1776,11 +2044,17 @@
           "prestige": 5,
           "annual_reward": {
             "gold": 120
+          },
+          "effects": {
+            "expansion_speed": 1.0
           }
         },
         "hereditary_chiefs": {
           "name": "Hereditary chiefs",
-          "values": {},
+          "values": {
+            "authority": 1,
+            "progress": -1
+          },
           "requires_values": {
             "authority": 2
           },
@@ -1799,7 +2073,9 @@
           "annual_reward": {
             "gold": 160
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "tribal_service_4": {
           "name": "Expanded service",
@@ -1808,7 +2084,9 @@
           "annual_reward": {
             "manpower": 800
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       },
       "5": {
@@ -1819,7 +2097,9 @@
           "annual_reward": {
             "gold": 200
           },
-          "values": {}
+          "values": {
+            "commerce": -1
+          }
         },
         "tribal_service_5": {
           "name": "Consolidated service",
@@ -1828,7 +2108,9 @@
           "annual_reward": {
             "manpower": 1000
           },
-          "values": {}
+          "values": {
+            "authority": 1
+          }
         }
       }
     }
@@ -1858,7 +2140,8 @@
         "role": "adventurer",
         "days": 180,
         "gold": 150,
-        "description": "Settle adjacent explored Neutral land. Ownership changes on completion; Authority starts at0."
+        "description": "Move settlers from owned provinces. Competing Adventurers can settle the same land. The leading country gains control and a core when its settlers reach twice the original native population.",
+        "sea_range": 500
       },
       "market_attraction": {
         "name": "Increase market attraction",
@@ -1922,6 +2205,20 @@
         "days": 30,
         "gold": 10,
         "description": "Continuous mission. Reserve one Adventurer and gain 1 network point/month, +15% per Military skill. Cancel to release the agent."
+      },
+      "explore": {
+        "name": "Explore",
+        "role": "adventurer",
+        "days": 60,
+        "gold": 20,
+        "description": "Explore one district adjoining known territory. An Adventurer remains assigned; without an enabling policy, progress is 90% slower."
+      },
+      "frontier_expedition": {
+        "name": "Lead settlement expedition",
+        "role": "adventurer",
+        "days": 1000000,
+        "gold": 0,
+        "description": "Reserved by an active local compact until completion or cancellation."
       }
     }
   },
@@ -1941,6 +2238,54 @@
       "min_land_fraction": 0.75,
       "requires_shogun": true,
       "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers."
+    },
+    "government_tribal_council": {
+      "name": "Adopt Tribal Council",
+      "government": "tribal_council",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+    },
+    "government_feudal_monarchy": {
+      "name": "Adopt Feudal Monarchy",
+      "government": "feudal_monarchy",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+    },
+    "government_council_republic": {
+      "name": "Adopt Council Republic",
+      "government": "council_republic",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+    },
+    "government_theocracy": {
+      "name": "Adopt Theocracy",
+      "government": "theocracy",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+    },
+    "government_merchant_republic": {
+      "name": "Adopt Merchant Republic",
+      "government": "merchant_republic",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government. Clears incompatible reform choices; national Values requirements still apply."
+    },
+    "government_military_dictatorship": {
+      "name": "Adopt Military Dictatorship",
+      "government": "military_dictatorship",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "description": "Change government. Clears incompatible reform choices; national Values requirements still apply."
     }
   },
   "ronin_court": {
@@ -1968,5 +2313,60 @@
     ],
     "notes": "Opening bands are simulated displaced retainers, not documented troop counts. Origin claims are stored in the separate service ledger. Existing saves initialize an empty market.",
     "require_kyoto": true
+  },
+  "government_type_sources": {
+    "monarchy": "Dynastic Ming, Joseon, Dai Viet, Champa and Japanese warrior houses represented as monarchies; southern chiefdoms approximate hereditary rule.",
+    "tribal": "Decentralized clan/village confederacies approximated as tribal; no invented republics or theocracies where none of the present tags supports that interpretation.",
+    "references": [
+      "https://www.metmuseum.org/exhibitions/listings/2005/yongle-imperial-art",
+      "https://www.korea.net/K-InfoHub/SubMainDetail/view?articleId=4018&headwordCd=50&headwordGroupCd=23&pageIndex=2",
+      "https://www.dh-north.org/ethnie/itelmenen?lang=en"
+    ]
+  },
+  "mandate": {
+    "reforms": [
+      {
+        "name": "Regularize the Imperial Accounts",
+        "effects": {
+          "income_multiplier": 1.03
+        }
+      },
+      {
+        "name": "Strengthen the Provincial Courts",
+        "effects": {
+          "authority_bonus": 3
+        }
+      },
+      {
+        "name": "Codify the Tribute Registers",
+        "effects": {
+          "income_multiplier": 1.03
+        }
+      },
+      {
+        "name": "Reform the Service Rolls",
+        "effects": {
+          "manpower_multiplier": 1.1
+        }
+      },
+      {
+        "name": "Harmonize the Bureaucracy",
+        "effects": {
+          "authority_bonus": 3
+        }
+      },
+      {
+        "name": "Consolidate the Imperial Treasury",
+        "effects": {
+          "army_upkeep_multiplier": 0.94
+        }
+      },
+      {
+        "name": "Unify the Middle Kingdom",
+        "effects": {
+          "income_multiplier": 1.05
+        }
+      }
+    ]
   }
 }

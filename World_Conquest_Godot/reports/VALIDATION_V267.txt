@@ -1,0 +1,49 @@
+PROJECT SENGOKU v267 - English transcription validation
+22 December 2026, Not-main; Windows 11 / Godot 4.7.2 / Intel Iris Xe OpenGL 3.3.
+
+Behavior
+- English uses ASCII display letters, including accented Latin, Greek and
+  Cyrillic transcription. Examples: ??i Vi?t -> Dai Viet; ?uchi -> Ouchi;
+  Nguy?n -> Nguyen; ????????? -> Yaroslavl.
+- Interface typography/symbols are preserved. Other-language names/catalogues
+  remain intact. Identifiers, metadata, source data and BBCode actions unchanged.
+- Covers standard UI controls/tooltips plus direct-drawn map/selector labels,
+  army/recruitment/construction labels, family graphs and battle text.
+- Character table is generated offline by tools/build_english_transcription.py
+  using Python's Unicode database; runtime has no Python/package dependency.
+  Add authored word overrides for future scripts needing contextual transcription.
+- Same-language preference updates keep static label objects. Changing language
+  cancels obsolete label work and rebuilds fitting metrics once, lazily when used.
+  Construction/selector caches include language; typography is measured after
+  transcription. Runtime transcription cache bounded to 4096 strings.
+
+Verification (recorded logs under reports/english_v267/)
+1. python -X utf8 tools/test_english_transcription.py: 2 tests passed.
+   Audited 29 current campaign/shared-content JSON files: all 57 distinct
+   non-ASCII alphabetic characters covered; every mapping outputs ASCII.
+2. engine/Godot.exe --headless --path . --script
+   res://tools/regression_english_v267.gd: 12 checks passed.
+   Latin/Greek/Cyrillic, decomposed accents, retained symbols, Hungarian,
+   BBCode attributes, original-source round trip and bounded cache.
+3. Actual Windows/OpenGL UI fixture res://tools/regression_english_ui_v267.gd:
+   13 checks passed with the full current campaign paused. Uses the real
+   preferences.apply callback; validates live language switches, immutable source
+   names, retained same-language cache, 5127 cached province label records,
+   1539 Area records and all cached country label spellings.
+4. Python compilation of changed/new Python tools and git diff --check passed.
+5. Campaign and native DLL SHA256 match BASELINE_V266 exactly.
+
+Initial fixture failures (resolved): the standalone RealmText test omitted normal
+setup of its phrase regex; the first live test inspected a deferred UI update
+before the next frame. Fixed both fixtures; final runs have no script, shader,
+parse or assertion errors. No product regression was found by these runs.
+Existing environment warning: Godot cannot read the Windows root certificate
+store. Present before this work; does not prevent these checks.
+
+Scope/limits
+No new geography, province counts, simulation, native binary or save changes.
+Province setup remains 265, native revision 264, save format unchanged.
+No performance/turn-speed or GT510 acceptance claim; no graphics budget increase.
+Unknown future scripts require authored transcription/coverage before release;
+this release verifies the current content, not universal language romanization.
+No other branch, ZIP or GitHub update requested or performed.

@@ -1,0 +1,5 @@
+Final standalone C++ console evidence:
+v268 focused native checks: 73 passed
+LLVM-MinGW clang++, C++20, -O0 -static.
+Production DLL rebuilt with build_native_portable.ps1, -O2; exit 0.
+AI integration registry: 93 commands passed.

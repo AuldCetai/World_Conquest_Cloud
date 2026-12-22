@@ -98,7 +98,7 @@ func _stat(row: HBoxContainer, kind: String, value: String, description: String)
 	cell.tooltip_text = description
 	row.add_child(cell)
 	var emblem := TextureRect.new()
-	emblem.texture = app._texture("res://assets/ui/estate_stats/"+kind+".svg")
+	emblem.texture = app._texture("res://assets/ui/estate_stats/"+kind+".png")
 	emblem.custom_minimum_size = Vector2(24,24)
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

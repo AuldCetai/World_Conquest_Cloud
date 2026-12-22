@@ -16,6 +16,7 @@ var _expeditions: Button
 var _weather: Button
 var _plots := PopupMenu.new()
 var _open := false
+var legacy_compacts := false
 
 func _line(tone: String) -> Label:
 	var label := Label.new()
@@ -62,7 +63,7 @@ func reset(enabled: bool) -> void:
 	_target=""
 	_decline=false
 	_open=enabled
-	_expeditions.visible=enabled
+	_expeditions.visible=enabled and legacy_compacts
 	_weather.hide()
 	_plots.hide()
 	hide()
@@ -128,7 +129,9 @@ func _menu() -> void:
 	_plots.popup(Rect2i(Vector2i(pos.x,maxf(0,pos.y-dims.y-8)),dims))
 
 func refresh(province: Dictionary) -> void:
-	if not _open:return
+	if not _open or not legacy_compacts:
+		hide()
+		return
 	var district:=str(province.get("id",""))
 	var is_site: bool=province.get("region_pack","")=="frontier" and province.get("owner","")=="Neutral"
 	var loss:=int(province.get("storm_damage",0))

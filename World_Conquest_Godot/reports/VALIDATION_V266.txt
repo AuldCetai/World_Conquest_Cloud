@@ -1,0 +1,39 @@
+PROJECT SENGOKU v266 - FOCUSED PRESENTATION VALIDATION - 22 December 2026
+
+PASS 11 actual Windows/OpenGL GUI assertions in tools/regression_visuals_v266.gd:
+current map starts; all 976 port provinces retained once; mine and port coexist;
+level-20 rendering snapshot emits one mine complex and one port mesh; levels keep
+their existing semantics/visual cap; generic overflow caps Mine/Harbor while Farm
+can retain four plots; Korea's level-20 generic Mine emits one atlas tile.
+The high-level rendering snapshot is synthetic/disposable, not a whole-campaign
+playthrough. Its actual screenshot was inspected. No native building mutation.
+
+PASS 3 unittest checks in tools/test_siberian_foliage_v266.py on actual paired GPU
+captures: southern and both steppe controls pixel-identical; six Siberian season
+captures change while preserving mean palette and season differences; draw and
+texture counters unchanged in all nine cases. Existing clearing mask assets and
+biome constraints remain. 1.25 is nominal procedural density, not 25% more game
+population, goods, or a literal per-province count of instanced trees.
+
+PASS new Python test compilation. GDScript and shader exercised through actual
+Godot v4.7.2 Windows GL3.3, Intel Iris Xe. No unrelated broad test suite or native
+rebuild. Campaign, every file hashed in v265 baseline except project.godot, and
+native DLL match v265. No save/schema/data changes; existing v265 saves supported.
+Province setup remains 265, project version 266, native revision 264.
+
+Port data audit: 1168 source records, 976 provinces, 151 duplicated provinces,
+192 redundant drawings removed, maximum source multiplicity 5. All 674 surveyed
+mine keys unique. Cached source survey records remain for editor/offline use;
+runtime canonicalization happens only on configuration. No new per-frame scan.
+
+GPU probe scope: isolated 1280x720 terrain only, 45 warmups and 600 presented-frame
+intervals per case, vsync off. Nine before/after cases. Texture bytes/draw counts
+match. Median deltas -19% to +25%; steppe July control 0.840 -> 1.050ms even though
+its pixels are identical. Variable isolated timing; slower sample recorded, not a
+whole-map regression/improvement or GT510 acceptance. No graphics budget increased.
+
+Evidence: reports/visuals_v266/ contains actual UI, raw shader captures/timings,
+pixel log, audit JSON, duplicate province CSV, offline site plots and comparisons.
+Opening events answered via normal UI path; simulation paused. Windows existing
+root certificate warning remains non-blocking. Final focused checks show no new
+script/shader or assertion failures. No GitHub push, ZIP or baseline mirror.

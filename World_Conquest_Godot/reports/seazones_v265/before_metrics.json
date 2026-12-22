@@ -1,0 +1,9 @@
+{
+  "draw_calls": 1171.0,
+  "locations": 6686,
+  "median_ms": 35.4585,
+  "p95_ms": 38.395,
+  "scope": "Actual paused 1600x900 UI, same Kyoto camera at 1.25x, revealed Political map, weather off; 60 warmup + 300 presented intervals, vsync off. Not pan/turn or GT510 acceptance.",
+  "texture_bytes": 386823193.0,
+  "water": 1533
+}

@@ -3,6 +3,7 @@
 #include "intelligence.hpp"
 #include "social_status.hpp"
 #include "state_finance.hpp"
+#include "actors.hpp"
 
 // A compact with a district's inhabitants. Survey and launch are player actions.
 // Only the two commissioned supply lines are inspected on a month boundary.
@@ -113,7 +114,10 @@ inline json survey(const json& w,const json& rules,const std::string& tag,const 
     row["source_name"]=text(ps.at(source),"name");
     row["via"]=sea?"sea":"land";
     row.update(terms(p,sea));
+    row["commission_speed"]=std::clamp(num(w.at("countries").at(tag),"expansion_speed",.1),.1,1.);
+    row["months"]=int(std::ceil(num(row,"months")/num(row,"commission_speed")));
     row["remaining"]=row["months"];
+    if(num(obj(obj(w.at("countries").at(tag),"agent_summary"),"adventurer"),"available")<1)return refuse("An available Adventurer is required for this expedition.");
     for(const auto* field:{"cost","monthly"})row[field]=state_finance::price(w,tag,num(row,field));
     if(jobs.size()>=limit)return refuse("Both expedition slots are in use.");
     if(num(w.at("countries").at(tag),"treasury")<num(row,"cost"))return refuse("Insufficient gold to launch this expedition.");
@@ -179,16 +183,20 @@ inline json launch(json& w,const json& rules,const std::string& tag,const std::s
     if(obj(w,key).contains(id))return result(false,"An expedition is already active here.");
     const auto row=survey(w,rules,tag,id);
     if(!row.at("available").get<bool>())return result(false,text(row,"reason"));
+    const auto assignment=actors::start(w,tag,"frontier_expedition",id,true);
+    if(!assignment.value("ok",false))return assignment;
     auto& c=w.at("countries").at(tag);
     c["treasury"]=state_finance::money(num(c,"treasury")-num(row,"cost"));
     auto& job=w[key][id];
     job={{"owner",tag},{"last_month",month}};
-    for(const auto* field:{"source","via","cost","monthly","progress","months","growth"})job[field]=row.at(field);
+    for(const auto* field:{"source","via","cost","monthly","progress","months","growth","commission_speed"})job[field]=row.at(field);
     return result(true,"Expedition to "+text(row,"name")+" supplied from "+text(row,"source_name")+".");
 }
 inline json cancel(json& w,const std::string& tag,const std::string& id) {
     if(text(obj(obj(w,key),id),"owner")!=tag)return result(false,"No expedition here.");
     w.at(key).erase(id);
+    auto& tasks=w["actors"]["tasks"];for(auto it=tasks.begin();it!=tasks.end();)if(text(it.value(),"type")=="frontier_expedition"&&text(it.value(),"target")==id)it=tasks.erase(it);else ++it;
+    actors::refresh(w,tag);
     if(w.at(key).empty())w.erase(key);
     return result(true,"Expedition recalled. Completed local improvements remain. Costs are not refunded.");
 }
@@ -213,7 +221,7 @@ inline bool valid(const json& w,const json& rules) {
         for(const auto* field:{"progress","months","growth","last_month"})
             if(!job.contains(field)||!job.at(field).is_number_integer())return false;
         if(num(job,"progress")<0 || num(job,"progress")>=num(base,"months") || num(job,"last_month")<1 ||
-           num(job,"months")!=num(base,"months") || num(job,"growth")!=num(base,"growth"))return false;
+           num(job,"months")!=std::ceil(num(base,"months")/std::clamp(num(job,"commission_speed",1.),.1,1.)) || num(job,"growth")!=num(base,"growth"))return false;
         for(const auto* field:{"cost","monthly"})
             if(num(job,field)<num(base,field) || num(job,field)>11*num(base,field))return false;
     }
@@ -231,7 +239,8 @@ inline bool advance(json& w,int month) {
         job["last_month"]=month;
         auto& p=w.at("provinces").at(id);
         const auto name=text(p,"name",id);
-        if(!district(p) || text(p,"owner")!="Neutral" || tag!=text(w,"player_tag")){
+        bool assigned=false;for(const auto& task:obj(obj(w,"actors"),"tasks"))if(text(task,"type")=="frontier_expedition"&&text(task,"target")==id&&actors::living(w,text(task,"person")))assigned=true;
+        if(!assigned || !district(p) || text(p,"owner")!="Neutral" || tag!=text(w,"player_tag")){
             state_finance::log(w,tag,"Expedition to "+name+" recalled. The district is no longer available.");
             it=jobs.erase(it);continue;
         }
@@ -263,7 +272,10 @@ inline bool advance(json& w,int month) {
         if(packed)province_ram::pack(p);
         if(done)it=jobs.erase(it);else ++it;
     }
+    auto& tasks=w["actors"]["tasks"];
+    for(auto it=tasks.begin();it!=tasks.end();)if(text(it.value(),"type")=="frontier_expedition"&&!jobs.contains(text(it.value(),"target")))it=tasks.erase(it);else ++it;
     if(jobs.empty())w.erase(key);
+    actors::refresh(w);
     return changed;
 }
 } // namespace wc::frontier_settlement

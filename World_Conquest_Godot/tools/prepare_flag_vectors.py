@@ -74,4 +74,7 @@ def main():
   records[src.name]={'source_sha256':hashlib.sha256(src.read_bytes()).hexdigest(),'vector':file.relative_to(ROOT).as_posix(),'japanese_mon':is_japan}
  (dest/'index.json').write_text(json.dumps({'version':1,'raster_size':[384,256],'flags':records},indent=2)+'\n',encoding='utf-8')
  print(f'{len(records)} vector flags; {sum(row["japanese_mon"] for row in records.values())} cleaned Japanese mon. Detailed originals retained.')
-if __name__=='__main__':main()
+if __name__=='__main__':
+ main()
+ from finish_png_assets import finish
+ finish()

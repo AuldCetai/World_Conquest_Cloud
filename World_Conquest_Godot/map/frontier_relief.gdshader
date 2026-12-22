@@ -8,6 +8,8 @@ uniform vec2 origin;
 uniform float span;
 uniform bool northern;
 uniform float winter = 1.;
+// Nominal crown samples per unit area; reserved clearings remain unchanged.
+uniform float siberian_tree_density = 1.25;
 uniform sampler2D glades : filter_linear, repeat_disable;
 uniform sampler2D branches : source_color, filter_linear_mipmap, repeat_enable;
 varying vec2 world;
@@ -27,6 +29,8 @@ void fragment(){
 	float ridges=height.g-.50;
 	float latitude=45.8-p.y*.00670833;
 	float longitude=128.5+p.x*.00593333;
+	float boreal=smoothstep(50.,52.,latitude)*(1.-smoothstep(64.,69.5,latitude));
+	float density=northern?mix(1.,siberian_tree_density,boreal):1.;
 	float moisture=cloud.g*.67+weave.x*.21+grit*.075;
 	float wooded=smoothstep(.15,.55,slope*.84+moisture+.32);
 	float crag=smoothstep(.57,.98,slope*.83+elev*.46+moisture*.35);
@@ -44,6 +48,7 @@ void fragment(){
 		forest=mix(vec3(.157,.301,.214),vec3(.215,.32,.294),smoothstep(50.,62.,belt));
 		meadow=mix(vec3(.475,.55,.323),vec3(.68,.629,.395),open);
 		wooded*=1.-open*.95;
+		wooded=clamp(wooded*density,0.,1.);
 		rock=vec3(.473,.465,.437);
 	}
 	vec3 soil=mix(meadow,forest,wooded);
@@ -68,7 +73,7 @@ void fragment(){
 		float taiga = smoothstep(46.5,53.,biome) * (1.-smoothstep(64.,69.5,biome));
 		float deep = smoothstep(48.5,55.5,biome+3.*winter)*(1.-open*.81);
 		float snow = max(smoothstep(58.,72.,biome)*.86,deep*max(.26,smoothstep(.1,.79,winter+.24*drift+.18*grit)));
-		float woods = clamp(taiga*(.36+smoothstep(-.31,.24,moisture+.41*drift))*(1.-crag*.73),0.,1.);
+		float woods = clamp(taiga*(.36+smoothstep(-.31,.24,moisture+.41*drift))*(1.-crag*.73)*density,0.,1.);
 		vec3 pack = vec3(.804,.861,.872)+(.14*drift+.07*grit+.18*ridges+.068*cloud.x);
 		vec3 fir = mix(vec3(.14,.258,.25),vec3(.445,.559,.574),clamp(.47+1.33*weave.x+.65*grit+.85*ridges,0.,1.));
 		vec3 frozen = mix(pack,fir,.90*woods);
@@ -78,15 +83,17 @@ void fragment(){
 			float break_up=texture(paper,p/120.+.21*cloud).g-.5;
 			float eddy=texture(paper,p/29.+weave*.027).r-.5;
 			float cluster=smoothstep(-.34,.08,break_up+.56*drift+.57*eddy+.21*moisture);
-			vec2 branch_uv=(p+cloud*4.8+.35*weave)/57.;
+			vec2 branch_uv=(p+cloud*37.+weave*4.5+vec2(drift*13.,moisture*11.))/57.;
+			branch_uv*=sqrt(density);
 			vec4 crown=texture(branches,branch_uv);
-			float thicket=smoothstep(.12,.48,woods+drift*.35)*cluster;
+			float thicket=smoothstep(.12,.48,woods+drift*.35+cloud.r*.20)*cluster;
+			thicket*=.74+.45*smoothstep(-.22,.25,cloud.r+moisture*.55);
 			thicket*=1.-smoothstep(.21,.76,clearing+.14*grit+.18*eddy);
-			vec4 sapling=texture(branches,mat2(vec2(.6,.8),vec2(-.8,.6))*p/35.+cloud*.022);
+			vec4 sapling=texture(branches,mat2(vec2(.6,.8),vec2(-.8,.6))*p/35.*sqrt(density)+cloud*.022);
 			float fill=sapling.a*(1.-crown.a)*.93*smoothstep(.23,.71,woods+break_up);
 			crown.rgb=mix(crown.rgb,sapling.rgb*.82,fill);
 			crown.a=max(crown.a,fill);
-			vec3 bough=crown.rgb*(.97+.39*ridges+.18*weave.g);
+			vec3 bough=crown.rgb*(.97+.39*ridges+.18*weave.g+.15*cloud.r);
 			vec3 undergrowth=mix(pack,vec3(.245,.351,.369),thicket*woods*.57);
 			undergrowth+=.065*grit+.035*weave.x;
 			undergrowth=mix(undergrowth,vec3(.61,.612,.55)+grit*.085,smoothstep(.44,.96,clearing)*.42);

@@ -22,3 +22,6 @@ for kind,items in raw.items():
  for name,glyph in items.items():
   (folder/(token(name)+'.svg')).write_text('<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 32 32"><title>'+escape(name)+'</title><defs><linearGradient id="paper" x2="0.7" y2="1"><stop stop-color="#fbf4df"/><stop offset="1" stop-color="#b5a58b"/></linearGradient><radialGradient id="light"><stop stop-color="#ffffff" stop-opacity=".36"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs><rect x="1" y="1" width="30" height="30" rx="5" fill="url(#paper)" stroke="#655b4a" stroke-width="1.2"/><rect x="2.3" y="2.3" width="27.4" height="27.4" rx="4" fill="none" stroke="#fff7e2" stroke-width=".6"/><path d="M4 26Q16 22 28 26" stroke="#786c54" stroke-opacity=".25" fill="none"/>'+'<g stroke-linejoin="round" stroke-linecap="round">'+glyph+'</g><circle cx="10" cy="8" r="16" fill="url(#light)"/></svg>\n',encoding='utf-8')
 print('Generated',sum(map(len,raw.values())),'separate SVG badges')
+
+from finish_png_assets import finish
+finish()

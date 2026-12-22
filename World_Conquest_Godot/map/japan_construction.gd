@@ -92,7 +92,7 @@ func _width(text: String, px: int) -> float:
 	return ceilf(_badge.face.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,px).x)
 
 func _content(overlay: Control, id: String, compact: bool) -> Dictionary:
-	var cache_key := id + ("-" if compact else "+")
+	var cache_key := preload("res://ui/localization.gd").language + id + ("-" if compact else "+")
 	if _cache.has(cache_key): return _cache[cache_key]
 	var rows := _rows(id)
 	var count := mini(rows.size(),1 if compact else 3)
@@ -100,8 +100,11 @@ func _content(overlay: Control, id: String, compact: bool) -> Dictionary:
 	rows.resize(count)
 	var heading := str(overlay.data.provinces[id].get("name",id))
 	if extra > 0: heading += "  ·  +%d more" % extra
+	heading = preload("res://ui/localization.gd").text(heading)
 	var width := _width(heading,12) + 35.0
 	for row: Dictionary in rows:
+		for field: String in ["title", "eta", "date"]:
+			row[field] = preload("res://ui/localization.gd").text(row[field])
 		row.eta_width = _width(row.eta,13) + 10.0
 		width = maxf(width,_width(row.title,15) + row.eta_width + 39)
 		width = maxf(width,_width(row.date,12) + _width(heading,12) + 46)

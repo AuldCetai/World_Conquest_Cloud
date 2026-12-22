@@ -1,0 +1,67 @@
+PROJECT SENGOKU v268 - FINAL VALIDATION
+22 December 2026 | Not-main / Japan branch only
+
+Build and compatibility
+- Production native DLL rebuilt with LLVM-MinGW clang++, C++20, -O2/static;
+  build_native_portable.ps1 exit 0. Native port revision 268.
+- AI command integration registry: 93 entries passed. Shared planner behavior
+  checked separately for Kamchatkan reform/fishing and imperial reform purchase.
+- Province setup remains 265: 5308 locations, unchanged source campaign SHA256,
+  IDs, polygons, ownership, demographics and links. Harbor plans are additive.
+- NEW CAMPAIGN REQUIRED. Required expansion_model_version=1. New saves round-trip;
+  old missing-model saves are refused explicitly and never silently upgraded.
+- Godot user-storage identity and public world-conquest-godot-1 envelope unchanged.
+
+Focused checks (not the historical full suite)
+1. tools/regression_v268.cpp: 73 native assertions passed, exit 0.
+   Current full campaign start; explicit family assignments; initial 1.5% law and
+   full reserve; three unemployed randomized advisors; all physical coastal Harbor
+   levels; Adventurer reservation/release; neutral claim rejection; all coring
+   discounts/costs/completion and Authority gate; settlers conserve people, contest,
+   win ownership/core and retain overseas Harbor access; growth-to-reserve carry,
+   idempotence/caps and full-reserve accounting; gradual mobilization; monthly
+   Peasant replacement from free manpower; 90-day fishing and AI; seven ordered
+   imperial reforms/75-cost, AI purchase, final integration; new save/load and
+   explicit older-model rejection. Compiler -O0 fixture shares production headers.
+2. tools/test_expansion_data.py: 3 unittest tests passed.
+   All 1204 physical coasts have one effective plan: 976 retained + 228 new,
+   no duplicate additions or unplaced ports; short access paths; supported families
+   for every non-neutral tag; all six government decisions; seven imperial reforms;
+   initial fraction/coring data. Main campaign JSON SHA matches v267 exactly.
+3. Actual Windows/OpenGL GUI tools/regression_ui_v268.gd: 13 checks passed.
+   Full maintained campaign; water/neutral Details-only tabs and hidden core/claim
+   actions; restoration of normal owned tabs; claim progress bar; exactly 1204
+   animated plans; real Mandate window visible, seven reform buttons, imported art.
+   Inspected actual viewport captures. Comparison images selectively disable/enable
+   new animated port plans; they do not represent an old complete release.
+4. tools/regression_month_v268.gd: real production DLL advanced 35 days, crossing
+   the month boundary. No failures; monthly reserve diversion and Mandate executed;
+   all country reserves stayed nonnegative and capped.
+   Full native requests including JSON decode (unpaired): median 466.566 ms,
+   p95 907.060 ms, max 1069.836 ms. These are integration/request timings, not isolated
+   tick timings, pacing acceptance, or a before/after speed benchmark.
+5. Python compilation of the new offline/data tools and git diff --check passed.
+
+Evidence
+- reports/v268_checks/data.log, live_ui.log, month.log and native.log.
+- reports/v268_ui/ports_before.png, ports_after.png and mandate.png.
+- reports/EXPANSION_V268.md includes mechanics, sources, asset prompt and images.
+
+Graphics scope and limits
+- Plan inventory +23.4% over v267. Existing graphics budget unchanged.
+- Controlled crop retained mesh vertex counts: 425 before / 407 after; short local
+  quay access avoids new long centroid roads. Counts depend on crop/culling and
+  are not a whole-map GPU improvement claim. Water/boat animation differs by frame.
+- Native GUI tested on Windows / Godot 4.7.2 Compatibility / OpenGL 3.3 / Intel Iris Xe.
+  No GT510 or whole-game graphics/AI-balance acceptance claim.
+- Broad long-campaign economic/colonial balance still needs playtesting. Presets,
+  battles, recruitment times and simulation pacing were not redesigned.
+
+Failures distinguished
+- Newly introduced typed-Variant GDScript errors in the new UI/fixtures were found
+  and corrected during development. Final live tests have no script, shader,
+  parse, or assertion failures.
+- Early survey failures were seam/inland-hole false coastlines. Repaired physical
+  coastline processing now has zero unplaced ports; no invalid inland dock forced.
+- Existing environment warning: Godot cannot read the Windows root certificate
+  store. This predates the change and does not prevent these checks.

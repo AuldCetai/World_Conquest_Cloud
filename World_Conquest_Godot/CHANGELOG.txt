@@ -1,3 +1,128 @@
+PROJECT SENGOKU v268 - Ports, government, settlement and manpower
+22 December 2026 | Not-main / Japan branch only
+
+NEW CAMPAIGN REQUIRED. Population reserves/settlement state use expansion model 1.
+v267 and earlier saves are explicitly refused and remain unmodified on disk.
+Province IDs, geometry, links and ownership data remain at map revision 265.
+
+All 1204 physical coastal provinces receive a Harbor and an animated port plan:
+976 plans retained, 228 added. Quay access stays local; no new long roads.
+Government families/reforms and six form-changing decisions are available.
+Historical/approximate assignments live in data/content/country_governance.json.
+Colonization moves real settlers with Adventurers; it supports competition and
+Harbor-based overseas access. Claims reserve an Adventurer for 90 days.
+Coring: 730 base days, claim time discounts 10/25/50%, permanent claims also
+reduce legitimacy cost by 33%. Authority growth waits until a core is complete.
+Manpower: lowest law 1.5%, full initial reserve, Authority-weighted population,
+growth diversion and gradual mobilization. Peasant refills are monthly on cores.
+Three random unemployed advisors start each active court (six specialties).
+Kamchatkan fishing reform and a seven-reform Mandate of Heaven are implemented.
+
+Full rules and controlled before/after images: reports/EXPANSION_V268.md.
+Validation: reports/VALIDATION_V268.txt. Baseline: BASELINE_V268.json.
+Port-plan count exceeds v267 by 23.4%; no GT510/performance acceptance claimed.
+
+PROJECT SENGOKU v267 - English display transcription
+22 December 2026 | Not-main / Japan branch only
+
+English UI and map labels now use ASCII letters: accents are removed and
+non-Latin letters in the supported table are transcribed (Dai Viet, Ouchi).
+Typography, stars and arrows remain. Hungarian retains authored spelling.
+Presentation only: source names, IDs, action links, demographics and saves stay
+unchanged. Label metrics refresh only when the language actually changes.
+No new campaign required; province setup 265 and native revision 264 retained.
+
+Focused validation: 2 Python tests, 12 text checks and 13 actual Windows/OpenGL
+UI checks passed. All current non-ASCII content letters have transcriptions.
+See reports/VALIDATION_V267.txt and BASELINE_V267.json.
+
+PROJECT SENGOKU v266 - Single mine/port visuals and denser Siberian foliage
+22 December 2026 | Not-main / Japan branch only
+
+Port surveys: 1168 records -> 976 unique province visuals. Fixed 151 provinces
+with duplicate records (192 redundant emissions; up to 5 records per province).
+All 674 mine survey keys were already unique. Generic and Korean overflow plots
+now also keep one visual Mine/Harbor per province at higher building levels.
+A province can contain both. Building levels and economic effects are preserved.
+
+Siberian boreal scenery gains 25% nominal crown density and woodland coverage
+weight, respecting existing clearing, biome, rock, snow and tundra masks. Original
+palette/seasons retained. Southern and steppe controls are pixel-identical.
+No extra textures or draw calls. Isolated timings varied up to +25%; no whole-map
+speedup or GT510 acceptance claimed and no graphics budget increased.
+
+Existing v265 saves remain compatible; no new campaign required. Province setup
+stays 265 (5308 locations). Native DLL/revision 264 and all campaign data unchanged.
+Source copies: C:/Riski/backups/visuals_before_v266. No baseline branch changes.
+
+Before/after images, audit and scopes: reports/BUILDINGS_AND_FOLIAGE_V266.md.
+Validation: reports/VALIDATION_V266.txt. Baseline: BASELINE_V266.json.
+11 actual Windows/OpenGL GUI assertions and 3 focused GPU pixel tests passed.
+Only relevant checks run; no native rebuild or unrelated historical suite.
+
+----- Previous release notes -----
+
+PROJECT SENGOKU v265 - Coastal sea consolidation
+22 December 2026 | Not-main / Japan branch only
+
+Ordinary coastal sea zones: 1531 -> 153 (about 10% retained).
+Arctic Sea geometry/ID/name unchanged. One outer ocean retained separately.
+Total water locations 1533 -> 155; total locations 6686 -> 5308.
+All 5153 land provinces, ownership, population and land geometry preserved.
+Local English sea/strait names with coastal qualifiers replace numbered waters.
+Coasts, island connectors, exploration continuity and all 75 sailing routes kept.
+Marine naming guides: data/content/sea_localization.json.
+
+NEW CAMPAIGN REQUIRED. Pre-merge saves are explicitly refused; no silent
+migration. Save container and user storage identity unchanged. Snapshot:
+C:/Riski/backups/province_setup_before_v265. Native DLL unchanged (revision 264);
+project and province-setup version 265. Office Universalis was not modified.
+
+Before/after images, names and measurements: reports/SEAZONES_V265.md.
+Validation: reports/VALIDATION_V265.txt. Baseline: BASELINE_V265.json.
+Current sea list: reports/seazones_v265/sea_locations.csv.
+5 focused data tests, 3 actual GUI checks per setup and 5 native campaign checks
+passed. No unrelated old suite. Sampled frame cost essentially unchanged; no
+panning/turn-speed or GT510 improvement claimed. No graphics budgets increased.
+
+----- Previous release notes -----
+
+PROJECT SENGOKU v264 - Restored Values, army actions and regional seaways
+22 December 2026 | Not-main / Japan branch only
+
+Launch: ../Play_Project_Sengoku.cmd or Play_World_Conquest.cmd here.
+The old OneDrive World_Conquest_Cloud checkout is not this maintained directory.
+
+The rejected v262 Siberian recolouring is reverted. Original colours/seasons
+remain; canopy detail is now varied without changing the palette. Inland tag
+borders render across regional packs. Army sidebar actions are icons in a bounded
+grid. Values labels, law/reform shifts and requirements are restored through the
+native API. Exploration/colonization reserve Adventurers and run at 10% normal
+speed without an enabling policy. Fog is on by default. SVG assets are now PNGs.
+
+Province setup: China 5071 -> 2536; Korea 295 -> 221; Vietnam 350 -> 262;
+Philippines 394 -> 355. Current map: 5153 land + 1533 water = 6686 locations.
+All 80,970,640 inhabitants and each owner's total are preserved. Coastal seas,
+island connectors and one Arctic zone replace the original Japan-only sea setup.
+Water remains impassable to land armies. Standard JPN-###### survivor IDs remain.
+
+NEW CAMPAIGN REQUIRED. Old province-set saves are explicitly refused; no silent
+migration. Save container and user storage identity are unchanged. Input snapshot:
+C:/Riski/backups/province_setup_before_v264. Current province list and ID mapping:
+reports/regional_density_v264/current_provinces.csv / province_id_map.csv.
+
+Details and before/after links: reports/JAPAN_BRANCH_V264.md.
+Validation: reports/VALIDATION_V264.txt. Baseline: BASELINE_V264.json.
+Reusable offline method: REGIONAL_REBUILD_PIPELINE.txt.
+Actual Windows/OpenGL UI: 64 checks passed. Native behavior: 26. Campaign: 7.
+Data: 8 unittest tests. Paired GPU pixels: 4. No unrelated historical suite run.
+Isolated shader timings are mixed, including slower Lena summer; no speedup or
+GT510 acceptance claimed. No graphics budgets raised. Office Universalis unchanged.
+Rejected v262 evidence is retained outside the active repo in
+C:/Riski/backups/rejected_v262; it does not describe this release.
+
+----- Previous release notes -----
+
 WORLD CONQUEST v261 - Frontier affiliations (2026-12-20)
 
 Reviewed 2,005 new frontier districts and updated 1,103 with local cultural/religious

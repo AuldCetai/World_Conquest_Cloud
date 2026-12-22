@@ -53,6 +53,11 @@ var _tooltip_catalog: Dictionary = {}
 var _title_rows: Dictionary = {}
 var _title_cache: Dictionary = {}
 var _project_status: Label
+var _progress_rows: Dictionary={}
+var _progress: VBoxContainer
+var _fish: Button
+var _colonize: Button
+var _colony_status: Label
 var _charts: Dictionary = {}
 var _part_columns: Dictionary = {}
 var _image_frame: StyleBoxFlat
@@ -115,15 +120,41 @@ func show_province(view: Dictionary) -> void:
 	_sync_titles(province)
 	# Rebuilt title buttons also need the terrain restriction. Ordinary
 	# passable-to-passable updates need no recursive button traversal.
-	var impassable := bool(province.get("impassable",false))
-	if impassable or prior.is_empty() or prior.get("impassable",false):
-		_set_impassable(impassable)
+	var impassable: bool = bool(province.get("impassable",false))
+	var details_only: bool = impassable or bool(province.get("water",false)) or province.get("owner","")=="Neutral"
+	var prior_details_only: bool = bool(prior.get("impassable",false)) or bool(prior.get("water",false)) or prior.get("owner","")=="Neutral"
+	if impassable or prior.is_empty() or prior.get("impassable",false) or details_only!=prior_details_only:
+		_set_impassable(impassable,details_only)
 	var projects := PackedStringArray()
 	for project: Dictionary in view.get("projects", []):
 		projects.append("%s: %d / %d days%s" % [str(project.get("kind", "Project")).capitalize(), project.get("progress", 0),
 			project.get("required_days", 0), " (paused during occupation)" if project.get("kind") == "core" and province.get("controller") != province.get("owner") else ""])
 	_project_status.text = "\n".join(projects)
 	_project_status.visible = not projects.is_empty()
+	var current:={}
+	for project: Dictionary in view.get("projects",[]):
+		var key: String=project.kind
+		current[key]=true
+		if not _progress_rows.has(key):
+			var bar:=ProgressBar.new();bar.custom_minimum_size.y=16;_progress.add_child(bar);_progress_rows[key]=bar
+		var bar: ProgressBar=_progress_rows[key];bar.show();bar.max_value=maxi(1,int(project.required_days));bar.value=project.progress
+		bar.tooltip_text="%s: %d / %d days" % [key.capitalize(),project.progress,project.required_days]
+	for key: String in _progress_rows:
+		if not current.has(key):_progress_rows[key].hide()
+	var fishing: Dictionary=view.get("fishing",{})
+	_fish.visible=province.get("water",false) and (fishing.get("reason","").is_empty() or not fishing.get("active",{}).is_empty())
+	_fish.disabled=not fishing.get("reason","").is_empty()
+	_fish.text="Fishing expedition (%d days left)" % maxi(0,int(fishing.active.get("end_day",0))-int(host.state.get("day",0))) if not fishing.get("active",{}).is_empty() else "Fishing expedition"
+	_fish.tooltip_text="5 gold, 90 days. Return with 20-40 gold, 5 prestige or 3 stability.\n"+str(fishing.get("reason",""))
+	var colony: Dictionary=province.get("colonization",{})
+	_colony_status.visible=not colony.is_empty()
+	var lines:=PackedStringArray()
+	for tag: String in colony.get("settlers",{}):lines.append("%s: %d settlers" % [tag,colony.settlers[tag]])
+	if not colony.is_empty():lines.append("Required to establish control: %d" % colony.get("required",maxi(100,2*int(colony.get("native_population",0)))))
+	_colony_status.text="\n".join(lines)
+	_colonize.visible=province.get("owner","")=="Neutral" and not province.get("water",false) and not province.get("impassable",false)
+	_colonize.disabled=not view.get("colonize",{}).get("available",false) or not str(view.get("colonize",{}).get("reason","")).is_empty()
+	_colonize.tooltip_text="Assign one Adventurer. Settlers leave your provinces and compete for control; the leading country needs twice the original native population. Free Subjects, Modernization and Free Market increase colonizing power.\n"+str(view.get("colonize",{}).get("reason",""))
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	for row: Control in _inhabited_rows: row.visible = inhabited
 	# Daily authority, weather and construction timers can change while
@@ -160,7 +191,7 @@ func show_province(view: Dictionary) -> void:
 		_put("unrest", _number(maxf(0,float(province.get("unrest",0))), 1))
 		_put("authority", _number(province.get("authority", 0), 1) + "%")
 		_fields.authority.mouse_filter = Control.MOUSE_FILTER_STOP
-		_fields.authority.tooltip_text = "Authority recovers by 0.25 points/day after conquest toward the calculated limit. Distance from capital/courthouse has an exponential penalty. Lower Authority reduces Crown income.\nCalculated limit: %.1f%%" % float(province.get("authority_target",0))
+		_fields.authority.tooltip_text = "Authority recovers by 0.25 points/day only after the province is cored toward the calculated limit. Distance from capital/courthouse has an exponential penalty. Lower Authority reduces Crown income.\nCalculated limit: %.1f%%" % float(province.get("authority_target",0))
 		var authority_names := {"base":"Fixed base", "distance":"Distance from authority source", "corruption":"Corruption", "occupation":"Occupation", "religious_unity":"Religious unity", "local":"Local modifier", "temporary":"Temporary modifiers"}
 		for key: String in province.get("authority_breakdown", {}): _fields.authority.tooltip_text += "\n%s: %+.2f points" % [authority_names.get(key,key),province.authority_breakdown[key]]
 		var economy: Dictionary = view.get("economy", {})
@@ -294,6 +325,12 @@ func _ensure_ui() -> void:
 	_project_status = _label("")
 	_project_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body.add_child(_project_status)
+	_progress=VBoxContainer.new();_body.add_child(_progress)
+	_fish=Button.new();_fish.text="Fishing expedition";_body.add_child(_fish)
+	_fish.pressed.connect(func():host._act("fishing_expedition",{"province":str(_last_view.province.id)}))
+	_colonize=Button.new();_colonize.text="Send settlers";_body.add_child(_colonize)
+	_colonize.pressed.connect(func():host._act("agent_task",{"type":"colonize","target":str(_last_view.province.id)}))
+	_colony_status=_label("");_colony_status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;_body.add_child(_colony_status)
 	_pair(_pages.Goods, "Market", "market", "Trade good", "resource")
 	var population := HBoxContainer.new()
 	population.add_theme_constant_override("separation", 12)
@@ -661,7 +698,7 @@ func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> 
 	for kind: String in _environment_icons:
 		var value := str(province.get(kind, "Not simulated (TODO)"))
 		if prior.is_empty() or value != str(prior.get(kind, "Not simulated (TODO)")):
-			var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".svg"
+			var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".png"
 			_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://assets/ui/location_icons/"+kind+".png")
 		elif kind != "weather" and kind != "climate":
 			continue
@@ -793,9 +830,9 @@ static func missing_art_label(parent: Control) -> Label:
 	label.add_theme_color_override("font_color",INK);label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	return label
 
-func _set_impassable(impassable: bool) -> void:
-	if impassable:_tabs.current_tab=0
-	for index in range(1,_tabs.get_tab_count()):_tabs.set_tab_hidden(index,impassable)
+func _set_impassable(impassable: bool, details_only: bool = false) -> void:
+	if impassable or details_only:_tabs.current_tab=0
+	for index in range(1,_tabs.get_tab_count()):_tabs.set_tab_hidden(index,impassable or details_only)
 	_set_details_actions(_pages.Details,impassable)
 
 func _set_details_actions(node: Node,hidden: bool) -> void:

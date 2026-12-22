@@ -364,6 +364,14 @@
     "settlement_cancel": {
       "kind": "interface",
       "implementation": "Recall a player frontier expedition; follows the upstream player-only expedition contract."
+    },
+    "fishing_expedition": {
+      "kind": "planner",
+      "implementation": "expansion::ai uses shared fishing eligibility and 90-day resolver"
+    },
+    "mandate_reform": {
+      "kind": "planner",
+      "implementation": "expansion::ai purchases the next reform at 85 Mandate with the shared resolver"
     }
   },
   "automatic": [

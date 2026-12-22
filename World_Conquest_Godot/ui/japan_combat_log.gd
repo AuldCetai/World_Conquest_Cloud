@@ -89,6 +89,7 @@ func _get_tooltip(at: Vector2) -> String:
 	return ""
 
 func _text(x: float, y: float, w: float, value: String, ink: Color, px := 16, align := HORIZONTAL_ALIGNMENT_CENTER) -> void:
+	value=preload("res://ui/localization.gd").text(value)
 	var font := get_theme_font("font","Label") if y == 0 and px >= 16 else ThemeDB.fallback_font
 	draw_string(font,Vector2(roundf(x),y+18),value,align,floorf(w),px,ink)
 

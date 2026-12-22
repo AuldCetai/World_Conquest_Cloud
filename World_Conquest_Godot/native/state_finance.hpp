@@ -203,6 +203,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
             p["authority"] = 0.;
             p["authority_recovering"] = true;
             p["authority_day"] = today;
+        } else if(!obj(p,"cores").contains(owner)){p["authority_day"]=today;p["authority_recovering"]=true;p["authority"]=std::min(num(p,"authority"),target);
         } else {
             p["authority"] = p.value("authority_recovering",false) ? std::min(num(p,"authority"),target) : target;
         }
@@ -241,7 +242,7 @@ inline void recover_authority(json& p,int today,double rate){
     const int elapsed=std::max(0,today-static_cast<int>(num(p,"authority_day",today)));
     p["authority_day"]=today;
     const auto owner=text_view(p,"owner");
-    if(text_view(p,"controller",owner)!=owner)return;
+    if(text_view(p,"controller",owner)!=owner||!obj(p,"cores").contains(std::string(owner)))return;
     const double target=num(p,"authority_target");
     const double value=money(std::min(target,num(p,"authority")+elapsed*rate));
     p["authority"]=value;

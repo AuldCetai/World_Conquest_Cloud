@@ -25,7 +25,7 @@ func run() -> void:
  payload.event_rules_json=JSON.stringify({"secret_objectives":[],"global_events":[],"player_events":[]})
  var response:=Native.invoke("start",payload);check(response.get("ok",false),"Start service-enabled Japan")
  if not response.get("ok",false):printerr(response);quit(1);return
- check(preload("res://ui/flag_art.gd").texture("res://assets/flags/countries/JNIT.svg")!=null and preload("res://ui/flag_art.gd").texture("res://assets/flags/countries/JKUS.svg")!=null,"Both starting origins have loadable original crest assets")
+ check(preload("res://ui/flag_art.gd").texture("res://assets/flags/countries/JNIT.png")!=null and preload("res://ui/flag_art.gd").texture("res://assets/flags/countries/JKUS.png")!=null,"Both starting origins have loadable original crest assets")
  check(app._open_map(entry,response),"Open actual shared UI");app._pause_clock();await settle()
  for popup: Window in app.get_viewport().get_embedded_subwindows():popup.hide()
  app._open_nation_management("Military");await settle()

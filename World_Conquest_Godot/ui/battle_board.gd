@@ -96,7 +96,7 @@ func _draw() -> void:
 		var strategy: Dictionary = rules.stratagems.get(str(side.get("stratagem","hold")),{})
 		var names := PackedStringArray()
 		for tag: String in side.get("tags",[]): names.append(str(app.map_catalog.countries.get(tag,{}).get("short_name",tag)))
-		draw_string(font,Vector2(4,y+18),"%s | Founding general: %s | %s" % [", ".join(names),str(side.get("general","")) if not str(side.get("general","")).is_empty() else "Unassigned",strategy.get("name","Hold")],HORIZONTAL_ALIGNMENT_LEFT,size.x-8,17,Color("#292316"))
+		draw_string(font,Vector2(4,y+18),preload("res://ui/localization.gd").text("%s | Founding general: %s | %s" % [", ".join(names),str(side.get("general","")) if not str(side.get("general","")).is_empty() else "Unassigned",strategy.get("name","Hold")]),HORIZONTAL_ALIGNMENT_LEFT,size.x-8,17,Color("#292316"))
 		var skills: Dictionary = side.get("skills",{})
 		hit_boxes.append({"rect":Rect2(0,y,size.x,24),"text":"Founding commander: Fire %s / Shock %s / Maneuver %s. Reinforcements do not change these bonuses.\n%s: attack x%.2f, defense x%.2f. Counters %s." % [skills.get("fire",0),skills.get("shock",0),skills.get("maneuver",0),strategy.get("name","Hold"),strategy.get("attack",1),strategy.get("defense",1),strategy.get("counters","")]})
 		for section: Array in [[0,2,"LEFT (2)"],[2,5,"CENTRE (5)"],[7,2,"RIGHT (2)"]]:
@@ -149,6 +149,7 @@ func _side_height(side: Dictionary) -> float:
 	return h
 
 func _ink(point: Vector2, width: float, title: String, px: int, color: Color, centered := false) -> void:
+	title=preload("res://ui/localization.gd").text(title)
 	var font := get_theme_font("font","Label") if px >= 16 else ThemeDB.fallback_font
 	var alignment := HORIZONTAL_ALIGNMENT_CENTER if centered else HORIZONTAL_ALIGNMENT_LEFT
 	draw_string(font,point.round(),title,alignment,width,px,color)

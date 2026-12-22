@@ -31,6 +31,7 @@ var map_size := Vector2(3000.0, 2400.0)
 ## coordinates and can expand the camera to the west or north of (0,0).
 var world_rect := Rect2(Vector2.ZERO, map_size)
 var modules: Array[Dictionary] = []
+var _pending_region_edges: Array = []
 var uncharted_rings: Array[PackedVector2Array] = []
 var uncharted_vertices := PackedVector2Array()
 var uncharted_bounds := Rect2()
@@ -96,10 +97,21 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 	elif scenario.get("id") == "japan_1400":
 		# BorderLayer uses the packed rows exclusively when present.
 		scenario.erase("render_edges")
+	_pending_region_edges.clear()
 	for pack: Dictionary in scenario.get("region_modules", []):
 		if not _append_region(pack):
 			errors.append("Invalid region data: " + str(pack.get("id","")))
 			return false
+	# Cross-pack edges can refer to a later region (including new coastal seas).
+	# Resolve once every region's immutable geometry IDs have been registered.
+	var all_indices := {}
+	for index in province_ids.size():all_indices[province_ids[index]]=index
+	for row: Array in _pending_region_edges:
+		if not all_indices.has(row[4]) or (not str(row[5]).is_empty() and not all_indices.has(row[5])):
+			errors.append("Unknown shared border province");return false
+		if border_rows.is_empty():edges.append(row)
+		else:border_rows.append_array(PackedFloat32Array([row[0],row[1],row[2],row[3],all_indices[row[4]],all_indices.get(row[5],-1)]))
+	_pending_region_edges.clear()
 	if with_background:
 		if scenario.get("id") == "japan_1400":
 			# The landscape normally supplies a better base before anyone reads
@@ -167,12 +179,7 @@ func _append_region(pack: Dictionary) -> bool:
 		packed_triangles[pid] = vertices
 		_register_bounds(pid,rect)
 	# Match the mainland packed border indices without rebuilding the mainland.
-	for row: Array in module.render_edges:
-		if not indices.has(row[4]) or not indices.has(row[5]): return false
-		if border_rows.is_empty():
-			edges.append(row)
-		else:
-			border_rows.append_array(PackedFloat32Array([row[0],row[1],row[2],row[3],indices[row[4]],indices[row[5]]]))
+	_pending_region_edges.append_array(module.render_edges)
 	module.erase("triangles")
 	module.erase("polygons")
 	module.erase("render_edges")
@@ -470,7 +477,7 @@ func pick(point: Vector2, include_water := true) -> String:
 		if water_pass and (not include_water or is_uncharted(point)): return ""
 		for index in range(candidates.size() - 1, -1, -1):
 			var id: String = candidates[index]
-			if is_water(id) != water_pass or int(visibility.get(id, 2)) == 0:
+			if is_water(id) != water_pass:
 				continue
 			var rect: Rect2 = bounds[id]
 			if not rect.grow(0.001).has_point(point):
@@ -478,11 +485,11 @@ func pick(point: Vector2, include_water := true) -> String:
 			if precise_outlines.has(id):
 				for ring: PackedFloat64Array in precise_outlines[id]:
 					if _contains_precise(point, ring):
-						return id
+						return id if int(visibility.get(id,2))>0 else ""
 			else:
 				for ring: PackedVector2Array in outlines.get(id, []):
 					if Geometry2D.is_point_in_polygon(point, ring):
-						return id
+						return id if int(visibility.get(id,2))>0 else ""
 	return ""
 
 func _contains_precise(point: Vector2, ring: PackedFloat64Array) -> bool:

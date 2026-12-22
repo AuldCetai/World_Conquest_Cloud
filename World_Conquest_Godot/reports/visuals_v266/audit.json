@@ -1,0 +1,12 @@
+{
+  "source_port_records": 1168,
+  "port_provinces": 976,
+  "duplicate_port_provinces": 151,
+  "redundant_port_draws_removed": 192,
+  "max_old_port_records_per_province": 5,
+  "mine_site_provinces": 674,
+  "duplicate_mine_site_provinces": 0,
+  "siberian_nominal_tree_density": 1.25,
+  "province_setup_revision": 265,
+  "campaign_sha256": "f3320bf94854d8430af6953aca718943223dbff0659b9a9eeb3d86d312ab0edf"
+}

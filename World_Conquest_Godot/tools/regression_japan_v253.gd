@@ -118,7 +118,7 @@ func run() -> void:
 	for category: String in ["terrain","vegetation","weather","climate"]:
 		var folder: String="res://assets/ui/location_icons/"+category
 		for file: String in DirAccess.get_files_at(folder):
-			if not file.ends_with(".svg"):continue
+			if not file.ends_with(".png"):continue
 			var image:=Image.new()
 			var error:=image.load_svg_from_string(FileAccess.get_file_as_string(folder+"/"+file))
 			check(error==OK and image.get_width()==192,"SVG rasterizes: "+category+"/"+file)

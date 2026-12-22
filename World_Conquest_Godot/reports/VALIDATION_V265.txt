@@ -1,0 +1,45 @@
+PROJECT SENGOKU v265 - SEA MERGE VALIDATION - 22 December 2026
+Branch Not-main; data-only continuation of v264. Native revision stays 264.
+
+PASS: 5 tools/test_seazone_merge_v265.py unittest tests. Verify 153 ordinary sea
+cells, one unchanged Arctic and one ocean; 5153 unchanged land records; survivor
+ID format and unique local names; exact unchanged physical water union and no
+mutual overlaps; exact expected fishing-site remaps and unchanged land meshes;
+valid symmetric adjacency and connected exploration network; correct triangle
+areas, pack hashes, fleet payload and all 75 shipping routes. 1378 sea IDs retired.
+PASS: actual Windows/OpenGL GUI checks (3 before + 3 after) for full campaign
+start, water selection, shipping overlay. Both final screenshot captures inspected.
+Actual 1600x900 Intel Iris Xe, GL3.3; paused disposable campaigns, same camera.
+PASS: 5 production-native headless checks: current start, one-day advance, current
+save/load, isolated pre-merge start and explicit refusal of its save on new setup.
+PASS: compilation of the changed/new Python helpers. Actual GUI/headless loads
+validate the new GDScript probes. No C++ changes, DLL rebuild or unrelated suite.
+PASS: selector preview manifest matches current campaign/polygons; previews rebuilt.
+
+Current setup: revision 265, 5308 locations = 5153 land + 155 water. Arctic ID,
+name, fields except remapped adjacency and WKB geometry unchanged. Land population,
+ownership, culture, religion, buildings, development, markets and travel links
+unchanged. Whole water footprint unchanged. Save container unchanged; new campaign
+required. Full input snapshot: C:/Riski/backups/province_setup_before_v265.
+
+Actual paired UI samples (60 warmup + 300 presented intervals; vsync off), same
+Kyoto 1.25x view, revealed Political mode, weather off, paused:
+  median ms: 35.4585 -> 35.5450 (+0.24%)
+  p95 ms:    38.3950 -> 38.1130
+  draw calls: 1171 -> 1171
+  texture bytes: 386823193 -> 386817169
+Essentially unchanged sampled frame cost. Not pan/turn, whole-campaign or GT510
+acceptance. No graphics budgets raised. Ship/sky animation phases and opening
+choices can differ between captures. No new runtime process or texture introduced.
+Fleet status lookup shrinks 1024 -> 512 bytes, used sea cells 401 -> 61; geometry
+and sailing clocks retained. Before/after images and raw logs are in seazones_v265/.
+
+Failure accounting: the first assertion assumed unchanged whole land-pack bytes;
+only fishing-site sea IDs had correctly changed. The final assertion requires the
+exact expected sea-only remap of all fields. A first UI capture had an opening
+notice over the map; the probe was corrected to answer notices and both samples
+were repeated. An offline command used the system Python without Shapely; rerun
+with the renderer environment passed. The existing Windows root certificate store
+warning is unchanged and non-blocking. Final focused checks show no new failures.
+
+No GitHub push, release ZIP, baseline mirror or unrelated cleanup performed.

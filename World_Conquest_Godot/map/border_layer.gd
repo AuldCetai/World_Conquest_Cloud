@@ -402,7 +402,7 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	elif _japan and label == "Provinces":
 		color = Color("#1a29308d")
 		material.set_shader_parameter("broad_chart",data.countries.has("JMNG"))
-	elif _japan and label == "Water" and not data.modules.is_empty():
+	elif _japan and label == "Water" and not data.modules.is_empty() and not data.scenario.get("region_modules",[]).any(func(pack: Dictionary):return pack.id=="seaways"):
 		material.set_shader_parameter("outer_sectors",true)
 		material.set_shader_parameter("world_size",data.map_size)
 	material.set_shader_parameter("stroke_color", color)
@@ -410,7 +410,7 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	material.set_shader_parameter("view_zoom", view_zoom)
 	var item := MeshInstance2D.new()
 	item.name = label
-	if _land_coverage != null and (label == "Provinces" or label.begins_with("Countries_")):
+	if _land_coverage != null and label == "Provinces":
 		item.set_meta("clip_inland_water", true)
 		material.set_shader_parameter("land_coverage", _land_coverage)
 		material.set_shader_parameter("world_size", data.map_size)

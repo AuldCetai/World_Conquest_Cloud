@@ -42,7 +42,7 @@ func _draw() -> void:
 		var rect: Rect2=boxes[id];var p: Dictionary=persons[id]
 		draw_rect(rect,Color("#e9dfc6") if p.get("alive",true) else Color("#c2bbab"));draw_rect(rect,Color("#78634c"),false,2)
 		var lines: Array=[p.name,("")+str(int(p.age))+(" years" if p.get("alive",true) else " at death"),str(p.get("dynasty","")),"ADM %d / DIP %d / MIL %d" % [p.skills.administrative,p.skills.diplomatic,p.skills.military]]
-		for line in 4: draw_string(font,rect.position+Vector2(8,19+line*21),str(lines[line]),HORIZONTAL_ALIGNMENT_LEFT,rect.size.x-16,14,Color("#292316"))
+		for line in 4: draw_string(font,rect.position+Vector2(8,19+line*21),preload("res://ui/localization.gd").text(str(lines[line])),HORIZONTAL_ALIGNMENT_LEFT,rect.size.x-16,14,Color("#292316"))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:

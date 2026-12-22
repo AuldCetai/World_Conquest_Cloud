@@ -1,0 +1,13 @@
+test_all_geometry_ids_checksums_and_centres (__main__.RebuiltMap.test_all_geometry_ids_checksums_and_centres) ... ok
+test_binary_road_lookup_slots_remain_valid (__main__.RebuiltMap.test_binary_road_lookup_slots_remain_valid) ... ok
+test_coastal_seas_no_microfragments_and_one_arctic (__main__.RebuiltMap.test_coastal_seas_no_microfragments_and_one_arctic) ... ok
+test_connections_areas_and_markets_have_no_retired_ids (__main__.RebuiltMap.test_connections_areas_and_markets_have_no_retired_ids) ... ok
+test_exact_regional_counts_and_standard_ids (__main__.RebuiltMap.test_exact_regional_counts_and_standard_ids) ... ok
+test_exact_water_partition_does_not_overlap_land_or_itself (__main__.RebuiltMap.test_exact_water_partition_does_not_overlap_land_or_itself) ... ok
+test_population_and_owner_totals_preserved (__main__.RebuiltMap.test_population_and_owner_totals_preserved) ... ok
+test_svg_replacement_and_live_asset_paths (__main__.RebuiltMap.test_svg_replacement_and_live_asset_paths) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 7.304s
+
+OK

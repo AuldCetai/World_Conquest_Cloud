@@ -10,6 +10,7 @@ var _size := Vector2.ZERO
 var _font: Font
 var _font_size: int
 var _province_text_sizes: Dictionary = {}
+var _language := ""
 
 func _clear(box: Rect2, tag: String, anchors: Dictionary, bounds: Rect2) -> bool:
 	if not bounds.encloses(box): return false
@@ -105,7 +106,7 @@ func _fits(box: Rect2, id: String, sample_id: Callable) -> bool:
 
 func _province_names(sites: Dictionary, catalog: Dictionary, bounds: Rect2, province_at: Callable) -> void:
 	for id: String in sites:
-		var title := str(catalog[id].get("name", id))
+		var title := preload("res://ui/localization.gd").text(str(catalog[id].get("name", id)))
 		for sample: Array in sites[id]:
 			var point := _rect.position + Vector2(sample[0], sample[1]) * _rect.size
 			if not bounds.has_point(point): continue
@@ -124,7 +125,9 @@ func _province_names(sites: Dictionary, catalog: Dictionary, bounds: Rect2, prov
 
 func layout(rect: Rect2, size: Vector2, preview: Dictionary, catalog: Dictionary,
 		detailed: bool, owner_at: Callable, province_at: Callable) -> void:
-	if rect == _rect and size == _size: return
+	var language: String=preload("res://ui/localization.gd").language
+	if rect == _rect and size == _size and _language==language: return
+	_language=language
 	_rect = rect
 	_size = size
 	labels.clear()
@@ -148,7 +151,7 @@ func layout(rect: Rect2, size: Vector2, preview: Dictionary, catalog: Dictionary
 		anchors[tag] = anchor
 		var capital: Array = preview.country_points[tag]
 		anchors[tag + "/capital"] = rect.position + Vector2(capital[0], capital[1]) * rect.size
-		var title := str(catalog.countries[tag].get("short_name", catalog.countries[tag].name))
+		var title := preload("res://ui/localization.gd").text(str(catalog.countries[tag].get("short_name", catalog.countries[tag].name)))
 		var width := ceilf(_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x)
 		pending.append({"tag":tag, "title":title, "anchor":anchor, "radius":radius,
 			"size":Vector2(width + 8, ceilf(_font.get_height(_font_size)) + 2)})

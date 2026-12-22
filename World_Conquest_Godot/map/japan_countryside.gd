@@ -75,7 +75,7 @@ func _read_batches() -> void:
 	_quad = QuadMesh.new()
 	_rural = ShaderMaterial.new()
 	_rural.shader = load("res://map/rural_objects.gdshader")
-	_rural_atlas = load("res://assets/terrain/japan_rural.svg")
+	_rural_atlas = load("res://assets/terrain/japan_rural.png")
 	_plots = ShaderMaterial.new()
 	_plots.shader = load("res://map/rice_plot.gdshader")
 	_plots.set_shader_parameter("pattern", load("res://assets/terrain/sea_sky_noise.png"))

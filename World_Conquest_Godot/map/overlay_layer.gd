@@ -1,5 +1,6 @@
 extends Control
 const MapData = preload("res://map/map_data.gd")
+const Locale = preload("res://ui/localization.gd")
 const LoadBudget = preload("res://map/map_load_budget.gd")
 const StaticLabels = preload("res://map/static_location_labels.gd")
 const MARKER_SHADER = preload("res://map/marker_sprite.gdshader")
@@ -25,6 +26,7 @@ var country_centers: Dictionary = {}
 var label_mode := "Political"
 var static_labels = StaticLabels.new()
 var _static_label_budget: LoadBudget
+var _label_language := ""
 var country_label_builds := 0
 var country_layout_jobs := 0
 var _country_cache: Dictionary = {}
@@ -61,6 +63,7 @@ const NAME_FADE_END := 7.5
 func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
 	data = value
+	_label_language = Locale.language
 	settlement_development = {}
 	settlement_layout_seed = 0
 	recruitment.clear()
@@ -115,6 +118,16 @@ func _reset_static_labels() -> void:
 func invalidate_static_labels() -> void:
 	_reset_static_labels()
 	_request_static_labels()
+
+func refresh_label_language() -> void:
+	if _label_language==Locale.language:return
+	_label_language=Locale.language
+	if data==null or font==null:return
+	invalidate_static_labels()
+	# Only a language change refreshes text metrics. Normal mode/camera changes
+	# retain the existing records; unchanged country names still use their cache.
+	rebuild_country_centers.call_deferred()
+	queue_redraw()
 
 func set_label_mode(mode: String) -> void:
 	var refresh_towns := settlement_atlas != null and label_mode != mode
@@ -353,7 +366,7 @@ func rebuild_country_centers(budget: LoadBudget = null, transfers := PackedStrin
 			if budget.cancelled:
 				return
 		var ids: Array = holdings[tag]
-		var text := str(data.countries.get(tag, {}).get("short_name", data.countries.get(tag, {}).get("name", tag)))
+		var text := Locale.text(str(data.countries.get(tag, {}).get("short_name", data.countries.get(tag, {}).get("name", tag))))
 		var cached: Dictionary = _country_cache.get(tag, {})
 		# Discovery may enlarge support, but only a real ownership transfer may
 		# move an already drawn name. Camera, control and fog never lay it out.

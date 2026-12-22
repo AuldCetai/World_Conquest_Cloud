@@ -1,0 +1,152 @@
+﻿province,name,before,after
+JPN-000697,Kaesong,2,1
+JPN-000700,Incheon,4,1
+JPN-000710,Pungcheon,2,1
+JPN-000720,Hongju,2,1
+JPN-000722,Imcheon,3,1
+JPN-000730,Yeonggwang,2,1
+JPN-000733,Muan,2,1
+JPN-000737,Suncheon,2,1
+JPN-000745,Yeonghae,3,1
+JPN-000752,Hadong,2,1
+JPN-000756,Dongnae,2,1
+JPN-000773,Yonggang,2,1
+JPN-000775,Jeongju,2,1
+JPN-000826,Asan,2,1
+JPN-000829,Myeoncheon,3,1
+JPN-000860,Buan,2,1
+JPN-000862,Heungdeok,2,1
+JPN-001005,Guangzhou,2,1
+JPN-001008,Hangzhou,2,1
+JPN-001012,Yangzhou,2,1
+JPN-001017,Shanghai,2,1
+JPN-001023,Ningbo,2,1
+JPN-001024,Jiaxing,3,1
+JPN-001026,Wenzhou,2,1
+JPN-001029,Quanzhou,3,1
+JPN-001047,Qiongzhou,2,1
+JPN-001048,Yazhou,2,1
+JPN-001049,Leizhou,5,1
+JPN-001082,Laizhou,2,1
+JPN-001094,Jinzhou,2,1
+JPN-001097,Jinzhou-Guard,4,1
+JPN-001120,Sichahe,3,1
+JPN-001122,Shihu,2,1
+JPN-001135,Dongfenggang,2,1
+JPN-001146,Chenjiagang,2,1
+JPN-001147,Qiandongshan,2,1
+JPN-001149,Xiaodianzi,2,1
+JPN-001155,Zengcuoliao,2,1
+JPN-001157,Maohua,2,1
+JPN-001158,Pengjie,3,1
+JPN-001170,Hongyuancun,2,1
+JPN-001187,Guanzhuangcun,2,1
+JPN-001189,Changhucun,2,1
+JPN-001201,Dawenliu Haibu,5,1
+JPN-001227,Binhai Ercun,2,1
+JPN-001235,Liuxicun,3,1
+JPN-001302,Banlingcun,2,1
+JPN-001323,Bumocun,3,1
+JPN-001338,Shiwan,2,1
+JPN-001342,Tunguangcun,2,1
+JPN-001356,Jishuicun,5,1
+JPN-001372,Gude Fudian,2,1
+JPN-001383,Zhongliao,2,1
+JPN-001420,Xitacun,2,1
+JPN-001427,Shishi,2,1
+JPN-001433,Mei'aocun,2,1
+JPN-001438,Linhaishilian,2,1
+JPN-001442,Miaozhuang,3,1
+JPN-001447,Luojiapu,2,1
+JPN-001455,Xiaogaotun,2,1
+JPN-001461,Dianlicun,2,1
+JPN-001474,Longshancun,2,1
+JPN-001476,Nawu,5,1
+JPN-001477,Langxia,2,1
+JPN-001482,Dabao,2,1
+JPN-001517,Guanhou,2,1
+JPN-001523,Liutiaozhuangcun,2,1
+JPN-001540,Xiangyangtuocun,3,1
+JPN-001556,Baisha,2,1
+JPN-001576,Qiangou,2,1
+JPN-001590,Wulue,2,1
+JPN-001595,Changwen,2,1
+JPN-001607,Linhai,3,1
+JPN-001626,Tanba,2,1
+JPN-001635,Lanliushucun,2,1
+JPN-001647,Nanlongkou,2,1
+JPN-001654,Zhoujia Beishan,2,1
+JPN-001659,Fujiazhuangcun,3,1
+JPN-001722,Nanfengcun,2,1
+JPN-001729,Tianzicun,2,1
+JPN-001744,Zhangcuocun,3,1
+JPN-001812,Yanghetan,2,1
+JPN-001867,Guangangjie,2,1
+JPN-001936,Luegou,2,1
+JPN-001952,Xilao Shuhecun,4,1
+JPN-002012,Hefengcun,2,1
+JPN-002061,Qingcun,3,1
+JPN-002067,Shangsongshugou,2,1
+JPN-002087,Nichucun,2,1
+JPN-002126,Sanxing,4,1
+JPN-002208,Yimincun,3,1
+JPN-002272,Jixi,4,1
+JPN-002343,Laokongcun,2,1
+JPN-002355,Houxu,2,1
+JPN-002373,Gujiazhuangcun,3,1
+JPN-002385,Hongwucun,2,1
+JPN-002404,Zhangmutou,2,1
+JPN-002502,Xiaxucun,2,1
+JPN-002529,Yingfang,2,1
+JPN-002552,Duoyecun,3,1
+JPN-002647,Gaohucun,2,1
+JPN-002650,Donglai,2,1
+JPN-002935,Modeshui Yicun,2,1
+JPN-003562,Sanjiao,2,1
+JPN-004071,Chamencun,2,1
+JPN-007222,Lingayen,2,1
+JPN-007224,Lal-lo,2,1
+JPN-007229,Sugbo,2,1
+JPN-007233,Kuta Wato,2,1
+JPN-007234,Lupah Sug,2,1
+JPN-007263,Laoag,2,1
+JPN-007267,Pindangan,2,1
+JPN-007269,Bolinao,2,1
+JPN-007291,Nasugbu,2,1
+JPN-007293,Taal,2,1
+JPN-007302,Paracale,2,1
+JPN-007307,Sawangan,2,1
+JPN-007311,Virac,2,1
+JPN-007315,Masbate,2,1
+JPN-007323,Mamburao,2,1
+JPN-007325,Busuanga,2,1
+JPN-007333,Bataraza,2,1
+JPN-007335,Aklan,2,1
+JPN-007337,Hamtik,2,1
+JPN-007356,Liloan,2,1
+JPN-007362,Tubigon,2,1
+JPN-007368,Palo,2,1
+JPN-007369,Abuyog,2,1
+JPN-007383,Cantilan,2,1
+JPN-007386,Masao,2,1
+JPN-007425,Samboangan,3,1
+JPN-007429,Tawi-Tawi,2,1
+JPN-007447,East Siocon,2,1
+JPN-007487,Northeast Mati,2,1
+JPN-007650,Móng Cái,2,1
+JPN-007669,Thái Bình,2,1
+JPN-007679,Đông Sơn,2,1
+JPN-007685,Quỳnh Lưu,2,1
+JPN-007693,Kỳ Anh,2,1
+JPN-007700,Ma Linh,2,1
+JPN-007708,Hàn,2,1
+JPN-007713,Tam Kỳ,2,1
+JPN-007715,Sa Huỳnh,2,1
+JPN-007742,Ninh Hòa,2,1
+JPN-007745,Panduranga,2,1
+JPN-007747,Parik,2,1
+JPN-007759,Bà Rịa,2,1
+JPN-007770,Srok Khleang,2,1
+JPN-007772,Hà Tiên,2,1
+JPN-007777,Năm Căn,2,1
+JPN-007939,Northeast Mỹ Tho,2,1

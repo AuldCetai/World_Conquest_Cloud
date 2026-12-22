@@ -3,7 +3,7 @@
   "claim_days": 90,
   "claim_cost": 30,
   "claim_lifetime_days": 1825,
-  "coring_days": 180,
+  "coring_days": 730,
   "coring_cost": 40,
   "unjustified_war_penalty": 20,
   "vassal_income_share": 0.1,

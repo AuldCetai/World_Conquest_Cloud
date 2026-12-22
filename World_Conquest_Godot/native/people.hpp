@@ -115,7 +115,7 @@ inline void ensure_active(json& w){
             // Reconstructed spouses remain explicitly generated, not historical claims.
         }
         const auto ruler=text(c["household_people"],"ruler");c["dynasty"]=text(w["people"]["records"][ruler],"dynasty");
-        for(const auto office:{"administrative","diplomatic","military"}){const auto id=create(w,tag,text(c,"short_name",tag)+" "+office+" counsellor","advisor",year(w)-30-static_cast<int>(random(w)*20),"Generated "+std::string(office)+" family of "+tag);w["people"]["records"][id]["office"]=office;add(c["court_people"],id);}
+        for(const auto office:{"administrative","diplomatic","military"}){const auto id=create(w,tag,text(c,"short_name",tag)+" "+office+" counsellor","advisor",year(w)-30-static_cast<int>(random(w)*20),"Generated "+std::string(office)+" family of "+tag);w["people"]["records"][id]["office"]=office;w["people"]["records"][id]["advisor_trait"]=advisor_types::names()[std::min(5,int(random(w)*6))];add(c["court_people"],id);}
     }
     if(created)sync_households(w);
 }

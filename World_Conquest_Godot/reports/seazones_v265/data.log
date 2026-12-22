@@ -1,0 +1,10 @@
+test_arctic_and_physical_water_footprint_are_unchanged (__main__.SeaMerge.test_arctic_and_physical_water_footprint_are_unchanged) ... ok
+test_land_records_geometry_and_coastal_links_are_preserved (__main__.SeaMerge.test_land_records_geometry_and_coastal_links_are_preserved) ... ok
+test_no_retired_references_or_disconnected_exploration_network (__main__.SeaMerge.test_no_retired_references_or_disconnected_exploration_network) ... ok
+test_target_count_ids_and_geographic_names (__main__.SeaMerge.test_target_count_ids_and_geographic_names) ... ok
+test_water_meshes_and_sailing_references_match_current_setup (__main__.SeaMerge.test_water_meshes_and_sailing_references_match_current_setup) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.616s
+
+OK
