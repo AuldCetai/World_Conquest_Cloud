@@ -8,4 +8,4 @@ func _fit() -> void:
 	var content := get_child(0) as Control
 	var limit := get_tree().root.size.y * 0.65
 	custom_minimum_size.y = minf(content.get_combined_minimum_size().y + 4, limit)
-	size.y = custom_minimum_size.y
+	# The tooltip parent owns its stretched height; the minimum is sufficient.

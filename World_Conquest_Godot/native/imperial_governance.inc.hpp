@@ -3,7 +3,7 @@
 inline bool japanese_capital(const json& w,const std::string& tag){
  return jp_shogunate::japanese_capital(w,tag);
 }
-inline bool court_member(const json& w,const std::string& tag){return tag!="Neutral"&&text(obj(obj(w,"countries"),tag),"government_type")=="monarchy"&&japanese_capital(w,tag)&&owns(w,tag);}
+inline bool court_member(const json& w,const std::string& tag){return tag!="Neutral"&&text(obj(obj(obj(w,"countries"),tag),"reforms"),"1")=="japanese_clans"&&text(obj(obj(w,"countries"),tag),"primary_culture")=="Japanese"&&japanese_capital(w,tag)&&owns(w,tag);}
 inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
 inline std::string ruler_id(const json& w,const std::string& tag){return text(obj(obj(obj(w,"countries"),tag),"household_people"),"ruler");}
 inline double support_delta(const json& w,const std::string& tag,json* breakdown=nullptr){

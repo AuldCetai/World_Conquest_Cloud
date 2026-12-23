@@ -71,7 +71,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 276}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 278}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -803,7 +803,7 @@ private:
             state_finance::refresh_if_needed(state);
             economy_refresh_trade_route_usage(state,economy_rules,true,live_accounts());
         }
-        if(calendar_day==1){jp_population::advance(state,economy_rules,month);expansion::growth_reserves(state,month);expansion::month(state,month);}
+        if(calendar_day==1){jp_population::advance(state,economy_rules,month);expansion::growth_reserves(state,month,economy_rules);expansion::month(state,month);}
         if(calendar_day==1){systems::monthly(state,month,state.at("month_of_year"));state_finance::refresh_if_needed(state);state_finance::month(state,month);people::month(state,month);actors::refresh(state);}
         if(calendar_day==1){jp_service::court_month(state);jp_maritime::month(state,month,economy_rules);}
         if (calendar_day == 1) freeze_economy_ready(state, economy_rules, month,live_accounts());

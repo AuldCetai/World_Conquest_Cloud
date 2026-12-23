@@ -1570,6 +1570,19 @@
           "annual_reward": {
             "gold": 40
           }
+        },
+        "japanese_clans": {
+          "name": "Japanese clans",
+          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
+          "requires_primary_culture": "Japanese",
+          "requires_japanese_capital": true,
+          "gold": 50,
+          "prestige": 5,
+          "requires_values": {},
+          "values": {},
+          "effects": {},
+          "annual_reward": {},
+          "ai_priority": 20
         }
       },
       "2": {
@@ -1711,6 +1724,19 @@
           "annual_reward": {
             "manpower": 200
           }
+        },
+        "japanese_clans": {
+          "name": "Japanese clans",
+          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
+          "requires_primary_culture": "Japanese",
+          "requires_japanese_capital": true,
+          "gold": 50,
+          "prestige": 5,
+          "requires_values": {},
+          "values": {},
+          "effects": {},
+          "annual_reward": {},
+          "ai_priority": 20
         }
       },
       "2": {
@@ -1857,6 +1883,19 @@
           "annual_reward": {
             "prestige": 3
           }
+        },
+        "japanese_clans": {
+          "name": "Japanese clans",
+          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
+          "requires_primary_culture": "Japanese",
+          "requires_japanese_capital": true,
+          "gold": 50,
+          "prestige": 5,
+          "requires_values": {},
+          "values": {},
+          "effects": {},
+          "annual_reward": {},
+          "ai_priority": 20
         }
       },
       "2": {
@@ -2014,6 +2053,19 @@
           },
           "description": "Commission a 90-day fishing expedition to an explored neighbouring sea for 5 gold. Random catch, prestige or stability reward.",
           "ai_priority": 100
+        },
+        "japanese_clans": {
+          "name": "Japanese clans",
+          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
+          "requires_primary_culture": "Japanese",
+          "requires_japanese_capital": true,
+          "gold": 50,
+          "prestige": 5,
+          "requires_values": {},
+          "values": {},
+          "effects": {},
+          "annual_reward": {},
+          "ai_priority": 20
         }
       },
       "2": {
@@ -2142,7 +2194,7 @@
         "role": "adventurer",
         "days": 60,
         "gold": 20,
-        "description": "Raise a live claim one quality tier; Standard lasts5 years, Strong10 years."
+        "description": "Raise an unexpired claim by one tier. Standard claims last 5 years; Permanent claims do not expire."
       },
       "undermine_fort": {
         "name": "Undermine fort defenses",
@@ -2216,7 +2268,7 @@
         "description": "Requires knowledge your country lacks. Success grants 200 + 50 per Military skill research points. Same discovery risks and yearly target cooldown."
       },
       "build_spy_network": {
-        "name": "Build spy network",
+        "name": "Create spy network",
         "role": "adventurer",
         "days": 30,
         "gold": 10,
@@ -2234,7 +2286,8 @@
         "role": "adventurer",
         "days": 1000000,
         "gold": 0,
-        "description": "Reserved by an active local compact until completion or cancellation."
+        "description": "Reserved by an active local compact until completion or cancellation.",
+        "internal": true
       }
     }
   },
@@ -2306,6 +2359,30 @@
         "society": 4,
         "commerce": 4
       }
+    },
+    "form_ryukyu": {
+      "name": "Form Ryukyu",
+      "description": "Unify Ryukyu Islands. Own at least 75% of its habitable land provinces, be independent, and maintain your capital there. Preserves country and character IDs.",
+      "map": "japan_1400",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "formation_region": "Ryukyu Islands",
+      "min_region_fraction": 0.75,
+      "formed_name": "Ryukyu",
+      "formed_tag": "RYUK"
+    },
+    "form_philippines": {
+      "name": "Form Philippines",
+      "description": "Unify Philippines. Own at least 75% of its habitable land provinces, be independent, and maintain your capital there. Preserves country and character IDs.",
+      "map": "japan_1400",
+      "gold": 100,
+      "prestige": 20,
+      "min_owned": 1,
+      "formation_region": "Philippines",
+      "min_region_fraction": 0.75,
+      "formed_name": "Philippines",
+      "formed_tag": "PHIL"
     }
   },
   "ronin_court": {

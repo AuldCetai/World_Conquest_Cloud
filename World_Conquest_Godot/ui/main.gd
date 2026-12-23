@@ -88,6 +88,9 @@ var country_menu: OptionButton
 var _nation_picker_dialog: AcceptDialog
 var _setup_catalog: Dictionary = {}
 var _setup_all_countries: Dictionary = {}
+var _governing_stamp := ""
+var recommended_continents: TabBar
+var recommended_empty: Label
 var recommended_flags: HFlowContainer
 var setup_flag: TextureRect
 var target_dialog: AcceptDialog
@@ -882,6 +885,18 @@ func _sync_border_button() -> void:
 	_borders_only_button.tooltip_text = ("Restore the %s map." % current_map_mode) if active else "Show the landscape with province borders only. Click again to restore the map."
 
 
+func _sync_governing_entity() -> void:
+	if state.is_empty() or not is_instance_valid(_imperial_button): return
+	var country: Dictionary=state.get("countries",{}).get(str(state.get("player_tag","")),{})
+	var stamp:=str([_campaign_generation,state.get("id"),state.get("player_tag"),country.get("primary_culture"),country.get("capital"),country.get("government_type"),country.get("reforms",{}).get("1")])
+	if stamp==_governing_stamp:return
+	_governing_stamp=stamp
+	var member: bool=Native.invoke("imperial_court").get("member",false)
+	var ming: bool=map_catalog.get("countries",{}).get(str(state.get("player_tag","")),{}).get("region_pack","")=="ming"
+	_imperial_button.visible=state.get("id")=="japan_1400" and (ming or member)
+	_imperial_button.tooltip_text="Mandate of Heaven - Emperor and tributaries" if ming and not member else "Approach the Emperor, review court support and petition for the shogunate."
+
+
 func _toggle_fog() -> void:
 	var reveal := not bool(state.get("developer", {}).get("reveal_map", false))
 	_act("developer_option", {"option":"reveal_map", "enabled":reveal})
@@ -1150,6 +1165,15 @@ func _show_setup(preferred_map: String = "") -> void:
 	_setup_identity.name = "ChosenRealmIdentity"
 	_setup_identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_setup_identity.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	recommended_continents = TabBar.new()
+	recommended_continents.name = "RecommendedContinents"
+	recommended_continents.add_theme_font_size_override("font_size",14)
+	for continent: String in ["Asia", "Europe", "Africa", "North America", "South America", "Oceania"]: recommended_continents.add_tab(continent)
+	body.add_child(recommended_continents)
+	recommended_continents.tab_changed.connect(_filter_recommended_continent)
+	_label(body, "Recommended nations")
+	recommended_empty = _label(body, "Recommendations for this continent are coming later.")
+	recommended_empty.hide()
 	recommended_flags = HFlowContainer.new()
 	recommended_flags.name = "RecommendedFlags"
 	body.add_child(recommended_flags)
@@ -1241,10 +1265,21 @@ func _setup_map_selected(index: int) -> void:
 		flag.custom_minimum_size = Vector2(74,54) if "JMNG" in eligible else Vector2(82,56)
 		flag.add_theme_constant_override("icon_max_width", 68); flag.toggle_mode = true
 		flag.nation = country; flag.catalog = _setup_catalog
-		flag.name = "Recommended_" + tag; recommended_flags.add_child(flag)
+		flag.name = "Recommended_" + tag; flag.set_meta("continent", "Asia"); recommended_flags.add_child(flag)
 		flag.pressed.connect(func(): _choose_setup_tag(tag))
+	_filter_recommended_continent(recommended_continents.current_tab)
 	if country_menu.item_count > 0:
 		country_menu.select(0); _setup_country_selected(0)
+
+func _filter_recommended_continent(index: int) -> void:
+	if not is_instance_valid(recommended_flags): return
+	var continent := recommended_continents.get_tab_title(index)
+	var visible_count := 0
+	for flag: Button in recommended_flags.get_children():
+		flag.visible = str(flag.get_meta("continent", "Asia")) == continent
+		if flag.visible: visible_count += 1
+	recommended_empty.visible = visible_count == 0
+
 
 func _prepare_setup_map(entry: Dictionary) -> void:
 	if _world_preload != null and not _world_preload.matches(entry):
@@ -1690,6 +1725,7 @@ func _render_state(next: Dictionary) -> void:
 	if not next.get("ok", false):
 		return
 	state = next
+	_sync_governing_entity()
 	_frontier_panel.update_reports(state)
 	if state.get("id") == "japan_1400":
 		_sync_fog_button()
@@ -2786,11 +2822,7 @@ func _trade_context(market: Dictionary, hub: String) -> Dictionary:
 
 
 func _agent_pressed(role: String) -> void:
-	if state.is_empty(): return
-	if role == "merchant" and state.id == "japan_1400":
-		_open_trade_routes("", "", true)
-	else:
-		_open_agents(role)
+	if not state.is_empty(): _open_agents(role)
 
 
 func _open_trade_routes(hub: String, destination: String = "", direct := false) -> void:
@@ -3197,42 +3229,15 @@ func _choose_claim_advisor() -> void:
 		var button: Button=_button(body,"%s | DIP %d | %s" % [p.get("name",id),dip,quality],func():body.get_meta("dialog").queue_free();_act("project",{"province":target,"kind":"claim","advisor":id}))
 		button.disabled=not str(p.get("advisor_task","")).is_empty()
 		button.tooltip_text="90 days and one free Adventurer. Busy advisors cannot take another assignment."
+	PopupLayout.show_body(body)
 
 func _open_agents(role: String) -> void:
-	var scout := _agent_role_name("adventurer")
-	var body:=_dialog((scout if role=="adventurer" else role.capitalize())+" assignments")
-	var target:=selected_province
-	var data:=Native.invoke("actors",{"target":target})
-	_label(body,"Target: "+str(world_map.data.provinces.get(target,{}).get("name",target)))
-	if role=="adventurer":
-		var candidates: Array[String]=[]
-		for known: String in state.get("visibility",{}):
-			if int(state.visibility[known])==0:continue
-			for neighbor: String in world_map.data.provinces.get(known,{}).get("neighbors",[]):
-				if int(state.get("visibility",{}).get(neighbor,0))==0 and not neighbor in candidates:candidates.append(neighbor)
-		var picker:=OptionButton.new();body.add_child(picker)
-		for id: String in candidates:
-			picker.add_item(str(world_map.data.provinces[id].get("name",id)));picker.set_item_metadata(picker.item_count-1,id)
-		var explore: Button=_button(body,"Explore border district / sea",func():
-			if picker.selected>=0:
-				body.get_meta("dialog").queue_free();_act("agent_task",{"type":"explore","target":str(picker.get_item_metadata(picker.selected))}))
-		explore.disabled=candidates.is_empty() or int(data.summary.get(role,{}).get("available",0))<1
-		explore.tooltip_text="Assign an Adventurer. Without an enabling exploration law, idea or reform, progress is 90% slower."
-	for id: String in data.get("options",{}):
-		var spec: Dictionary=data.options[id]
-		if spec.role!=role or id in ["explore","frontier_expedition"]:continue
-		var task_target: String=target
-		if id=="improve_relations" or id in ["assassinate_ruler","steal_technology","build_spy_network"]:
-			task_target = _known_clan(target) if state.id=="japan_1400" else str(world_map.data.provinces.get(target,{}).get("owner",""))
-		var option: Dictionary=Native.invoke("actors",{"target":task_target}).options[id]
-		var button: Button=_button(body,str(spec.name),func():body.get_meta("dialog").queue_free();_act("agent_task",{"type":id,"target":task_target}))
-		button.disabled=not str(option.reason).is_empty() or int(data.summary.get(role,{}).get("available",0))==0
-		button.tooltip_text="%s\n%s base gold (inflation applies).\n%s" % [str(spec.get("description","")).replace("Ninja",scout),spec.gold,option.reason] if id=="colonize" else "%s\n%d base days, %s base gold (inflation applies). Skills shorten duration.\n%s" % [str(spec.get("description","")).replace("Ninja",scout),spec.days,spec.gold,option.reason]
-	for id: String in data.get("tasks",{}):
-		var task: Dictionary=data.tasks[id]
-		if task.role!=role:continue
-		var assignment: String="Cancel settlement at %s (ongoing)" % task.target if task.type=="colonize" else "Cancel %s at %s (%d days left)" % [task.type,task.target,maxi(0,int(task.end_day)-int(state.day))]
-		_button(body,assignment,func():body.get_meta("dialog").queue_free();_act("agent_task",{"action":"cancel","task":id}))
+	var body := _dialog(_agent_role_name(role) + " assignments")
+	var panel := preload("res://ui/agent_assignments.gd").new()
+	body.add_child(panel)
+	panel.configure(self, role, body.get_meta("dialog"))
+	PopupLayout.show_body(body)
+
 
 func _agent_role_name(role: String, country := "") -> String:
 	if role != "adventurer": return role.capitalize()

@@ -31,7 +31,7 @@ inline void daily(json& w){
   state_finance::log(w,it.key(),reward==0?"Fishing expedition returned with valuable catches (20-40 gold).":reward==1?"Fishing expedition returned with prestige (+5).":"Fishing expedition secured coastal livelihoods (+3 stability).");it=w["fishing_expeditions"].erase(it);
  }
 }
-inline void growth_reserves(json& w,int month){
+inline void growth_reserves(json& w,int month,const json& economy_config){
  if(num(w,"last_growth_reserves_month",-1)>=month)return;w["last_growth_reserves_month"]=month;
  // The census just grew: use its new limit, not last month's full reserve.
  // Recalculate in one pass, without a country-by-province nested scan.
@@ -39,7 +39,7 @@ inline void growth_reserves(json& w,int month){
  for(const auto& p:w["provinces"]){const auto tag=text(p,"owner");if(tag!="Neutral"&&text(p,"controller",tag)==tag&&state_finance::land(p)&&text(p,"resource")!="none")capacities[tag]+=manpower::population_capacity(p,w["countries"][tag]);}
  for(auto& [tag,c]:w["countries"].items())if(tag!="Neutral")c["manpower_capacity"]=capacities[tag];
  for(auto& [tag,c]:w["countries"].items()){if(tag=="Neutral")continue;c["growth_manpower_last_month"]=0;}
- for(auto& p:w["provinces"]){const auto tag=text(p,"owner");if(tag=="Neutral"||!obj(w,"countries").contains(tag))continue;auto& c=w["countries"][tag];
+ for(auto& [id,p]:w["provinces"].items()){const auto tag=text(p,"owner");if(tag=="Neutral"||!obj(w,"countries").contains(tag))continue;auto& c=w["countries"][tag];
   json report;const auto it=p.find("jp_population");if(it==p.end())continue;report=it->is_binary()?json::from_msgpack(it->get_binary()):*it;
   if(num(report,"month",-1)!=month||num(report,"manpower_month",-1)==month||num(report,"natural")<=0)continue;
   const double credit=num(c,"growth_manpower_credit")+num(report,"natural")*manpower::conscription_rate(c)*std::clamp(num(p,"authority")/100.,0.,1.);
@@ -49,7 +49,11 @@ inline void growth_reserves(json& w,int month){
   const int before=manpower::population_capacity(p,c);
   while(gain>0&&num(c,"manpower")+gain>num(c,"manpower_capacity")-before+int(std::floor((num(p,"urban")+num(p,"rural")-gain)*local_rate)))--gain;
   c["growth_manpower_credit"]=credit-std::floor(credit);c["manpower"]=int(num(c,"manpower"))+gain;c["growth_manpower_last_month"]=int(num(c,"growth_manpower_last_month"))+gain;
-  p["rural"]=int(num(p,"rural"))-gain;c["manpower_capacity"]=int(num(c,"manpower_capacity"))-before+manpower::population_capacity(p,c);refresh_social_status(p);report["manpower_month"]=month;report["gross_natural"]=report["natural"];report["natural"]=int(num(report,"natural"))-gain;report["manpower_diverted"]=gain;p["jp_population"]=report;if(province_ram::packed(p))province_ram::pack_report(p["jp_population"]);
+  p["rural"]=int(num(p,"rural"))-gain;
+  // The census vacancy receipt predates the transfer into national reserves.
+  // Reconcile existing jobs and reservations with the remaining residents.
+  if(gain>0)japan_record_vacancies(p,economy_config,id,w);
+  c["manpower_capacity"]=int(num(c,"manpower_capacity"))-before+manpower::population_capacity(p,c);refresh_social_status(p);report["manpower_month"]=month;report["gross_natural"]=report["natural"];report["natural"]=int(num(report,"natural"))-gain;report["manpower_diverted"]=gain;p["jp_population"]=report;if(province_ram::packed(p))province_ram::pack_report(p["jp_population"]);
  }
 }
 inline void month(json& w,int month){

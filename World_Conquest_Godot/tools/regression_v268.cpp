@@ -47,10 +47,10 @@ int main()try{
  check(!wc::settlers::source(overseas,tag,island).empty(),"Overseas colonization retains Harbor-supported access");
  auto growth=w;growth["provinces"]={{home,land}};growth["countries"][tag]["manpower"]=0;growth["countries"][tag]["manpower_capacity"]=1000;growth["countries"][tag]["conscription_fraction"]=.015;
  growth["provinces"][home]["authority"]=100.;growth["provinces"][home]["jp_population"]={{"month",100},{"natural",1000}};
- const int before=int(s::num(growth["provinces"][home],"rural"));wc::expansion::growth_reserves(growth,100);
- check(growth["countries"][tag]["manpower"]==15&&growth["provinces"][home]["rural"]==before-15,"Growth diverted to reserve exactly once");wc::expansion::growth_reserves(growth,100);check(growth["countries"][tag]["manpower"]==15,"Growth receipt idempotent");
+ const int before=int(s::num(growth["provinces"][home],"rural"));wc::expansion::growth_reserves(growth,100,in["economy_rules"]);
+ check(growth["countries"][tag]["manpower"]==15&&growth["provinces"][home]["rural"]==before-15,"Growth diverted to reserve exactly once");wc::expansion::growth_reserves(growth,100,in["economy_rules"]);check(growth["countries"][tag]["manpower"]==15,"Growth receipt idempotent");
  auto full=growth;full["provinces"][home]["urban"]=0;full["provinces"][home]["rural"]=2000;full["provinces"][home]["jp_population"]={{"month",101},{"natural",1000}};full["countries"][tag]["manpower"]=15;full["countries"][tag]["manpower_capacity"]=15;
- wc::expansion::growth_reserves(full,101);const int raised=int(s::num(full["countries"][tag],"manpower"))-15;
+ wc::expansion::growth_reserves(full,101,in["economy_rules"]);const int raised=int(s::num(full["countries"][tag],"manpower"))-15;
  check(raised>0&&s::num(full["countries"][tag],"manpower")<=s::num(full["countries"][tag],"manpower_capacity"),"New census grows an initially full reserve without exceeding its new cap");
  check(2000-int(s::num(full["provinces"][home],"rural"))==raised,"Full reserve conserves population when rounding at cap");
  json reserve={{"manpower",0},{"mobilization_pending",180},{"mobilization_daily",1.}};wc::manpower::recover(reserve,1000);check(reserve["manpower"]==1&&reserve["mobilization_pending"]==179,"Mobilization gradual");reserve["mobilization_pending"]=0;wc::manpower::recover(reserve,1000);check(reserve["manpower"]==1,"No obsolete capacity-based reserve refill");

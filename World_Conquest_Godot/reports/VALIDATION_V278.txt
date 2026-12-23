@@ -1,0 +1,53 @@
+VALIDATION v278 - Japan branch
+23 December 2026
+
+Runtime log review: five latest logs in the actual user-storage v250 profile.
+Latest runtime log had zero script errors. Two older logs (13:03 and 09:30)
+reported non-equal opposite anchors in ui/bounded_tooltip.gd:_fit. Fixed the
+redundant size.y assignment; custom_minimum_size and parent layout are retained.
+Test-profile root-certificate-store warning remains an existing environment
+condition. No certificate/TLS handling was changed.
+
+Native build: clang++ C++20 -O2 -DNDEBUG -static production DLL, revision 278.
+Static AI registry validates 93 command registrations (not behavior coverage).
+Log: reports/v278_build.log.
+Focused tools/regression_v278.cpp compiled C++20 -O0: 21 checks pass. Current
+expanded campaign starts as Three Guards. TI is enabled, starting capital Region
+is charted, world is not globally explored. Japanese clan reform is preset and
+court membership follows it. Wrong culture/capital and non-clan membership are
+rejected; prior deliberate reforms survive initialization. Both formations
+validate Region presence, complete through shared decisions, update identity,
+retain internal IDs, reject repeats and wrong capitals.
+Log: reports/v278_native.log.
+
+Actual GUI tools/regression_ui_v278.gd: 46 checks, zero failures, real Godot
+Compatibility OpenGL on Intel Iris Xe, 1600x900. Covers six continent tabs,
+Asia default, pending continents, retained recommendations, bounded tooltip,
+Three Guards TI, visible agent windows and target selectors, every advertised
+public task, fabrication access, Merchant trade-route access, native assignment
+and recall from an enabled button for every agent role, Nations roster wording,
+left aligned diplomatic actions, inline spy-network strength, save/load, and
+live governing-entity button change when leaving the Japanese clan reform.
+A normal disposable loan funds the paid assignment checks. An initial test
+correctly rejected a 100-gold Priest action with insufficient treasury; the
+fixture was funded and rerun. No production affordability check was relaxed.
+Logs: reports/v278_gui.log. Screenshots inspected:
+reports/v278_setup_gui.png; reports/v278_agents_gui.png;
+reports/v278_diplomacy_gui.png.
+The first GUI pass exposed missing popup presentation in assignment and claim
+advisor menus; both now call PopupLayout.show_body. Final GUI log has no script
+errors or anchor-size warnings.
+
+Campaign tools/regression_campaign_v278.gd: current 8,043-location campaign,
+Three Guards (XURI), seed 235. All 200 daily advances complete through day 201
+without calculation failures; three ordinary opening events answered; strict
+save/load succeeds. Uses production v278 DLL including v277 workforce fix.
+Log: reports/v278_campaign.log.
+
+No new geography, province count, population or graphics assets. No graphics
+budget raised; no comparative render-speed or GT510 acceptance claimed.
+Existing save format world-conquest-godot-1, map revision 273. Valid saves remain
+compatible. Starting TI metadata applies on new campaigns; existing explored
+knowledge is preserved. Clan reform initialization is explicitly additive and
+runs once via japanese_clans_model=1; it preserves occupied reform choices.
+No baseline-branch modifications. GitHub upload requested after validation.

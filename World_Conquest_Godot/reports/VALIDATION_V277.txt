@@ -1,0 +1,49 @@
+VALIDATION v277 - Repeated autopauses after several months
+23 December 2026 | Project Sengoku, Not-main only
+
+Diagnosis: reproduced on v276 production DLL, current expanded Japan campaign,
+JASH, seed 235, ordinary startup choices dismissed. First advance failure on
+campaign day 90: Insufficient province workforce. Continuing the diagnostic
+produced repeated failures at later economy checks, including steps 92, 97,
+98, 99, 101, 102, 103, 104, 105, 108, 110 and 112. The cadence is determined by
+scheduled economy checks; it is not a deliberate three-day pause rule.
+Before log: reports/v277_autopause_before.log.
+
+A failing state showed JPN-000607 Fukuchiyama, JISS: Farm 27 requires 27,000
+rural workers; rural population 26,990; jp_vacancies.rural recorded only 9.
+The census recorded vacancies before growth_reserves diverted an additional
+resident into national manpower. The stale receipt then failed existing strict
+labor validation. ui/main.gd _finish_advance explicitly pauses on unsuccessful
+native advances; ordinary event pauses are a separate intentional mechanism.
+User's latest available runtime log had no script errors or detailed native
+failure messages. This is a reproducible engine defect matching the reported
+symptom, rather than a replay of a supplied user campaign save.
+
+Fix: growth_reserves now receives the active economy configuration and updates
+vacancies after each positive reserve transfer using japan_record_vacancies.
+This includes existing buildings and construction reservations. No population
+is invented, buildings removed, errors suppressed or validation relaxed.
+The historical v268 regression caller is adapted to the explicit config
+parameter; that unrelated full suite was not run.
+
+Native production build: llvm-mingw clang++ C++20 -O2 -DNDEBUG -static,
+native revision 277; 93-command static AI registry passes. Build log:
+reports/v277_build.log.
+Focused tools/regression_v277.cpp: compiled C++20 -O0; 11 checks pass.
+Includes exact nine-to-ten gap reproduction, population/reserve conservation,
+preserved buildings, monthly idempotence, reserved construction workers,
+continued construction blocking, no false vacancy with spare workers, and
+continued rejection of unexplained shortages. Log: reports/v277_native.log.
+
+PASS tools/regression_campaign_v277.gd on the rebuilt production DLL:
+200 consecutive daily advances completed through day 201 without any native
+calculation errors, followed by a successful strict save/load round trip.
+Same current 8,043-location campaign, JASH and seed 235 as the failing replay.
+Three ordinary startup events were answered automatically; their pause policy
+was not disabled in production. Log: reports/v277_campaign_after.log.
+Final log has no script errors. Changed-source whitespace checks pass.
+No GUI verification or graphics-performance acceptance claimed. No graphical
+code changed. Existing environment warning: root certificate store unreadable.
+Map revision remains 273; save envelope world-conquest-godot-1 unchanged.
+Existing valid saves remain compatible; restart to load updated native DLL.
+No GitHub push or baseline-branch changes made during this fix.

@@ -60,14 +60,14 @@ func setup(host: Control, tag: String, docked := false) -> void:
 	var bar := HBoxContainer.new()
 	stack.add_child(bar)
 	bar.add_theme_constant_override("separation",8)
-	_home = app._button(bar,"Clans",func(): select_clan(str(app.state.player_tag)))
+	_home = app._button(bar,"Nations",func(): select_clan(str(app.state.player_tag)))
 	_home.name = "ClanIndex"
 	_home.icon = app.world_map.data.flag(app.state.player_tag)
 	_home.expand_icon = true
 	_home.custom_minimum_size = Vector2(102,40)
 	_home.add_theme_constant_override("icon_max_width",31)
 	_home.add_theme_font_size_override("font_size",15)
-	_home.tooltip_text = "All clans, ranked by their opinion of us"
+	_home.tooltip_text = "All nations, ranked by their opinion of us"
 	picker = OptionButton.new()
 	picker.name = "DiplomacyTarget"
 	picker.fit_to_longest_item = false
@@ -77,7 +77,7 @@ func setup(host: Control, tag: String, docked := false) -> void:
 	picker.add_theme_font_size_override("font_size",18)
 	picker.add_theme_font_override("font",Ink.serif())
 	picker.add_theme_constant_override("icon_max_width",32)
-	picker.tooltip_text = "Switch clans here or click a province on the map."
+	picker.tooltip_text = "Switch nations here or click a province on the map."
 	bar.add_child(picker)
 	picker.item_selected.connect(func(i: int):
 		app._after_day(self,_choose_from_list.bind(str(picker.get_item_metadata(i)))))
@@ -101,7 +101,7 @@ func setup(host: Control, tag: String, docked := false) -> void:
 	_figures.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status = Ink.label(_summary,"",14,Ink.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint = Ink.label(stack,"Select a clan below or click a province on the map.",14,Ink.MUTED)
+	_hint = Ink.label(stack,"Select a nation below or click a province on the map.",14,Ink.MUTED)
 	_feedback = Ink.label(stack,"",14,Ink.GOLD)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_feedback.hide()
@@ -110,7 +110,7 @@ func setup(host: Control, tag: String, docked := false) -> void:
 	filters.name = "RosterTools"
 	stack.add_child(filters)
 	_search = LineEdit.new()
-	_search.placeholder_text = "Find a clan…"
+	_search.placeholder_text = "Find a nation…"
 	_search.clear_button_enabled = true
 	_search.size_flags_horizontal = SIZE_EXPAND_FILL
 	_search.add_theme_font_size_override("font_size",15)
@@ -197,7 +197,7 @@ func _picker_rows(data: Dictionary) -> void:
 				picker.set_item_metadata(pos,tag)
 		for entry: Dictionary in entries:
 			var idx := int(_by_tag[entry.tag])
-			var title := _clan(entry.tag) + ("   ·   Our clan" if entry.tag==app.state.player_tag else "   %+d" % entry.opinion)
+			var title := _clan(entry.tag) + ("   ·   Our nation" if entry.tag==app.state.player_tag else "   %+d" % entry.opinion)
 			if picker.get_item_text(idx)!=title: picker.set_item_text(idx,title)
 		_row_values = entries
 	if _by_tag.has(target) and picker.selected!=_by_tag[target]: picker.select(_by_tag[target])
@@ -265,6 +265,7 @@ func _choice(parent: Control, title: String, action: Callable, tip := "", reason
 	b.tooltip_text = tip if reason.is_empty() else reason+"\n"+tip
 	b.clip_text = true
 	b.custom_minimum_size = Vector2(184,34)
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return b
 
 func _run_choice(revision: int, action: Callable) -> void:
@@ -403,10 +404,10 @@ func _options(data: Dictionary) -> void:
 	var treaties := _sections[0]
 	var influence := _sections[1]
 	_treaties(data)
-	_row(treaties,"ClanMarriage","Clan Marriage",_act.bind("royal_marriage",{"country":target}),"Ten years of ties, +20 opinion and +3 legitimacy.","35 gold","+20 opinion",data.marriage)
+	_row(treaties,"ClanMarriage","Dynastic Marriage",_act.bind("royal_marriage",{"country":target}),"Ten years of ties, +20 opinion and +3 legitimacy.","35 gold","+20 opinion",data.marriage)
 	_agent(influence,data.envoy,"improve_relations",target,"Send Merchant Envoy","Send a merchant to improve relations by 20.")
 	var price := "%s prestige" % str(data.subject_price)
-	var tip := "Requires two independent clans, their opinion of at least +50 and 1.5 times their developed power."
+	var tip := "Requires two independent nations, their opinion of at least +50 and 1.5 times their developed power."
 	for kind: String in ["vassal","tributary"]:
 		var title := "Offer Vassalage" if kind=="vassal" else "Offer Tributary Status"
 		_row(influence,kind,title,_act.bind("subject",{"country":target,"kind":kind}),tip,price,"Offer",data.subject_reasons[kind])
@@ -499,9 +500,9 @@ func _refresh_roster(data: Dictionary) -> bool:
 	return true
 
 func _overview(data: Dictionary) -> void:
-	_section("Clans of Japan   ·   Opinion of us")
+	_section("Nations   ·   Opinion of us")
 	_list = _grid()
-	_empty=Ink.label(content,"No clans match this filter.",15,Ink.MUTED)
+	_empty=Ink.label(content,"No nations match this filter.",15,Ink.MUTED)
 	for entry: Dictionary in data.clans:
 		var tag := str(entry.tag)
 		if tag == target: continue
@@ -630,7 +631,6 @@ func _espionage() -> void:
 	var page: Control = _sections.back()
 	var intelligence: Dictionary = _last.get("espionage", {})
 	if intelligence.is_empty(): intelligence=Native.invoke("actors", {"target":target})
-	_info(page, "Spy network: %.1f / 100" % float(intelligence.get("spy_network", 0)))
 	for kind: String in ["build_spy_network", "steal_technology", "assassinate_ruler"]:
 		var spec: Dictionary = intelligence.get("options", {}).get(kind, {})
 		var task := ""
@@ -638,9 +638,9 @@ func _espionage() -> void:
 			var job: Dictionary = intelligence.tasks[id]
 			if job.type == kind and job.target == target: task = id
 		if not task.is_empty():
-			_choice(page, "Recall " + str(spec.get("name", kind)), _act.bind("agent_task", {"action":"cancel", "task":task}), "Release the assigned agent.")
+			_choice(page, "Recall " + str(spec.get("name", kind)) + (" (%.1f / 100)" % float(intelligence.get("spy_network",0)) if kind=="build_spy_network" else ""), _act.bind("agent_task", {"action":"cancel", "task":task}), "Release the assigned agent.")
 		else:
 			var tip := str(spec.get("description", ""))
 			if kind == "steal_technology": tip = "Requires 25 network; consumes 20. Recover research knowledge from a more advanced country. Can fail."
 			if kind == "assassinate_ruler": tip = "Requires 60 network; consumes 50. Failure costs 20 prestige, +12 Infamy in total and up to -100 diplomatic ties."
-			_choice(page, str(spec.get("name", kind)), _act.bind("agent_task", {"type":kind, "target":target}), tip, ("No available " + app._agent_role_name("adventurer") + ".") if int(intelligence.get("summary",{}).get("adventurer",{}).get("available",0))<=0 else str(spec.get("reason", "")))
+			_choice(page, str(spec.get("name", kind)) + (" (%.1f / 100)" % float(intelligence.get("spy_network",0)) if kind=="build_spy_network" else ""), _act.bind("agent_task", {"type":kind, "target":target}), tip, ("No available " + app._agent_role_name("adventurer") + ".") if int(intelligence.get("summary",{}).get("adventurer",{}).get("available",0))<=0 else str(spec.get("reason", "")))

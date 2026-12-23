@@ -1,3 +1,66 @@
+PROJECT SENGOKU v278 - Starting knowledge, agents and Japanese clan reforms
+23 December 2026 | Not-main / Japan branch only
+
+Terra Incognita is enabled for new campaigns. The starting capital's Region
+and its configured visibility links establish initial knowledge, alongside
+normal owned/allied sight. Existing saves preserve their explored map; they
+are not silently reset. Geography and province IDs are unchanged.
+
+Diplomatic action captions are left aligned, the roster uses Nations, and
+spy-network strength is displayed on the Build spy network / Recall button.
+The nation selector has six continent tabs above recommended nations. Asia
+is selected by default and contains all current recommendations; others await
+future content. Existing flag selection and Other nations remain available.
+
+Ryukyu and Philippines are formable through Decisions. Requirements: an
+independent country with its capital in the corresponding Region and at least
+75% of that Region's habitable land provinces; 100 base gold and 20 base
+prestige. Formation updates the name/formed identity while preserving country,
+province and character IDs. AI uses the same validated decisions.
+
+Japanese clans is a tier-one reform, preselected for eligible starting nations.
+Selection requires Japanese primary culture and a capital in a Japanese Region;
+the reform is available in all four government families. Imperial Court
+membership requires that reform, culture and capital location. The governing
+entity button updates after relevant country changes. Existing deliberate
+reform choices survive the one-time additive model initialization; eligible
+older countries with no tier-one reform receive the default clan reform.
+
+Agent menus now show selectable province, nation and exploration targets and
+all public tasks from the registry, with native requirements, costs and recall.
+Merchant assignment opens its task menu, which also links to trade routes.
+Agent and claim-advisor dialogs are explicitly shown (previously created but
+not displayed). Internal frontier-expedition reservation records remain valid
+for legacy saves but are not advertised as public task buttons. Ordinary
+colonization uses the existing settler/Adventurer population mechanism.
+
+Reviewed the latest five local runtime logs: latest had no script errors;
+two older logs contained a bounded-tooltip anchor/size warning. Removed the
+conflicting explicit height assignment; container sizing remains bounded.
+Includes v277's workforce-accounting fix for repeated calculation pauses.
+
+Native/presentation version 278; map revision 273; save envelope unchanged.
+Validation: 21 native checks, 46 actual GUI checks, 200 consecutive Three Guards
+days and strict save/load. See reports/VALIDATION_V278.txt. No new geometry,
+graphics-budget increase or GT510/performance claim. Earlier notes follow.
+
+PROJECT SENGOKU v277 - Repeated calculation-pause fix
+23 December 2026 | Not-main / Japan branch only
+
+Fixed stale rural workforce vacancy records after monthly population growth
+is diverted into national manpower. The census recorded shortages before the
+manpower transfer, so a one-person discrepancy could make later economy
+calculations throw Insufficient province workforce and pause the clock again.
+The reserve transfer now updates the existing vacancy receipt using the live
+building configuration, including construction reservations. Population,
+manpower, buildings, costs, and strict workforce validation remain unchanged.
+Normal event/diplomatic pauses remain intentional.
+
+Native/presentation version 277; map setup remains 273. No save-format or
+geography changes. Existing valid campaigns remain compatible; no new campaign
+required. Restart the application to load the updated native library.
+See reports/VALIDATION_V277.txt. Earlier release notes follow.
+
 PROJECT SENGOKU v276 - Demand Maps peace term
 23 December 2026 | Not-main / Japan branch only
 

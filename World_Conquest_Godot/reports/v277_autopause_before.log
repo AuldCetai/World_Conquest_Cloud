@@ -1,0 +1,25 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+START true
+EVENT day=1.0 type=notice title=A Stable Realm
+EVENT day=1.0 type=notice title=Cities Grow in Influence
+EVENT day=1.0 type=choice title=The Border Lords Demand Attention
+DAY 2.0
+DAY 32.0
+DAY 62.0
+ADVANCE ERROR step 89 Insufficient province workforce
+DAY 92.0
+ADVANCE ERROR step 92 Insufficient province workforce
+ADVANCE ERROR step 97 Insufficient province workforce
+ADVANCE ERROR step 98 Insufficient province workforce
+ADVANCE ERROR step 99 Insufficient province workforce
+ADVANCE ERROR step 101 Insufficient province workforce
+ADVANCE ERROR step 102 Insufficient province workforce
+ADVANCE ERROR step 103 Insufficient province workforce
+ADVANCE ERROR step 104 Insufficient province workforce
+ADVANCE ERROR step 105 Insufficient province workforce
+ADVANCE ERROR step 108 Insufficient province workforce
+ADVANCE ERROR step 110 Insufficient province workforce
+ADVANCE ERROR step 112 Insufficient province workforce
