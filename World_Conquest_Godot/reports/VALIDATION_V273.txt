@@ -1,0 +1,70 @@
+PROJECT SENGOKU v273 - VALIDATION
+23 December 2026 | Not-main only
+
+RESULTS
+6 focused offline data tests PASS (16.952 seconds): exact land gameplay guards,
+80,970,640 population preserved, 154 valid non-overlapping water shapes, one
+Arctic/Ocean, symmetric connected coastal exploration graph, no land-army sea
+travel, local ASCII sea names, module hashes, authored Great Wall key IDs,
+all coastal sites planned, and no Ocean neighbours in reproduced inland seams.
+219 cross-generation national interfaces independently derived from polygon
+boundaries are fully covered. Source edge-owner tables were not the oracle.
+
+45 focused C++ shared-resolver checks PASS. Includes daily/monthly Authority,
+uncored pauses, nearest-source caps and no banked cap recovery; mixed regular /
+hired bankruptcy forces, financial and personal penalties; defensive tributaries,
+12.5% tribute with monthly receipts, Liberty Desire, Great Wall occupation,
+tributary/release peace transactions and cycle rejection without mutation;
+all eight Values directions reach the existing economy/manpower/Authority fields.
+
+8 production-DLL campaign checks PASS in headless Godot: current revision,
+8,043-location start, model/Values retained, 32 actual days including monthly
+work, save/load roundtrip and explicit mismatched-geography save refusal.
+
+32 actual Windows/OpenGL GUI checks PASS: full map load, all inland national
+border activation/coast exclusion, packed owner invalidation, retained border
+meshes during camera changes, sea selection, live agent purposes, Mandate fit /
+columns/background/reforms, Values artwork/8 framed labels/8 tooltips/no octagon
+obscuration, bilateral peace widgets and serialization of both new treaty terms.
+Screenshots were inspected. Engine: Godot4.7.2, Compatibility GL3.3, Iris Xe.
+No GT510 testing or whole-game speed acceptance. Last GUI sample987 draw calls,
+439,689,639 texture bytes (419.32 MiB), taken with a peace window open; not a
+comparable benchmark against v272's different UI/view. Budgets unchanged.
+
+WORKLOAD / COMPATIBILITY
+7,889 land unchanged; 154 water (was178); 8,043 total (was8,067).
+78-unit coast band =65 x1.20. Connectors remain exploration-only.
+Physical coast subtraction prevents inland seams becoming Ocean. It adds
+coastline vertices:395,398 globally noded edge records. They are retained as a
+single packed float32 table (9,489,552 bytes /9.05 MiB), replacing old regional
+caches. This is a geometry workload increase; no speedup is claimed.
+1,440 surveyed/authored coastal Harbor plans, zero unplaced. All current coastal
+neighbour provinces are covered.75 sailing routes retain their geometry/timing.
+New campaign required; no save migration. Save envelope remains unchanged.
+
+CHECKS AND LIMITS
+C++20 optimized native DLL build PASS; AI registry93 commands PASS.
+Changed Python tools compile. CRLF-aware git diff --check PASS.
+Selector atlas regenerated after final map publication; source hashes match.
+Only task-related tests ran; historical full suites were not run.
+The root-certificate-store warning predates this release. Initial implementation
+issues (missing water defaults, a tooltip percent escape, probe rounding and
+inland Ocean slivers) were corrected before final checks. A failed integration
+fixture used an absent external port file; replaced with a portable mismatched
+save test. A linker retry followed cleanup of that stalled test process.
+Final GUI and integration logs contain no script/formatting errors.
+
+ART / EVIDENCE
+Values painting: assets/backgrounds/values_renaissance_v273.png.
+Created with built-in image_gen; exact final prompt and SHA in
+reports/seaways_v273/values_art_provenance.json. One static1536x1024 PNG;
+~6 MiB RGBA before optional mipmaps. Loaded by the Values panel, no frame work.
+Values effects: data/content/country_governance.json axes.per_tier_effects.
+All eight tooltips derive from those rules. Existing colonization bonuses remain.
+Agent purposes derive from actors.tasks plus claim/trade-route roles.
+Actual GUI: values_gui.png, mandate_gui.png, peace_subjects_gui.png,
+inland_borders_gui.png in reports/seaways_v273/.
+Offline geometry before/after: east_asia_{before,after}.png and
+north_pacific_{before,after}.png. These are geometry plots, not GUI verification.
+Reversible map backup: C:/Riski/backups/before_v273_seaways.
+No baseline worktree changes, no ZIP packaging, no GitHub upload in this pass.

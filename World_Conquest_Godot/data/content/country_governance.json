@@ -6,22 +6,38 @@
     {
       "id": "progress",
       "negative": "Traditionalism",
-      "positive": "Modernization"
+      "positive": "Modernization",
+      "per_tier_effects": {
+        "income_multiplier": 0.02,
+        "army_upkeep_multiplier": 0.02
+      }
     },
     {
       "id": "society",
       "negative": "Individualism",
-      "positive": "Communalism"
+      "positive": "Communalism",
+      "per_tier_effects": {
+        "manpower_multiplier": 0.03,
+        "income_multiplier": -0.01
+      }
     },
     {
       "id": "commerce",
       "negative": "Free Market",
-      "positive": "Isolationism"
+      "positive": "Isolationism",
+      "per_tier_effects": {
+        "authority_bonus": 1.0,
+        "income_multiplier": -0.02
+      }
     },
     {
       "id": "authority",
       "negative": "Free subjects",
-      "positive": "Serfdom"
+      "positive": "Serfdom",
+      "per_tier_effects": {
+        "army_upkeep_multiplier": -0.02,
+        "manpower_multiplier": -0.03
+      }
     }
   ],
   "categories": {
@@ -2240,28 +2256,43 @@
       "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers."
     },
     "government_tribal_council": {
-      "name": "Adopt Tribal Council",
+      "name": "Adopt Tribal Government",
       "government": "tribal_council",
       "gold": 100,
       "prestige": 20,
       "min_owned": 1,
-      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply.",
+      "requires_values": {
+        "progress": -4,
+        "society": 4,
+        "authority": -4
+      }
     },
     "government_feudal_monarchy": {
-      "name": "Adopt Feudal Monarchy",
+      "name": "Adopt Monarchy",
       "government": "feudal_monarchy",
       "gold": 100,
       "prestige": 20,
       "min_owned": 1,
-      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply.",
+      "requires_values": {
+        "progress": -4,
+        "commerce": 4,
+        "authority": 4
+      }
     },
     "government_council_republic": {
-      "name": "Adopt Council Republic",
+      "name": "Adopt Republic",
       "government": "council_republic",
       "gold": 100,
       "prestige": 20,
       "min_owned": 1,
-      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply.",
+      "requires_values": {
+        "progress": 4,
+        "society": -4,
+        "authority": -4
+      }
     },
     "government_theocracy": {
       "name": "Adopt Theocracy",
@@ -2269,23 +2300,12 @@
       "gold": 100,
       "prestige": 20,
       "min_owned": 1,
-      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply."
-    },
-    "government_merchant_republic": {
-      "name": "Adopt Merchant Republic",
-      "government": "merchant_republic",
-      "gold": 100,
-      "prestige": 20,
-      "min_owned": 1,
-      "description": "Change government. Clears incompatible reform choices; national Values requirements still apply."
-    },
-    "government_military_dictatorship": {
-      "name": "Adopt Military Dictatorship",
-      "government": "military_dictatorship",
-      "gold": 100,
-      "prestige": 20,
-      "min_owned": 1,
-      "description": "Change government. Clears incompatible reform choices; national Values requirements still apply."
+      "description": "Change government family. Clears incompatible government reforms; national Values requirements still apply.",
+      "requires_values": {
+        "progress": -4,
+        "society": 4,
+        "commerce": 4
+      }
     }
   },
   "ronin_court": {
@@ -2367,6 +2387,22 @@
           "income_multiplier": 1.05
         }
       }
+    ],
+    "great_wall_key_provinces": [
+      "JPN-001352",
+      "JPN-001523",
+      "JPN-001675",
+      "JPN-002525",
+      "JPN-002736",
+      "JPN-002884",
+      "JPN-002914",
+      "JPN-003571",
+      "JPN-004113",
+      "JPN-004490",
+      "JPN-004533",
+      "JPN-004958",
+      "JPN-005206",
+      "JPN-005598"
     ]
   }
 }

@@ -1,0 +1,37 @@
+VALIDATION v274 - Decisions / Finance
+23 December 2026 - Project Sengoku, Not-main
+
+Scope: content configuration and Finance UI only. No native production source,
+map, demographics, simulation pacing or serialization changes. Native DLL stays
+revision 273; project presentation/content version is 274. No new campaign
+required relative to v273. Existing government variant records and reform
+catalogs are deliberately retained for historical starts and saves.
+
+PASS tools/regression_v274.cpp: compiled with clang++ C++20 -O0 -static;
+45 checks passed against production headers. Four government transitions accept
+exact tier 4, reject tier 3 and opposite poles, reject absent Values without any
+state mutation, retain the 100 gold / 20 prestige base charge and cannot bypass
+insufficient funds. Original Japan map used for these isolated native checks.
+Log: reports/v274_native.log.
+
+PASS tools/regression_v274.gd: 44 checks, zero failures with current 8,043-location
+campaign on production DLL. Checks basic-only decision catalog, all three signed
+tier-4 requirements, UI gating below tier and on opposite poles, unchanged raw
+save/load round trip, and updated decisions after load.
+Log: reports/v274_decisions.log.
+
+PASS tools/regression_ui_v274.gd: 15 checks, zero failures. Actual Godot OpenGL
+GUI on Intel Iris Xe, isolated Finance panel, synthetic 100/30/70 ledger.
+All five sliders render explanatory tooltips and update them during edits.
+White TooltipLabel color and existing morale/revenue formula examples verified.
+Screenshot inspected: reports/v274_finance_gui.png. It shows the panel, not an
+open tooltip. This is not a whole-campaign GUI or performance acceptance test.
+Log: reports/v274_gui.log.
+
+Initial test-harness failure: rewriting a packed save through Godot JSON changed
+numeric types and was correctly rejected by monthly HUD validation. Replaced
+that test manipulation with C++ state fixtures and unchanged raw serialization.
+No production save fix or relaxation was introduced. Final checks pass.
+Existing environment warning: Failed to read the root certificate store.
+No SCRIPT ERROR in final Godot logs. No graphics benchmark required: no map or
+render-workload changes. No GitHub push or ZIP produced.

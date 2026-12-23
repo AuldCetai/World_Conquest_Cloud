@@ -71,7 +71,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 268}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 276}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -292,6 +292,7 @@ public:
         if (command == "diplomacy") {
             const auto target = in.at("country").get<std::string>();
             auto view = diplomacy_view(state,player,target);
+            view["liberty_desire"]=nation_liberty_desire(state,target);
             if (in.value("with_actions",false) && view.contains("clans") && player != target)
                 jp_relations_view::actions(view,state,nation_rules,player,target,id);
             return view;
@@ -310,6 +311,7 @@ public:
             return {{"ok", true}, {"offer", peace_empty_offer(player, target)},
                 {"unconditional", peace_unconditional(state, player, target)},
                 {"limits", peace_financial_limits(state, economy_rules, player, target, nation_rules)},
+                {"subjects",{{player,peace_subject_candidates(state,player)},{target,peace_subject_candidates(state,target)}}},
                 {"player_cores", peace_core_candidates(state, player)}, {"opponent_cores", peace_core_candidates(state, target)}};
         }
         if (command == "peace_preview" || command == "peace_commit") {
@@ -553,12 +555,12 @@ private:
         military_initialize(incoming,&opening_regiments);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
         nation_initialize(incoming, nation_rules);
-        // Historical commanderies are represented by military vassals in this
-        // scenario. Conquests and later diplomatic changes survive save/load.
+        // Chinese regional commands begin as tributaries of the Ming Emperor.
+        // Opening setup only; existing diplomatic contracts survive save/load.
         if (incoming.at("id") == "japan_1400" && ming::realm(incoming,ming::throne)) {
             for (const auto& [tag,country] : incoming.at("countries").items()) {
                 if (!ming::member(country) || tag == ming::throne) continue;
-                auto result = nation_establish_subject_ready(incoming,ming::throne,tag,"vassal",1);
+                auto result = nation_establish_subject_ready(incoming,ming::throne,tag,"tributary",1);
                 if (!result.value("ok",false)) return fail("Invalid Ming subject: " + tag);
             }
         }

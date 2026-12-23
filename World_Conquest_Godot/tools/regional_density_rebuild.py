@@ -40,6 +40,11 @@ def parts(shape):
 def polygonal(shape):return g.union_all(parts(shape))
 def shape(rings): return g.union_all([g.Polygon(r) for r in rings if len(r) >= 3])
 def rings(geometry): return [np.asarray(p.exterior.coords)[:-1].round(4).tolist() for p in parts(geometry)]
+
+def physical_land_mask(cells):
+    """Coastal water excludes cadastral seams and enclosed inland holes."""
+    closed=g.union_all(list(cells.values())).buffer(.002).buffer(-.002)
+    return g.union_all([g.Polygon(p.exterior) for p in parts(closed)])
 def region(p):
     if p.get('region_pack') == 'ming': return 'China'
     if p.get('region_pack') == 'korea': return 'Korea'
@@ -137,14 +142,14 @@ def figure(name, ids, cells, provinces, phase):
     im.save(REPORT/f'{name.lower()}_{phase}.png')
 
 
-def seaways(cells, provinces, frame):
+def seaways(cells, provinces, frame, coastal_width=65):
     """Shared coastal strip, island connectors, one Arctic cell and outer ocean."""
     land=polygonal(g.set_precision(g.union_all(list(cells.values())),.0001))
     print("Coastal land union ready",flush=True)
     bounds=g.box(frame[0],frame[1],frame[0]+frame[2],frame[1]+frame[3])
     water=g.difference(bounds,land,grid_size=.0001)
     arctic=g.intersection(water,g.box(frame[0],frame[1],frame[0]+frame[2],(45.8-66.5)/.00670833),grid_size=.0001)
-    band=g.difference(g.intersection(land.buffer(65,quad_segs=3),bounds),land,grid_size=.0001)
+    band=g.difference(g.intersection(land.buffer(coastal_width,quad_segs=3),bounds),land,grid_size=.0001)
     band=polygonal(g.difference(polygonal(band),polygonal(arctic),grid_size=.0001))
     islands=parts(band)
     print("Detached coastal strips",len(islands),flush=True)
@@ -217,7 +222,9 @@ def boundaries(cells):
         normal=np.c_[-tangent[:,1],tangent[:,0]]/length[:,None]
         near=collections.defaultdict(set)
         for sign in [-1,1]:
-            points=g.points(center+normal*sign*np.minimum(.00002,length*.1)[:,None])
+            # Noding snaps coordinates to .0001. Probes must clear that lattice
+            # error; smaller offsets can land on the wrong side of a shared edge.
+            points=g.points(center+normal*sign*np.minimum(.005,length*.1)[:,None])
             found=tree.query(points,predicate='within')
             side=collections.defaultdict(list)
             for i,j in zip(*found):side[int(i)].append(int(j))

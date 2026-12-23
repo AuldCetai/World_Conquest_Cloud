@@ -1,6 +1,7 @@
 #pragma once
 #include "province_ram.hpp"
 #include "sim_jobs.hpp"
+#include "bankruptcy_forces.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -80,7 +81,7 @@ struct Row {
 inline std::vector<Row> collect(json& w,bool census,bool daily_tick) {
     auto& provinces=w.at("provinces");
     const int today=day(w);
-    const double rate=daily_tick?setting(w,"authority_recovery_per_day",.25):0.;
+
     std::vector<Row> rows;
     rows.reserve(provinces.size());
     for(auto it=provinces.begin();it!=provinces.end();++it)
@@ -89,7 +90,7 @@ inline std::vector<Row> collect(json& w,bool census,bool daily_tick) {
         for(auto i=begin;i<end;++i){
             auto& row=rows[i];
             auto& p=*row.province;
-            if(daily_tick)recover_authority(p,today,rate);
+            if(daily_tick && (text_view(p,"controller",text_view(p,"owner"))!=text_view(p,"owner") || !obj(p,"cores").contains(std::string(text_view(p,"owner")))))p["authority_day"]=today;
             row.habitable=p.value("habitable",false);
             if(!row.habitable)continue;
             row.owner=text_view(p,"owner");
@@ -137,7 +138,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         auto& country = countries[entry.key()];
         const auto& state = entry.value();
         const auto capital = provinces.find(text_view(state,"capital"));
-        if (capital != provinces.end() && text_view(*capital,"owner") == entry.key())
+        if (capital != provinces.end() && text_view(*capital,"owner") == entry.key() && text_view(*capital,"controller",text_view(*capital,"owner")) == entry.key())
             country.sources.push_back({num(*capital,"x"),num(*capital,"y"),100.});
         country.corruption = -num(state,"corruption") * corruption_penalty;
         country.religion = (num(state,"effective_authority",100)-100.)*.15;
@@ -158,6 +159,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         const auto& country = countries.at(entry.key());
         auto& state = entry.value();
         state["governed_territories"] = country.count;
+        state["governed_development"] = country.development;
         state["administrative_capacity"] = money(std::max(1.,base_capacity
             + country.development*development_capacity + country.courts*court_capacity
             + num(state,"administrative_capacity_modifier")));
@@ -172,10 +174,11 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         const auto& country=*jurisdictions[i];
         const auto owner=location.owner;
         const bool occupied=location.controller!=owner;
-        double reach = 0.;
+        double reach = 0., nearest = std::numeric_limits<double>::infinity();
         for (const auto& source : country.sources) {
             const double d = std::hypot(location.x-source.x,location.y-source.y)/diagonal;
-            reach = std::max(reach,source.strength-distance_scale*std::expm1(std::min(12.,d*distance_exponent)));
+            const double candidate=source.strength-distance_scale*std::expm1(std::min(12.,d*distance_exponent));
+            if(d<nearest || (d==nearest && candidate>reach)){nearest=d;reach=candidate;}
         }
         double temporary = 0.;
         if(location.modifiers){
@@ -186,7 +189,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         const double local = location.local;
         const double distance = reach-100;
         const double occupation = occupied ? -30. : 0.;
-        const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+local+temporary,0.,100.));
+        const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+local+temporary,0.,std::clamp(reach,0.,100.)));
         if (!p.contains("authority_owner")) {
             p["authority_owner"] = owner;
             p["authority_recovering"] = false;
@@ -205,7 +208,9 @@ inline void refresh(json& w,const std::vector<Row>& rows){
             p["authority_day"] = today;
         } else if(!obj(p,"cores").contains(owner)){p["authority_day"]=today;p["authority_recovering"]=true;p["authority"]=std::min(num(p,"authority"),target);
         } else {
-            p["authority"] = p.value("authority_recovering",false) ? std::min(num(p,"authority"),target) : target;
+            if(!p.contains("authority"))p["authority"]=target;
+            p["authority"] = std::min(num(p,"authority"),target);
+            if(num(p,"authority")<target&&!p.value("authority_recovering",false)){p["authority_recovering"]=true;p["authority_day"]=today;}
         }
         auto& details = p["authority_breakdown"];
         // Packed provinces already own the seven-double buffer. Update it
@@ -307,8 +312,12 @@ inline json repay(json& w,const std::string& tag,const std::string& id){
 }
 inline json bankrupt(json& w,const std::string& tag){
     auto& c=w["countries"][tag];if(obj(c,"loans").empty()&&num(c,"treasury")>=0)return result(false,"No insolvent debt to discharge.");
-    c["loans"]=json::object();c["treasury"]=0.;c["credit"]=std::max(0.,num(c,"credit")-25);c["inflation"]=std::min(1000.,num(c,"inflation")+5);c["stability"]=std::max(0.,num(c,"stability",75)-25);c["prestige"]=std::max(-100.,num(c,"prestige")-30);c["bankrupt_until"]=day(w)+1825;
-    log(w,tag,"Bankruptcy: debt discharged; credit closed for five years, income -25%, power costs +25%.");return result(true,"Bankruptcy declared; five-year recovery begins.");
+    c["loans"]=json::object();c["treasury"]=0.;c["credit"]=std::max(0.,num(c,"credit")-25);c["inflation"]=0.;c["stability"]=std::max(0.,num(c,"stability",75)-100);c["prestige"]=std::max(-100.,num(c,"prestige")-30);c["bankrupt_until"]=day(w)+1825;
+    const auto ruler=text(obj(c,"household_people"),"ruler");
+    if(obj(obj(w,"people"),"records").contains(ruler)){auto& person=w["people"]["records"][ruler];person["legitimacy"]=std::max(0.,num(person,"legitimacy",100)-40);}
+    for(auto& p:w["provinces"])if(text_view(p,"owner")==tag&&land(p)){p["authority"]=std::max(0.,num(p,"authority")-10);p["authority_recovering"]=true;p["authority_day"]=day(w);}
+    bankruptcy_forces(w,tag);
+    log(w,tag,"Bankruptcy: hired forces dismissed, stability -100, legitimacy -40, provincial Authority -10; debt and inflation cleared; credit closed for five years, income -25%, power costs +25%.");return result(true,"Bankruptcy declared; five-year recovery begins.");
 }
 inline void month(json& w,int index){
     if(num(obj(w,"governance_finance"),"last_month",-1)>=index)return;w["governance_finance"]["last_month"]=index;
@@ -318,6 +327,8 @@ inline void month(json& w,int index){
         if(num(v,"treasury")>0)v["inflation"]=std::max(0.,num(v,"inflation")-setting(w,"inflation_recovery",.01));
     }
     refresh_authority(w);
+    const double rate=setting(w,"authority_recovery_per_day",.25)*setting(w,"authority_monthly_recovery_multiplier",1.25);
+    for(auto& p:w["provinces"])recover_authority(p,day(w),rate);
 }
 inline void settle(json& w,const std::string& tag){
     auto& c=w["countries"][tag];for(int attempt=0;num(c,"treasury")<0&&attempt<5;++attempt)if(!borrow(w,tag).value("ok",false))break;
@@ -333,9 +344,6 @@ inline void daily_loans(json& w){
     }
 }
 inline void daily(json& w){
-    const int today=day(w);
-    const double rate=setting(w,"authority_recovery_per_day",.25);
-    for(auto& p:w["provinces"])recover_authority(p,today,rate);
     daily_loans(w);
 }
 inline void ai(json& w,const std::string& tag,double monthly_net){

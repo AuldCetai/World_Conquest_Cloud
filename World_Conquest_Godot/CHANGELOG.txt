@@ -1,3 +1,117 @@
+PROJECT SENGOKU v276 - Demand Maps peace term
+23 December 2026 | Not-main / Japan branch only
+
+Demand Maps is available in both peace-builder columns for 10 warscore.
+The conceding party shares every explored land and water location, permanently
+lifting Terra Incognita for the recipient. Existing recipient knowledge is
+retained. Remembered ownership/control travels with the maps; live visibility,
+hidden armies, unexplored territory and ongoing reconnaissance do not.
+Charts are captured before territorial transfers, on the atomic staged treaty.
+Both sides may exchange maps. Previews never reveal maps or mutate campaigns.
+AI can include useful maps within the normal peace-acceptance budget.
+
+Native/presentation version 276; map setup remains 273. Save envelope remains
+world-conquest-godot-1. No new campaign needed; old offers without the term are
+valid and default to no map exchange. Existing campaigns remain compatible.
+See reports/VALIDATION_V276.txt. Earlier release notes follow.
+
+PROJECT SENGOKU v275 - Ming tributaries and imperial identity
+23 December 2026 | Not-main / Japan branch only
+
+All Chinese regional tags (region_pack ming, excluding Ming itself) now start
+as tributaries of the Ming Emperor, using the existing shared subject system.
+They retain the existing tributary rules: defensive participation only, no
+calls into offensive wars, 12.5% income tribute and +20 Liberty Desire.
+This setup runs only when starting a campaign. Existing saved relationships
+are preserved; start a new campaign to receive the new opening arrangement.
+
+Mandate of Heaven now identifies the emperor's country with its short name
+and flag, using the shared clickable flag button. Emperor's personal name,
+dynasty, imperial seat, reforms and tributary information remain in place.
+
+Native and presentation version 275. Map setup remains 273; no geometry,
+province ID, demographic or save-format changes. Saves from v273/v274 remain
+compatible. See reports/VALIDATION_V275.txt. Earlier release notes follow.
+
+PROJECT SENGOKU v274 - Basic government decisions and Finance explanations
+23 December 2026 | Not-main / Japan branch only
+
+Only four government-change decisions remain: Monarchy, Republic, Theocracy
+and Tribal Government. Their internal IDs and existing 100 gold / 20 prestige
+base costs are retained; inflation/corruption pricing still applies. Existing
+historical and saved government variants remain valid, with their reforms.
+Each decision requires all three listed Values at tier 4 or higher:
+  Monarchy: Traditionalism, Isolationism, Serfdom.
+  Republic: Modernization, Individualism, Free subjects.
+  Theocracy: Traditionalism, Communalism, Isolationism.
+  Tribal Government: Traditionalism, Communalism, Free subjects.
+Requirements appear in decision tooltips and are enforced by the existing
+native decision validator. No alternate government decision path was added.
+
+Every Finance slider now explains its cost/revenue components. Army funding
+includes its upkeep multiplier and battle morale resistance. Cultural and
+Diplomatic funding use owned province count / 250, before inflation.
+Development currently has no direct treasury charge. Taxation explains revenue
+and loyalty/unrest effects. Tooltips update while dragging, wrap to short lines,
+and inherit white text. No budget formulas or refresh behavior were changed.
+
+Presentation/content version 274; unchanged production native revision 273,
+map revision 273 and world-conquest-godot-1 save format. Compatible with v273
+campaigns; geography saves predating v273 remain subject to the existing guard.
+Focused validation: 45 C++ checks, 44 headless Godot checks, 15 actual isolated
+Finance GUI checks. See reports/VALIDATION_V274.txt. No map changes or new
+renderer performance claims. Earlier release notes follow for reference.
+
+PROJECT SENGOKU v273 - Coastal topology, subject treaties and Values
+23 December 2026 | Not-main / Japan branch only
+
+Restores coastal seas under the v264/v265 rules, with a 78-unit coastal band
+(previously 65, +20%), nearest-shore island connectors, 152 locally named sea
+zones, one Arctic zone and one outer Ocean. Water remains exploration-only for
+land armies. Excludes uncharted land, inland cadastral seams and enclosed holes.
+All 7,889 land provinces, their IDs, ownership and demographics are preserved;
+154 water locations bring the total to 8,043. Population remains 80,970,640.
+NEW CAMPAIGN REQUIRED: old geography saves are rejected, never silently migrated.
+Native revision 273; map revision 273; save envelope world-conquest-godot-1.
+
+One globally noded, packed edge table replaces regional border caches. Inland
+national borders include cross-generation interfaces; coasts are excluded.
+Agent purposes come from the task registry, with white tooltips.
+Mandate uses the generated full background and Imperial Court viewport fit:
+Emperor left, tributaries right, retained reforms/works/navigation. Each unique
+Great Wall key province outside Emperor/subject control costs 0.05 Mandate/month;
+occupation counts. Keys are editable in country_governance.json.
+
+Bankruptcy clears loans/inflation and dismisses all hired forces (including
+ronin), returning surviving companies to their pool; regular troops remain.
+Stability -100, ruler legitimacy -40, owned provincial Authority -10. Existing
+prestige/credit penalties and five-year recovery remain. Stability, legitimacy
+and provincial Authority stop at zero.
+Authority recovers monthly at 0.3125 points per eligible elapsed day (+25% versus
+old daily rate), after coring and while controlled. Nearest controlled capital
+or Courthouse limits maximum Authority exponentially. No backdated cap recovery.
+
+Tributaries follow subject rules but join defensive wars only, cannot be called
+into offensive wars and pay 12.5% income versus vassals' 10% (25% extra).
+Liberty Desire is 0-100, using relative development/income/army and relations;
+tributaries add 20 points. Diplomacy shows its breakdown. Peace now offers
+tributary status for 90 warscore and selected subject release for 2 per development
+(minimum 10, maximum 90). Shared transaction validation and AI planners use both.
+
+Values has a four-quarter Renaissance painting and eight framed labels outside
+the octagon. Editable signed effects per tier, opposite direction reverses both:
+Modernization: income +2%, army upkeep +2%.
+Communalism: manpower +3%, income -1%.
+Isolationism: national Authority +1 point, income -2%.
+Serfdom: army upkeep -2%, manpower -3%.
+Existing exploration/colonization value bonuses remain. No direct value-change
+buttons: laws/reforms still move the axes. All NPCs use these shared modifiers.
+
+Focused evidence: reports/VALIDATION_V273.txt and reports/seaways_v273/.
+Offline before/after geometry plots are labelled separately from actual GUI
+captures. The fuller coastal geometry increases edge data; no graphics budget
+was raised and no GT510 or comparable whole-game speed acceptance is claimed.
+
 PROJECT SENGOKU v272 - before_v264 map restored
 23 December 2026 | Not-main / Japan branch only
 

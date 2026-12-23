@@ -1,0 +1,29 @@
+VALIDATION v275 - Ming starting tributaries / Mandate country identity
+23 December 2026 | Project Sengoku, Not-main only
+
+Production native DLL compiled successfully using tools/build_native_portable.ps1
+and llvm-mingw clang++ C++20 -O2 -DNDEBUG -static. Native revision 275.
+AI integration registry: 93 commands pass static coverage (not behavior tests).
+Build log: reports/v275_build.log.
+
+Focused tools/regression_v275.gd on the compiled production DLL:
+28 checks, zero failures. Actual Godot GUI at 1600x900 on Intel Iris Xe.
+- Current expanded 8,043-location campaign starts as Ming.
+- Every one of 16 region_pack=ming tags besides JMNG starts as a tributary
+  with JMNG as overlord; JMNG remains independent.
+- Mandate lists all 16 as tributaries and none as vassal commands.
+- Emperor country identity uses live holder country short name and flag asset.
+- Shared navigation/diplomacy tooltip retained; viewport bounds retained.
+- A raw-save fixture with original vassal contracts loads without converting
+  those saved contracts. New tributary contracts round-trip unchanged.
+Log: reports/v275_gui.log; screenshot inspected: reports/v275_mandate_gui.png.
+The screenshot is an actual rendered Mandate screen, not an offline mockup.
+No whole-campaign performance or GT510 acceptance is claimed.
+
+Existing warning: Failed to read the root certificate store.
+No script errors or newly introduced failures in the final check log.
+Changed-source git diff whitespace check passed (CRLF allowed).
+No geography, IDs, populations or save-schema changes. Map revision remains
+273; save format remains world-conquest-godot-1. Existing v273/v274 campaigns
+remain compatible and preserve diplomacy. Start a new campaign to receive the
+new initial tributary arrangement. No baseline branch change or GitHub push.

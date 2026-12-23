@@ -1,0 +1,40 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+Simulation CPU | 11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz | physical cores 4 | logical CPUs 8 | simulation threads 4
+PASS Version counter
+PASS Full coastal campaign starts in actual UI
+PASS All 8,043 geometries load
+PASS Authoritative global edge table replaces original cached edges
+PASS Every inland owner boundary active; coastal edges excluded
+PASS Packed ownership changes update retained national borders
+PASS Camera movement retains national border meshes
+PASS Restored sea zone can be selected
+PASS Live adventurer purpose tooltip
+PASS Live merchant purpose tooltip
+PASS Live priest purpose tooltip
+PASS Mandate fits Imperial Court viewport bounds
+PASS Mandate matches Imperial Court aspect
+PASS Emperor left, tributaries right
+PASS Generated background is loaded
+PASS Seven shared imperial reforms retained
+PASS Values board in Nation Management
+PASS Renaissance painting and eight framed labels loaded
+PASS Value tradeoff tooltip: Modernization
+PASS Value tradeoff tooltip: Communalism
+PASS Value tradeoff tooltip: Isolationism
+PASS Value tradeoff tooltip: Serfdom
+PASS Value tradeoff tooltip: Traditionalism
+PASS Value tradeoff tooltip: Individualism
+PASS Value tradeoff tooltip: Free Market
+PASS Value tradeoff tooltip: Free subjects
+PASS No label buttons obscure the octagon
+PASS Peace UI fixture declares a legal war
+PASS Bilateral peace builder opens
+PASS Become-tributary checkbox available for independent parties
+PASS Emperor's existing subjects can be selected for release
+PASS UI serializes both new peace terms
+GPU sample: draw calls=987.0 texture bytes=439689639.0
+v273 actual GUI: 32 checks, 0 failures

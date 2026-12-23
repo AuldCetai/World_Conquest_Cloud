@@ -1,0 +1,21 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+PASS All five Finance sliders rendered
+PASS Finance tooltip text is white
+PASS Cost explanation: army_maintenance
+PASS Tooltip follows slider: army_maintenance
+PASS Cost explanation: cultural
+PASS Tooltip follows slider: cultural
+PASS Cost explanation: development
+PASS Tooltip follows slider: development
+PASS Cost explanation: diplomatic
+PASS Tooltip follows slider: diplomatic
+PASS Cost explanation: taxation
+PASS Tooltip follows slider: taxation
+PASS Development does not claim a nonexistent charge
+PASS Army funding and morale formulas retained
+PASS Taxation multiplier matches native formula
+v274 actual Finance GUI: 15 checks, 0 failures

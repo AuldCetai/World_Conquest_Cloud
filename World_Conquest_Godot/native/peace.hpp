@@ -7,6 +7,7 @@
 #include "japan_ronin_court.hpp"
 #include "economy.hpp"
 #include "social_status.hpp"
+#include "intelligence.hpp"
 #include <functional>
 #include <optional>
 #include <limits>
@@ -94,6 +95,36 @@ inline void prepare_military(json& staged,const json& original,const std::set<st
         else if(a.contains("movement")&&parties.count(tag)&&!allowed(staged,str(a["movement"],"target"),tag))land_army(staged,a,p);
     }
 }
+// Copy both charts before any exchange or territorial settlement. Map knowledge
+// is permanent; live sight and hidden armies are never transferred.
+inline void exchange_maps(json& staged,const json& offer,const std::string& a,const std::string& b){
+    const auto& sides=offer.at("concessions");
+    if(!sides[a].value("demand_maps",false)&&!sides[b].value("demand_maps",false))return;
+    const auto active=str(object(staged,"intelligence"),"active_observer",str(staged,"player_tag"));
+    intelligence_update(staged,a);intelligence_update(staged,b);
+    const json charts={{a,staged["intelligence"]["observers"][a]},{b,staged["intelligence"]["observers"][b]}};
+    for(const auto& payer:{a,b})if(sides[payer].value("demand_maps",false)){
+        const auto recipient=payer==a?b:a;const auto& source=charts.at(payer);
+        auto& target=staged["intelligence"]["observers"][recipient];
+        auto known=intelligence_detail::strings(array(target,"known"));bool changed=false;
+        for(const auto& v:array(source,"known")){
+            const auto id=v.get<std::string>();if(!staged["provinces"].contains(id)||!known.insert(id).second)continue;
+            changed=true;
+            for(const auto field:{"seen_owners","seen_controllers"})if(object(source,field).contains(id))target[field][id]=source[field][id];
+        }
+        if(changed){target["known"]=intelligence_detail::values(known);target["revision"]=static_cast<int>(real(target,"revision"))+1;}
+    }
+    staged["intelligence"]["active_observer"]=active;
+}
+inline bool useful_maps(const json& w,const std::string& payer,const std::string& recipient){
+    const auto& observers=object(object(w,"intelligence"),"observers");
+    const auto& source=object(observers,payer);const auto& target=object(observers,recipient);
+    if(!source.value("initialized",false)||!target.value("initialized",false))
+        return str(object(object(w,"provinces"),capital(w,payer)),"region")!=str(object(object(w,"provinces"),capital(w,recipient)),"region");
+    const auto known=intelligence_detail::strings(array(target,"known"));
+    for(const auto& id:array(source,"known"))if(!known.count(id.get<std::string>()))return true;
+    return false;
+}
 } // namespace peace_detail
 
 inline void peace_initialize(json& w){
@@ -112,7 +143,7 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
         double available=totals.value("net",0.);
         const auto& nation=economy_detail::object(w,"nation");
         const auto& subject=economy_detail::object(economy_detail::object(nation,"subjects"),tag);
-        if(!subject.empty())available-=std::max(0.,std::trunc(totals.value("gross",0.)*nation_rules.value(is_military_subject(subject.value("kind",std::string{}))?"vassal_income_share":"tributary_income_share",0.)));
+        if(!subject.empty())available-=std::max(0.,std::trunc(totals.value("gross",0.)*(nation_rules.value("vassal_income_share",.1)*(subject.value("kind",std::string{})=="tributary"?1.25:1.))));
         for(const auto& leader:economy_detail::object(nation,"leaders"))if(leader.value("owner",std::string{})==tag&&!leader.value("retired",false))available-=nation_rules.value("general_monthly_upkeep",2.);
         for(const auto& obligation:military_detail::array(military_detail::object(w,"peace"),"obligations"))
             if(obligation.value("payer",std::string{})==tag&&obligation.value("remaining",0)>0)available-=obligation.value("amount",0.);
@@ -121,7 +152,15 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
     }return result;
 }
 
-inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
+inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"demand_maps",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
+inline json peace_subject_candidates(const json& w,const std::string& payer){
+    using namespace peace_detail;json out=json::object();
+    std::map<std::string,double> development_by_owner;
+    for(const auto& p:object(w,"provinces"))if(land(p))development_by_owner[str(p,"owner")]+=development(p);
+    for(const auto& [tag,s]:subjects(w).items())if(str(s,"overlord")==payer&&development_by_owner.count(tag))
+        out[tag]={{"cost",money(std::clamp(development_by_owner[tag]*2.,10.,90.))},{"development",money(development_by_owner[tag])}};
+    return out;
+}
 inline json peace_core_candidates(const json& w,const std::string& payer){return peace_detail::core_candidates(w,payer);}
 inline bool peace_unconditional(const json& w,const std::string& winner,const std::string& loser){return military_detail::str(military_detail::object(military_detail::object(military_detail::object(w,"peace"),"ai"),"surrenders").value(loser,json::object()),"victor")==winner;}
 
@@ -136,7 +175,19 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
             if(!terms.contains("goods")||!terms["goods"].is_object()||!terms.contains("provinces")||!terms["provinces"].is_array())return failed("Invalid goods or province concessions.");double value=gold/10.+reparations*static_cast<double>(months)/10.;costs[payer]={{"gold",gold/10.},{"reparations",reparations*static_cast<double>(months)/10.},{"goods",json::object()},{"provinces",json::object()}};
             for(const auto& item:terms["goods"].items()){long long n=0;if(!catalog.contains(item.key())||!integer(item.value(),n)||n<0||n>10000||real(country["resources"],item.key())<n)return failed("Invalid or unavailable goods.");const double cost=real(catalog,item.key(),1.)*n/10.;costs[payer]["goods"][item.key()]=cost;value+=cost;}
             bool unique=false;const auto ceded=strings(terms["provinces"],unique);if(!unique)return failed("Duplicate or invalid province concession.");for(const auto& id:ceded){auto pi=provinces.find(id);if(pi==provinces.end()||selected.count(id)||str(*pi,"owner")!=payer||(controller(*pi)!=recipient&&!(unconditional&&payer==b&&controller(*pi)==payer)))return failed("Only provinces owned by the payer and occupied by the recipient may transfer.");const double cost=10.+2.*development(*pi)+1.5*std::max(0.,real(*pi,"base_income"))+3.*building_count(*pi)+20.*(capital(w,payer)==id);selected.insert(id);value+=cost;costs[payer]["provinces"][id]=cost;}
-            auto nations=resolve_nations(w,terms,payer,selected);if(!nations.value("ok",false))return nations;plans[payer]=nations;costs[payer]["nations"]=nations["cost"];value+=real(nations,"cost");values[payer]=money(value);
+            auto nations=resolve_nations(w,terms,payer,selected);if(!nations.value("ok",false))return nations;plans[payer]=nations;costs[payer]["nations"]=nations["cost"];value+=real(nations,"cost");
+            if(terms.contains("demand_maps")&&!terms["demand_maps"].is_boolean())return failed("Invalid Demand Maps term.");
+            if(terms.value("demand_maps",false)){costs[payer]["demand_maps"]=10.;value+=10.;}
+            if(terms.contains("tributary")&&!terms["tributary"].is_boolean())return failed("Invalid tributary term.");
+            if(terms.value("tributary",false)){
+                if(subjects(w).contains(payer)||subjects(w).contains(recipient)||sides[recipient].value("tributary",false))return failed("Tributary treaties require independent parties and a single overlord.");
+                costs[payer]["tributary"]=90.;value+=90.;
+            }
+            bool unique_subjects=false;const auto released=strings(terms.value("release_subjects",json::array()),unique_subjects);
+            if(!unique_subjects)return failed("Duplicate or invalid subject release.");
+            const auto candidates=peace_subject_candidates(w,payer);costs[payer]["release_subjects"]=json::object();
+            for(const auto& subject:released){if(subject==recipient||!candidates.contains(subject))return failed("Only a current direct subject of the payer may be released.");const double cost=real(candidates[subject],"cost");costs[payer]["release_subjects"][subject]=cost;value+=cost;}
+            values[payer]=money(value);
         }
         const double demand=real(values,b)-real(values,a),score=war_score(w,a,b),budget=score+10.+real(countries[b],"war_exhaustion")*.4-real(countries[a],"war_exhaustion")*.15;json returns=json::array();if(list_returns)for(const auto& p:provinces.items())if((str(p.value(),"owner")==a||str(p.value(),"owner")==b)&&(controller(p.value())==a||controller(p.value())==b)&&controller(p.value())!=str(p.value(),"owner")&&!selected.count(p.key()))returns.push_back(p.key());
         std::ostringstream explanation;if(force_accept)explanation<<"Testing override: AI accepts valid player terms. ";if(unconditional)explanation<<"Unconditional surrender: all valid demands are accepted. ";explanation<<std::fixed<<std::setprecision(1)<<"Net demand "<<demand<<"; AI budget "<<budget<<" (war score "<<std::showpos<<score<<std::noshowpos<<", exhaustion and peace tolerance).";
@@ -147,6 +198,7 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
 inline json peace_commit(json& w,const json& offer,int month_index,bool unconditional=false,bool force_accept=false){
     using namespace peace_detail;const auto preview=peace_preview(w,offer,unconditional,force_accept);if(!preview.value("ok",false))return preview;if(!preview.value("accepted",false))return failed(str(preview,"explanation"));if(month_index<0)return failed("Invalid peace payment month.");
     try {json staged=w;peace_initialize(staged);const auto a=offer["parties"][0].get<std::string>(),b=offer["parties"][1].get<std::string>();const auto ended=ended_pairs(w,a,b);std::set<std::string> parties{a,b};for(const auto& key:ended){const auto& wi=object(object(object(w,"military"),"wars"),key);parties.insert(str(wi,"a"));parties.insert(str(wi,"b"));}
+        exchange_maps(staged,offer,a,b);
         for(const auto& payer:{a,b}){const auto recipient=payer==a?b:a;const auto& terms=offer["concessions"][payer];auto& from=staged["countries"][payer];auto& to=staged["countries"][recipient];const auto gold=terms["gold"].get<long long>();from["treasury"]=real(from,"treasury")-gold;to["treasury"]=real(to,"treasury")+gold;
             for(const auto& item:terms["goods"].items()){const auto amount=item.value().get<long long>();from["resources"][item.key()]=real(from["resources"],item.key())-amount;to["resources"][item.key()]=real(to["resources"],item.key())+amount;}
             for(const auto& pv:terms["provinces"]){auto& p=staged["provinces"][pv.get<std::string>()];systems::reputation(staged,recipient,.5,(2.+development(p)*.15)*(title(w,p,"cores",recipient)?.25:1.));p["owner"]=recipient;refresh_social_status(p);}
@@ -184,6 +236,22 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         military_cleanup_inactive_countries(staged, &parties);
         prepare_military(staged,w,ended,parties);
         for(const auto& payer:{a,b})for(const auto& tagv:preview["nation_plans"][payer]["liberated"]){const auto tag=tagv.get<std::string>();if(staged.contains("nation")&&staged["nation"].contains("subjects"))staged["nation"]["subjects"].erase(tag);staged["military"]["subjects"].erase(tag);staged["countries"][tag].erase("overlord");staged["countries"][tag].erase("subject_kind");staged["countries"][tag]["eliminated"]=false;staged["military"]["relations"][pair(payer,tag)]["truce_until"]=day(staged)+730;event(staged,"Liberated "+tag+" from "+payer+".");}
+        for(const auto& payer:{a,b}){
+            const auto recipient=payer==a?b:a;const auto& terms=offer["concessions"][payer];
+            for(const auto& v:terms.value("release_subjects",json::array())){const auto tag=v.get<std::string>();
+                if(capital(staged,tag).empty())return failed("A released subject must retain territory.");
+                staged["nation"]["subjects"].erase(tag);staged["military"]["subjects"].erase(tag);
+                staged["countries"][tag].erase("overlord");staged["countries"][tag].erase("subject_kind");
+                staged["military"]["relations"][pair(payer,tag)]["truce_until"]=day(staged)+730;
+            }
+            if(terms.value("tributary",false)){
+                if(capital(staged,payer).empty()||capital(staged,recipient).empty())return failed("A tributary treaty cannot annex either party.");
+                auto established=nation_establish_subject_ready(staged,recipient,payer,"tributary",day(staged));
+                if(!established.value("ok",false))return established;
+                staged["military"]["subjects"][payer]=staged["nation"]["subjects"][payer];
+            }
+        }
+        state_finance::refresh_authority(staged);
         for(auto& c:staged["countries"].items()){c.value()["monthly_army_upkeep"]=military_monthly_upkeep(staged,c.key());const auto cap=limits(staged,c.key());c.value()["manpower_capacity"]=cap.first;c.value()["manpower_daily"]=cap.second;c.value()["army_capacity"]=force_capacity(staged,c.key());}
         event(staged,"Peace between "+a+" and "+b+": "+str(preview,"explanation"));w=std::move(staged);auto out=result(true,"Peace settlement committed.");out["preview"]=preview;out["ended_wars"]=ended;return out;
     }catch(const std::exception& e){return failed(std::string("Peace settlement was not applied: ")+e.what());}
@@ -215,6 +283,17 @@ inline json peace_build_ai_offer(const json& w,const std::string& winner,const s
         auto release=offer;release["concessions"][loser]["liberate"].push_back(origin);
         if(peace_preview(w,release,unconditional,false,false).value("accepted",false))return release;
     }
+    // AI uses the same validated terms as the player, never edits contracts directly.
+    if(!subjects(w).contains(winner)&&!subjects(w).contains(loser)&&war_score(w,winner,loser)>=90.){
+        auto tributary=offer;tributary["concessions"][loser]["tributary"]=true;
+        if(peace_preview(w,tributary,unconditional,false,false).value("accepted",false))return tributary;
+    }
+    const auto subject_candidates=peace_subject_candidates(w,loser);
+    for(const auto& [subject,spec]:subject_candidates.items()){
+        if(nation_liberty_desire(w,subject).value("value",0.)<50.)continue;
+        auto release=offer;release["concessions"][loser]["release_subjects"].push_back(subject);
+        if(peace_preview(w,release,unconditional,false,false).value("accepted",false))return release;
+    }
     std::vector<std::pair<double,std::string>> choices;const auto& ps=object(w,"provinces");
     for(const auto& item:ps.items())if(str(item.value(),"owner")==loser&&(controller(item.value())==winner||(unconditional&&controller(item.value())==loser))){const auto& p=item.value();const double dev=development(p),income=real(p,"base_income")+dev;bool adjacent=false;for(const auto& nv:array(p,"neighbors"))if(nv.is_string()&&str(object(ps,nv.get<std::string>()),"owner")==winner)adjacent=true;const auto good=str(p,"resource","food");const double desire=income*3.+dev*4.+building_count(p)*3.+8.*adjacent+20.*(capital(w,loser)==item.key())+real(prices(w),good,1.)*std::max(0.,8.-real(object(object(object(w,"countries"),winner),"resources"),good))/8.;choices.push_back({desire,item.key()});}
     std::sort(choices.begin(),choices.end(),[](const auto& a,const auto& b){return a.first!=b.first?a.first>b.first:a.second<b.second;});auto& terms=offer["concessions"][loser];
@@ -222,7 +301,7 @@ inline json peace_build_ai_offer(const json& w,const std::string& winner,const s
     // validates the full list of occupied provinces to return.
     auto accepted=[&](){return peace_preview(w,offer,unconditional,false,false).value("accepted",false);};
     for(const auto& choice:choices){terms["provinces"].push_back(choice.second);if(!accepted())terms["provinces"].erase(terms["provinces"].end()-1);}
-    const double balance=std::max(0.,real(object(object(w,"countries"),loser),"treasury"));long long gold=static_cast<long long>(std::min(std::floor(balance/4.),std::max(0.,std::trunc(war_score(w,winner,loser))*2.)));terms["gold"]=gold;while(gold&&!accepted()){gold=std::max(0LL,gold-5);terms["gold"]=gold;}return accepted()?offer:json();
+    const double balance=std::max(0.,real(object(object(w,"countries"),loser),"treasury"));long long gold=static_cast<long long>(std::min(std::floor(balance/4.),std::max(0.,std::trunc(war_score(w,winner,loser))*2.)));terms["gold"]=gold;while(gold&&!accepted()){gold=std::max(0LL,gold-5);terms["gold"]=gold;}if(useful_maps(w,loser,winner)){terms["demand_maps"]=true;if(!accepted())terms["demand_maps"]=false;}return accepted()?offer:json();
 }
 
 inline json peace_ai_step(json& w,const std::string& human,int month_index,

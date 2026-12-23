@@ -13,6 +13,7 @@ func _page(tabs: TabContainer, title: String) -> VBoxContainer:
 
 func configure(host: Control) -> void:
 	app = host
+	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_theme_font_size_override("font_size",14);get_tab_bar().add_theme_font_size_override("font_size",14)
 	var response := Native.invoke("country")
 	var country: Dictionary = response.get("country", {})

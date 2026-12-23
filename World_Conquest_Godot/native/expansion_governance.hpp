@@ -61,9 +61,15 @@ inline void month(json& w,int month){
   const auto& subject=obj(w["countries"],tag);if(military_detail::opinion(w,tag,holder)>=50)parts["Loyal tributaries"]=num(parts,"Loyal tributaries")+.05;
   const int size=int(num(subject,"governed_territories")),old=int(num(obj(m,"tributary_provinces"),tag,size));if(size>old)parts["Growing tributaries"]=num(parts,"Growing tributaries")+.1*(size-old);m["tributary_provinces"][tag]=size;
  }
+  int lost_wall=0;std::set<std::string> keys;
+  for(const auto& id:rules(w).value("great_wall_key_provinces",json::array()))if(id.is_string())keys.insert(id.get<std::string>());
+  for(const auto& id:keys){const auto& p=obj(w["provinces"],id);if(p.empty())continue;const auto controller=military_detail::controller(p);
+   if(controller!=holder&&!nation_subject_of(w,controller,holder))++lost_wall;
+  }
+  m["unheld_wall_keys"]=lost_wall;parts["Great Wall key provinces"]=-.05*lost_wall;
  double gain=0;for(const auto& n:parts)gain+=n.get<double>();m["monthly_gain"]=gain;m["breakdown"]=parts;m["value"]=std::clamp(num(m,"value")+gain,0.,100.);
 }
-inline json mandate_view(const json& w,const std::string& tag){auto v=ming::mandate(w);if(v.empty())return v;const auto& m=obj(w,"mandate_state");v["mandate"]=num(m,"value");v["reforms"]=num(m,"reforms");v["monthly_gain"]=num(m,"monthly_gain");v["breakdown"]=obj(m,"breakdown");v["reform_options"]=rules(w).value("reforms",json::array());v["can_reform"]=text(m,"holder")==tag&&num(m,"value")>=75&&num(m,"reforms")<7;return v;}
+inline json mandate_view(const json& w,const std::string& tag){auto v=ming::mandate(w);if(v.empty())return v;const auto& m=obj(w,"mandate_state");v["mandate"]=num(m,"value");v["reforms"]=num(m,"reforms");v["monthly_gain"]=num(m,"monthly_gain");v["breakdown"]=obj(m,"breakdown");v["unheld_wall_keys"]=num(m,"unheld_wall_keys");v["tributaries"]=json::array();for(const auto& [who,s]:obj(obj(w,"nation"),"subjects").items())if(text(s,"overlord")==text(m,"holder")&&text(s,"kind")=="tributary")v["tributaries"].push_back(who);v["reform_options"]=rules(w).value("reforms",json::array());v["can_reform"]=text(m,"holder")==tag&&num(m,"value")>=75&&num(m,"reforms")<7;return v;}
 inline json reform(json& w,const std::string& tag,int tier){auto& m=w["mandate_state"];if(text(m,"holder")!=tag||tier!=int(num(m,"reforms"))+1||tier<1||tier>7||num(m,"value")<75)return systems::result(false,"Only the Emperor may enact the next reform, for 75 Mandate.");m["value"]=num(m,"value")-75;m["reforms"]=tier;
  if(tier==7){std::set<std::string> integrate;for(const auto& [who,s]:obj(obj(w,"nation"),"subjects").items())if(text(s,"overlord")==tag&&ming::realm(w,who))integrate.insert(who);
   for(auto& p:w["provinces"])if(integrate.count(text(p,"owner"))){const auto old=text(p,"owner");p["owner"]=tag;if(text(p,"controller")==old)p["controller"]=tag;p["cores"][tag]={{"since_day",w["day"]},{"expires_day",nullptr}};}

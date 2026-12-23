@@ -191,7 +191,7 @@ func show_province(view: Dictionary) -> void:
 		_put("unrest", _number(maxf(0,float(province.get("unrest",0))), 1))
 		_put("authority", _number(province.get("authority", 0), 1) + "%")
 		_fields.authority.mouse_filter = Control.MOUSE_FILTER_STOP
-		_fields.authority.tooltip_text = "Authority recovers by 0.25 points/day only after the province is cored toward the calculated limit. Distance from capital/courthouse has an exponential penalty. Lower Authority reduces Crown income.\nCalculated limit: %.1f%%" % float(province.get("authority_target",0))
+		_fields.authority.tooltip_text = "Authority recovers on the monthly tick only after coring: 0.3125 points per eligible elapsed day (25%% faster). Distance from the nearest owned, controlled capital/courthouse sets the maximum with an exponential penalty. Lower Authority reduces Crown income.\nCalculated limit: %.1f%%" % float(province.get("authority_target",0))
 		var authority_names := {"base":"Fixed base", "distance":"Distance from authority source", "corruption":"Corruption", "occupation":"Occupation", "religious_unity":"Religious unity", "local":"Local modifier", "temporary":"Temporary modifiers"}
 		for key: String in province.get("authority_breakdown", {}): _fields.authority.tooltip_text += "\n%s: %+.2f points" % [authority_names.get(key,key),province.authority_breakdown[key]]
 		var economy: Dictionary = view.get("economy", {})

@@ -329,10 +329,8 @@ func _build_budgets(budget: Dictionary) -> void:
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slider.focus_mode = Control.FOCUS_ALL
-		slider.tooltip_text = "%s: use the slider or arrow keys." % spec.name
+		slider.tooltip_text = _wrap_budget_tip(_budget_tooltip(kind, float(budget.get(kind, spec["default"]))))
 		slider.set_value_no_signal(clampi(int(budget.get(kind, spec["default"])), 0, 100))
-		if japanese_combat and kind == "army_maintenance":
-			_update_maintenance_tip(slider,slider.value)
 		line.add_child(slider)
 		var value_frame: PanelContainer = Style.panel("field")
 		value_frame.custom_minimum_size.x = 76
@@ -514,8 +512,35 @@ func _sort_routes(column: int, mouse_button: int) -> void:
 	_populate_routes()
 
 
-func _update_maintenance_tip(slider: HSlider, value: float) -> void:
-	slider.tooltip_text = "Army maintenance at %d%%\nMorale resistance in battle: %.1f%% before tradition%s.\nHigher resistance reduces morale loss. 75%% maintenance gives 100%% resistance." % [roundi(value),70.0+0.4*value," and research" if japanese_combat else ""]
+func _wrap_budget_tip(text: String) -> String:
+	var lines: PackedStringArray=[]
+	for paragraph: String in text.split("\n"):
+		var line := ""
+		for word: String in paragraph.split(" "):
+			if line.length() + word.length() > 96:
+				lines.append(line);line=""
+			line += (" " if not line.is_empty() else "") + word
+		lines.append(line)
+	return "\n".join(lines)
+
+
+func _budget_tooltip(kind: String, value: float) -> String:
+	var heading := "%s: %d%%\n" % [kind.replace("_", " ").capitalize(), roundi(value)]
+	match kind:
+		"army_maintenance":
+			var tip := heading + "Monthly cost: regiment upkeep (unit type and surviving men), multiplied by (0.25 + funding / 100). At this setting: %.2fx base upkeep. Research, Values/laws, advisors and inflation also modify this cost. Buildings, roads and loan interest are separate expenses." % (0.25 + value / 100.0)
+			if japanese_combat:
+				tip += "\nMorale resistance in battle: %.1f%% before tradition and research. Higher resistance reduces morale loss; 75%% funding gives 100%% resistance." % (70.0 + 0.4 * value)
+			return tip
+		"cultural":
+			return heading + "Monthly cost before inflation: funding percentage x owned province count / 250 (minimum count 1). Funds cultural and religious integration and local unrest reduction; also supports clergy loyalty. This is separate from Diplomatic spending."
+		"diplomatic":
+			return heading + "Monthly cost before inflation: funding percentage x owned province count / 250 (minimum count 1). This diplomatic allocation is charged separately from Cultural spending. Agent assignments, treaties and diplomatic actions may have their own costs."
+		"development":
+			return heading + "No direct monthly gold charge in the current budget calculation. Controls development progress: base monthly progress = 0.018 + funding x 0.00055, then modified by the local development focus. Building construction and upkeep are paid separately."
+		"taxation":
+			return heading + "Revenue setting, not a spending cost. Production and positive trade revenue, including domestic tax research, are multiplied by (0.55 + taxation / 100): %.2fx here. Government, stability, Values/laws, advisors and estate diversion then apply. Taxation above 50%% lowers commoner/burgher loyalty and increases unrest." % (0.55 + value / 100.0)
+	return heading
 
 
 func _on_budget_changed(kind: String, value: float) -> void:
@@ -523,8 +548,7 @@ func _on_budget_changed(kind: String, value: float) -> void:
 		return
 	var amount := clampi(int(round(value)), 0, 100)
 	(_percentages[kind] as Label).text = "%d%%" % amount
-	if japanese_combat and kind == "army_maintenance":
-		_update_maintenance_tip(_sliders[kind],value)
+	(_sliders[kind] as HSlider).tooltip_text = _wrap_budget_tip(_budget_tooltip(kind, value))
 	_pending[kind] = amount
 	if not _dragging.has(kind):
 		_debounce.start()

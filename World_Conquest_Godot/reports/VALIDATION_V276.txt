@@ -1,0 +1,42 @@
+VALIDATION v276 - Demand Maps
+23 December 2026 | Project Sengoku, Not-main only
+
+Production native build: tools/build_native_portable.ps1, llvm-mingw clang++
+C++20 -O2 -DNDEBUG -static. Revision 276. Successful compilation and unchanged
+93-command static AI integration registry. Log: reports/v276_build.log.
+
+Focused C++ tools/regression_v276.cpp: 16 checks passed, compiled C++20 -O0
+against shared production headers. Uses the original Japan campaign with
+explicit disposable chart fixtures (additional TEST_* locations only in RAM).
+Checks: default off; flat 10 warscore; read-only preview; malformed terms rejected
+atomically; AI usefulness predicate; actual treaty commit; land/water charts;
+existing recipient knowledge retained; unknown provinces not leaked; stale
+remembered ownership preserved; no current visibility transfer; permanent
+knowledge after visibility refresh; bilateral exchange; old offers accepted.
+Log: reports/v276_native.log.
+
+Focused tools/regression_ui_v276.gd: 10 checks, zero failures, actual Godot
+OpenGL GUI on Iris Xe, expanded 8,043-location campaign. Checks production DLL,
+war fixture, both peace columns, correct payer-to-recipient serialization,
+Fog of War tooltip, production preview cost, developer-forced treaty acceptance,
+production commit and raw-save reload. Forced acceptance is only a disposable
+test fixture; normal acceptance is still checked by shared peace_preview.
+Screenshot inspected: reports/v276_peace_gui.png. The peace-builder content is
+instantiated in an isolated AcceptDialog over the actual campaign. This does
+not assert whole-campaign graphical performance or GT510 acceptance.
+Log: reports/v276_gui.log.
+
+New field demand_maps is an optional boolean concession term. Older offers
+omit it and remain valid. Maps are copied on the staged atomic commit before
+ownership transfers, in both directions from pre-exchange charts. Known land
+and water persist in the existing intelligence observer records. Hidden armies,
+live sight and ongoing reconnaissance are not shared. AI can add useful maps
+when the same acceptance validator allows the term within its settlement.
+No geometry, province IDs, population or serialization schema changes.
+Map revision remains 273; save envelope world-conquest-godot-1. Existing
+campaigns remain compatible; no new campaign required.
+
+No new failures. Existing environment warning: Failed to read the root
+certificate store. Final GUI log contains no script errors. Changed-source
+whitespace checks passed (CRLF allowed). No renderer budget changes, baseline
+branch changes, GitHub push or ZIP produced.

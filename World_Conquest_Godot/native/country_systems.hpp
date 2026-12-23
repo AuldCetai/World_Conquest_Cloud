@@ -8,6 +8,15 @@ inline void country_law_effects(json& w,const std::string& tag){
     for(auto& value:values)value=std::clamp(value.get<double>(),-5.,5.);c["values"]=values;
     double income=1,upkeep=1,manpower=1;double expansion_speed=std::clamp(systems::num(systems::obj(c,"idea_effects"),"expansion_speed",.1),.1,1.);c["conscription_fraction"]=.015;c["inactive_laws"]=json::array();c["inactive_reforms"]=json::array();
     auto apply=[&](const json& spec){const auto& e=systems::obj(spec,"effects");expansion_speed=std::max(expansion_speed,systems::num(e,"expansion_speed",.1));if(e.contains("conscription_fraction"))c["conscription_fraction"]=e["conscription_fraction"];income*=systems::num(e,"income_multiplier",1);upkeep*=systems::num(e,"army_upkeep_multiplier",1);manpower*=systems::num(e,"manpower_multiplier",1);for(const auto key:{"heretic_tolerance","heathen_tolerance","authority_bonus"})effects[key]=systems::num(effects,key)+systems::num(e,key);};
+    // Signed per-tier tradeoffs: the opposite pole applies the exact reverse.
+    // Feed the existing economy/manpower/religion consumers, not a second model.
+    for(const auto& axis:rules.at("axes")){
+        const double tier=systems::num(values,systems::text(axis,"id"));const auto& e=systems::obj(axis,"per_tier_effects");
+        income*=std::max(.01,1.+tier*systems::num(e,"income_multiplier"));
+        upkeep*=std::max(.01,1.+tier*systems::num(e,"army_upkeep_multiplier"));
+        manpower*=std::max(.01,1.+tier*systems::num(e,"manpower_multiplier"));
+        effects["authority_bonus"]=systems::num(effects,"authority_bonus")+tier*systems::num(e,"authority_bonus");
+    }
     for(const auto& chosen:systems::obj(c,"enacted_laws").items()){
         const auto& catalog=systems::obj(systems::obj(systems::obj(rules,"categories"),chosen.key()),"laws");if(!chosen.value().is_string()||!catalog.contains(chosen.value().get<std::string>()))throw std::invalid_argument("Unknown saved law.");const auto& law=catalog[chosen.value().get<std::string>()];
         if(meets_values(c,law))apply(law);else c["inactive_laws"].push_back(chosen.value());

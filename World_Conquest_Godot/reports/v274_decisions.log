@@ -1,0 +1,49 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+PASS Start with current rules
+PASS Exactly four basic government decisions
+PASS Three Values and retained costs: government_tribal_council
+PASS Tier 4: progress
+PASS Tier 3 rejected: progress
+PASS Opposite rejected: progress
+PASS Tier 4: society
+PASS Tier 3 rejected: society
+PASS Opposite rejected: society
+PASS Tier 4: authority
+PASS Tier 3 rejected: authority
+PASS Opposite rejected: authority
+PASS Three Values and retained costs: government_feudal_monarchy
+PASS Tier 4: progress
+PASS Tier 3 rejected: progress
+PASS Opposite rejected: progress
+PASS Tier 4: commerce
+PASS Tier 3 rejected: commerce
+PASS Opposite rejected: commerce
+PASS Tier 4: authority
+PASS Tier 3 rejected: authority
+PASS Opposite rejected: authority
+PASS Three Values and retained costs: government_council_republic
+PASS Tier 4: progress
+PASS Tier 3 rejected: progress
+PASS Opposite rejected: progress
+PASS Tier 4: society
+PASS Tier 3 rejected: society
+PASS Opposite rejected: society
+PASS Tier 4: authority
+PASS Tier 3 rejected: authority
+PASS Opposite rejected: authority
+PASS Three Values and retained costs: government_theocracy
+PASS Tier 4: progress
+PASS Tier 3 rejected: progress
+PASS Opposite rejected: progress
+PASS Tier 4: society
+PASS Tier 3 rejected: society
+PASS Opposite rejected: society
+PASS Tier 4: commerce
+PASS Tier 3 rejected: commerce
+PASS Opposite rejected: commerce
+PASS Unmodified v273 campaign save round-trips with v274 rules
+PASS Loaded campaign uses updated decision catalog
+v274 decisions: 44 checks, 0 failures

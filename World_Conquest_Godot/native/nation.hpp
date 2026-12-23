@@ -256,6 +256,22 @@ inline json nation_war_participants(const json& world,const std::string& leader)
         if(is_military_subject(str(it.value(),"kind",""))&&found.count(str(it.value(),"overlord",""))&&found.insert(it.key()).second)changed=true;}
     json out=json::array();for(const auto& tag:found)out.push_back(tag);return out;
 }
+// Derived from the existing monthly census and accounts; no new daily map scan.
+inline json nation_liberty_desire(const json& world,const std::string& tag){
+    using namespace nation_detail;
+    const auto& contract=object(object(object(world,"nation"),"subjects"),tag);
+    const auto lord=str(contract,"overlord","");if(lord.empty())return {{"value",0.},{"breakdown",json::object()}};
+    const auto& c=object(object(world,"countries"),tag);const auto& o=object(object(world,"countries"),lord);
+    const auto income=[](const json& c){return std::max(0.,num(object(c,"last_economy_report"),"income"));};
+    const double opinion=military_detail::opinion(world,tag,lord);
+    json parts={{"Relative development",30.*num(c,"governed_development")/std::max(1.,num(o,"governed_development"))},
+        {"Relative income",25.*income(c)/std::max(1.,income(o))},
+        {"Relative army strength",30.*military_detail::strength(world,tag)/std::max(200.,military_detail::strength(world,lord))},
+        {"Relations with overlord",-opinion*.1},{"Tributary autonomy",str(contract,"kind","")=="tributary"?20.:0.}};
+    double total=0.;for(const auto& part:parts)total+=part.get<double>();
+    return {{"value",economy_money(std::clamp(total,0.,100.))},{"breakdown",parts}};
+}
+
 inline json nation_establish_subject_ready(json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
     using namespace nation_detail;auto& subjects=world["nation"]["subjects"];
     if(!known(world,overlord)||!known(world,subject)||(kind!="vassal"&&kind!="tributary")||overlord==subject||subjects.contains(subject)||subjects.contains(overlord)||nation_subject_of(world,overlord,subject)||economy_detail::at_war(world,overlord,subject))
@@ -372,8 +388,8 @@ inline double nation_tribute_ready(json& world,const json& rules,const std::stri
     auto receipt="tribute:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return 0.;n["receipts"][receipt]=month;
     if(!n["subjects"].contains(tag))return 0.;const auto& contract=n["subjects"][tag];auto target=str(contract,"overlord","");
     if(!known(world,target)||!known(world,tag))return 0.;auto& c=world["countries"][tag];
-    double share=num(rules,is_military_subject(str(contract,"kind",""))?"vassal_income_share":"tributary_income_share");
-    double amount=std::min(std::max(0.,num(c,"treasury")),std::max(0.,std::trunc(gross_income*share)));
+    double share=num(rules,"vassal_income_share",.1)*(str(contract,"kind","")=="tributary"?1.25:1.);
+    double amount=std::min(std::max(0.,num(c,"treasury")),std::max(0.,economy_money(gross_income*share)));
     c["treasury"]=economy_money(num(c,"treasury")-amount);auto& lord=world["countries"][target];lord["treasury"]=economy_money(num(lord,"treasury")+amount);return amount;
 }
 inline double nation_tribute(json& world,const json& rules,const std::string& tag,int month,double gross_income) {
@@ -655,7 +671,7 @@ inline json nation_summary(const json& world,const json& rules,const std::string
     for(auto it=object(object(world,"nation"),"projects").begin();it!=object(object(world,"nation"),"projects").end();++it)if(owner(it.value())==tag)projects[it.key()]=it.value();
     return {{"estates",domestic},{"foreign_estates",foreign},{"dormant_foreign_estates",object(c,"dormant_foreign_estates")},{"projects",projects},{"cultures",nation_culture_shares(world,tag)},
         {"primary_religion",str(c,"primary_religion","")},{"religious_unity",num(c,"religious_unity",100.)},{"heretic_tolerance",num(c,"effective_heretic_tolerance",-5.)},{"heathen_tolerance",num(c,"effective_heathen_tolerance",-5.)},{"authority",num(c,"effective_authority",100.)},{"primary_culture",str(c,"primary_culture","")},{"culture_acceptance",object(c,"culture_acceptance")},
-        {"disloyalty_unrest",disloyalty(c,rules)},{"subject",object(object(object(world,"nation"),"subjects"),tag)},
+        {"disloyalty_unrest",disloyalty(c,rules)},{"subject",object(object(object(world,"nation"),"subjects"),tag)},{"liberty_desire",nation_liberty_desire(world,tag)},
         {"rebellions",rebellions},{"leaders",leaders},
         {"assignments",assignments},{"tradition",num(c,"tradition")}};
 }

@@ -104,12 +104,25 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 			return false
 	# Cross-pack edges can refer to a later region (including new coastal seas).
 	# Resolve once every region's immutable geometry IDs have been registered.
+	var authoritative: bool = scenario.get("authoritative_region_borders", false)
+	if authoritative:
+		# Discard the original Japan cache: the final region owns one globally
+		# noded edge table, including interfaces between geometry generations.
+		border_rows.clear()
+		edges.clear()
+		border_rows.resize(_pending_region_edges.size() * 6)
 	var all_indices := {}
 	for index in province_ids.size():all_indices[province_ids[index]]=index
+	var edge_cursor := 0
 	for row: Array in _pending_region_edges:
 		if not all_indices.has(row[4]) or (not str(row[5]).is_empty() and not all_indices.has(row[5])):
 			errors.append("Unknown shared border province");return false
-		if border_rows.is_empty():edges.append(row)
+		if authoritative:
+			for column in 4: border_rows[edge_cursor + column] = float(row[column])
+			border_rows[edge_cursor + 4] = all_indices[row[4]]
+			border_rows[edge_cursor + 5] = all_indices.get(row[5], -1)
+			edge_cursor += 6
+		elif border_rows.is_empty():edges.append(row)
 		else:border_rows.append_array(PackedFloat32Array([row[0],row[1],row[2],row[3],all_indices[row[4]],all_indices.get(row[5],-1)]))
 	_pending_region_edges.clear()
 	if with_background:

@@ -278,6 +278,7 @@
     "yearly_credit_gain": 2,
     "distance_authority_scale": 22,
     "distance_authority_exponent": 4,
-    "authority_recovery_per_day": 0.25
+    "authority_recovery_per_day": 0.25,
+    "authority_monthly_recovery_multiplier": 1.25
   }
 }

@@ -9,6 +9,7 @@ var message: Label
 var _syncing := false
 
 func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptDialog) -> void:
+	name = "PeaceOfferBuilder"
 	host = app; target = opponent; result = data
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
@@ -28,7 +29,7 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 		var list := VBoxContainer.new()
 		list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(list)
-		var fields := {"provinces": {}, "return_cores": {}, "liberate": []}
+		var fields := {"provinces": {}, "return_cores": {}, "liberate": [], "release_subjects": {}}
 		widgets[payer] = fields
 		for field: String in ["gold", "reparations"]:
 			var row := HBoxContainer.new()
@@ -44,6 +45,24 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 			spin.value_changed.connect(func(_value): _sync_limits(payer))
 		host._label(list, "Monthly payments: %d months" % int(result.limits[payer].payment_months))
 		var receiver: String = host.state.player_tag if payer == target else target
+		var maps := CheckBox.new()
+		maps.name = "DemandMaps"
+		maps.text = "Demand Maps - 10 war score"
+		maps.tooltip_text = "The conceding country shares every explored land and water location with the receiving country. Removes Terra Incognita permanently; Fog of War and hidden armies remain. Includes remembered ownership, not ongoing vision."
+		list.add_child(maps); fields.demand_maps = maps
+		var tributary := CheckBox.new()
+		tributary.name = "BecomeTributary"
+		tributary.text = "Become a tributary — 90 war score"
+		tributary.tooltip_text = "The conceding country becomes a tributary of the receiving country. Pays 25% more tribute than a vassal; joins defensive wars only. Both parties must be independent."
+		tributary.disabled = not str(host.state.countries.get(payer, {}).get("overlord", "")).is_empty() or not str(host.state.countries.get(receiver, {}).get("overlord", "")).is_empty()
+		list.add_child(tributary); fields.tributary = tributary
+		for tag: String in result.get("subjects", {}).get(payer, {}):
+			var spec: Dictionary = result.subjects[payer][tag]
+			var release := CheckBox.new()
+			release.text = "Release %s — %.1f war score" % [host.state.countries.get(tag, {}).get("name", tag), spec.cost]
+			release.tooltip_text = "Release this subject as an independent country. Cost: 2 per development, minimum 10 and maximum 90."
+			release.clip_text = true
+			fields.release_subjects[tag] = release; list.add_child(release)
 		host._label(list, "Provinces")
 		for id: String in host.state.territory_owner:
 			if host.state.territory_owner[id] != payer or host.map_catalog.provinces[id].water: continue
@@ -97,7 +116,9 @@ func prepare() -> Dictionary:
 		terms.gold = int(fields.gold.value)
 		terms.reparations = int(fields.reparations.value)
 		terms.months = int(result.limits[payer].payment_months) if terms.reparations > 0 else 0
-		for key: String in ["provinces", "return_cores"]:
+		terms.tributary = fields.tributary.button_pressed
+		terms.demand_maps = fields.demand_maps.button_pressed
+		for key: String in ["provinces", "return_cores", "release_subjects"]:
 			for selected: String in fields[key]:
 				if fields[key][selected].button_pressed: terms[key].append(selected)
 		if fields.has("release_all") and fields.release_all.button_pressed: terms.liberate = fields.liberate

@@ -7,7 +7,7 @@
   "coring_cost": 40,
   "unjustified_war_penalty": 20,
   "vassal_income_share": 0.1,
-  "tributary_income_share": 0.05,
+  "tributary_income_share": 0.125,
   "general_cost": 50,
   "general_monthly_upkeep": 2,
   "general_service_days": 7300,

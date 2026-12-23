@@ -27,7 +27,7 @@ func refresh() -> void:
 	borrow.disabled = loans.size() >= 5 or int(country.get("bankrupt_until", -1)) > int(app.state.day)
 	var bankruptcy: Button = app._button(row, "Declare bankruptcy", _confirm_bankruptcy)
 	bankruptcy.disabled = loans.is_empty() and float(country.get("treasury", 0)) >= 0
-	bankruptcy.tooltip_text = "Discharge debts: prestige -30, stability -25, inflation +5, credit -25. For 5 years: no loans, income -25%, power costs +25%."
+	bankruptcy.tooltip_text = "Clear debt and inflation; dismiss all hired forces. Stability -100, ruler legitimacy -40, owned provincial Authority -10, prestige -30, credit -25. For 5 years: no loans, income -25%, power costs +25%."
 	for id: String in loans:
 		var loan: Dictionary = loans[id]
 		var entry := HBoxContainer.new(); add_child(entry)
@@ -40,7 +40,7 @@ func refresh() -> void:
 
 func _confirm_bankruptcy() -> void:
 	var body: VBoxContainer = app._dialog("Confirm bankruptcy")
-	app._label(body, "Discharge all loans with five years of reduced income, higher power costs and closed credit.\nPrestige -30, stability -25, credit -25, inflation +5.")
+	app._label(body, "Discharge all loans with five years of reduced income, higher power costs and closed credit.\nAll hired forces dismissed; stability -100, ruler legitimacy -40, provincial Authority -10, prestige -30, credit -25. Inflation cleared.")
 	app._button(body, "Confirm bankruptcy", func():
 		await app._act("bankruptcy")
 		body.get_meta("dialog").queue_free()

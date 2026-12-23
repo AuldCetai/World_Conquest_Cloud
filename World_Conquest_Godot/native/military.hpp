@@ -829,8 +829,8 @@ inline std::string root(const json& w,std::string tag,bool vassals_only=false) {
         if(!seen.insert(tag).second)return "";tag=str(contracts.at(tag),"overlord");
     }return tag;
 }
-inline std::set<std::string> participants(const json& w,const std::string& owner) {
-    std::set<std::string> group{owner};bool changed=true;while(changed){changed=false;for(const auto& item:subjects(w).items())if(is_military_subject(str(item.value(),"kind"))&&group.count(str(item.value(),"overlord"))&&!group.count(item.key())){group.insert(item.key());changed=true;}}
+inline std::set<std::string> participants(const json& w,const std::string& owner,bool defensive=false) {
+    std::set<std::string> group{owner};bool changed=true;while(changed){changed=false;for(const auto& item:subjects(w).items())if((is_military_subject(str(item.value(),"kind"))||(defensive&&str(item.value(),"kind")=="tributary"))&&group.count(str(item.value(),"overlord"))&&!group.count(item.key())){group.insert(item.key());changed=true;}}
     for(auto it=group.begin();it!=group.end();)if(neutral(*it)||!object(w,"countries").contains(*it)||capital(w,*it).empty())it=group.erase(it);else++it;return group;
 }
 inline bool title(const json& w,const json& p,const std::string& role,const std::string& tag) {
@@ -936,11 +936,12 @@ inline const json& war_rules(const json& w) {
 }
 inline std::string ally_reason(const json& w,const std::string& ally,const std::string& leader,const std::set<std::string>& opponents,bool defensive=false) {
     if(neutral(ally)||!object(w,"countries").contains(ally)||capital(w,ally).empty())return "Eliminated or inactive";
+    if(str(object(subjects(w),ally),"kind")=="tributary"&&!defensive)return "Tributaries cannot be called into offensive wars";
     if(is_military_subject(str(object(subjects(w),ally),"kind")))return "Called by its overlord only";
-    const auto group=participants(w,ally);for(const auto& x:group)if(opponents.count(x))return "Conflicting allegiance";
+    const auto group=participants(w,ally,defensive);for(const auto& x:group)if(opponents.count(x))return "Conflicting allegiance";
     for(const auto& p:opponents)if(!defensive&&number(relation(w,ally,p),"non_aggression_until",-1)>=day(w))return "Non-aggression pact";
     for(const auto& x:group)for(const auto& y:opponents){if(number(relation(w,x,y),"truce_until",-1)>=day(w))return "Active truce";if(str(relation(w,x,y),"status")=="alliance")return "Allied to opposing side";}
-    auto own_group=group;const auto leaders=participants(w,leader);own_group.insert(leaders.begin(),leaders.end());double own=0.,enemy=0.;for(const auto& x:own_group)own+=strength(w,x);for(const auto& x:opponents)enemy+=strength(w,x);
+    auto own_group=group;const auto leaders=participants(w,leader,defensive);own_group.insert(leaders.begin(),leaders.end());double own=0.,enemy=0.;for(const auto& x:own_group)own+=strength(w,x);for(const auto& x:opponents)enemy+=strength(w,x);
     if(!defensive && str(w,"id")=="japan_1400"){
         for(const auto& opponent:opponents) {
             if(opinion(w,ally,opponent)>=45)return "Friendly with the opposing clan";
@@ -1298,7 +1299,7 @@ inline json military_configure_war(json& w,const json& rules) {
 }
 
 inline json military_war_options(const json& w,const std::string& attacker,const std::string& target) {
-    using namespace military_detail;const CapitalScope capital_scope(w);const auto defender=root(w,target,true);const auto opponents=participants(w,defender);std::vector<std::string> provinces;
+    using namespace military_detail;const CapitalScope capital_scope(w);const auto defender=root(w,target);const auto opponents=participants(w,defender,true);std::vector<std::string> provinces;
     std::set<std::string> province_ids;for(const auto& opponent:opponents){const auto owned=capital_scope.view().owned.find(opponent);if(owned!=capital_scope.view().owned.end())province_ids.insert(owned->second.begin(),owned->second.end());}provinces.assign(province_ids.begin(),province_ids.end());json options=json::object();const auto& rules=object(war_rules(w),"types");
     for(const auto& item:rules.items()) {
         const auto key=item.key();const auto& rule=item.value();std::vector<std::string> choices;
@@ -1320,7 +1321,7 @@ inline const char* military_war_blocker(const json& w,const std::set<std::string
     const auto first=root(w,attacker),second=root(w,target);
     if(first.empty()||second.empty())return "Cyclic or malformed subject hierarchy.";
     if(first==second)return "Cannot attack your subject hierarchy.";
-    if(is_military_subject(str(object(subjects(w),attacker),"kind")))return "A vassal cannot declare an independent war.";
+    if(subjects(w).contains(attacker))return "A subject cannot declare an independent war.";
     if(war(w,attacker,target))return "Already at war.";
     return nullptr;
 }
@@ -1333,7 +1334,7 @@ inline json military_war_estimate(const json& w,const std::string& attacker,cons
     using namespace military_detail;const CapitalScope capital_scope(w);json out={{"valid",false},{"reason",""},{"attacker",attacker},{"target",target},{"attackers",json::array()},{"defenders",json::array()},{"calls",json::object()},{"defensive_calls",json::object()}};
     auto reject=[&](const std::string& why){out["reason"]=why;return out;};const auto& players=capital_scope.view().active;
     if(const auto* why=military_war_blocker(w,players,attacker,target))return reject(why);
-    const auto defender=root(w,target,true);auto attack=participants(w,attacker),defense=participants(w,defender);if(!players.count(defender))return reject("The defending overlord is inactive.");if(attack.empty()||defense.empty())return reject("A war leader has no land.");
+    const auto defender=root(w,target);auto attack=participants(w,attacker),defense=participants(w,defender,true);if(!players.count(defender))return reject("The defending overlord is inactive.");if(attack.empty()||defense.empty())return reject("A war leader has no land.");
     const auto* defensive_allies = MilitaryPlanningIndex::allies(w,defender);
     const auto* offensive_allies = MilitaryPlanningIndex::allies(w,attacker);
     std::vector<std::string> defensive_candidates;
@@ -1341,7 +1342,7 @@ inline json military_war_estimate(const json& w,const std::string& attacker,cons
         if (players.count(ally) && !attack.count(ally) && !defense.count(ally))
             defensive_candidates.push_back(ally);
     for(const auto& ally:defensive_candidates)if(str(relation(w,defender,ally),"status")=="alliance") {
-        auto why=ally_reason(w,ally,defender,attack,true);const auto group=participants(w,ally);if(why.empty())for(const auto& x:group)for(const auto& y:defense)if(war(w,x,y))why="At war with a defending participant";out["defensive_calls"][ally]=why;if(why.empty())defense.insert(group.begin(),group.end());
+        auto why=ally_reason(w,ally,defender,attack,true);const auto group=participants(w,ally,true);if(why.empty())for(const auto& x:group)for(const auto& y:defense)if(war(w,x,y))why="At war with a defending participant";out["defensive_calls"][ally]=why;if(why.empty())defense.insert(group.begin(),group.end());
     }
     for(const auto& ally:offensive_allies ? *offensive_allies : players)if(players.count(ally)&&!attack.count(ally)&&!defense.count(ally)&&str(relation(w,attacker,ally),"status")=="alliance") {
         auto why=ally_reason(w,ally,attacker,defense);const auto group=participants(w,ally);if(why.empty())for(const auto& x:group)for(const auto& y:attack)if(war(w,x,y))why="At war with an attacking participant";out["calls"][ally]=why;

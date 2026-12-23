@@ -1723,12 +1723,11 @@ func _render_state(next: Dictionary) -> void:
 	for role: String in agent_buttons:
 		var count: Dictionary=country.get("agent_summary",{}).get(role,{})
 		var role_name := _agent_role_name(role)
-		if role=="adventurer":
-			agent_buttons[role].tooltip_text = "Select a province to send a %s. Available / maximum." % role_name
+		agent_buttons[role].tooltip_text = preload("res://ui/agent_tooltips.gd").purpose(role, role_name)
 		agent_buttons[role].text="%s %d/%d" % [role_name,count.get("available",0),count.get("max",1)]
 		if role == "merchant":
 			var hint := "Click for Trade Routes. Right-click for merchant assignments." if state.id == "japan_1400" else "Select a province, then click Merchant to assign a task."
-			agent_buttons[role].tooltip_text = hint + "\n" + TradeRouteView.merchant_tooltip(count)
+			agent_buttons[role].tooltip_text += "\n" + hint + "\n" + TradeRouteView.merchant_tooltip(count)
 	_queue_economy_refresh()
 	infamy_label.text = "Infamy\n%.1f" % country.get("infamy", 0.)
 	_set_hud_tooltip(infamy_label, "Infamy (flat value): conquest and hostile actions increase it; it decays monthly. Higher infamy reduces diplomatic opinion and acceptance.\n" + "\n".join(_hud_monthly_lines("infamy", periods)))
@@ -2304,6 +2303,11 @@ func _diplomacy(tag: String, body: VBoxContainer = null) -> void:
 	if not lord.is_empty():
 		_label(body, "Personal union senior partner" if state.countries.get(tag,{}).get("subject_kind")=="personal_union" else "Overlord")
 		_nation_flag(body, lord)
+		var liberty: Dictionary = details.get("liberty_desire", {})
+		var desire := _label(body, "Liberty desire: %.1f%%" % liberty.get("value", 0.))
+		var lines := PackedStringArray()
+		for key: String in liberty.get("breakdown", {}): lines.append("%s: %+.2f" % [key, liberty.breakdown[key]])
+		desire.tooltip_text = "\n".join(lines)
 	if tag == state.player_tag: return
 	var reputation: Dictionary = Native.invoke("diplomacy", {"country": tag})
 	_label(body, "Prestige %.1f | Infamy %.1f | Diplomatic standing %+.1f" % [reputation.get("prestige", 0), reputation.get("infamy", 0), reputation.get("diplomatic_standing", 0)])
@@ -2515,96 +2519,29 @@ func _imperial_works(rows: VBoxContainer, dlg: AcceptDialog) -> void:
 	if rows.get_child_count()==0: _label(rows,"No imperial works are visible yet.")
 
 func _open_mandate() -> void:
-	var mandate: Dictionary = state.get("mandate",{})
+	var mandate: Dictionary = state.get("mandate", {})
 	if mandate.is_empty():
 		_message("The imperial court has fallen. The mandate is vacant.")
 		return
-	var holder: String = mandate.holder
-	var seats: Array = mandate.vassals
-	var body := _dialog("Mandate of Heaven")
-	var dlg: AcceptDialog = body.get_meta("dialog")
-	dlg.name = "MingCourt"
-	var heading := HBoxContainer.new()
-	heading.add_theme_constant_override("separation",16)
-	body.add_child(heading)
-	var seal := TextureRect.new()
-	seal.custom_minimum_size = Vector2(108,72)
-	seal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	seal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	seal.texture = world_map.data.flag(holder)
-	heading.add_child(seal)
-	var summary := VBoxContainer.new()
-	heading.add_child(summary)
-	var title := _label(summary,"The %s dynasty   ·   Ming Empire" % mandate.dynasty)
-	title.add_theme_font_size_override("font_size",22)
-	title.add_theme_color_override("font_color",Color("#782b20"))
-	var seat: String = str(mandate.capital)
-	_label(summary,"Emperor  %s      ·      %s" % [mandate.emperor,map_catalog.provinces.get(seat,{}).get("name","Displaced")])
-	_label(summary,"%d sworn commands" % seats.size())
-	var reforms:=preload("res://ui/mandate_reforms.gd").new()
-	body.add_child(reforms);reforms.configure(self,mandate,dlg)
-	body.add_child(HSeparator.new())
-	var works_button: Button
-	if world_map._ming_heritage != null:
-		var jumps := HBoxContainer.new()
-		body.add_child(jumps)
-		_mandate_places(jumps,dlg,"Great Wall",world_map._ming_heritage.gates)
-		works_button = Button.new()
-		works_button.text = "Imperial Works"
-		works_button.name = "ImperialWorks"
-		works_button.toggle_mode = true
-		works_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		works_button.tooltip_text = "Inspect the canals, workshops and defenses of the empire."
-		jumps.add_child(works_button)
-		_mandate_places(jumps,dlg,"Landmarks",world_map._ming_heritage.monuments)
-	var list := ScrollContainer.new()
-	list.custom_minimum_size = Vector2(585,330)
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	list.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(list)
-	var rows := VBoxContainer.new()
-	rows.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_child(rows)
-	if works_button!=null:
-		var pages := VBoxContainer.new()
-		pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		list.add_child(pages)
-		pages.hide()
-		works_button.toggled.connect(func(active: bool):
-			if active and pages.get_child_count()==0: _imperial_works(pages,dlg)
-			rows.visible = not active
-			pages.visible = active
-			works_button.text = "‹ Sworn Commands" if active else "Imperial Works"
-			works_button.tooltip_text = "Return to the list of vassals." if active else "Inspect the canals, workshops and defenses of the empire."
-			list.scroll_vertical = 0)
-	var order := [holder]
-	order.append_array(seats)
-	for tag: String in order:
-		var record: Dictionary = state.countries.get(tag,{})
-		var capital := str(record.get("capital",""))
-		var row := HBoxContainer.new()
-		rows.add_child(row)
-		var focus := _button(row,str(record.get("name",tag)),func():
-			dlg.queue_free()
-			world_map.focus_province(capital,2.2))
-		focus.icon = world_map.data.flag(tag)
-		focus.add_theme_constant_override("icon_max_width",32)
-		focus.tooltip_text = "Find the command seat on the map"
-		focus.disabled = not map_catalog.provinces.has(capital)
-		focus.custom_minimum_size.x = 230
-		focus.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var place := _label(row,str(map_catalog.provinces.get(capital,{}).get("name","—")))
-		place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		if tag != state.player_tag:
-			var talk := _button(row,"Diplomacy",func():
-				dlg.queue_free()
-				_diplomacy(tag))
-			talk.custom_minimum_size.x = 120
-		else:
-			var own := _label(row,"Your seat")
-			own.custom_minimum_size.x = 120
-			own.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	PopupLayout.show_body(body)
+	var previous := get_node_or_null("MandateWindow")
+	if previous != null:
+		remove_child(previous)
+		previous.queue_free()
+	var dialog := AcceptDialog.new()
+	dialog.name = "MandateWindow"
+	dialog.title = "Mandate of Heaven"
+	dialog.exclusive = false
+	dialog.borderless = true
+	dialog.unresizable = true
+	dialog.wrap_controls = false
+	dialog.get_ok_button().hide()
+	_theme_dialog(dialog)
+	add_child(dialog)
+	var panel := preload("res://ui/mandate_court.gd").new()
+	dialog.add_child(panel)
+	panel.configure(self, mandate)
+	panel.present()
+
 
 func _open_imperial_court() -> void:
 	if state.get("id", "") != "japan_1400": return
