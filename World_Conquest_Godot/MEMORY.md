@@ -1,3 +1,79 @@
+PROJECT SENGOKU v272 - before_v264 map restored
+23 December 2026 | Not-main / Japan branch only
+
+Geography restored from C:/Riski/backups/province_setup_before_v264:
+7,889 land + 178 water locations = 8,067 total. Exact checkpoint province IDs,
+ownership, links, geometry, population, markets, Areas/Regions and regional data
+restored. The 80,970,640 population total is unchanged. Later merged geography
+and the seaways pack are retired; current gameplay, UI, English transcription,
+PNG assets and flags are retained. The original v268 relief shader is restored
+byte-for-byte; v269-v271 noise experiments are removed from the live renderer.
+
+NEW CAMPAIGN REQUIRED. Reduced-map saves are explicitly refused, not migrated.
+Current save envelope and expansion model remain world-conquest-godot-1 / 1.
+Native DLL revision remains 268; map and presentation revision are now 272.
+The current government/settler/claim/coring/manpower/Mandate systems remain.
+Harbor plans and the selector atlas were rebound to the restored province set.
+
+Main menu shows v272 in white at bottom-right, responsive to window size.
+Chinese-owner Political tints are stronger (natural opacity .38 -> .62);
+other owners, other modes, country RGB identities and all mechanics unchanged.
+4 focused data tests, 9 real native integration checks (32 days/save handling),
+and 11 actual Windows/OpenGL GUI checks pass. No unrelated historical suite.
+WARNING: restored location workload is +51.98% versus v271. A UI sample records
+884 draw calls / 407,778,382 texture bytes in a revealed Ming view. This is a
+functional sample, not a comparable speed benchmark or GT510 acceptance.
+See reports/VALIDATION_V272.txt and reports/map_restore_v272/ for images.
+
+PROJECT SENGOKU v271 - Continuous full-view Siberian surface variation
+23 December 2026 | Not-main / Japan branch only
+
+Removed the v269/v270 small-patch experiments. Stronger broad shading variation
+now covers the entire northern-frontier surface, including its steppe. The field
+is smooth in world coordinates, shared by neighbouring meshes and stable on pan.
+Surveyed road/settlement/river clearing masks protect their original surfaces.
+Fine texture coordinates, actual road geometry, elevation, biome/snow masks,
+mechanics and simulation data are unchanged. Existing v268 saves stay compatible.
+Set siberian_macro_variation=0 in map/frontier_relief.gdshader to disable the test.
+Native revision 268; map setup 265. No new campaign relative to v268.
+Six focused actual-GPU pixel/resource tests pass; before/after captures inspected.
+Full-frame Siberian pixel changes 82.7-90.1%, excluding protected/unchanged samples.
+Panning overlap is pixel-identical; neighbours have no visible seam. Roads pass.
+PERFORMANCE WARNING: isolated Vitim January median 2.1265 -> 3.7105 ms (+74.5%).
+Unchanged control +15.8% shows noise; no speedup, whole-game or GT510 acceptance.
+Texture memory/draw inventory unchanged; no graphics budget increased.
+Evidence: reports/VALIDATION_V271.txt and reports/continuous_variation_v271/.
+
+PROJECT SENGOKU v270 - Siberian broad-pattern variation test
+23 December 2026 | Not-main / Japan branch only
+
+Replaces v269 fine-texture shifts with sparse variation in the larger woodland
+and ground-shading noise. Selected patches use different rotations/scales/offsets,
+with feathered, warped edges. About 10% coverage; stable when panning or waiting.
+Original fine-texture UVs restored. Elevation, biome boundaries, snow masks,
+clearing assets, tree-density setting and all mechanics remain unchanged.
+Set siberian_macro_variation=0 in map/frontier_relief.gdshader to disable the test.
+Existing v268 saves remain compatible. Native revision 268; map setup 265.
+Five focused pixel/resource tests pass; actual isolated GPU captures inspected.
+Changed pixels 8.9-12.1%; visible colour differences exceed the earlier test.
+See reports/VALIDATION_V270.txt and reports/macro_variation_v270/ for evidence.
+Timings are noisy: unchanged southern control measured +58.5%; no performance
+acceptance or speed improvement claimed. Graphics budgets were not increased.
+
+PROJECT SENGOKU v269 - Small Siberian surface variation test
+23 December 2026 | Not-main / Japan branch only
+
+About 10% of stable 96-world-unit patches in Siberia's boreal belt shift their
+forest/ground-detail texture samples. Edges fade; the same location stays stable.
+No elevation, province data, biome/snow rules, tree-density setting or mechanics
+changed. Setting siberian_surface_variation=0 restores previous surface sampling.
+Existing v268 saves remain compatible; native revision 268 and map setup 265.
+Four actual-GPU pixel/resource tests pass. Sampled Siberian pixels changed 9-13%;
+southern and steppe controls remain identical. No extra textures/draw calls.
+Worst measured median +11.2% (2.021 -> 2.248 ms); isolated noisy samples only,
+not whole-game/GT510 acceptance. Details: reports/VALIDATION_V269.txt.
+Before/after images: reports/surface_variation_v269/.
+
 PROJECT SENGOKU v268 - Ports, government, settlement and manpower
 22 December 2026 | Not-main / Japan branch only
 

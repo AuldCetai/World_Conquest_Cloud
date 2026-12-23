@@ -155,6 +155,8 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 			if mode == "Provinces": color.a = .32 if neutral else .72
 			elif natural: color.a = .11 if neutral else .38
 			else: color.a = .20 if neutral else .62
+			if mode == "Political" and not neutral and _chinese_owner(owner):
+				color.a = .62 if natural else .78
 			material = _plain
 			if control != owner:
 				var tint := data.country_color(control)
@@ -220,3 +222,9 @@ func _dominant(parts: Dictionary) -> String:
 			high = float(parts[key])
 			dominant = str(key)
 	return dominant
+
+func _chinese_owner(tag: String) -> bool:
+	var country: Dictionary = data.countries.get(tag, {})
+	if country.get("region_pack", "") == "ming": return true
+	var capital: String = str(country.get("capital", ""))
+	return data.provinces.get(capital, {}).get("region_pack", "") == "ming"

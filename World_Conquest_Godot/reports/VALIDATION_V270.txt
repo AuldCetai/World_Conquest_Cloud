@@ -1,0 +1,72 @@
+PROJECT SENGOKU v270 - Siberian broad-pattern variation test
+23 December 2026 | Not-main / Japan branch only
+
+Replaces v269 fine-texture shifts with sparse variation in the larger woodland
+and ground-shading noise. Selected patches use different rotations/scales/offsets,
+with feathered, warped edges. About 10% coverage; stable when panning or waiting.
+Original fine-texture UVs restored. Elevation, biome boundaries, snow masks,
+clearing assets, tree-density setting and all mechanics remain unchanged.
+Set siberian_macro_variation=0 in map/frontier_relief.gdshader to disable the test.
+Existing v268 saves remain compatible. Native revision 268; map setup 265.
+Five focused pixel/resource tests pass; actual isolated GPU captures inspected.
+Changed pixels 8.9-12.1%; visible colour differences exceed the earlier test.
+See reports/VALIDATION_V270.txt and reports/macro_variation_v270/ for evidence.
+Timings are noisy: unchanged southern control measured +58.5%; no performance
+acceptance or speed improvement claimed. Graphics budgets were not increased.
+
+IMPLEMENTATION
+The v269 fine-detail sampling offsets are removed, rather than stacked.
+Stable coordinate hashes select approximately 10% of 96-world-unit cells.
+Existing low-frequency noise warps cell edges; smooth edge falloff blends each
+patch. Within it, one additional RGB noise sample uses a stable rotation,
+173-289-unit scale, random phase and modest contrast expansion. This changes
+colour/woodland/thicket shading, including the snow-pack's underlying woodland
+appearance. The actual snow coverage, biome limits and elevation UVs still use
+the original fields. There is no TIME-dependent flicker or per-frame CPU noise.
+No new textures/samplers/draws or simulation logic. Added shader arithmetic and
+one extra sample in selected areas may still have a GPU cost. This is a limited
+experiment, not a complete removal of repeating textures. Northern DEM clamping
+remains outside this change.
+
+VALIDATION
+Production shader rendered on Windows / Godot 4.7.2 Compatibility / OpenGL 3.3 /
+Intel Iris Xe. Isolated 1280x720 terrain only, not a whole-game GUI check.
+Nine before/after cases, each 45 warmup and 600 frame intervals, vsync disabled.
+Before uses final shader with variation=0; after variation=0.1. Before is v268
+sampling, not the rejected v269 effect. Viewed actual Lena July before/after.
+Five unittest checks pass: limited area/palette, perceptible change thresholds,
+identical south/steppe controls, identical repeated Lena frame, unchanged GPU
+texture/draw counters. Summer visible differences >=12/255 occupy 2.1-5.2% of
+the full sampled frames. No new texture memory or draw calls.
+Python compilation and scoped git diff --check pass. Thirty-five non-version
+v268 baseline inputs retain their hashes, including native DLL and campaign.
+No save/data migration and no new campaign required relative to v268.
+
+FAILURES AND LIMITATIONS
+First candidate failed the new perceptible-change test in Vitim; adjusted the
+broad colour/woodland noise rather than lowering the test threshold. Final five
+checks pass. Zero-variation cross-build comparison had one-LSB differences in an
+older steppe winter capture, so no cross-build whole-image bit-exact claim is
+made; paired final-shader south/steppe controls are pixel-identical.
+Existing Windows certificate-store warning remains. No script/shader errors in
+final runs. No GT510, whole-map performance, simulation or gameplay acceptance
+inferred from this fixture. Timing variability affects even unchanged controls.
+Do not treat faster cases as a speedup or the control slowdown as caused solely
+by this effect. No graphics budget increased.
+
+case | changed % | median before/after ms | p95 before/after ms
+baikal_january | 9.18 | 2.0815/2.1735 | 9.2020/4.4290
+baikal_july | 8.93 | 2.1385/2.1975 | 9.0910/3.5730
+lena_january | 11.52 | 2.1305/1.9700 | 6.4730/2.5760
+lena_july | 12.10 | 2.1465/1.5660 | 7.9610/2.3400
+south_control_january | 0.00 | 1.1985/1.9000 | 2.3280/5.1040
+steppe_january | 0.00 | 2.1660/2.0785 | 9.0650/3.0760
+steppe_july | 0.00 | 2.1650/1.9625 | 6.6770/2.9980
+vitim_january | 11.09 | 2.1340/1.8465 | 7.7970/2.9900
+vitim_july | 11.08 | 2.1770/2.2225 | 9.0700/4.3590
+
+IMAGES
+Before: macro_variation_v270/before_lena_july.png
+After: macro_variation_v270/after_lena_july.png
+Raw metrics: macro_variation_v270/comparison.json
+Test log: macro_variation_v270/tests.log

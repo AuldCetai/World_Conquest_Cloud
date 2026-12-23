@@ -1,1 +1,170 @@
-{"id":"korea","title":"Korea","province_start":697,"market":{"id":"dongnae","seat":"Dongnae","coordinates":[129.085,35.205],"gateway":"hakata"},"ferries":[["JPN-000627","JPN-000628"],["Ganghwa","Incheon"],["Jindo","Haenam"],["Jeju","Haenam"],["Geoje","Goseong"],["Namhae","Hadong"],["Ulleungdo","Samcheok"],["Dongnae","JPN-000628"]],"ports":{"Dongnae":3,"Incheon":2,"Ganghwa":2,"Haenam":1,"Jeju":2,"Geoje":1,"Goseong":1,"Hadong":1,"Samcheok":1,"Jindo":1,"Namhae":1,"Gangneung":1,"Ulsan":2,"Changwon":2,"Gimje":1,"Haeju":2,"Yonggang":1,"Deokwon":1,"Yeonghae":1,"Anju":1,"Kaesong":1,"Muan":1,"Gyeongju":1,"Yeonggwang":1,"Hamheung":1},"forts":["Kaesong","Hanyang","Ganghwa","Jinju","Pyongyang","Uiju","Ganggye","Gyeongseong","Jeonju","Gyeongju","Dongnae","Cheongju","Gangneung","Jeju","Gongju","Haeju"],"cities":["Jeonju","Pyongyang","Gyeongju","Daegu","Dongnae","Jinju","Cheongju","Gongju","Suwon","Chungju","Gangneung","Hamheung","Gwangju","Naju","Haeju"],"whale_pods":[[[214,1370],1.07,16,8,2,1.02,true],[[-532,1510],-1.6,17,8,13,0.97,false],[[-150,1840],-0.38,20,8,7,1.04,true],[[110,970],0.26,14,9,38,0.96,false],[[-773,1095],1.5,19,7,19,0.98,true]],"bird_flights":[]}
+{
+  "id": "korea",
+  "title": "Korea",
+  "province_start": 697,
+  "market": {
+    "id": "dongnae",
+    "seat": "Dongnae",
+    "coordinates": [
+      129.085,
+      35.205
+    ],
+    "gateway": "hakata"
+  },
+  "ferries": [
+    ["JPN-000627","JPN-000628"],
+    [
+      "Ganghwa",
+      "Incheon"
+    ],
+    [
+      "Jindo",
+      "Haenam"
+    ],
+    [
+      "Jeju",
+      "Haenam"
+    ],
+    [
+      "Geoje",
+      "Goseong"
+    ],
+    [
+      "Namhae",
+      "Hadong"
+    ],
+    [
+      "Ulleungdo",
+      "Samcheok"
+    ],
+    [
+      "Dongnae",
+      "JPN-000628"
+    ]
+  ],
+  "ports": {
+    "Dongnae": 3,
+    "Incheon": 2,
+    "Ganghwa": 2,
+    "Haenam": 1,
+    "Jeju": 2,
+    "Geoje": 1,
+    "Goseong": 1,
+    "Hadong": 1,
+    "Samcheok": 1,
+    "Jindo": 1,
+    "Namhae": 1,
+    "Gangneung": 1,
+    "Ulsan": 2,
+    "Changwon": 2,
+    "Gimje": 1,
+    "Haeju": 2,
+    "Yonggang": 1,
+    "Deokwon": 1,
+    "Yeonghae": 1,
+    "Anju": 1,
+    "Kaesong": 1,
+    "Muan": 1,
+    "Gyeongju": 1,
+    "Yeonggwang": 1,
+    "Hamheung": 1
+  },
+  "forts": [
+    "Kaesong",
+    "Hanyang",
+    "Ganghwa",
+    "Jinju",
+    "Pyongyang",
+    "Uiju",
+    "Ganggye",
+    "Gyeongseong",
+    "Jeonju",
+    "Gyeongju",
+    "Dongnae",
+    "Cheongju",
+    "Gangneung",
+    "Jeju",
+    "Gongju",
+    "Haeju"
+  ],
+  "cities": [
+    "Jeonju",
+    "Pyongyang",
+    "Gyeongju",
+    "Daegu",
+    "Dongnae",
+    "Jinju",
+    "Cheongju",
+    "Gongju",
+    "Suwon",
+    "Chungju",
+    "Gangneung",
+    "Hamheung",
+    "Gwangju",
+    "Naju",
+    "Haeju"
+  ],
+  "whale_pods": [
+    [
+      [
+        214,
+        1370
+      ],
+      1.07,
+      16,
+      8,
+      2,
+      1.02,
+      true
+    ],
+    [
+      [
+        -532,
+        1510
+      ],
+      -1.6,
+      17,
+      8,
+      13,
+      0.97,
+      false
+    ],
+    [
+      [
+        -150,
+        1840
+      ],
+      -0.38,
+      20,
+      8,
+      7,
+      1.04,
+      true
+    ],
+    [
+      [
+        110,
+        970
+      ],
+      0.26,
+      14,
+      9,
+      38,
+      0.96,
+      false
+    ],
+    [
+      [
+        -773,
+        1095
+      ],
+      1.5,
+      19,
+      7,
+      19,
+      0.98,
+      true
+    ]
+  ],
+  "bird_flights": []
+}

@@ -1,0 +1,23 @@
+{
+  "version": 269,
+  "date": "2026-12-23",
+  "branch": "Not-main",
+  "native_revision": 268,
+  "province_setup_revision": 265,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": false,
+  "requires_existing_expansion_model": 1,
+  "checks": {
+    "gpu_capture_cases_per_variant": 9,
+    "focused_unittests": 4,
+    "python_compilation": "passed"
+  },
+  "files_sha256": {
+    "project.godot": "348206674eef60851d83086181887ceccc97bfe4a5e1cdaf3164f15b6fe04897",
+    "map/frontier_relief.gdshader": "e46ebadc66228f81a539bfdc9d4c702915c11cc2f1271265f6583f7ab769f28d",
+    "tools/probe_siberian_terrain.gd": "33808900a5decd05770de23acaf91cdefe853fca2ff16e3e56b5f1beddec9488",
+    "tools/test_surface_variation_v269.py": "c335356d793bf07a3c8c102a1c90d0fe236982aeab4d745ccda30496f95183e1"
+  },
+  "validation": "reports/VALIDATION_V269.txt",
+  "performance_scope": "Isolated shader only; worst median +11.2%; no whole-game/GT510 acceptance"
+}

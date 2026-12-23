@@ -12,6 +12,7 @@ var _shade := TextureRect.new()
 var _title := Label.new()
 var _line := ColorRect.new()
 var _status := Label.new()
+var _version := Label.new()
 var music_bar := preload("res://ui/music_bar.gd").new()
 var _waiting := false
 
@@ -93,6 +94,17 @@ func setup(parent: Control) -> void:
 	_status.add_theme_color_override("font_shadow_color",Color.BLACK)
 	_status.add_theme_constant_override("shadow_offset_x",1)
 	_status.add_theme_constant_override("shadow_offset_y",1)
+	_version.name = "VersionCounter"
+	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
+	_version.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_version.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_version.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_version.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_version.add_theme_color_override("font_color", Color.WHITE)
+	_version.add_theme_color_override("font_shadow_color", Color.BLACK)
+	_version.add_theme_constant_override("shadow_offset_x", 1)
+	_version.add_theme_constant_override("shadow_offset_y", 1)
+	add_child(_version)
 	resized.connect(_layout)
 	_layout()
 
@@ -129,6 +141,12 @@ func _layout() -> void:
 	music_bar.position = Vector2(left, minf(y + 7*u, size.y - music_bar.size.y - 6)).round()
 	_status.position = music_bar.position + Vector2(music_bar.size.x + 14, 0)
 	_status.size = Vector2(maxf(200, size.x - _status.position.x - 20), maxf(42, size.y-y-8))
+	_version.add_theme_font_size_override("font_size", clampi(roundi(14*u), 12, 18))
+	var version_size := _version.get_combined_minimum_size()
+	_version.offset_left = -18 - version_size.x
+	_version.offset_top = -12 - version_size.y
+	_version.offset_right = -18
+	_version.offset_bottom = -12
 
 func set_options_open(active: bool) -> void:
 	focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if active else Control.FOCUS_BEHAVIOR_INHERITED

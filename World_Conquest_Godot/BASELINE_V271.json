@@ -1,0 +1,30 @@
+{
+  "version": 271,
+  "date": "2026-12-23",
+  "branch": "Not-main",
+  "native_revision": 268,
+  "province_setup_revision": 265,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": false,
+  "requires_existing_expansion_model": 1,
+  "replaces_experiments": [
+    269,
+    270
+  ],
+  "checks": {
+    "gpu_capture_cases_per_variant": 9,
+    "focused_unittests": 6,
+    "python_compilation": "passed",
+    "git_diff_check": "passed",
+    "road_pixels_unchanged": 98236,
+    "pan_overlap_pixels_exact": 829440
+  },
+  "files_sha256": {
+    "project.godot": "84e28a4ca5369c8f240ccad8bc2c9d13a00d920a29b2f9921c81b82007e8adc8",
+    "map/frontier_relief.gdshader": "6820cd2a28cdb4b874cf94b0bae97af45e8028e34e532c5fa3add3dfb837399e",
+    "tools/probe_siberian_terrain.gd": "9b1d054f573a435fba61a02eed15123ee166461456e9e14281edcf4fc8ce8d30",
+    "tools/test_continuous_variation_v271.py": "8dd103ab7b8a2c291c09817331bec24733fbeeb8e05c5052a26d7d8ffc40b176"
+  },
+  "validation": "reports/VALIDATION_V271.txt",
+  "performance_scope": "Isolated shader only; worst median +74.5%; unchanged control +15.8%; no whole-game/GT510 acceptance"
+}

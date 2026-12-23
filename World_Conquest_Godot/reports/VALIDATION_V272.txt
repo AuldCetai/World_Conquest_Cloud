@@ -1,0 +1,105 @@
+PROJECT SENGOKU v272 - before_v264 map restored
+23 December 2026 | Not-main / Japan branch only
+
+Geography restored from C:/Riski/backups/province_setup_before_v264:
+7,889 land + 178 water locations = 8,067 total. Exact checkpoint province IDs,
+ownership, links, geometry, population, markets, Areas/Regions and regional data
+restored. The 80,970,640 population total is unchanged. Later merged geography
+and the seaways pack are retired; current gameplay, UI, English transcription,
+PNG assets and flags are retained. The original v268 relief shader is restored
+byte-for-byte; v269-v271 noise experiments are removed from the live renderer.
+
+NEW CAMPAIGN REQUIRED. Reduced-map saves are explicitly refused, not migrated.
+Current save envelope and expansion model remain world-conquest-godot-1 / 1.
+Native DLL revision remains 268; map and presentation revision are now 272.
+The current government/settler/claim/coring/manpower/Mandate systems remain.
+Harbor plans and the selector atlas were rebound to the restored province set.
+
+Main menu shows v272 in white at bottom-right, responsive to window size.
+Chinese-owner Political tints are stronger (natural opacity .38 -> .62);
+other owners, other modes, country RGB identities and all mechanics unchanged.
+4 focused data tests, 9 real native integration checks (32 days/save handling),
+and 11 actual Windows/OpenGL GUI checks pass. No unrelated historical suite.
+WARNING: restored location workload is +51.98% versus v271. A UI sample records
+884 draw calls / 407,778,382 texture bytes in a revealed Ming view. This is a
+functional sample, not a comparable speed benchmark or GT510 acceptance.
+See reports/VALIDATION_V272.txt and reports/map_restore_v272/ for images.
+
+RESTORATION BOUNDARY
+The explicit checkpoint tool restored changed data/regions and Japan scenario
+files only, not the old country_governance rules or SVG flags. Snapshot map
+content matches exactly; campaign_frontier.json has only two new metadata keys:
+province_setup_revision=272 and restored_from_checkpoint=before_v264.
+Other scenarios' catalog entries are unchanged. IDs are the checkpoint's JPN
+IDs, including formerly merged provinces. All connection endpoints resolve.
+Retired active files: data/regions/seaways/{geometry.json,water_geometry.json.z},
+data/scenarios/japan_1400/polygons_current.json and obsolete sea_localization.json.
+coastal_ports.json is rederived for the restored geography, rather than loading
+v268 plans against different IDs. Current Harbor mechanics are retained:
+1,168 authored port plans plus 3 small missing-coast plans, 1,171 coasts, zero
+unplaced. Authored regional ports also identify coasts beyond the restored map's
+old Japan-only sea polygon coverage. No new land/water locations were generated.
+Nation-selector previews were regenerated and their map/polygon hashes pass.
+
+Reversible archive of overwritten/retired files and edited presentation sources:
+C:/Riski/backups/before_v272_map_restore. Original before_v264 checkpoint untouched.
+Restore manifest: map_restore_v272/restore_manifest.json.
+No code/settings were copied from Office Universalis or old release executables.
+
+KEEPING NON-MAP WORK
+All v268 baseline inputs except project version, campaign, derived coastal_ports
+and its offline baker retain their hashes. Simulation DLL, gameplay headers,
+country/nation/AI rules, current labels/transcription and Mandate artwork remain.
+The added title label reads application/config/version; config/name (user storage
+identity) remains unchanged. It anchors to the lower-right with white text,
+shadow, mouse-ignore and stable edge margins at each tested size.
+Political colour change is per Chinese owner (region_pack=ming, or a Ming-pack
+capital). It raises natural alpha .38 -> .62, non-natural alpha .62 -> .78,
+retaining RGB hues and occupation logic. Province/thematic modes stay unchanged.
+
+VALIDATION
+1. tools/test_map_restore_v272.py: four unittest tests passed, final run 2.668 seconds.
+   Canonical whole-scenario equality to checkpoint apart from revision metadata;
+   portable recorded checkpoint/asset hashes; 8067 locations/7889 land/population; links resolve;
+   retired geography absent; other scenario catalog entries untouched; fresh
+   selector manifest; current government/Mandate and derived coast consistency.
+2. Production DLL via tools/regression_restore_v272.gd: 9 checks, 0 failures.
+   Start restored setup with current rules/model; Values/Mandate present; 32 days
+   including month transition; new raw saves load; reduced-map save refused.
+   Old-map start exists only in disposable test memory for rejection testing.
+3. Actual Windows/OpenGL tools/regression_ui_v272.gd: 11 checks, 0 failures.
+   Version visible from project settings and bottom-right at 1280x720,1600x900,
+   1920x1080; real restored map loads all 8067 IDs without geometry errors; Chinese
+   and Japanese Political opacity tested; Province alpha unchanged. Screenshots
+   inspected for menu version and stronger Chinese colour. Simulation paused.
+4. Python compilation of changed offline/test scripts and scoped diff --check
+   passed. Original relief shader SHA256 equals the committed v268 shader.
+   C++ DLL unchanged, so no unnecessary native rebuild or broad gameplay suite.
+
+FAILURES DISTINGUISHED
+Initial menu's manually positioned label drifted after resizing; replaced with
+bottom-right anchors/grow-to-begin margins. Three-size final GUI check passes.
+An initial fixture decoded/re-encoded a save through Godot's Dictionary before
+loading; switched it to the production raw JSON save path to preserve number
+representations. Real raw save/load passes. No production save workaround/migration
+was added. Test process exit codes alone are insufficient for this Windows Godot
+wrapper; final explicit summaries were checked. Existing certificate-store warning
+remains non-blocking. Final runs have no script, shader or geometry errors.
+
+PERFORMANCE AND IMAGE SCOPE
+Restoring 5308 -> 8067 locations is +51.98%, land 5153 -> 7889 is +53.09%.
+Do not apply v268's old workload acceptance to this map automatically. Actual
+revealed Ming view: 884 draw calls, 407,778,382 texture bytes (~388.89 MiB), Intel
+Iris Xe / OpenGL 3.3 / Godot 4.7.2 Compatibility / 1600x900 window. Previous Siberian
+or isolated shader views are different workloads; no relative speed claim.
+No graphics budgets increased. GT510 and broad balance/performance unverified.
+The v271 experimental shader's measured overhead no longer applies because that
+shader is removed; this does not prove a specific whole-game speed improvement.
+
+IMAGES
+map_restore_v272/before.png / after.png: offline Chinese province geometry before
+and after restoring the checkpoint. These are geometry illustrations, not GUI.
+map_restore_v272/political_before.png / political_after.png: actual GUI, same
+restored geometry/camera, controlled opacity comparison (.38/.62). Animated
+water/boats/music time vary; no assertion of identical non-terrain pixels.
+map_restore_v272/menu_version.png: actual title screen with version lower-right.

@@ -1,0 +1,5 @@
+Godot --path . --script res://tools/regression_ui_v272.gd
+Actual restored-map UI counters: draw_calls=884.0 texture_bytes=407778382.0
+Actual final result: v272 live UI: 11 checks, 0 failures.
+Windows / Intel Iris Xe / OpenGL3.3, isolated APPDATA v272_profile.
+Existing root certificate-store warning.

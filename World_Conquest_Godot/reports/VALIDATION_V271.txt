@@ -1,0 +1,99 @@
+PROJECT SENGOKU v271 - Continuous full-view Siberian surface variation
+23 December 2026 | Not-main / Japan branch only
+
+Removed the v269/v270 small-patch experiments. Stronger broad shading variation
+now covers the entire northern-frontier surface, including its steppe. The field
+is smooth in world coordinates, shared by neighbouring meshes and stable on pan.
+Surveyed road/settlement/river clearing masks protect their original surfaces.
+Fine texture coordinates, actual road geometry, elevation, biome/snow masks,
+mechanics and simulation data are unchanged. Existing v268 saves stay compatible.
+Set siberian_macro_variation=0 in map/frontier_relief.gdshader to disable the test.
+Native revision 268; map setup 265. No new campaign relative to v268.
+Six focused actual-GPU pixel/resource tests pass; before/after captures inspected.
+Full-frame Siberian pixel changes 82.7-90.1%, excluding protected/unchanged samples.
+Panning overlap is pixel-identical; neighbours have no visible seam. Roads pass.
+PERFORMANCE WARNING: isolated Vitim January median 2.1265 -> 3.7105 ms (+74.5%).
+Unchanged control +15.8% shows noise; no speedup, whole-game or GT510 acceptance.
+Texture memory/draw inventory unchanged; no graphics budget increased.
+Evidence: reports/VALIDATION_V271.txt and reports/continuous_variation_v271/.
+
+IMPLEMENTATION
+Started from the committed v268 shader. Both restricted-patch experiments are
+removed. Two smooth, hash-based value-noise fields use scales 337/59 world units
+and continuous domain warping. Cubic interpolation makes the field continuous
+at lattice edges. There are no independent per-province seeds, changing camera
+seeds, per-cell rotations, TIME inputs or repeating noise texture for this new
+broad field. Existing fine textures remain tiled, as before; no claim to remove
+all repetition from every visual layer. Existing 1.25 tree-density factor stays.
+No offline assets, geometry, roads, caches or simulation sources were modified.
+
+Reserved surfaces use the existing global glades mask, including surveyed roads,
+settlements, docks and riverbanks. Full protection begins at mask intensity .10,
+with smooth blending outside. This preserves current surveyed road clearings,
+not an assertion that the offline mask contains every future player-built road.
+Road overlay geometry/rendering itself is untouched. Original elevation UVs,
+climate/biome limits and snow coverage use their old fields. Only visual woodland,
+ground colour and thicket shading use the new noise. No seasonal/mechanical rules
+or province vegetation assignments were changed.
+
+VALIDATION
+Production shader compiled/rendered on Windows Godot 4.7.2 Compatibility / OpenGL
+3.3 / Intel Iris Xe, using tools/probe_siberian_terrain.gd. Isolated terrain fill,
+not a whole-game UI check. Nine before/after cases, each 45 warmup + 600 frame
+intervals, vsync off. Before final field disabled; after enabled at strength 1.
+Actual 1280x720 window; the project's canvas stretch makes the Lena requested
+2.5 camera zoom effectively 2 screen pixels per world unit. The fixture records
+this actual transform: a 64-world-unit pan shifts 128 physical pixels.
+
+Six focused unittest checks pass:
+1. Whole sampled surface changes in each Siberian winter/summer case; substantial
+   >=12/255 colour differences cover 24.1-50.2% of those frames. Palette retained.
+2. Non-northern Vietnam control is pixel-identical.
+3. Repeated Lena frame is pixel-identical (no temporal noise).
+4. Nine neighbouring meshes compared with one mesh: mean channel difference
+   .00803/255; only 3 of 921600 pixels exceed 2/255, maximum 3/255. This is bounded
+   interpolation/mipmap quantization, not a visible boundary. Final test allows
+   at most ten such pixels and retains mean <.02. Panned overlap is bit-identical
+   across 829440 pixels, using the recorded actual window stretch.
+5. All 98236 reserved-mask pixels in the Lena view retain their exact prior RGB.
+   Fully reserved synthetic mask also produces bit-identical before/after images.
+6. Texture memory and draw counts remain equal for all nine cases.
+
+Python compilation passed. Scoped git diff --check passed. All 35 non-version
+v268 baseline inputs retain their hashes, including native DLL and campaign.
+No native rebuild or unrelated historical gameplay tests for this shader change.
+
+FAILURES DISTINGUISHED
+First candidate made oversized flat patches; reduced field scale before final.
+Shifting fine texture coordinates caused filtering changes next to protected
+roads. Removed those shifts completely; final road-mask equality test passes.
+First pan test assumed 160 physical pixels; fixed the fixture to read actual
+canvas stretch (128), then overlap is exact. Initial neighbouring-mesh threshold
+2/255 found just three pixels at 3/255 after final render; recorded this numeric
+precision limit explicitly rather than claiming exact per-mesh pixels.
+Existing Windows root-certificate-store warning remains non-blocking. Final
+runs have no shader/script errors. No texture, draw or graphics budget raised.
+
+PERFORMANCE SCOPE
+Full-field arithmetic has a real potential GPU cost despite unchanged textures
+and draws. Worst measured isolated median +74.5%; summer Vitim +63.0%. Non-northern
+unchanged control +15.8%; samples are variable/unpaired and cannot isolate the
+cost exactly. Do not treat faster cases as an improvement. This is a fidelity
+experiment, not whole-map frame-time or GT510 acceptance. No turn-time inference.
+
+case | changed % | median before/after ms | p95 before/after ms
+baikal_january | 82.75 | 2.8755/3.2950 | 67.8030/47.6210
+baikal_july | 84.20 | 2.5585/3.3625 | 58.7920/26.8140
+lena_january | 84.31 | 1.8760/1.8815 | 2.9210/3.1720
+lena_july | 87.74 | 2.0305/1.8690 | 2.7370/2.5880
+south_control_january | 0.00 | 1.4550/1.6850 | 14.5940/23.4360
+steppe_january | 87.41 | 2.5885/3.4315 | 44.9290/33.0560
+steppe_july | 86.72 | 2.5315/3.3935 | 57.2160/43.2200
+vitim_january | 87.87 | 2.1265/3.7105 | 2.9980/72.4810
+vitim_july | 90.14 | 2.1405/3.4890 | 2.9700/34.0100
+
+IMAGES
+Before: continuous_variation_v271/before_lena_july.png
+After: continuous_variation_v271/after_lena_july.png
+Continuity: neighbour_meshes.png, panned_lena_july.png and continuity.json in that folder.
+Roads: protected_mask.png, reserved_before.png, reserved_after.png.

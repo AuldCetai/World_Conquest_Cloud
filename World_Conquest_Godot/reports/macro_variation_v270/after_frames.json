@@ -1,0 +1,59 @@
+{
+  "samples": {
+    "baikal_january": {
+      "draw_calls": 1.0,
+      "median_ms": 2.1735,
+      "p95_ms": 4.429,
+      "texture_bytes": 68024298.0
+    },
+    "baikal_july": {
+      "draw_calls": 1.0,
+      "median_ms": 2.1975,
+      "p95_ms": 3.573,
+      "texture_bytes": 68024298.0
+    },
+    "lena_january": {
+      "draw_calls": 1.0,
+      "median_ms": 1.97,
+      "p95_ms": 2.576,
+      "texture_bytes": 68024298.0
+    },
+    "lena_july": {
+      "draw_calls": 1.0,
+      "median_ms": 1.566,
+      "p95_ms": 2.34,
+      "texture_bytes": 68024298.0
+    },
+    "south_control_january": {
+      "draw_calls": 1.0,
+      "median_ms": 1.9,
+      "p95_ms": 5.104,
+      "texture_bytes": 73109358.0
+    },
+    "steppe_january": {
+      "draw_calls": 1.0,
+      "median_ms": 2.0785,
+      "p95_ms": 3.076,
+      "texture_bytes": 68024298.0
+    },
+    "steppe_july": {
+      "draw_calls": 1.0,
+      "median_ms": 1.9625,
+      "p95_ms": 2.998,
+      "texture_bytes": 68024298.0
+    },
+    "vitim_january": {
+      "draw_calls": 1.0,
+      "median_ms": 1.8465,
+      "p95_ms": 2.99,
+      "texture_bytes": 68024298.0
+    },
+    "vitim_july": {
+      "draw_calls": 1.0,
+      "median_ms": 2.2225,
+      "p95_ms": 4.359,
+      "texture_bytes": 68024298.0
+    }
+  },
+  "scope": "Isolated 1280x720 actual terrain shader; 45 warmup + 600 presented-frame intervals per case; vsync disabled. Production R8 clearings. No simulation, UI, clipping, fog or other map layers."
+}

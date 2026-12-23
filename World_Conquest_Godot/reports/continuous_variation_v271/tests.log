@@ -1,0 +1,4 @@
+Recorded command: python -m unittest discover -s tools -p test_continuous_variation_v271.py -v
+Actual final result: six tests passed, Ran 6 tests in 8.789s, OK.
+Detailed assertions and numeric limits: ../../tools/test_continuous_variation_v271.py and ../VALIDATION_V271.txt.
+Python compilation passed separately.

@@ -1,0 +1,25 @@
+{
+  "version": 270,
+  "date": "2026-12-23",
+  "branch": "Not-main",
+  "native_revision": 268,
+  "province_setup_revision": 265,
+  "save_format": "world-conquest-godot-1",
+  "new_campaign_required": false,
+  "requires_existing_expansion_model": 1,
+  "replaces_experiment": 269,
+  "checks": {
+    "gpu_capture_cases_per_variant": 9,
+    "focused_unittests": 5,
+    "python_compilation": "passed",
+    "git_diff_check": "passed"
+  },
+  "files_sha256": {
+    "project.godot": "0e9f70d0b1cac2a50804b1ad2a388629f90d5d9462b0ea0f9efe4585cac09fc3",
+    "map/frontier_relief.gdshader": "5930f3ba61b55fdc04a6afde175a8bcd72f6983a38065876ded8a6398d6cfca5",
+    "tools/probe_siberian_terrain.gd": "1a18e4fe60268f92b7611c1c67b743e7ba6e7dcab429183ef2441954a509893e",
+    "tools/test_macro_variation_v270.py": "f3fcead5f483995718c147ee50766882ac42755b6bfaf6356df362d39bfb09e7"
+  },
+  "validation": "reports/VALIDATION_V270.txt",
+  "performance_scope": "Isolated shader only; timing noise includes +58.5% unchanged control; no whole-game/GT510 acceptance"
+}

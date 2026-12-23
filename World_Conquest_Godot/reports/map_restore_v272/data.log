@@ -1,0 +1,3 @@
+python -m unittest discover -s tools -p test_map_restore_v272.py -v
+Actual final result: 4 tests passed, Ran 4 tests in 2.668s, OK.
+Checks use recorded checkpoint digests/catalog entries, not external backup dependencies.

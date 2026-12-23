@@ -1,0 +1,10 @@
+test_changes_are_visible_not_just_pixel_differences (test_macro_variation_v270.MacroVariation.test_changes_are_visible_not_just_pixel_differences) ... ok
+test_controls_unchanged (test_macro_variation_v270.MacroVariation.test_controls_unchanged) ... ok
+test_patch_coverage_is_small (test_macro_variation_v270.MacroVariation.test_patch_coverage_is_small) ... ok
+test_resources_unchanged (test_macro_variation_v270.MacroVariation.test_resources_unchanged) ... ok
+test_stable_between_frames (test_macro_variation_v270.MacroVariation.test_stable_between_frames) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 2.507s
+
+OK

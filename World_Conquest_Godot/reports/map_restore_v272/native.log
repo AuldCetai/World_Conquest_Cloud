@@ -1,0 +1,3 @@
+Godot --headless --path . --script res://tools/regression_restore_v272.gd
+Actual final result: v272 native/map integration: 9 checks, 0 failures.
+Existing root certificate-store warning.

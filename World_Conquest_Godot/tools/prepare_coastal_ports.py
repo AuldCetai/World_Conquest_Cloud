@@ -107,6 +107,10 @@ def main():
     for row in rows:
         nx,ny=-math.sin(row['angle']),math.cos(row['angle'])
         row['connector']=[[row['point'][0]-nx*row['scale']*v,row['point'][1]-ny*row['scale']*v] for v in [1.4,.6]]
+    # Authored regional ports also identify real shores beyond the old Japan
+    # water polygons. Keep these coasts when restoring the pre-v264 water map.
+    coasts=sorted(set(coasts)|{pid for pid in existing if pid in world['provinces']
+        and not world['provinces'][pid].get('water') and not world['provinces'][pid].get('impassable')})
     out={'schema':1,'map_id':'japan_1400','province_setup_revision':world.get('province_setup_revision'),'harbors':rows,'coastal_provinces':coasts,'unplaced':failed}
     path=ROOT/'data/scenarios/japan_1400/coastal_ports.json'
     path.write_text(json.dumps(out,separators=(',',':'))+'\n',encoding='utf-8')

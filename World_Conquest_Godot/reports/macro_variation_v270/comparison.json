@@ -1,0 +1,92 @@
+[
+  {
+    "case": "baikal_january",
+    "changed_percent": 9.17556423611111,
+    "visible_delta_12_percent": 4.227756076388889,
+    "median_before_ms": 2.0815,
+    "median_after_ms": 2.1735,
+    "median_change_percent": 4.419889502762442,
+    "p95_before_ms": 9.202,
+    "p95_after_ms": 4.429
+  },
+  {
+    "case": "baikal_july",
+    "changed_percent": 8.92556423611111,
+    "visible_delta_12_percent": 2.1421440972222223,
+    "median_before_ms": 2.1385,
+    "median_after_ms": 2.1975,
+    "median_change_percent": 2.7589431844750933,
+    "p95_before_ms": 9.091,
+    "p95_after_ms": 3.573
+  },
+  {
+    "case": "lena_january",
+    "changed_percent": 11.51833767361111,
+    "visible_delta_12_percent": 5.435655381944445,
+    "median_before_ms": 2.1305,
+    "median_after_ms": 1.97,
+    "median_change_percent": -7.533442853790195,
+    "p95_before_ms": 6.473,
+    "p95_after_ms": 2.576
+  },
+  {
+    "case": "lena_july",
+    "changed_percent": 12.099283854166666,
+    "visible_delta_12_percent": 5.180555555555555,
+    "median_before_ms": 2.1465,
+    "median_after_ms": 1.566,
+    "median_change_percent": -27.04402515723271,
+    "p95_before_ms": 7.961,
+    "p95_after_ms": 2.34
+  },
+  {
+    "case": "south_control_january",
+    "changed_percent": 0.0,
+    "visible_delta_12_percent": 0.0,
+    "median_before_ms": 1.1985,
+    "median_after_ms": 1.9,
+    "median_change_percent": 58.53149770546517,
+    "p95_before_ms": 2.328,
+    "p95_after_ms": 5.104
+  },
+  {
+    "case": "steppe_january",
+    "changed_percent": 0.0,
+    "visible_delta_12_percent": 0.0,
+    "median_before_ms": 2.166,
+    "median_after_ms": 2.0785,
+    "median_change_percent": -4.039704524469068,
+    "p95_before_ms": 9.065,
+    "p95_after_ms": 3.076
+  },
+  {
+    "case": "steppe_july",
+    "changed_percent": 0.0,
+    "visible_delta_12_percent": 0.0,
+    "median_before_ms": 2.165,
+    "median_after_ms": 1.9625,
+    "median_change_percent": -9.353348729792154,
+    "p95_before_ms": 6.677,
+    "p95_after_ms": 2.998
+  },
+  {
+    "case": "vitim_january",
+    "changed_percent": 11.085286458333334,
+    "visible_delta_12_percent": 5.963107638888889,
+    "median_before_ms": 2.134,
+    "median_after_ms": 1.8465,
+    "median_change_percent": -13.47235238987816,
+    "p95_before_ms": 7.797,
+    "p95_after_ms": 2.99
+  },
+  {
+    "case": "vitim_july",
+    "changed_percent": 11.08279079861111,
+    "visible_delta_12_percent": 2.4380425347222223,
+    "median_before_ms": 2.177,
+    "median_after_ms": 2.2225,
+    "median_change_percent": 2.0900321543408484,
+    "p95_before_ms": 9.07,
+    "p95_after_ms": 4.359
+  }
+]
