@@ -1,6 +1,6 @@
 """Regenerate replaceable, detailed sidebar SVG assets. No runtime generation."""
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]/'assets/ui'
+ROOT=Path(__file__).resolve().parents[1]/'Assets/ui'
 DEFS='''<defs>
 <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#92b9c9"/><stop offset="1" stop-color="#edf0da"/></linearGradient>
 <linearGradient id="land" x2=".4" y2="1"><stop stop-color="#a6b766"/><stop offset="1" stop-color="#3f6b4d"/></linearGradient>

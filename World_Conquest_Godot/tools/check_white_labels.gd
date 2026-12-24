@@ -11,7 +11,7 @@ class Sample extends Control:
  var records: Array=[]
  func _on_screen(_point: Vector2, _margin: float) -> bool:return true
  func _ready() -> void:
-  labels.font=load("res://assets/fonts/Sekuya-Regular.ttf")
+  labels.font=load("res://Assets/fonts/Sekuya-Regular.ttf")
   var text:="Kyoto"
   var height: float=labels.font.get_height(16)
   records=[{"point":Vector2(120,70),"min_zoom":0,"scale":1.0,"size":Vector2(100,height),"height":height,"ascent":labels.font.get_ascent(16),"text":text,"ids":["sample"],"glyphs":labels.curved_glyphs(text,height,labels.font.get_ascent(16))}]

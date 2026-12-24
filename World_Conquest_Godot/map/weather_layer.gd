@@ -52,11 +52,11 @@ func _sync_storm() -> void:
 	if _cyclone == null:
 		_cyclone=Sprite2D.new()
 		_cyclone.name="Typhoon"
-		_cyclone.texture=preload("res://assets/terrain/sea_sky_noise.png")
+		_cyclone.texture=preload("res://Assets/terrain/sea_sky_noise.png")
 		var vortex:=ShaderMaterial.new()
 		vortex.shader=preload("res://map/frontier_cyclone.gdshader")
 		vortex.set_shader_parameter("clouds",_lighting())
-		vortex.set_shader_parameter("noise_map",preload("res://assets/terrain/sea_sky_noise.png"))
+		vortex.set_shader_parameter("noise_map",preload("res://Assets/terrain/sea_sky_noise.png"))
 		_cyclone.material=vortex
 		add_child(_cyclone)
 	_cyclone.position=Vector2(_storm.x,_storm.y)
@@ -96,7 +96,7 @@ func setup(data, active: bool) -> void:
 		_stations.append((data.centers[id]-_chart.position)/STEP)
 	_front = ShaderMaterial.new()
 	_front.shader = Front
-	_front.set_shader_parameter("noise_map",preload("res://assets/terrain/sea_sky_noise.png"))
+	_front.set_shader_parameter("noise_map",preload("res://Assets/terrain/sea_sky_noise.png"))
 	_front.set_shader_parameter("grid_origin",_chart.position)
 	_front.set_shader_parameter("grid_extent",Vector2(_grid)*STEP)
 	material = _front

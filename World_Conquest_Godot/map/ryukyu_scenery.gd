@@ -38,7 +38,7 @@ func set_camera(z: float, shift: Vector2, viewport: Vector2, mode: String) -> vo
 func _texture(file: String) -> Texture2D:
 	# The region travels as raw data, including on a fresh launcher install.
 	var img := Image.new()
-	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(FOLDER+file)) != OK:
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes("res://Assets/terrain/ryukyu_sources/"+file)) != OK:
 		push_error("Cannot load island scenery " + file)
 		return null
 	img.generate_mipmaps()

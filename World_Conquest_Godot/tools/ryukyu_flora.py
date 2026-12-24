@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 
 N, SS = 128, 4
-TARGET = Path(__file__).resolve().parents[1] / "data/regions/ryukyu/flora.png"
+TARGET = Path(__file__).resolve().parents[1] / "Assets/terrain/ryukyu_sources/flora.png"
 
 
 def tint(rgb, gain=1., warm=0.):

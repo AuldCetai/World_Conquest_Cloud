@@ -172,8 +172,8 @@ def bake():
                  for pid, point in approaches.items() if pid in towns]
     blockers += [part.buffer(.45, quad_segs=4) for part in shapely.get_parts(lake_geometry(SCENARIO))]
     obstacles = shapely.STRtree(blockers)
-    mask = np.array(Image.open(ROOT / 'assets/terrain/japan_1400_landscape_mask.png'))
-    z = np.asarray(Image.open(SCENARIO / 'source_geography/japan_dem_z8.png'), dtype=float) - 12000
+    mask = np.array(Image.open(ROOT / 'Assets/terrain/japan_1400_landscape_mask.png'))
+    z = np.asarray(Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")), dtype=float) - 12000
     # Keep the original woodland reservations even above the tree line. A
     # thinned alpine stand must never open a new lot or move a roadside inn.
     reserved = np.concatenate([r[:, :2] for _, r in woodland_chunks(z.astype(np.float32))])

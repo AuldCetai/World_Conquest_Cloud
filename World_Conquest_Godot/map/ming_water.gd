@@ -42,7 +42,7 @@ func configure(value: MapData) -> void:
 		push_error("Truncated Ming hydrography")
 		return
 	var water := ShaderMaterial.new()
-	var pattern := data.load_texture("res://assets/terrain/sea_sky_noise.png")
+	var pattern := data.load_texture("res://Assets/terrain/sea_sky_noise.png")
 	water.shader = CURRENT_SHADER
 	water.set_shader_parameter("pattern",pattern)
 	water.set_shader_parameter("estuary_fade",true)

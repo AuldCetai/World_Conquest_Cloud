@@ -39,7 +39,7 @@ def sha(path):
 
 def crown_atlas(destination, preview=None):
     """Photo-textured, layered top views with irregular botanical silhouettes."""
-    source = Image.open(ROOT / "assets/terrain/forest_topdown_tile.png").convert("RGB")
+    source = Image.open(ROOT / "Assets/terrain/forest_topdown_tile.png").convert("RGB")
     atlas = Image.new("RGBA", (CELL*4, CELL*4))
     yy, xx = np.mgrid[:CELL, :CELL].astype(np.float32)
     dx, dy = (xx-63.5)/52., (yy-63.5)/52.
@@ -107,7 +107,7 @@ def woodland_chunks(dem, allow_no_roads=False):
     roads_path = SCENARIO / "roads.json"
     if not roads_path.exists() and not allow_no_roads:
         raise SystemExit("roads.json is required for production placement; --draft-no-roads is preview only")
-    mask = np.asarray(Image.open(ROOT / "assets/terrain/japan_1400_landscape_mask.png").convert("RGBA"))
+    mask = np.asarray(Image.open(ROOT / "Assets/terrain/japan_1400_landscape_mask.png").convert("RGBA"))
     districts = load(SCENARIO / "building_districts.json")
     sites = load(SCENARIO / "settlement_sites.json")
     world=load(SCENARIO/"map.json")
@@ -175,7 +175,7 @@ def bake(allow_no_roads=False, preview=None):
     started = time.perf_counter()
     roads_path = SCENARIO / "roads.json"
     approaches_path = SCENARIO / "district_approaches.json"
-    dem = np.asarray(Image.open(SCENARIO / "source_geography/japan_dem_z8.png"), dtype=np.float32)-12000.
+    dem = np.asarray(Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")), dtype=np.float32)-12000.
     arrays, chunks = [], []
     total = 0
     for rect, rows in woodland_chunks(dem, allow_no_roads):
@@ -187,12 +187,12 @@ def bake(allow_no_roads=False, preview=None):
         total += len(records)
     records=np.concatenate(arrays) if arrays else np.empty((0,8),dtype="<f4")
     binary=SCENARIO/"trees.bin";binary.write_bytes(records.tobytes())
-    atlas=ROOT/"assets/terrain/japan_tree_crowns.png";crown_atlas(atlas,preview)
-    sources=[SCENARIO/"map.json",SCENARIO/"polygons.json",SCENARIO/"rivers.json",SCENARIO/"building_districts.json",SCENARIO/"settlement_sites.json",SCENARIO/"source_geography/japan_dem_z8.png",ROOT/"assets/terrain/japan_1400_landscape_mask.png",ROOT/"assets/terrain/forest_topdown_tile.png"]
+    atlas=ROOT/"Assets/terrain/japan_tree_crowns.png";crown_atlas(atlas,preview)
+    sources=[SCENARIO/"map.json",SCENARIO/"polygons.json",SCENARIO/"rivers.json",SCENARIO/"building_districts.json",SCENARIO/"settlement_sites.json",(Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png"),ROOT/"Assets/terrain/japan_1400_landscape_mask.png",ROOT/"Assets/terrain/forest_topdown_tile.png"]
     if roads_path.exists():sources.append(roads_path)
     sources.extend(lake_sources(SCENARIO))
     if approaches_path.exists():sources.append(approaches_path)
-    manifest={"schema":1,"map_id":"japan_1400","world_rect":[0,0,3000,2400],"atlas":"res://assets/terrain/japan_tree_crowns.png","atlas_grid":[4,4],"atlas_cell":CELL,"instances":"res://data/scenarios/japan_1400/trees.bin","record_floats":8,"record_fields":["x","y","radius","rotation","atlas_index","tint_r","tint_g","tint_b"],"count":total,"chunk_size":CHUNK,"chunks":chunks,"seed":SEED,"lod_zoom":[5.5,8.0],"diameter_quantiles":np.quantile(records[:,2]*2,[.25,.5,.75,.99]).tolist() if total else [],"max_diameter":float(records[:,2].max()*2) if total else 0,"source_sha256":{p.name:sha(p) for p in sources},"binary_sha256":sha(binary),"atlas_sha256":sha(atlas),"provisional_without_roads":not roads_path.exists(),"protection":{"district_radius_factor":.97,"town_core":2.2,"river_extra":.4,"road_extra":.46,"crown_radius_included":True},"placement":"jittered candidates with multiscale coherent cluster thinning; actual forest mask and elevation; explicit crown-distance corridors"}
+    manifest={"schema":1,"map_id":"japan_1400","world_rect":[0,0,3000,2400],"atlas":"res://Assets/terrain/japan_tree_crowns.png","atlas_grid":[4,4],"atlas_cell":CELL,"instances":"res://data/scenarios/japan_1400/trees.bin","record_floats":8,"record_fields":["x","y","radius","rotation","atlas_index","tint_r","tint_g","tint_b"],"count":total,"chunk_size":CHUNK,"chunks":chunks,"seed":SEED,"lod_zoom":[5.5,8.0],"diameter_quantiles":np.quantile(records[:,2]*2,[.25,.5,.75,.99]).tolist() if total else [],"max_diameter":float(records[:,2].max()*2) if total else 0,"source_sha256":{p.name:sha(p) for p in sources},"binary_sha256":sha(binary),"atlas_sha256":sha(atlas),"provisional_without_roads":not roads_path.exists(),"protection":{"district_radius_factor":.97,"town_core":2.2,"river_extra":.4,"road_extra":.46,"crown_radius_included":True},"placement":"jittered candidates with multiscale coherent cluster thinning; actual forest mask and elevation; explicit crown-distance corridors"}
     manifest["protection"]["district_radius_factor"]=1.0
     manifest["protection"]["local_approach_extra"]=.46
     manifest["crown_scale"]=CROWN_SCALE

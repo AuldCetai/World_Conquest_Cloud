@@ -169,7 +169,7 @@ def relief(cache):
         sun=np.tanh((dy+dx)*.007)
         ridge=np.hypot(dy,dx)
         tex=np.dstack((np.sqrt(soft/4500)*255,127.5+127*sun,np.sqrt(ridge/170)*255))
-        Image.fromarray(np.uint8(tex.clip(0,255))).save(OUT/(key+'_relief.png'),optimize=True)
+        Image.fromarray(np.uint8(tex.clip(0,255))).save((Path(__file__).resolve().parents[1]/'Assets/terrain/frontier_sources')/(key+'_relief.png'),optimize=True)
         print(key,'relief',size,round(height.max()))
 if __name__=='__main__':
     cache=Path(sys.argv[1])

@@ -11,6 +11,7 @@ func configure(host: Control, tag: String) -> void:
 	app = host
 	target = tag
 	name = "NationManagementTabs"
+	theme = preload("res://ui/economy_style.gd").make_theme()
 	custom_minimum_size = Vector2(700, 420)
 	add_theme_font_size_override("font_size", 14)
 	for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:

@@ -10,12 +10,12 @@ def finish():
     engine=ROOT/'engine/Godot.exe'
     subprocess.run([str(engine),'--headless','--path',str(ROOT),'--script',
                     'res://tools/rasterize_assets.gd'],check=True,cwd=ROOT)
-    for path in (ROOT/'assets').rglob('*.svg'):
+    for path in (ROOT/'Assets').rglob('*.svg'):
         if not path.with_suffix('.png').is_file():raise RuntimeError(f'Missing PNG: {path}')
         path.unlink()
         sidecar=Path(str(path)+'.import')
         if sidecar.exists():sidecar.unlink()
-    for path in (ROOT/'assets/flags/vector').glob('index.json'):
+    for path in (ROOT/'Assets/flags/vector').glob('index.json'):
         data=json.loads(path.read_bytes())
         for row in data.get('flags',{}).values():
             if 'vector' in row:row['vector']=row['vector'].replace('.svg','.png')

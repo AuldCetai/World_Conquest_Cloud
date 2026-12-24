@@ -48,7 +48,7 @@ func configure(host: Control) -> void:
 			var active := str(country.get("enacted_laws",{}).get(category,"")) == law
 			var button: Button = app._button(choices,str(entry.name) + (" (enacted)" if active else ""),func():
 				await app._act("enact_law",{"category":category,"law":law}))
-			button.icon = app._texture("res://assets/ui/laws/"+category+".png"); button.expand_icon = true
+			button.icon = app._texture("res://Assets/ui/laws/"+category+".png"); button.expand_icon = true
 			button.add_theme_constant_override("icon_max_width",24)
 			button.disabled = active or not preload("res://ui/value_requirements.gd").allowed(country,entry)
 			var text := "%.2f prestige, %.1f ruler legitimacy. One change per category every %d days." % [float(entry.prestige)*(1.0+float(country.get("corruption",0))/100.0+(0.25 if int(country.get("bankrupt_until",-1))>int(app.state.day) else 0.0)),float(entry.get("legitimacy",5)),int(rules.get("law_cooldown_days",365))]

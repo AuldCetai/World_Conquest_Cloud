@@ -21,7 +21,7 @@ func run() -> void:
  app._preferences._path="res://reports/ui_v256/preferences_test.cfg"
  app._preferences.apply(app,{"language":"en"},false);await settle()
  check(Locale.language=="en","English is primary/default language")
- Locale.set_language("hu");check(Locale.text("res://assets/ui/terrain/Plains-None.png")=="res://assets/ui/terrain/Plains-None.png","Localization preserves displayed asset paths");Locale.set_language("en")
+ Locale.set_language("hu");check(Locale.text("res://Assets/ui/terrain/Plains-None.png")=="res://Assets/ui/terrain/Plains-None.png","Localization preserves displayed asset paths");Locale.set_language("en")
  var effect_hint:=preload("res://ui/event_effects.gd").tooltip({"effect":{"treasury":25},"chance":{"good_chance_percent":30,"good_effect":{"stability":5},"other_effect":{"stability":-2}}})
  check("+25.00" in effect_hint and "30%" in effect_hint and "-2.00" in effect_hint,"Generic event tooltips include effects and both chance branches")
  check(app.scenarios.size()==(3 if "--regional" in OS.get_cmdline_user_args() else 1),"Branch map-selection policy retained")

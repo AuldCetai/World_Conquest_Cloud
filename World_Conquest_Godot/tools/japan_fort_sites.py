@@ -163,7 +163,7 @@ def bake():
     roads = geo.STRtree([geo.LineString(e["points"]) for e in edges])
     land = coast()
     islands = geo.STRtree(geo.get_parts(land))
-    with Image.open(DATA / "source_geography/japan_dem_z8.png") as grid:
+    with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as grid:
         dem = np.asarray(grid, dtype=float) - 12000
     sites = {}
     for pid, row in sorted(rows.items()):

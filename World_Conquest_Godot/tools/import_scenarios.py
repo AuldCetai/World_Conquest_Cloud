@@ -15,8 +15,8 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 WATER = {"Ocean", "Sea Zone"}
-ASSET_PREFIXES = ("assets/backgrounds/", "assets/flags/", "assets/fonts/",
-                  "assets/graphics_lab/", "assets/ui/", "assets/event_images/")
+ASSET_PREFIXES = ("Assets/backgrounds/", "Assets/flags/", "Assets/fonts/",
+                  "Assets/graphics_lab/", "Assets/ui/", "Assets/event_images/")
 
 
 def archive_files(archive):
@@ -38,7 +38,7 @@ def directory_files(source):
     if product.is_dir():
         source = product
     return {path.relative_to(source).as_posix(): path
-            for directory in ("assets", "data", "maps")
+            for directory in ("Assets", "data", "maps")
             for path in (source / directory).rglob("*") if path.is_file()}
 
 
@@ -201,7 +201,7 @@ def make_map(entry, read, assets, geometry, expected_hash, bake_triangles):
     for source in native_countries:
         tag = source["tag"]
         capital = source.get("capital_provinces", {}).get(scenario) or source.get("capital_province", "")
-        flag = f"assets/flags/countries/{tag}.png"
+        flag = f"Assets/flags/countries/{tag}.png"
         countries[tag] = {**source, "capital": capital if capital in provinces else "",
                           "playable": tag in active_tags,
                           "flag_texture": f"res://{flag}" if flag in assets else ""}
@@ -214,7 +214,7 @@ def make_map(entry, read, assets, geometry, expected_hash, bake_triangles):
         state["market"] = assignment.get(province, "")
     raw_map = {**dimensions, **{key: entry[key] for key in ("id", "name", "start_year")},
                "background_texture": "res://" + entry["background_file"], "countries": countries,
-               "font_path": "res://assets/fonts/Sekuya-Regular.ttf",
+               "font_path": "res://Assets/fonts/Sekuya-Regular.ttf",
                "provinces": provinces, "market_centres": centres,
                "country_order": country_order,
                "terra_incognita": entry.get("terra_incognita", False),

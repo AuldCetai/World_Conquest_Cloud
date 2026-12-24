@@ -1,0 +1,37 @@
+VALIDATION v280 - Estate quests and unified Nation Management
+24 December 2026 | Not-main / Japan branch only
+
+Production C++20 -O2 -DNDEBUG -static DLL, revision 280; Godot 4.7.2.
+The static AI registry classifies 94 commands; behavior is tested separately.
+Focused native regression: 37 checks pass (tools/regression_v280.cpp,
+reports/v280_native.log). Read-only/deterministic offers, forged/duplicate
+acceptance, costs, no immediate loyalty, successful privilege/development/
+conversion/conquest requests, occupation versus ownership, deadline success,
+expiry penalties, exactly-once rewards/penalties, bounded histories, malformed
+reward rejection, native Finance line items, strict campaign save/load,
+pre-quest save compatibility and shared AI privilege acceptance/completion.
+The fixture measured 11,936 us for 1,000 empty-active quest checks in an O0 test
+binary. This is an isolated no-active-work fixture, not whole-turn performance.
+
+Actual GUI: 41 checks, zero failures (tools/regression_ui_v280.gd,
+reports/v280_gui.log). Unified Americas, real ledger amounts and detailed tips,
+slider retention and committed-change refresh, all seven Nation Management
+sections, fixed window dimensions across tabs, shared Finance theme, Quests and
+Secret Objective, Diet picker viewport fit, free opening/cancellation, real
+acceptance/completion, preserved selected page, trait hover targets and white
+tooltip styling. Screenshots visually inspected: v280_estate_quests_gui.png,
+v280_traits_gui.png; Finance capture v280_finance_gui.png. An initial test tried
+to inspect the selector before opening setup; corrected the test setup.
+
+Production campaign integration: Ashikaga, expanded campaign, seed 235, 35 daily
+advances to day 36; three legitimate opening events; no calculation error.
+Day-36 raw save reloads under strict workforce and Estate quest validation and
+retains its active/resolved quest (tools/regression_campaign_v280.gd,
+reports/v280_campaign.log). Previous event-system Secret Objective completion
+and rewards remain authoritative; the new page displays their existing status.
+
+Headless editor/import scan passed without script errors. Existing isolated
+profile root-certificate-store warning remains an environment warning. GUI uses
+Intel Iris Xe Compatibility OpenGL 3.3; no GT510 or full-game performance claim.
+No map, province IDs, population, save format or graphics budgets changed.
+Existing saves without the optional Estate quest model remain loadable.

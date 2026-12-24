@@ -40,7 +40,7 @@ var view_zoom := 1.0:
 func configure(value: MapData, budget: LoadBudget = null) -> void:
 	data = value
 	_japan = data.scenario.get("id") == "japan_1400"
-	_land_coverage = data.load_texture("res://assets/terrain/japan_1400_land_coverage.png") if _japan else null
+	_land_coverage = data.load_texture("res://Assets/terrain/japan_1400_land_coverage.png") if _japan else null
 	edges.clear()
 	packed_edges = data.border_rows
 	_owner_signature.clear()

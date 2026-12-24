@@ -22,7 +22,7 @@ func configure(host: Control, id: String, data: Dictionary) -> void:
 	var factors_by_time: Dictionary = Native.read_json("res://data/content/battle_rules.json").get("time_of_day_factors",{})
 	for time: String in ["Morning", "Noon", "Dusk"]:
 		var icon := TextureRect.new(); icon.name = time + "Icon"
-		icon.texture = app._texture("res://assets/ui/battle/" + time.to_lower() + ".png")
+		icon.texture = app._texture("res://Assets/ui/battle/" + time.to_lower() + ".png")
 		icon.custom_minimum_size = Vector2(32,32); icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.mouse_filter = Control.MOUSE_FILTER_STOP
 		var factors: Dictionary = factors_by_time.get(time,{})

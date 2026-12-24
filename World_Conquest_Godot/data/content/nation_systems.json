@@ -102,13 +102,13 @@
         "name": "Land rights",
         "loyalty": 5,
         "icon": "LR",
-        "icon_asset": "assets/ui/privileges/land_rights.png"
+        "icon_asset": "Assets/ui/privileges/land_rights.png"
       },
       "hereditary_offices": {
         "name": "Hereditary offices",
         "loyalty": 5,
         "icon": "HO",
-        "icon_asset": "assets/ui/privileges/hereditary_offices.png"
+        "icon_asset": "Assets/ui/privileges/hereditary_offices.png"
       }
     },
     "burghers": {
@@ -116,13 +116,13 @@
         "name": "Chartered towns",
         "loyalty": 5,
         "icon": "CT",
-        "icon_asset": "assets/ui/privileges/chartered_towns.png"
+        "icon_asset": "Assets/ui/privileges/chartered_towns.png"
       },
       "guild_rights": {
         "name": "Guild rights",
         "loyalty": 5,
         "icon": "GR",
-        "icon_asset": "assets/ui/privileges/guild_rights.png"
+        "icon_asset": "Assets/ui/privileges/guild_rights.png"
       }
     },
     "clergy": {
@@ -130,13 +130,13 @@
         "name": "Temple endowments",
         "loyalty": 5,
         "icon": "TE",
-        "icon_asset": "assets/ui/privileges/temple_endowments.png"
+        "icon_asset": "Assets/ui/privileges/temple_endowments.png"
       },
       "religious_autonomy": {
         "name": "Religious autonomy",
         "loyalty": 5,
         "icon": "RA",
-        "icon_asset": "assets/ui/privileges/religious_autonomy.png"
+        "icon_asset": "Assets/ui/privileges/religious_autonomy.png"
       }
     },
     "commoners": {
@@ -144,13 +144,13 @@
         "name": "Village councils",
         "loyalty": 5,
         "icon": "VC",
-        "icon_asset": "assets/ui/privileges/village_councils.png"
+        "icon_asset": "Assets/ui/privileges/village_councils.png"
       },
       "customary_rights": {
         "name": "Customary rights",
         "loyalty": 5,
         "icon": "CR",
-        "icon_asset": "assets/ui/privileges/customary_rights.png"
+        "icon_asset": "Assets/ui/privileges/customary_rights.png"
       }
     },
     "clansmen": {}

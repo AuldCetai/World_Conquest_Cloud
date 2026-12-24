@@ -117,7 +117,7 @@ func run() -> void:
 			while overlay._static_label_budget!=null and Time.get_ticks_msec()-build_start<180000:await process_frame
 			check(overlay._static_label_budget==null and current.build_usec>0,"Static label build completes "+map_id)
 			check(not current.provinces.is_empty() and not current.areas.is_empty(),"Nonempty province and area label geometry "+map_id)
-			check(current.font==load("res://assets/fonts/Sekuya-Regular.ttf"),"Sekuya province/area font "+map_id)
+			check(current.font==load("res://Assets/fonts/Sekuya-Regular.ttf"),"Sekuya province/area font "+map_id)
 			var curve: Array=current.curved_glyphs("Historical Province",20,15)
 			check(curve.front().angle<0 and curve.back().angle>0,"Curved glyph placement "+map_id)
 			var builds: int=current.builds

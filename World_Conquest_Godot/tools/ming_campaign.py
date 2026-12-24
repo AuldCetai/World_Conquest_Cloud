@@ -298,7 +298,7 @@ def assemble(points,rows,cells,mod,adj,paths,labels,roads,coast):
         c.update(tag=tag,name=title if not i or title.endswith('Guard') else title+' Command',
             short_name='Ming' if not i else title,region_pack='ming',starting_ruler=ruler,dynasty=dynasty,
             capital_name=capital,capital=pid(i),capital_province=pid(i),capital_coordinates=[lat,lon],color=color,
-            primary_culture='Han',flag_texture=f'res://assets/flags/countries/{tag}.png',
+            primary_culture='Han',flag_texture=f'res://Assets/flags/countries/{tag}.png',
             historical_context=('The Jianwen Emperor holds the Mandate of Heaven at Nanjing. Sixteen regional commands owe allegiance to the imperial court.'
                 if i==0 else f'From {capital}, the {title} command governs {area} under the Ming emperor. Its garrisons and revenues sustain the court in Nanjing.'))
         c['capital_provinces']['japan_1400']=pid(i)

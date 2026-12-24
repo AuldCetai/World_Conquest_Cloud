@@ -5,7 +5,7 @@ from pathlib import Path
 import wave
 import numpy as np
 
-OUT = Path(__file__).resolve().parents[1] / "assets" / "audio"
+OUT = Path(__file__).resolve().parents[1] / "Assets" / "audio"
 RATE = 48000
 BEAT = 1.0  # 60 BPM, preserve the original tuning.
 LENGTH = int(RATE * BEAT * 64)

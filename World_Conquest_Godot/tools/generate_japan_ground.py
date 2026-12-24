@@ -16,7 +16,7 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT/"data/scenarios/japan_1400"
-DEM = SCENARIO/"source_geography/japan_dem_z8.png"
+DEM = (Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")
 SEED = 1400261213
 
 
@@ -101,7 +101,7 @@ def terrain_fields(size, world_size=(3000., 2400.)):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--width", type=int, default=4096)
-    parser.add_argument("--output", type=Path, default=ROOT/"assets/terrain/japan_1400_ground.jpg")
+    parser.add_argument("--output", type=Path, default=ROOT/"Assets/terrain/japan_1400_ground.jpg")
     parser.add_argument("--metadata", type=Path, default=SCENARIO/"ground.json")
     parser.add_argument("--manifest", type=Path, default=SCENARIO/"landscape.json")
     parser.add_argument("--preview", type=Path)
@@ -153,7 +153,7 @@ def main():
     output = Image.composite(Image.fromarray(rgb), water_image, land_mask)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     output.save(args.output, quality=92, subsampling=0, optimize=True)
-    provenance = {"schema": 1, "texture": "res://assets/terrain/japan_1400_ground.jpg", "world_rect": [0,0,world["width"],world["height"]],
+    provenance = {"schema": 1, "texture": "res://Assets/terrain/japan_1400_ground.jpg", "world_rect": [0,0,world["width"],world["height"]],
                   "pixel_size": list(size), "projection": "vertical_orthographic", "seed": SEED,
                   "elevation_source": "project-aligned Mapzen Terrarium z8 real DEM (SRTM/GMTED/ETOPO1); PNG16 metres+12000",
                   "detail": "all relief and bathymetry from the actual DEM; tiny albedo grain only",

@@ -3,7 +3,7 @@ extends RefCounted
 ## Read-only scenario geometry plus mutable presentation metadata.
 
 const GRID_SIZE := 128.0
-const JAPAN_PALETTE := "res://assets/campaign_previews/japan_1400/country_colors.json"
+const JAPAN_PALETTE := "res://Assets/campaign_previews/japan_1400/country_colors.json"
 const JAPAN_ROOT := "res://data/scenarios/japan_1400/"
 const JAPAN_CACHE := JAPAN_ROOT + "geometry_cache.bin"
 const CACHE_MAGIC := "WJPG0001"
@@ -427,12 +427,13 @@ func country_color(tag: String) -> Color:
 
 func flag(tag: String) -> Texture2D:
 	if not flag_cache.has(tag):
-		var path := str(countries.get(tag, {}).get("flag_texture", "res://assets/flags/countries/" + tag + ".png"))
+		var path := str(countries.get(tag, {}).get("flag_texture", "res://Assets/flags/countries/" + tag + ".png"))
 		flag_cache[tag] = load_texture(path)
 	return flag_cache[tag] as Texture2D
 
 func load_texture(path: String) -> Texture2D:
-	if path.begins_with("res://assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
+	path = preload("res://ui/asset_paths.gd").canonical(path)
+	if path.begins_with("res://Assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
 	if path.is_empty():
 		return null
 	# Normal editor/export builds use imported textures. Direct source launches

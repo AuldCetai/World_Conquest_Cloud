@@ -140,7 +140,7 @@ def render(material, index, japan, name):
 if __name__ == "__main__":
     catalog = json.loads((ROOT/"data/content/trade_type_1.json").read_text(encoding="utf-8"))["buildings"]
     assert set(PLANS) == set(catalog)
-    material = Materials(ROOT/"tools/art_sources/japanese_settlement_materials.jpg")
+    material = Materials(ROOT/"Assets/source_art/japanese_settlement_materials.jpg")
     atlas = Image.new("RGBA", (4*CELL,8*CELL))
     for index,name in enumerate(sorted(PLANS)):
         for style in range(2):
@@ -161,4 +161,4 @@ if __name__ == "__main__":
         ink.line([(0,y),(CELL-1,y)],fill=round(145*strength))
     lane.putalpha(edge)
     atlas.paste(lane,(2*CELL,3*CELL))
-    atlas.save(ROOT/"assets/graphics_lab/building_objects.png", optimize=True)
+    atlas.save(ROOT/"Assets/graphics_lab/building_objects.png", optimize=True)

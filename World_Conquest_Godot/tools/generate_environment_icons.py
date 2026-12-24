@@ -1,9 +1,9 @@
-﻿"""Regenerate editable SVG environment badges in the existing parchment style."""
+"""Regenerate editable SVG environment badges in the existing parchment style."""
 from pathlib import Path
 import json
 from html import escape
 ROOT=Path(__file__).resolve().parents[1]
-BASE=ROOT/'assets/ui/location_icons'
+BASE=ROOT/'Assets/ui/location_icons'
 def token(value):return value.lower().replace(' ','-')
 mountain='<path d="M4 23 14 7 24 23Z" fill="#8b8b83"/><path d="m9 15 5-8 5 8-5-3Z" fill="#f2eee0"/>'
 hill='<path d="M3 23Q12 4 22 23M13 23Q22 10 29 23" fill="#919875"/>'

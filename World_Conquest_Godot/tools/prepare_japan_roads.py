@@ -390,7 +390,7 @@ def main(args):
     lakes = lake_geometry(folder)
     dry = land.difference(lakes)
     masses = sorted(parts(dry), key=lambda p: (-p.area, p.centroid.x, p.centroid.y))
-    dem_path = folder/"source_geography/japan_dem_z8.png"
+    dem_path = (Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")
     dem = Dem(dem_path)
     groups = defaultdict(list)
     for pid, site in sorted(sites.items()):

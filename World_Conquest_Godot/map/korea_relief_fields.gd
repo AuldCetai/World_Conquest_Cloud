@@ -31,7 +31,7 @@ func configure(data) -> void:
 			_batches[Vector2i(row[0], row[1]) / CELL] = row
 		_plots = ShaderMaterial.new()
 		_plots.shader = preload("res://map/rice_plot.gdshader")
-		_plots.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
+		_plots.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 		_quad = QuadMesh.new()
 		_quad.size = Vector2.ONE
 		break

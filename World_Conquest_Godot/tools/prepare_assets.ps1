@@ -5,7 +5,7 @@ if (!$Engine) { $Engine = Join-Path $product 'engine\Godot.exe' }
 $manifest = Join-Path $product '.godot\wc_assets_manifest.json'
 $watch = @('.png','.jpg','.jpeg','.webp','.svg','.ttf','.otf','.wav','.ogg','.mp3','.import')
 function Get-InventoryHash([bool]$Imported) {
-    $folder = if ($Imported) { Join-Path $product '.godot\imported' } else { Join-Path $product 'assets' }
+    $folder = if ($Imported) { Join-Path $product '.godot\imported' } else { Join-Path $product 'Assets' }
     if (!(Test-Path -LiteralPath $folder)) { return '' }
     $rows = [System.Collections.Generic.List[string]]::new()
     foreach ($path in [IO.Directory]::EnumerateFiles($folder, '*', [IO.SearchOption]::AllDirectories)) {

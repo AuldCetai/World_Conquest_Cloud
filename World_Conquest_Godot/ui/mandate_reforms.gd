@@ -2,7 +2,7 @@ extends VBoxContainer
 func configure(app: Control, mandate: Dictionary, dialog: AcceptDialog, show_painting: bool = true) -> void:
 	name="MandateReforms"
 	var painting:=TextureRect.new()
-	painting.texture=app._texture("res://assets/backgrounds/mandate_of_heaven_v268.png")
+	painting.texture=app._texture("res://Assets/backgrounds/mandate_of_heaven_v268.png")
 	painting.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	painting.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	painting.custom_minimum_size=Vector2(0,170)
@@ -13,11 +13,16 @@ func configure(app: Control, mandate: Dictionary, dialog: AcceptDialog, show_pai
 	score.add_theme_color_override("font_color", Color.WHITE)
 	score.tooltip_text="75 Mandate purchases the next reform.\nLegitimacy 75+, high effective Authority, loyal tributaries and growing tributaries sustain the Mandate."
 	for key: String in mandate.get("breakdown",{}):score.tooltip_text+="\n%s: %+.2f" % [key,mandate.breakdown[key]]
+	var effects: Dictionary = mandate.get("effects", {})
+	score.tooltip_text += "\nCurrent effects: unrest %+.2f; hired army cost %+.1f%%; recruitment cost %+.1f%%; yearly prestige %+.2f." % [effects.get("unrest",0),effects.get("mercenary_cost_pct",0),effects.get("recruitment_cost_pct",0),effects.get("yearly_prestige",0)]
+	var cost: Label = app._label(self,"All reforms require 75 Mandate.")
+	cost.name = "MandateReformCost"
+	cost.add_theme_color_override("font_color", Color.WHITE)
 	for index in mandate.get("reform_options",[]).size():
 		var tier: int=index+1
 		var spec: Dictionary=mandate.reform_options[index]
 		var enacted: bool=int(mandate.get("reforms",0))>=tier
-		var button: Button=app._button(self,"%d. %s%s" % [tier,spec.name," (enacted)" if enacted else "   ·   75 Mandate"],func():
+		var button: Button=app._button(self,"%d. %s%s" % [tier,spec.name," (enacted)" if enacted else ""],func():
 			button_action(app,dialog,tier))
 		button.clip_text=true
 		button.name="MandateReform%d" % tier

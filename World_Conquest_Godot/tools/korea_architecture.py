@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/regions/korea"
-FLAG = ROOT / "assets/flags/countries/JJOS.png"
+FLAG = ROOT / "Assets/flags/countries/JJOS.png"
 DEG = math.pi / 180
 
 

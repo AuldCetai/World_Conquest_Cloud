@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "texture": "res://assets/terrain/ground_micro_detail.png",
-  "land_mask": "res://assets/terrain/japan_1400_land_coverage.png",
-  "biome_mask": "res://assets/terrain/japan_1400_landscape_mask.png",
+  "texture": "res://Assets/terrain/ground_micro_detail.png",
+  "land_mask": "res://Assets/terrain/japan_1400_land_coverage.png",
+  "biome_mask": "res://Assets/terrain/japan_1400_landscape_mask.png",
   "world_tile_units": 16.0,
   "strength": 1.0,
   "seed": 2501400,

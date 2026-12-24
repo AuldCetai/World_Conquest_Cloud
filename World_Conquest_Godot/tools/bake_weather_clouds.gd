@@ -1,7 +1,7 @@
 extends SceneTree
 ## Offline cloud lighting atlas. Bake once with the graphical Godot executable.
 ## Stores transmittance, scattered light and cloud height, including mipmaps.
-const CURRENTS = preload("res://assets/terrain/sea_sky_noise.png")
+const CURRENTS = preload("res://Assets/terrain/sea_sky_noise.png")
 const VOLUME = preload("res://map/weather_clouds.gdshader")
 
 func _initialize() -> void:

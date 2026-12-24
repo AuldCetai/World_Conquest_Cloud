@@ -1,7 +1,7 @@
 extends SceneTree
 ## Actual GPU shader probe. Isolated terrain fill, not whole-game performance.
 const SIZE:=Vector2i(1280,720)
-const ROOT:="res://data/regions/frontier/"
+const ROOT:="res://Assets/terrain/frontier_sources/"
 var output:=""
 var phase:="before"
 var variation := -1.0
@@ -49,7 +49,7 @@ func run() -> void:
 				for chart: Dictionary in module.get("charts",[]):
 					if chart.id==sheet:bounds=chart.focus
 			var mat:=ShaderMaterial.new();mat.shader=load("res://map/frontier_relief.gdshader")
-			for pair: Array in [["relief",ROOT+sheet+"_relief.png"],["paper","res://assets/terrain/sea_sky_noise.png"],["branches",ROOT+"larch.png"],["glades",ROOT+"glades.png"],["canopy","res://assets/terrain/forest_topdown_tile.png"],["fields","res://assets/terrain/fields_topdown_tile.png"]]:mat.set_shader_parameter(pair[0],texture(pair[1]))
+			for pair: Array in [["relief",ROOT+sheet+"_relief.png"],["paper","res://Assets/terrain/sea_sky_noise.png"],["branches",ROOT+"larch.png"],["glades",ROOT+"glades.png"],["canopy","res://Assets/terrain/forest_topdown_tile.png"],["fields","res://Assets/terrain/fields_topdown_tile.png"]]:mat.set_shader_parameter(pair[0],texture(pair[1]))
 			mat.set_shader_parameter("origin",Vector2(bounds[0],bounds[1]))
 			mat.set_shader_parameter("span",1.5 if sheet=="vietnam" else 4.5)
 			mat.set_shader_parameter("northern",sheet=="north")

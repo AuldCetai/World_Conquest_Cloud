@@ -46,7 +46,7 @@ class MapRestore(unittest.TestCase):
         self.assertEqual([x for x in index["scenarios"] if x["id"] != "japan_1400"],
                          self.manifest["preserved_other_scenarios"])
         entry = next(x for x in index["scenarios"] if x["id"] == "japan_1400")
-        preview = read(ROOT/"assets/campaign_previews/japan_1400/index.json")
+        preview = read(ROOT/"Assets/campaign_previews/japan_1400/index.json")
         for field in ["map", "polygons"]:
             self.assertEqual(preview[field+"_sha256"], hashlib.sha256((ROOT/entry[field].removeprefix("res://")).read_bytes()).hexdigest())
 

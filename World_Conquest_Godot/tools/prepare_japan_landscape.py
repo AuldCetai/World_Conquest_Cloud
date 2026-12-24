@@ -203,8 +203,8 @@ def make_preview(path, mask, world, shapes, world_size):
     channels = np.asarray(mask, dtype=np.float32)/255.
     yy, xx = np.mgrid[0:height, 0:width]
     wx, wy = (xx+.5)/sx, (yy+.5)/sy
-    forest = material_sample(ROOT/"assets/terrain/forest_topdown_tile.png", wx, wy)
-    fields = material_sample(ROOT/"assets/terrain/fields_topdown_tile.png", wx, wy, channels[:, :, 2])
+    forest = material_sample(ROOT/"Assets/terrain/forest_topdown_tile.png", wx, wy)
+    fields = material_sample(ROOT/"Assets/terrain/fields_topdown_tile.png", wx, wy, channels[:, :, 2])
     color = np.asarray(base, dtype=np.float32)/255.
     fa = (channels[:, :, 0]*channels[:, :, 3]*.63)[:, :, None]
     ga = (channels[:, :, 1]*channels[:, :, 3]*.58)[:, :, None]
@@ -218,7 +218,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scenario", type=Path, default=SCENARIO)
     parser.add_argument("--width", type=int, default=2048)
-    parser.add_argument("--output", type=Path, default=ROOT/"assets/terrain/japan_1400_landscape_mask.png")
+    parser.add_argument("--output", type=Path, default=ROOT/"Assets/terrain/japan_1400_landscape_mask.png")
     parser.add_argument("--manifest", type=Path, default=SCENARIO/"landscape.json")
     parser.add_argument("--preview", type=Path)
     parser.add_argument("--allow-no-rivers", action="store_true", help="Explicit provisional scratch preview only")
@@ -276,16 +276,16 @@ def main():
     mask = Image.merge("RGBA", (Image.fromarray(red), Image.fromarray(green), Image.fromarray(blue), alpha_image))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     mask.save(args.output, optimize=True)
-    material_paths = (ROOT/"assets/terrain/forest_topdown_tile.png", ROOT/"assets/terrain/fields_topdown_tile.png")
+    material_paths = (ROOT/"Assets/terrain/forest_topdown_tile.png", ROOT/"Assets/terrain/fields_topdown_tile.png")
     sources = {p.name: digest(p) for p in (world_path, geometry_path, sites_path, *material_paths) + ((rivers_path,) if rivers_path.exists() else ())}
-    dem_path = args.scenario/"source_geography/japan_dem_z8.png"
+    dem_path = (Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")
     sources[dem_path.name] = digest(dem_path)
     sources.update({path.name: digest(path) for path in lake_sources(args.scenario)})
     manifest = {"schema": 1, "map_id": "japan_1400", "world_rect": [0, 0, *world_size], "pixel_size": list(size),
-                "mask_texture": "res://assets/terrain/japan_1400_landscape_mask.png",
-                "forest_texture": "res://assets/terrain/forest_topdown_tile.png",
-                "field_texture": "res://assets/terrain/fields_topdown_tile.png", "tile_size": TILE_SIZE,
-                "base_texture": "res://assets/terrain/japan_1400_ground.jpg", "base_metadata": "res://data/scenarios/japan_1400/ground.json",
+                "mask_texture": "res://Assets/terrain/japan_1400_landscape_mask.png",
+                "forest_texture": "res://Assets/terrain/forest_topdown_tile.png",
+                "field_texture": "res://Assets/terrain/fields_topdown_tile.png", "tile_size": TILE_SIZE,
+                "base_texture": "res://Assets/terrain/japan_1400_ground.jpg", "base_metadata": "res://data/scenarios/japan_1400/ground.json",
                 "blue_channel": "field_rotation_turns", "material_uv_rotation": "inverse of blue * 2pi",
                 "mask_color_space": "linear_data", "channels": {"r": "forest_cover", "g": "field_cover", "b": "field_rotation_turns", "a": "legal_land_exclusions"},
                 "source_sha256": sources, "mask_sha256": digest(args.output), "seed": SEED,

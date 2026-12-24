@@ -106,7 +106,7 @@ class Shoreline(unittest.TestCase):
         bed=shapely.union_all([Polygon(triangles[i:i+3]) for i in range(0,len(triangles),3)])
         water=shapely.union_all([r["geometry"] for r in lakes])
         self.assertLess(bed.symmetric_difference(water).area,.01)
-        image=Image.open(ROOT/"assets/terrain/japan_1400_land_coverage.png")
+        image=Image.open(ROOT/"Assets/terrain/japan_1400_land_coverage.png")
         def land_value(point):
             return image.getpixel((int(point.x*image.width/3000),int(point.y*image.height/2400)))
         for lake in lakes:

@@ -19,7 +19,7 @@ var _understory: ImageTexture
 var _atlas: Node2D
 var _regions: Node2D
 var atlas_weight := 0.0
-const ATLAS_PATH := "res://assets/terrain/japan_atlas.png"
+const ATLAS_PATH := "res://Assets/terrain/japan_atlas.png"
 
 # Retained land pass under political colours, physical waterways, infrastructure
 # and fog. Only the four reusable materials come from the concept artwork.
@@ -40,7 +40,7 @@ func _update_atlas() -> void:
 		var shader := ShaderMaterial.new()
 		shader.shader = load("res://map/japan_atlas.gdshader")
 		shader.set_shader_parameter("paints",pigments)
-		shader.set_shader_parameter("summit",load("res://assets/terrain/japan_atlas_fuji.png"))
+		shader.set_shader_parameter("summit",load("res://Assets/terrain/japan_atlas_fuji.png"))
 		shader.set_shader_parameter("world_size",data.map_size)
 		for slot in ["land_coverage","biome_mask","land_noise"]:
 			shader.set_shader_parameter(slot,_detail_material.get_shader_parameter(slot))
@@ -94,7 +94,7 @@ func _bind_understory() -> void:
 	var field := Image.create_from_data(width,height,false,Image.FORMAT_R8,cover)
 	_understory = ImageTexture.create_from_image(field)
 	_detail_material.set_shader_parameter("understory",_understory)
-	_detail_material.set_shader_parameter("brush",load("res://assets/terrain/forest_topdown_tile.png"))
+	_detail_material.set_shader_parameter("brush",load("res://Assets/terrain/forest_topdown_tile.png"))
 	_detail_material.set_shader_parameter("has_understory",true)
 
 func _bind_elevations() -> void:
@@ -200,7 +200,7 @@ func _configure_detail() -> void:
 	_detail_material = ShaderMaterial.new()
 	_detail_material.shader = load(DETAIL_SHADER) as Shader
 	_detail_material.set_shader_parameter("micro_material", micro)
-	_detail_material.set_shader_parameter("land_noise", load("res://assets/terrain/sea_sky_noise.png"))
+	_detail_material.set_shader_parameter("land_noise", load("res://Assets/terrain/sea_sky_noise.png"))
 	_detail_material.set_shader_parameter("land_coverage", land)
 	_detail_material.set_shader_parameter("biome_mask", biome)
 	_detail_material.set_shader_parameter("world_size", data.map_size)

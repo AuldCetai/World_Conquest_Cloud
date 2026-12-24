@@ -116,6 +116,7 @@ inline void country_annual_reforms(json& w){
  if(systems::num(w,"last_reform_award_year",-1)>=year)return;w["last_reform_award_year"]=year;
  for(auto& [tag,c]:w["countries"].items()){
   if(int(systems::num(c,"reform_award_year",year))>=year)continue;c["reform_award_year"]=year;if(systems::num(c,"governed_territories")<=0)continue;
+  systems::reputation(w,tag,mandate_effects::yearly_prestige(w,tag),0);
   const auto& tiers=systems::obj(systems::obj(w["country_rules"],"government_reforms"),systems::text(c,"government_type"));
   for(const auto& [tier,choice]:systems::obj(c,"reforms").items()){
    const auto& spec=systems::obj(systems::obj(tiers,tier),choice.get<std::string>());if(!meets_values(c,spec)||!country_reform_geography(w,tag,spec).empty())continue;const auto& award=systems::obj(spec,"annual_reward");

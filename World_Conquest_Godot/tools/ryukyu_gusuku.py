@@ -172,7 +172,7 @@ def bake():
     sites = json.loads((REGION/"scenery.json").read_text(encoding="utf-8"))["sites"]
     for i, site in enumerate(sites):
         atlas.paste(miniature(site), (i%2*N,i//2*N))
-    atlas.save(REGION/"gusuku.png", optimize=True)
+    atlas.save(Path(__file__).resolve().parents[1]/"Assets/terrain/ryukyu_sources/gusuku.png", optimize=True)
 
 
 if __name__=="__main__":

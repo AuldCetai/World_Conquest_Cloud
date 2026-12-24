@@ -2,8 +2,8 @@ extends RefCounted
 ## Show the same uncropped sign in the construction quote and in the completed project.
 const Ink = preload("res://ui/title_style.gd")
 const PopupLayout = preload("res://ui/popup_layout.gd")
-const ART := "res://assets/backgrounds/japan_trade_island.png"
-const SETTLED_ART := "res://assets/backgrounds/japan_dutch_settlement.png"
+const ART := "res://Assets/backgrounds/japan_trade_island.png"
+const SETTLED_ART := "res://Assets/backgrounds/japan_dutch_settlement.png"
 const PROJECT := "Artificial Island"
 const GREEN := Color("#b7ec98")
 const RED := Color("#ffaaa0")

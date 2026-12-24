@@ -39,7 +39,7 @@ class PreviewBorders(unittest.TestCase):
         (GEN.ROOT / 'map.json').write_text(json.dumps(self.world))
         (GEN.ROOT / 'polygons.json').write_text(json.dumps(self.geometry))
         GEN.prepare({'id': 'fixture', 'map': 'res://map.json', 'polygons': 'res://polygons.json'})
-        output = GEN.ROOT / 'assets/campaign_previews/fixture'
+        output = GEN.ROOT / 'Assets/campaign_previews/fixture'
         return output, json.loads((output / 'index.json').read_text())
 
     def test_no_interior_stroke_in_any_mode_and_country_edge_visible(self):

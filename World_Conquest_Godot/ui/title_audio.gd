@@ -1,17 +1,17 @@
 extends Node
 ## One transport shared by the title and the Japan campaign.
 signal playback_changed
-const SONG := "res://assets/audio/reeds_at_dawn.wav"
+const SONG := "res://Assets/audio/reeds_at_dawn.wav"
 const TRACKS := [
 	["Reeds at Dawn", SONG],
-	["Lanterns on Lake Biwa", "res://assets/audio/lanterns_on_lake_biwa.ogg"],
-	["The Iron Court", "res://assets/audio/the_iron_court.ogg"],
+	["Lanterns on Lake Biwa", "res://Assets/audio/lanterns_on_lake_biwa.ogg"],
+	["The Iron Court", "res://Assets/audio/the_iron_court.ogg"],
 	# Temporary instrumental covers for playtesting.
-	["Troublemaker", "res://assets/audio/troublemaker_iron_court.ogg"],
-	["Glorious Morning", "res://assets/audio/glorious_morning_iron_court.ogg"],
+	["Troublemaker", "res://Assets/audio/troublemaker_iron_court.ogg"],
+	["Glorious Morning", "res://Assets/audio/glorious_morning_iron_court.ogg"],
 ]
-const HOVER := "res://assets/audio/menu_hover.wav"
-const CONFIRM := "res://assets/audio/menu_confirm.wav"
+const HOVER := "res://Assets/audio/menu_hover.wav"
+const CONFIRM := "res://Assets/audio/menu_confirm.wav"
 var _music := AudioStreamPlayer.new()
 var _end := Timer.new()
 var _tracks: Dictionary = {}

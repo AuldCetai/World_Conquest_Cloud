@@ -605,7 +605,7 @@ func _build_interface() -> void:
 				if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT and state.get("id","") == "japan_1400":
 					button.accept_event()
 					_after_day(button, _open_agents.bind("merchant")))
-		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://assets/ui/agents/"+role+".png");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+_agent_role_name(role)+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
+		button.custom_minimum_size=Vector2(174,34);button.icon=_texture("res://Assets/ui/agents/"+role+".png");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",22);button.tooltip_text="Select a province, then assign a "+_agent_role_name(role)+". Available / maximum. Assignments reserve a tracked person until completion or cancellation.";agent_buttons[role]=button
 	agent_row.add_child(_quick_bar)
 	_quick_bar.setup(self)
 	map_stage = Control.new()
@@ -742,8 +742,8 @@ func _build_interface() -> void:
 		buildings.add_child(button)
 		button.custom_minimum_size = Vector2(94, 32)
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var path := "res://assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
-		if not ResourceLoader.exists(path): path = "res://assets/ui/goods/" + str(icons.get(kind, "")) + ".png"
+		var path := "res://Assets/ui/buildings/" + str(icons.get(kind, "")) + ".png"
+		if not ResourceLoader.exists(path): path = "res://Assets/ui/goods/" + str(icons.get(kind, "")) + ".png"
 		if definition.has("icon_asset"): path = "res://" + str(definition.icon_asset)
 		if button.japan_only:
 			button.hide()
@@ -827,7 +827,7 @@ func _build_interface() -> void:
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
 	status_row.move_child(_imperial_button, mapmode_menu.get_index()+1)
-	_imperial_button.icon = _texture("res://assets/ui/army_actions/governing.png")
+	_imperial_button.icon = _texture("res://Assets/ui/army_actions/governing.png")
 	_imperial_button.expand_icon = true
 	_imperial_button.add_theme_constant_override("icon_max_width",28)
 	_imperial_button.custom_minimum_size = Vector2(42,36)
@@ -855,9 +855,10 @@ func _build_interface() -> void:
 
 
 func _texture(path: String) -> Texture2D:
+	path = preload("res://ui/asset_paths.gd").canonical(path)
 	if path.is_empty() or not FileAccess.file_exists(path):
 		return null
-	if path.begins_with("res://assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
+	if path.begins_with("res://Assets/flags/"):return preload("res://ui/flag_art.gd").texture(path)
 	if FileAccess.file_exists(path + ".import") and ResourceLoader.exists(path):
 		var texture = load(path)
 		if texture is Texture2D:
@@ -1168,7 +1169,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	recommended_continents = TabBar.new()
 	recommended_continents.name = "RecommendedContinents"
 	recommended_continents.add_theme_font_size_override("font_size",14)
-	for continent: String in ["Asia", "Europe", "Africa", "North America", "South America", "Oceania"]: recommended_continents.add_tab(continent)
+	for continent: String in ["Asia", "Europe", "Africa", "Americas", "Oceania"]: recommended_continents.add_tab(continent)
 	body.add_child(recommended_continents)
 	recommended_continents.tab_changed.connect(_filter_recommended_continent)
 	_label(body, "Recommended nations")
@@ -1276,7 +1277,8 @@ func _filter_recommended_continent(index: int) -> void:
 	var continent := recommended_continents.get_tab_title(index)
 	var visible_count := 0
 	for flag: Button in recommended_flags.get_children():
-		flag.visible = str(flag.get_meta("continent", "Asia")) == continent
+		var home := str(flag.get_meta("continent", "Asia"))
+		flag.visible = home == continent or (continent == "Americas" and home in ["North America", "South America"])
 		if flag.visible: visible_count += 1
 	recommended_empty.visible = visible_count == 0
 
@@ -1910,7 +1912,7 @@ func _show_next_event() -> void:
 	var images := Native.read_json("res://data/events/wc_image_map.json")
 	var image_path = images.get("images", {}).get(item.get("image", "img_event_001"), "")
 	if image_path is String and not image_path.is_empty():
-		var texture := _texture("res://assets/event_images/" + image_path.get_file())
+		var texture := _texture("res://Assets/event_images/" + image_path.get_file())
 		if texture != null:
 			var art := TextureRect.new()
 			art.texture = texture

@@ -21,6 +21,8 @@ var japanese_combat := false
 var _totals: Dictionary = {}
 var _sliders: Dictionary = {}
 var _percentages: Dictionary = {}
+var _amounts: Dictionary = {}
+var _budget_lines: Dictionary = {}
 var _committed: Dictionary = {}
 var _pending: Dictionary = {}
 var _dragging: Dictionary = {}
@@ -131,6 +133,7 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 	_totals.clear()
 	_sliders.clear()
 	_percentages.clear()
+	_amounts.clear()
 	_committed.clear()
 	_pending.clear()
 	_dragging.clear()
@@ -179,6 +182,17 @@ func _update_merchant(summary: Dictionary) -> void:
 
 func update_totals(finance: Dictionary) -> void:
 	# Updating the asynchronous ledger must not rebuild the table or reset sliders.
+	_budget_lines = finance.get("budget_lines", {})
+	for kind: String in _amounts:
+		var entry: Dictionary = _budget_lines.get(kind, {})
+		var amount: Label = _amounts[kind]
+		amount.text = ("+" if kind == "taxation" else "-") + "%.2f / mo" % float(entry.get("amount", 0.0))
+		if kind == "development": amount.text = "0.00 / mo"
+		var tip := "Current ledger: %s gold per month.\n" % amount.text.replace(" / mo", "")
+		if kind in ["cultural", "diplomatic"]: tip += "Owned province count: %d. Inflation: %.2f%%.\n" % [int(finance.get("budget_provinces", 1)), float(finance.get("inflation", 0))]
+		if kind == "army_maintenance": tip += "Research-adjusted regiment upkeep: %.2f\nFunding: %.2fx; laws/Values: %.2fx; advisors: %.2fx\nInflation: %.2f%%\n" % [entry.get("regiment_upkeep", 0), entry.get("funding_multiplier", 1), entry.get("law_multiplier", 1), entry.get("advisor_multiplier", 1), finance.get("inflation", 0)]
+		if kind == "taxation": tip += "Revenue after national modifiers and %.2f estate diversion; excludes incoming Shogunal tariffs.\n" % entry.get("estate_diversion", 0)
+		amount.tooltip_text = _wrap_budget_tip(tip + _budget_tooltip(kind, float((_sliders[kind] as HSlider).value)) + "\nAmounts update after the funding change is committed. Individual lines are rounded to cents; other expenses remain in total upkeep.")
 	if _totals.is_empty():
 		return
 	var income := float(finance.get("income", finance.get("gross", 0.0)))
@@ -317,7 +331,7 @@ func _build_budgets(budget: Dictionary) -> void:
 		icon_frame.add_child(Style.icon(str(spec.icon), 24))
 		line.add_child(icon_frame)
 		var title: Label = Style.label(str(spec.name), 20, Style.INK, true)
-		title.custom_minimum_size.x = 224
+		title.custom_minimum_size.x = 204
 		title.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(title)
 		var slider := HSlider.new()
@@ -339,6 +353,13 @@ func _build_budgets(budget: Dictionary) -> void:
 		var percentage: Label = Style.label("%d%%" % int(slider.value), 20, Style.INK, true)
 		percentage.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		value_frame.add_child(percentage)
+		var amount := Style.label("0.00 / mo", 16, Style.INK)
+		amount.name = "MonthlyAmount"
+		amount.custom_minimum_size.x = 135
+		amount.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		amount.mouse_filter = Control.MOUSE_FILTER_STOP
+		line.add_child(amount)
+		_amounts[kind] = amount
 		_sliders[kind] = slider
 		_percentages[kind] = percentage
 		_committed[kind] = int(slider.value)

@@ -61,7 +61,7 @@ func configure(data) -> void:
 	_trails.configure()
 	var ink := ShaderMaterial.new()
 	ink.shader = preload("res://map/ming_towns.gdshader")
-	ink.set_shader_parameter("flecks",load("res://assets/terrain/sea_sky_noise.png"))
+	ink.set_shader_parameter("flecks",load("res://Assets/terrain/sea_sky_noise.png"))
 	material = ink
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 

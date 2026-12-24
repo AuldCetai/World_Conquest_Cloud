@@ -17,7 +17,7 @@ if ([IO.Path]::GetExtension($destination) -ine '.exe' -or (Test-Path -LiteralPat
     throw 'Choose an unused .exe name in an existing output folder.'
 }
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-$painting = Join-Path (Split-Path -Parent $PSScriptRoot) 'assets/backgrounds/japan_menu_dawn.png'
+$painting = Join-Path (Split-Path -Parent $PSScriptRoot) 'Assets/backgrounds/japan_menu_dawn.png'
 $scratch = Join-Path $folder ('.wc-setup-' + [guid]::NewGuid().ToString('N') + '.exe')
 $icon = $scratch + '.ico'
 Add-Type -AssemblyName System.Drawing

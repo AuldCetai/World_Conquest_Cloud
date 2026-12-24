@@ -37,7 +37,7 @@ def cells(rings, scale, width, height):
 def survey():
     provinces = json.loads((SOURCE / "map.json").read_text(encoding="utf-8-sig"))["provinces"]
     geometry = json.loads((SOURCE / "polygons.json").read_text(encoding="utf-8-sig"))
-    with Image.open(SOURCE / "source_geography/japan_dem_z8.png") as grid:
+    with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as grid:
         dem = np.asarray(grid, dtype=np.int32) - 12000
     h, w = dem.shape
     scale = np.array([w / geometry["width"], h / geometry["height"]])
@@ -101,7 +101,7 @@ if __name__ == "__main__":
     parser.add_argument("--elevations", type=Path, help="write the signed elevation samples for the offline terrain baker")
     args = parser.parse_args()
     if args.elevations:
-        with Image.open(SOURCE / "source_geography/japan_dem_z8.png") as grid:
+        with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as grid:
             terrain = np.asarray(grid, dtype=np.int32) - 12000
         if terrain.shape != (3277, 4096):
             raise ValueError("Unexpected DEM extent")

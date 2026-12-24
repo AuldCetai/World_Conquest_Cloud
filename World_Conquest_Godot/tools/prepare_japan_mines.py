@@ -323,7 +323,7 @@ def clearance(sites):
 
 def bake():
     towns = read("settlement_sites")
-    with Image.open(DATA / "source_geography/japan_dem_z8.png") as grid:
+    with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as grid:
         dem = np.asarray(grid, dtype=float) - 12000
     sites = {}
     for pid, dry, free, lines in reserve():

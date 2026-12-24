@@ -83,7 +83,7 @@
     },
     "estate_action": {
       "kind": "planner",
-      "implementation": "ai_country_month diet, gifts, audits and levies"
+      "implementation": "ai_country_month uses estate_quests::ai with shared Diet acceptance and privilege/conversion actions; gifts, audits and levies retain shared validation."
     },
     "event": {
       "kind": "planner",
@@ -372,6 +372,10 @@
     "mandate_reform": {
       "kind": "planner",
       "implementation": "expansion::ai purchases the next reform at 85 Mandate with the shared resolver"
+    },
+    "estate_quests": {
+      "kind": "interface",
+      "implementation": "Read-only Estate offers, active and past quests, and existing player secret objective."
     }
   },
   "automatic": [

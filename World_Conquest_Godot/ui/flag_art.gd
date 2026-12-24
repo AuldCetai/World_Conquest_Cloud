@@ -8,7 +8,7 @@ static func _master(path: String) -> String:
 	if _checked.has(path):return _checked[path]
 	if not _catalog_ready:
 		_catalog_ready=true
-		var index_path:="res://assets/flags/vector/index.json"
+		var index_path:="res://Assets/flags/vector/index.json"
 		if FileAccess.file_exists(index_path):
 			var value=JSON.parse_string(FileAccess.get_file_as_string(index_path))
 			if value is Dictionary:_catalog=value.get("flags",{})
@@ -20,6 +20,7 @@ static func _master(path: String) -> String:
 	_checked[path]=selected
 	return selected
 static func texture(path: String) -> Texture2D:
+	path = preload("res://ui/asset_paths.gd").canonical(path)
 	if cache.has(path):return cache[path]
 	var surface: Image
 	var master:=_master(path)

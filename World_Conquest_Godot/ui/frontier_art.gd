@@ -1,7 +1,7 @@
 extends RefCounted
 
 const STYLES := ["isles","viet","cham","hills","steppe","taiga","arctic","amur","formosa"]
-const PATH := "res://assets/backgrounds/frontier_landscapes.png"
+const PATH := "res://Assets/backgrounds/frontier_landscapes.png"
 
 static func landscape(style: String) -> Texture2D:
 	var i := STYLES.find(style)

@@ -82,7 +82,7 @@ func setup(data) -> void:
 	var water := ShaderMaterial.new()
 	water.shader = LANES
 	water.set_shader_parameter("sea_divisor",float(header.get("sea_divisor",255)))
-	water.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
+	water.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 	water.set_shader_parameter("available",_available)
 	ribbons.material = water
 	add_child(ribbons)

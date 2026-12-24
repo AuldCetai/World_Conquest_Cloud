@@ -58,7 +58,7 @@ def test_sites():
     # Test the rounded runtime angle at both the entrance and the rear wall.
     angles = np.array([s["angle"] for s in sites.values()])
     up = np.column_stack([np.sin(angles), -np.cos(angles)]) * (.68*radii[:, None])
-    with Image.open(DATA / "source_geography/japan_dem_z8.png") as grid:
+    with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as grid:
         dem = np.asarray(grid, dtype=float)-12000
     front, z, back = [sample_dem(dem, centers + i*up, (3000,2400)) for i in (-1,0,1)]
     assert np.array_equal(np.rint(z), [s["elevation"] for s in sites.values()])

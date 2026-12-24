@@ -108,10 +108,10 @@ class RebuiltMap(unittest.TestCase):
         self.assertLess(overlap.buffer(-.0002).area, .000001)
 
     def test_svg_replacement_and_live_asset_paths(self):
-        self.assertEqual(list((ROOT/'assets').rglob('*.svg')),[])
+        self.assertEqual(list((ROOT/'Assets').rglob('*.svg')),[])
         for path in (ROOT/'ui').glob('*.gd'):
             self.assertNotIn('.svg',path.read_text(encoding='utf-8'),str(path))
-        index=read(ROOT/'assets/flags/vector/index.json')
+        index=read(ROOT/'Assets/flags/vector/index.json')
         for entry in index['flags'].values():self.assertTrue((ROOT/entry['vector']).is_file())
 
 

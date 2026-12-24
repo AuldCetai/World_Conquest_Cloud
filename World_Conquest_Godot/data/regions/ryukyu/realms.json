@@ -28,7 +28,7 @@
     "short_name": "Hokuzan",
     "capital": "JPN-000664",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JHOK.png"
+    "flag_texture": "res://Assets/flags/countries/JHOK.png"
   },
   "JCHZ": {
     "tag": "JCHZ",
@@ -59,7 +59,7 @@
     "short_name": "Chuzan",
     "capital": "JPN-000665",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JCHZ.png"
+    "flag_texture": "res://Assets/flags/countries/JCHZ.png"
   },
   "JNAZ": {
     "tag": "JNAZ",
@@ -90,7 +90,7 @@
     "short_name": "Nanzan",
     "capital": "JPN-000666",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JNAZ.png"
+    "flag_texture": "res://Assets/flags/countries/JNAZ.png"
   },
   "JAMA": {
     "tag": "JAMA",
@@ -121,7 +121,7 @@
     "short_name": "Amami",
     "capital": "JPN-000668",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JAMA.png"
+    "flag_texture": "res://Assets/flags/countries/JAMA.png"
   },
   "JMYK": {
     "tag": "JMYK",
@@ -152,7 +152,7 @@
     "short_name": "Miyako",
     "capital": "JPN-000682",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JMYK.png"
+    "flag_texture": "res://Assets/flags/countries/JMYK.png"
   },
   "JYAE": {
     "tag": "JYAE",
@@ -183,6 +183,6 @@
     "short_name": "Yaeyama",
     "capital": "JPN-000683",
     "playable": true,
-    "flag_texture": "res://assets/flags/countries/JYAE.png"
+    "flag_texture": "res://Assets/flags/countries/JYAE.png"
   }
 }

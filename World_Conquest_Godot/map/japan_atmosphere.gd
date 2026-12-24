@@ -1,7 +1,7 @@
 extends Node2D
 ## The water and distant cloud fields share one world-space draw call.
-const COVERAGE := "res://assets/terrain/japan_1400_land_coverage.png"
-const NOISE := "res://assets/terrain/sea_sky_noise.png"
+const COVERAGE := "res://Assets/terrain/japan_1400_land_coverage.png"
+const NOISE := "res://Assets/terrain/sea_sky_noise.png"
 const SURFACE := "res://map/sea_sky.gdshader"
 var _shore: Texture2D
 var _extent := Rect2()

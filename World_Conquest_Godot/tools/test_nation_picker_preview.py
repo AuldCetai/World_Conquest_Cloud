@@ -25,7 +25,7 @@ class NationPickerPreviewTests(unittest.TestCase):
                 continue
             source = ROOT / entry["map"].removeprefix("res://")
             polygons = ROOT / entry["polygons"].removeprefix("res://")
-            folder = ROOT / "assets/campaign_previews" / entry["id"]
+            folder = ROOT / "Assets/campaign_previews" / entry["id"]
             cls.scenarios.append((entry["id"], source, polygons, folder,
                                   json.loads(source.read_text(encoding="utf-8")),
                                   json.loads((folder / "index.json").read_text(encoding="utf-8"))))

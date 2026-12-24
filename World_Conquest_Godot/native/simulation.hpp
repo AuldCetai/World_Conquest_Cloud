@@ -71,8 +71,8 @@ public:
         // An open inspector queries the same campaign after every day. These
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
-           command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 279}, {"native", true},
+           command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="ping")sight_inputs_.clear();
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 281}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -158,7 +158,7 @@ public:
         if (command == "finance") {
             auto* accounts=in.value("compact",false)?live_accounts():nullptr;
             auto market = economy_snapshot(state, economy_rules, true,accounts);
-            auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player));
+            auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player),-1.,nullptr,true);
             if (in.value("compact", false)) {
                 if(accounts){
                     auto counties=accounts->view(player);
@@ -191,7 +191,11 @@ public:
             }
             return {{"ok", true}, {"finance", std::move(finance)}, {"market", std::move(market)}};
         }
-        if (command == "estate_action")return record(systems::estate_action(state,player,in.value("estate",std::string{}),in.at("action")));
+        if (command == "estate_quests")return estate_quests::view(state,nation_rules,event_rules,player);
+        if (command == "estate_action"){
+            if(in.at("action")=="diet")return record(estate_quests::accept(state,nation_rules,player,in.value("quest",std::string{})));
+            return record(systems::estate_action(state,player,in.value("estate",std::string{}),in.at("action")));
+        }
         if (command == "religious_policy")return record(systems::religious_policy(state,player,in.at("policy")));
         if(command=="take_loan")return record(state_finance::borrow(state,player));
         if(command=="repay_loan")return record(state_finance::repay(state,player,in.value("loan",std::string{})));
@@ -376,6 +380,7 @@ private:
     }
 
     json record(json change,bool trade_dirty=false) {
+        if(change.value("ok",false))estate_quests::advance(state);
         if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty,live_accounts());}}
         if (change.contains("message")) {
             const auto& history=state.at("log");
@@ -697,6 +702,7 @@ private:
         }
         if(restored.value("expansion_model_version",0)!=1)return fail("This save predates the population-reserve and settler model (v268). Start a new campaign; old saves have not been modified.");
         settlers::validate(restored);
+        estate_quests::validate(restored);
         if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
         assign_rules(in,restored.at("id")=="japan_1400");
         bind_region_ports(map);
@@ -972,6 +978,7 @@ private:
         jp_service::daily(state);
         mobilization::daily(state);
         campaign_events::advance(state, event_rules, prices);
+        estate_quests::advance(state);
         japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
         // The finance census already visits every habitable territory after peace.

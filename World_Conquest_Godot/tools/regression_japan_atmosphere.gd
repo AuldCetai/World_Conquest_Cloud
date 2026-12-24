@@ -65,7 +65,7 @@ func run() -> void:
 	var probe: Node2D = load("res://map/japan_atmosphere.gd").new()
 	scene.add_child(probe)
 	probe.configure(map.data)
-	var mask := Image.load_from_file(ProjectSettings.globalize_path("res://assets/terrain/japan_1400_land_coverage.png"))
+	var mask := Image.load_from_file(ProjectSettings.globalize_path("res://Assets/terrain/japan_1400_land_coverage.png"))
 	var results := {}
 	var configurations := [
 		["sea", Vector2(2200,1830), 8.0, false],

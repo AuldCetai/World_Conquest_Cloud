@@ -64,7 +64,7 @@ func verify() -> void:
 	check(app._army_inspector.rows.size()==own.size(),"drag group shows every selected army")
 	await capture("army_sidebar")
 	var region: String=str(app.world_map.data.provinces[cap].region).to_lower().replace(" ","_").replace("-","_")
-	preload("res://ui/army_inspector.gd").art_catalog={"1400_"+region+"_army.png":"res://assets/ui/location_icons/terrain.png"}
+	preload("res://ui/army_inspector.gd").art_catalog={"1400_"+region+"_army.png":"res://Assets/ui/location_icons/terrain.png"}
 	app._render_inspection(cap);await settle()
 	check(app._army_inspector.image.texture!=null,"army artwork lookup selects matching period and capital region")
 	preload("res://ui/army_inspector.gd").art_catalog.clear();app._render_inspection(cap)

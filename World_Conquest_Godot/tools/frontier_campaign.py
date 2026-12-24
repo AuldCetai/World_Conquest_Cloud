@@ -107,7 +107,7 @@ def tessellate(points,land,north):
     return v
 
 def elevation(points,key,land):
-    tex=np.asarray(Image.open(OUT/(key+'_relief.png')))
+    tex=np.asarray(Image.open((Path(__file__).resolve().parents[1]/'Assets/terrain/frontier_sources')/(key+'_relief.png')))
     xy=np.rint((points-np.array(land.bounds[:2])+18)/(4.5 if key=='north' else 1.5)).astype(int)
     return tex[xy[:,1],xy[:,0]][:,[0,2]].astype(float)
 
@@ -287,14 +287,14 @@ def domains(w,points,rows,realms,adj,travel,mod):
             starting_ruler=a['leader'],dynasty={'XNYU':'Borjigin','VDAI':'Trần'}.get(tag,a['short']),
             primary_culture=a['culture'],primary_religion=a['faith'],capital_name=a['capital'],capital=u,capital_province=u,
             capital_coordinates=[a['lat'],a['lon']],color=a['color'],nomadic=a['style']=='steppe',
-            flag_texture='res://assets/flags/countries/'+tag+'.png',historical_context=context.get(tag,desc))
+            flag_texture='res://Assets/flags/countries/'+tag+'.png',historical_context=context.get(tag,desc))
         c['capital_provinces']['japan_1400']=u
         w['countries'][tag]=c
         w['country_order'].append(tag)
         if a['style']=='formosa':
             from taiwan_seals import create as draw
         else:draw=create
-        draw(a,HERE/'assets/flags/countries'/(tag+'.png'))
+        draw(a,HERE/'Assets/flags/countries'/(tag+'.png'))
     for i,(r,xy) in enumerate(zip(rows,points)):
         x,y=xy.tolist();lon,lat=unproject(xy)
         tag=r['tag'];u=pid(i);style=r['style'];seat=r['capital'];river=r['river'];port=r['port']

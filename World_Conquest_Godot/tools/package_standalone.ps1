@@ -37,7 +37,7 @@ try {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     $zip = [IO.Compression.ZipFile]::Open($payload, [IO.Compression.ZipArchiveMode]::Create)
     try {
-        $allowedRoot = @('assets', 'bin', 'data', 'editor', 'engine', 'map', 'native', 'reports', 'tools', 'ui')
+        $allowedRoot = @('Assets', 'bin', 'data', 'editor', 'engine', 'map', 'native', 'reports', 'tools', 'ui')
         foreach ($file in Get-ChildItem -LiteralPath $project -Recurse -File -Force) {
             $relative = $file.FullName.Substring($project.Length + 1).Replace('\', '/')
             if ($relative -match '(^|/)(configurations|__pycache__)(/|$)|\.(wcport|log|tmp|err|pid|pyc)$') { continue }

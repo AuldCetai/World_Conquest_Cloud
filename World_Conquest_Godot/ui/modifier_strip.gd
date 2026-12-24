@@ -21,8 +21,8 @@ func _process(_delta: float) -> void:
   queued=true;app._after_day(self,refresh)
 static func texture(icon: String) -> Texture2D:
  if textures.has(icon):return textures[icon]
- var path: String="res://assets/ui/modifiers/"+icon+".png"
- if not FileAccess.file_exists(path):path="res://assets/ui/modifiers/modifier.png"
+ var path: String="res://Assets/ui/modifiers/"+icon+".png"
+ if not FileAccess.file_exists(path):path="res://Assets/ui/modifiers/modifier.png"
  var image:=Image.load_from_file(ProjectSettings.globalize_path(path))
  if image==null or image.is_empty():return null
  image.generate_mipmaps()

@@ -2,8 +2,8 @@ extends Node2D
 ## Offline tree instances, retained by spatial chunk. Parent World supplies
 ## transforms. Camera changes only cull chunks and change the LOD opacity.
 const CONFIG := "res://data/scenarios/japan_1400/trees.json"
-const PROFILE := "res://assets/terrain/japan_canopy_profile.png"
-const ORIGINAL := "res://assets/terrain/japan_tree_crowns.png"
+const PROFILE := "res://Assets/terrain/japan_canopy_profile.png"
+const ORIGINAL := "res://Assets/terrain/japan_tree_crowns.png"
 const SHADER = preload("res://map/japan_canopy.gdshader")
 const CLASSIC = preload("res://map/tree_crown.gdshader")
 var new_canopy := true

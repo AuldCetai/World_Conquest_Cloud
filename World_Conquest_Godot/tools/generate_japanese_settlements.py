@@ -277,8 +277,8 @@ def preview(atlas, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--materials", type=Path, default=ROOT/"tools/art_sources/japanese_settlement_materials.jpg")
-    parser.add_argument("--output", type=Path, default=ROOT/"assets/graphics_lab/settlements_topdown.png")
+    parser.add_argument("--materials", type=Path, default=ROOT/"Assets/source_art/japanese_settlement_materials.jpg")
+    parser.add_argument("--output", type=Path, default=ROOT/"Assets/graphics_lab/settlements_topdown.png")
     parser.add_argument("--metadata", type=Path, help="Optional detailed blueprint report for an external QA directory")
     parser.add_argument("--preview", type=Path)
     args = parser.parse_args()

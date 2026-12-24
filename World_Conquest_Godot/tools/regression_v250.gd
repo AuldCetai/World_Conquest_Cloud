@@ -45,8 +45,8 @@ func verify() -> void:
 		if army.owner=="JASH":own=army;break
 	app._select_army(str(own.id));await settle()
 	check(not app._army_inspector.missing_image.visible and app._army_inspector.image.texture != null,"Japanese armies have an era image or a military woodcut fallback")
-	Army.art_catalog={Army.expected_art(1400,"East Asia"):"res://assets/ui/location_icons/terrain.png"}
-	check(Army.art_path(1400,"East Asia")=="res://assets/ui/location_icons/terrain.png","new army convention selects existing art")
+	Army.art_catalog={Army.expected_art(1400,"East Asia"):"res://Assets/ui/location_icons/terrain.png"}
+	check(Army.art_path(1400,"East Asia")=="res://Assets/ui/location_icons/terrain.png","new army convention selects existing art")
 	Army.art_catalog.clear()
 	var cap: String=app.state.countries.JASH.capital;app._select_province(cap);await settle()
 	var inspector: Control=app._province_inspector

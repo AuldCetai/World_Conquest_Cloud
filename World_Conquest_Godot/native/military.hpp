@@ -16,6 +16,7 @@
 #include "japan_units.hpp"
 #include "japan_dutch_settlement.hpp"
 #include "province_index.hpp"
+#include "mandate_effects.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -811,7 +812,7 @@ inline double recruitment_price(const json& w,const json& country,const std::str
     double gold=std::max(0,rule.gold-number(country,"recruitment_discount"));
     if(value_economy(w) && (japan_units::standard(type)||type=="matchlock"))gold+=type=="infantry"?2:type=="cavalry"?5:8;
     if(str(w,"id")=="japan_1400")gold*=std::max(0.,1.+.01*real(object(country,"jp_tech_effects"),"recruitment_cost_pct"));
-    return state_finance::price(w,tag,gold);
+    return state_finance::price(w,tag,gold*mandate_effects::hiring_multiplier(w,tag));
 }
 inline const char* recruitment_supply_blocker(const json& w,const json& country,const Unit& rule,double price,int men,int capacity) {
     if(real(country,"treasury")<price)return "Waiting for treasury funds.";

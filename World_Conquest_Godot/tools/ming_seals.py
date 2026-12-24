@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageColor
 from ming_survey import HERE, REALMS
 import sys
 def seals(font):
-    path=HERE/'assets/flags/countries'
+    path=HERE/'Assets/flags/countries'
     path.mkdir(parents=True,exist_ok=True)
     for i,(tag,title,capital,lon,lat,color,*_) in enumerate(REALMS):
         ink='#63201c' if i==0 else '#471d19'

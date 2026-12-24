@@ -7,7 +7,7 @@
     3000,
     2400
   ],
-  "atlas": "res://assets/terrain/japan_tree_crowns.png",
+  "atlas": "res://Assets/terrain/japan_tree_crowns.png",
   "atlas_grid": [
     4,
     4

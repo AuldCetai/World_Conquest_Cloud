@@ -43,7 +43,7 @@ static func add_country(document: Dictionary, tag: String, name: String, color: 
 		"primary_religion": religion.strip_edges() if not religion.strip_edges().is_empty() else "Unknown",
 		"continent": provinces[capital].get("continent", "Asia"), "starting_ruler": "Unknown", "capital_name": capital,
 		"capital": capital, "capital_province": capital, "capital_provinces": capitals, "nomadic": false,
-		"flag_texture": "res://assets/flags/countries/UNKN.png",
+		"flag_texture": "res://Assets/flags/countries/UNKN.png",
 		"historical_context": "Custom editor tag; flag uses unknown fallback unless an asset is installed."}
 	if map_id == "japan_1400":
 		country["scenario_only"] = ["japan_1400"]

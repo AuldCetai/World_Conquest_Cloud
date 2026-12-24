@@ -84,7 +84,7 @@ def main():
     args = parser.parse_args()
     if args.size < 256 or args.size > 2048:
         parser.error("--size must be between 256 and 2048")
-    output = args.project / "assets/terrain/ground_micro_detail.png"
+    output = args.project / "Assets/terrain/ground_micro_detail.png"
     metadata = args.project / "data/scenarios/japan_1400/ground_detail.json"
     image = generate(args.size, args.seed)
     if args.check:
@@ -95,9 +95,9 @@ def main():
         image.save(output, optimize=True, compress_level=9)
     manifest = {
         "schema": 1,
-        "texture": "res://assets/terrain/ground_micro_detail.png",
-        "land_mask": "res://assets/terrain/japan_1400_land_coverage.png",
-        "biome_mask": "res://assets/terrain/japan_1400_landscape_mask.png",
+        "texture": "res://Assets/terrain/ground_micro_detail.png",
+        "land_mask": "res://Assets/terrain/japan_1400_land_coverage.png",
+        "biome_mask": "res://Assets/terrain/japan_1400_landscape_mask.png",
         "world_tile_units": 16.0,
         "strength": 1.0,
         "seed": args.seed,

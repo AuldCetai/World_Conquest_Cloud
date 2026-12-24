@@ -2,8 +2,8 @@ extends RefCounted
 ## A single vertically scrollable reading order for both event text and decisions.
 ## The host owns the dialog, its lifetime and all native state changes.
 const Ink = preload("res://ui/title_style.gd")
-const ART := "res://assets/backgrounds/japan_events.png"
-const CHAIN_ART := "res://assets/backgrounds/japan_chains.png"
+const ART := "res://Assets/backgrounds/japan_events.png"
+const CHAIN_ART := "res://Assets/backgrounds/japan_chains.png"
 const CHAINS := ["HIST_SHOGUN","HIST_PORTUGUESE","HIST_UNIFICATION","WAR_SUPPLY","NOB_SUCCESSION","ECO_MARKET","POP_RELIEF","REL_IKKO","TEC_GUNSMITH","TEC_SILVER","DIP_HOSTAGE","DIP_MEDIATION"]
 const CATEGORIES := ["historical", "military", "nobility", "economy", "population", "religion", "technology", "disaster", "diplomacy"]
 const POSITIVE := Color("#a7dca4")
@@ -35,13 +35,13 @@ static func _art(parent: Control, category: String, narrow: bool, chain: String,
 	if (shiba >= 0 and shiba < 20) or (court >= 0 and court < 12):
 		var series := "court" if court >= 0 and court < 12 else "shiba"
 		var art := court if series == "court" else shiba
-		path = "res://assets/backgrounds/japan_%s_%d.png" % [series, floori(art/4.0)]
+		path = "res://Assets/backgrounds/japan_%s_%d.png" % [series, floori(art/4.0)]
 		index = art % 4
 		columns = 2
 		rows = 2
 		inset = 6
 	if regional>=0 and regional<36:
-		path = "res://assets/backgrounds/frontier_events_%d.png" % floori(regional/9.0)
+		path = "res://Assets/backgrounds/frontier_events_%d.png" % floori(regional/9.0)
 		index = regional % 9
 		columns = 3
 		rows = 3
@@ -212,7 +212,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 	var top: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
 	top.add_theme_constant_override("separation",14 if narrow else 22)
 	layout.add_child(top)
-	var offer_art := "res://assets/backgrounds/japan_dutch_%d.png" % clampi(int(item.get("offer_art",0)),0,2)
+	var offer_art := "res://Assets/backgrounds/japan_dutch_%d.png" % clampi(int(item.get("offer_art",0)),0,2)
 	if item.has("offer_art") and ResourceLoader.exists(offer_art):
 		var scene := TextureRect.new()
 		scene.name = "TradeEventArt"

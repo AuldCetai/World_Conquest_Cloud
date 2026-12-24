@@ -1,7 +1,7 @@
 extends MeshInstance2D
 ## Completed construction, grouped into world-space atlas meshes.
 ## Every type keeps its own reserved plots as other industries grow or close.
-const ATLAS := "res://assets/graphics_lab/building_objects.png"
+const ATLAS := "res://Assets/graphics_lab/building_objects.png"
 const THRESHOLDS := [1, 4, 10, 20]
 const RoadState = preload("res://map/road_development.gd")
 # Summit and projected snow apron in Japan's world coordinates.
@@ -510,7 +510,7 @@ func configure(value) -> void:
 		add_child(_lane_layer)
 		_smoke = MeshInstance2D.new()
 		_smoke.name = "WorkshopSmoke"
-		_smoke.texture = _data.load_texture("res://assets/terrain/sea_sky_noise.png")
+		_smoke.texture = _data.load_texture("res://Assets/terrain/sea_sky_noise.png")
 		_smoke.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		var smoke_material := ShaderMaterial.new()
 		smoke_material.shader = preload("res://map/workshop_smoke.gdshader")

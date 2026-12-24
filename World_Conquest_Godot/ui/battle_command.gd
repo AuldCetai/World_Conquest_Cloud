@@ -1,7 +1,7 @@
 extends RefCounted
 ## Compact Japanese command record, shared by the roster and army inspector.
 const Art = preload("res://ui/economy_style.gd")
-const PATH := "res://assets/ui/battle/commanders.png"
+const PATH := "res://Assets/ui/battle/commanders.png"
 static var _sheet: Texture2D
 static var _tiles: Dictionary = {}
 

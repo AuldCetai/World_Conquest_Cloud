@@ -68,7 +68,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	maximum_zoom = MapData.max_zoom_for(str(entry.id))
 	country_tags = playable_tags(data)
 	if entry.id=="japan_1400": household_traditions=Native.invoke("clan_origins",{"tags":country_tags}).get("entries",{})
-	prefix = "res://assets/campaign_previews/" + str(entry.id) + "/"
+	prefix = "res://Assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
 	custom_minimum_size = Vector2(900, 460)
 	if _preview_matches(entry):

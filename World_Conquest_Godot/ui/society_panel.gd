@@ -32,7 +32,7 @@ func configure(app: Control, result: Dictionary) -> void:
 			if group == "cultures":
 				var status := "Primary" if name == nation.get("primary_culture") else str(nation.get("culture_acceptance", {}).get(name, "Neutral"))
 				var state_row := HBoxContainer.new(); grid.add_child(state_row)
-				var icon := TextureRect.new(); icon.texture = app._texture("res://assets/ui/culture_status/" + status.to_lower() + ".png")
+				var icon := TextureRect.new(); icon.texture = app._texture("res://Assets/ui/culture_status/" + status.to_lower() + ".png")
 				icon.custom_minimum_size = Vector2(22,22); icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; icon.tooltip_text = status
 				state_row.add_child(icon); app._label(state_row,status)

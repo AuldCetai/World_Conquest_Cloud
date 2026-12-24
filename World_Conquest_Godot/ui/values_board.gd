@@ -1,6 +1,6 @@
 extends Control
 ## Static artwork; redraw only when values or layout change.
-const ART := "res://assets/backgrounds/values_renaissance_v273.png"
+const ART := "res://Assets/backgrounds/values_renaissance_v273.png"
 var values: Dictionary
 var axes: Array
 var labels: Array[String] = []

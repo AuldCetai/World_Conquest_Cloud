@@ -4,7 +4,7 @@ extends SceneTree
 ## Run with Godot --headless --script res://tools/bake_japan_canopy.gd
 const N := 128
 const MID := Vector2(63.5,63.5)
-const OUT := "res://assets/terrain/japan_canopy_profile.png"
+const OUT := "res://Assets/terrain/japan_canopy_profile.png"
 var rng := RandomNumberGenerator.new()
 var height := PackedFloat32Array()
 

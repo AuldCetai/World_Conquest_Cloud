@@ -51,10 +51,16 @@ static func open(app: Control, id: String) -> void:
   var row:=HBoxContainer.new();traits.add_child(row)
   var icon:=TextureRect.new();icon.texture=Modifiers.texture("character");icon.custom_minimum_size=Vector2(28,28);icon.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;row.add_child(icon)
   var label: Label=app._label(row,("Trained "+app._agent_role_name("adventurer",str(person.get("country",""))) if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()));label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-  label.tooltip_text={"marksman":"Talent: +1 Fire (maximum 6).","shock_specialist":"Talent: +1 Shock (maximum 6).","pathfinder":"Talent: +1 Maneuver (maximum 6).","besieger":"Talent: +1 Siege (maximum 6).","bold":"A bold temperament. Personality is descriptive for now.","patient":"A patient temperament. Personality is descriptive for now.","cautious":"A cautious temperament. Personality is descriptive for now.","resolute":"A resolute temperament. Personality is descriptive for now."}.get(str(trait_entry),("Trained "+app._agent_role_name("adventurer",str(person.get("country",""))) if str(trait_entry)=="trained_adventurer" else str(trait_entry).replace("_"," ").capitalize()))
+  var tip := trait_tooltip(str(trait_entry), label.text)
+  for control: Control in [row, icon, label]:
+   control.mouse_filter=Control.MOUSE_FILTER_STOP
+   control.tooltip_text=tip
  if person.get("traits",[]).is_empty():app._label(traits,"None recorded")
  var strip:=Modifiers.new();modifier_column.add_child(strip);strip.configure(app,"character",id)
  preload("res://ui/popup_layout.gd").show_body(body)
+
+static func trait_tooltip(id: String, caption: String) -> String:
+ return caption + "\n" + str({"marksman":"Talent: +1 Fire (maximum 6), already included in this general's skills.","shock_specialist":"Talent: +1 Shock (maximum 6), already included in this general's skills.","pathfinder":"Talent: +1 Maneuver (maximum 6), already included in this general's skills.","besieger":"Talent: +1 Siege (maximum 6), already included in this general's skills.","bold":"A bold temperament. Personality is descriptive for now.","patient":"A patient temperament. Personality is descriptive for now.","cautious":"A cautious temperament. Personality is descriptive for now.","resolute":"A resolute temperament. Personality is descriptive for now.","trained_adventurer":"Trained for exploration, colonization, claims, espionage and sabotage. Available assignments depend on local requirements.","trained_merchant":"Trained for market attraction, improving relations and local supply.","trained_priest":"Trained for conversion, reducing local unrest and improving infrastructure."}.get(id,"A recorded personal trait. No additional numerical effect is defined."))
 
 static func _column(parent: Control, title: String, width: float) -> VBoxContainer:
  var frame:=PanelContainer.new();frame.name=title;frame.custom_minimum_size.x=width;frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL;parent.add_child(frame)

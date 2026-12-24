@@ -3,6 +3,8 @@ const Native = preload("res://ui/native_campaign.gd")
 var app: Control
 var rules: Dictionary
 var cards: Dictionary = {}
+var pages: TabContainer
+var _day := -1
 const JAPAN_DESCRIPTIONS := {"crown": "Ruling house and kin", "nobility": "Warrior houses", "burghers": "Townspeople and merchants", "clergy": "Temples and shrines", "commoners": "Peasant households", "clansmen": "Local warrior families"}
 
 func configure(controller: Control) -> void:
@@ -11,22 +13,35 @@ func configure(controller: Control) -> void:
 	refresh()
 
 func refresh() -> void:
+	var selected := pages.current_tab if is_instance_valid(pages) else 0
 	for child: Node in get_children():
 		remove_child(child); child.queue_free()
 	cards.clear()
 	var primary_culture: String = str(app.state.countries.get(app.state.player_tag, {}).get("primary_culture", ""))
 	var nation: Dictionary = Native.invoke("society").get("nation", {})
 	custom_minimum_size = Vector2(660, 220)
-	var diet: Button = app._button(self, "Call diet", func():
-		await app._act("estate_action", {"action": "diet"})
-		refresh())
-	diet.tooltip_text = "25 gold, 5 prestige. Active estates: loyalty +10, power +3, non-Crown embellishment +3. Once per 365 days."
+	_day = int(app.state.get("day", 0))
+	pages = TabContainer.new()
+	pages.name = "EstatePages"
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	add_child(pages)
+	var overview := VBoxContainer.new()
+	overview.name = "Estates"
+	pages.add_child(overview)
+	var quests := VBoxContainer.new()
+	quests.name = "Quests"
+	pages.add_child(quests)
+	pages.current_tab = selected
+	var diet: Button = app._button(overview, "Call Diet", _open_diet)
+	diet.name = "CallDiet"
+	diet.tooltip_text = "Choose one timed Estate quest. Acceptance costs 25 gold and 5 prestige, modified by inflation/corruption; once per 365 days. Success grants the requesting estate +15 loyalty and the listed rewards. Failure loses estate loyalty and ruler legitimacy. Opening or cancelling is free."
 	var grid := GridContainer.new()
 	grid.name = "EstateGrid"
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
-	add_child(grid)
+	overview.add_child(grid)
+	preload("res://ui/estate_quests.gd").populate(app, quests, Native.invoke("estate_quests"), _open_diet)
 	var flavor: Dictionary = Native.read_json("res://data/content/world_systems.json").get("estate_flavor", {})
 	for group: String in ["estates", "foreign_estates"]:
 		var names: Array = nation.get(group, {}).keys()
@@ -36,15 +51,9 @@ func refresh() -> void:
 			var estate: Dictionary = nation[group][name]
 			if not estate.get("active", true) and group == "estates": continue
 			var kind := str(estate.get("type", name))
-			var frame := PanelContainer.new()
+			var frame := preload("res://ui/economy_style.gd").panel("card")
 			frame.custom_minimum_size.x = 320
 			frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var style := StyleBoxFlat.new()
-			style.bg_color = Color("#d8cdb5")
-			style.border_color = Color("#78634c")
-			style.set_border_width_all(1)
-			style.set_content_margin_all(9)
-			frame.add_theme_stylebox_override("panel", style)
 			grid.add_child(frame)
 			var card := VBoxContainer.new()
 			frame.add_child(card); cards[group + ":" + name] = card
@@ -100,7 +109,7 @@ func _stat(row: HBoxContainer, kind: String, value: String, description: String)
 	cell.tooltip_text = description
 	row.add_child(cell)
 	var emblem := TextureRect.new()
-	emblem.texture = app._texture("res://assets/ui/estate_stats/"+kind+".png")
+	emblem.texture = app._texture("res://Assets/ui/estate_stats/"+kind+".png")
 	emblem.custom_minimum_size = Vector2(24,24)
 	emblem.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -111,6 +120,29 @@ func _stat(row: HBoxContainer, kind: String, value: String, description: String)
 	label.add_theme_font_size_override("font_size",12)
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	return label
+
+func _process(_delta: float) -> void:
+	# Preserve estate controls and tab geometry across daily updates.
+	if is_visible_in_tree() and not app.get("_advancing") and _day != int(app.state.get("day", 0)):
+		_day = int(app.state.get("day", 0))
+		var quests: VBoxContainer = pages.get_child(1)
+		for child: Node in quests.get_children(): quests.remove_child(child); child.queue_free()
+		preload("res://ui/estate_quests.gd").populate(app, quests, Native.invoke("estate_quests"), _open_diet)
+		var country: Dictionary = app.state.countries.get(app.state.player_tag, {})
+		for key: String in cards:
+			var estate: Dictionary = country.get(key.get_slice(":", 0), {}).get(key.get_slice(":", 1), {})
+			for stat: String in ["power", "loyalty", "embellishment", "wealth"]:
+				var label: Label = cards[key].find_child(stat.capitalize() + "Value", true, false)
+				if label == null: continue
+				var value := float(estate.get(stat, 50 if stat == "loyalty" else 0))
+				label.text = "%.2f" % value if stat == "wealth" else "%.1f%%" % value
+				if stat == "loyalty":
+					label.add_theme_color_override("font_color", loyalty_color(value))
+					var equilibrium := float(estate.get("loyalty_equilibrium", 50))
+					label.get_parent().tooltip_text = "Loyalty\nEquilibrium: %.1f%%\nProjected monthly change: %+.2f percentage points.\nMonthly recovery is 15%% of the gap toward equilibrium." % [equilibrium, (equilibrium - value) * 0.15]
+
+func _open_diet() -> void:
+	app._after_day(self, func(): preload("res://ui/estate_quests.gd").open_diet(app, refresh))
 
 
 func _icon(definition: Dictionary) -> Texture2D:
@@ -136,4 +168,4 @@ func _picker(estate: String, kind: String, selected: Array) -> void:
 
 
 static func loyalty_color(value: float) -> Color:
-	return Color("#b91c1c") if value<33 else Color("#15803d") if value>66 else Color("#292316")
+	return Color("#e77561") if value<33 else Color("#b4df70") if value>66 else preload("res://ui/economy_style.gd").INK

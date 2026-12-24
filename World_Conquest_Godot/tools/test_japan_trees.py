@@ -32,10 +32,10 @@ def run(report=None):
     check(len(records)==manifest["count"] and np.isfinite(records).all(),"binary count and all floats finite")
     check(not manifest["provisional_without_roads"],"production dataset includes roads")
     for name,value in manifest["source_sha256"].items():
-        matches=list(SCENARIO.rglob(name))+list((ROOT/"assets/terrain").glob(name))
+        matches=list(SCENARIO.rglob(name))+list((ROOT/"Assets/terrain").glob(name))
         check(len(matches)==1 and sha(matches[0])==value,"source hash current: "+name)
     check(sha(SCENARIO/"trees.bin")==manifest["binary_sha256"],"binary digest")
-    atlas=ROOT/"assets/terrain/japan_tree_crowns.png"
+    atlas=ROOT/"Assets/terrain/japan_tree_crowns.png"
     check(sha(atlas)==manifest["atlas_sha256"],"atlas digest")
     check(manifest["lod_zoom"]==[5.5,8.0],"complementary tree/canopy LOD endpoints")
     covered=np.zeros(len(records),np.uint8)
@@ -82,10 +82,10 @@ def run(report=None):
     for name,geometry in protections.items():
         hits=shapely.STRtree(geometry).query(points,predicate="dwithin",distance=radius-.000001)
         check(hits.shape[1]==0,"no crown intersects "+name)
-    mask=np.asarray(Image.open(ROOT/"assets/terrain/japan_1400_landscape_mask.png"))
+    mask=np.asarray(Image.open(ROOT/"Assets/terrain/japan_1400_landscape_mask.png"))
     sampled=mask[np.minimum(mask.shape[0]-1,(records[:,1]*mask.shape[0]/2400).astype(int)),np.minimum(mask.shape[1]-1,(records[:,0]*mask.shape[1]/3000).astype(int))]
     check(np.all((sampled[:,0]>30)&(sampled[:,1]<46)&(sampled[:,3]>253)),"all trees follow forest cover, spare rice parcels, respect legal mask")
-    dem=np.asarray(Image.open(SCENARIO/"source_geography/japan_dem_z8.png"),dtype=np.float32)-12000.
+    dem=np.asarray(Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")),dtype=np.float32)-12000.
     def altitude(x,y):
         return dem[(y.astype(float)*dem.shape[0]/2400).astype(int),
                    (x.astype(float)*dem.shape[1]/3000).astype(int)]

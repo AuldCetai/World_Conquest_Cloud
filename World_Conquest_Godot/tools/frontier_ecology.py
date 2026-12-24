@@ -3,7 +3,9 @@ import math, struct, zlib
 from concurrent.futures import ThreadPoolExecutor
 from PIL import Image,ImageDraw,ImageFilter
 from scipy.ndimage import distance_transform_edt,gaussian_filter
+from pathlib import Path
 from frontier_survey import OUT, np, g, feature, GROUPS, polygons
+ART = Path(__file__).resolve().parents[1]/"Assets/terrain/frontier_sources"
 
 def pines():
     # A seamless top-down crown atlas. Each whorl has a different azimuth,
@@ -47,7 +49,7 @@ def pines():
             for dy in (-size,0,size):
                 if -52<x+dx<size+52 and -52<y+dy<size+52:
                     board.alpha_composite(sprite,(x+dx-52,y+dy-52))
-    board.resize((1024,1024),Image.Resampling.LANCZOS).save(OUT/'larch.png',optimize=True)
+    board.resize((1024,1024),Image.Resampling.LANCZOS).save(ART/'larch.png',optimize=True)
     print('Larches',len(coords))
 
 def surf():
@@ -133,7 +135,7 @@ def meadows():
             _,kind,x,y,w,angle,reach,phase=struct.unpack('<II6f',f.read(32))
             if kind<11:plot((x,y),w*.46+1.)
             elif 16<=kind<=23:plot((x,y),abs(reach)+.9)
-    mask.resize(size,Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(.34)).save(OUT/'glades.png',optimize=True)
+    mask.resize(size,Image.Resampling.BOX).filter(ImageFilter.GaussianBlur(.34)).save(ART/'glades.png',optimize=True)
 
 if __name__=='__main__':
     pines()

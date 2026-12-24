@@ -229,12 +229,7 @@ inline json religious_policy(json& w,const std::string& tag,const std::string& p
 inline json estate_action(json& w,const std::string& tag,const std::string& key,const std::string& action){
     auto& c=w["countries"][tag];const int day=static_cast<int>(num(w,"day",1));
     if(action=="diet"){
-        if(day<num(c,"last_diet",-365)+365)return result(false,"The next diet is not yet available (365-day cooldown).");
-        const double gold=state_finance::price(w,tag,25),prestige=state_finance::power(w,tag,5);
-        if(num(c,"treasury")<gold||num(c,"prestige")<prestige)return result(false,"A diet costs 25 gold and 5 prestige.");
-        c["treasury"]=state_finance::money(num(c,"treasury")-gold);reputation(w,tag,-prestige,0);c["last_diet"]=day;
-        for(const auto group:{"estates","foreign_estates"})for(auto& e:c[group].items())if(active(c,group,e.key(),e.value())){auto& v=e.value();v["loyalty"]=std::min(100.,num(v,"loyalty",50)+10);v["power"]=std::min(100.,num(v,"power")+3);if(!(std::string(group)=="estates"&&e.key()=="crown"))v["embellishment"]=std::min(100.,num(v,"embellishment",10)+3);}
-        estate_weights(c);return result(true,"Diet called: loyalty +10, power +3; non-Crown embellishment +3.");
+        return result(false,"Choose an Estate quest from the Diet before paying its cost.");
     }
     const auto colon=key.find(':');if(colon==std::string::npos)return result(false,"Choose an estate.");const auto group=key.substr(0,colon),name=key.substr(colon+1);
     if((group!="estates"&&group!="foreign_estates")||!obj(c,group).contains(name))return result(false,"Unknown estate.");auto& e=c[group][name];

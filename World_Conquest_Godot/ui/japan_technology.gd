@@ -1,12 +1,12 @@
 extends PanelContainer
-## Japanese campaign only. The simulation owns progress, eligibility and all rolls.
+## Shared technology presentation for every nation in the expanded campaign. The simulation owns progress, eligibility and all rolls.
 const Native = preload("res://ui/native_campaign.gd")
 const S = preload("res://ui/economy_style.gd")
 const Art = preload("res://ui/japan_technology_art.gd")
 const BRANCHES := ["military", "agriculture", "industry", "economy", "administration"]
 const SYMBOLS := ["army", "wheat", "anvil", "income", "culture"]
-const SPONSORS := {"court":["Court Sponsorship","economy","administration"],
-	"temple":["Temple Schools","agriculture","industry"],"clan":["Clan Patronage","military"]}
+const SPONSORS := {"court":["State Sponsorship","economy","administration"],
+	"temple":["Religious Schools","agriculture","industry"],"clan":["Military Patronage","military"]}
 const EFFECTS := {"agriculture_output_pct":"Agricultural output","army_attack_pct":"Army attack",
 	"army_defense_pct":"Army defense","army_morale_pct":"Army morale","army_upkeep_pct":"Army upkeep",
 	"building_cost_pct":"Construction cost","building_speed_pct":"Construction speed",
@@ -124,7 +124,7 @@ func _top(layout: VBoxContainer) -> void:
 	picker.item_selected.connect(func(index: int):
 		country = picker.get_item_metadata(index)
 		app._after_day(self,_reload.bind(true)))
-	picker.tooltip_text = "Compare clan knowledge. Only your own country can issue research orders."
+	picker.tooltip_text = "Compare national knowledge. Only your own country can issue research orders."
 	var title := _text(line,"Technology",25,S.INK,true)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flex(title,.9)
@@ -422,11 +422,12 @@ func _training_unlocks(id: String) -> PackedStringArray:
 		for other: String in unit.requires:
 			if id != other and entries.has(other):
 				also.append(entries[other].name_en)
-		var text := ("Foreign study    " if unit.foreign else "Recruit    ") + str(unit.name)
+		var generic_names := {"infantry":"Infantry", "light_infantry":"Light Infantry", "spearmen":"Spear Infantry", "pikemen":"Pikemen", "elite_infantry":"Elite Retainers", "archers":"Archers", "matchlock":"Matchlock Infantry", "musketeers":"Musketeers", "heavy_cavalry":"Heavy Cavalry", "mounted_gunners":"Mounted Gunners"}
+		var text := ("Foreign study    " if unit.foreign else "Recruit    ") + str(generic_names.get(str(unit.id), unit.name))
 		if not also.is_empty():
 			text += "  ·  Also needs " + " + ".join(also)
 		if not unit.get("buildings",[]).is_empty():
-			text += "  ·  Local " + " + ".join(unit.buildings)
+			text += "  ·  Local " + " + ".join(unit.buildings).replace("Yari School", "Spear School")
 		lines.append(text)
 	return lines
 
@@ -615,7 +616,7 @@ func _update_order() -> void:
 	if not info.get("alive",true):
 		action.text = "No territory"
 	elif not own:
-		action.text = "Viewing another clan"
+		action.text = "Viewing another nation"
 		estimate.text = "Read only"
 	elif selected in info.known:
 		action.text = "Discovered"

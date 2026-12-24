@@ -280,5 +280,45 @@
     "distance_authority_exponent": 4,
     "authority_recovery_per_day": 0.25,
     "authority_monthly_recovery_multiplier": 1.25
+  },
+  "estate_quests": {
+    "cooldown_days": 365,
+    "gold_cost": 25,
+    "prestige_cost": 5,
+    "loyalty_reward": 15,
+    "failure_loyalty": 15,
+    "failure_legitimacy": 10,
+    "types": {
+      "privilege": {
+        "duration_days": 365,
+        "reward": {
+          "gold": 30,
+          "prestige": 5
+        }
+      },
+      "development": {
+        "duration_days": 730,
+        "reward": {
+          "gold": 40,
+          "legitimacy": 5
+        }
+      },
+      "conversion": {
+        "duration_days": 730,
+        "reward": {
+          "gold": 35,
+          "prestige": 5,
+          "legitimacy": 5
+        }
+      },
+      "conquest": {
+        "duration_days": 1095,
+        "reward": {
+          "gold": 60,
+          "prestige": 10,
+          "legitimacy": 5
+        }
+      }
+    }
   }
 }

@@ -223,7 +223,7 @@ def prepare(scenario):
     for ax, ay, bx, by in exterior:
         for pen in pens.values():
             pen.line((project(ax, ay), project(bx, by)), fill='#17252b', width=1)
-    folder = ROOT / 'assets' / 'campaign_previews' / scenario['id']
+    folder = ROOT / 'Assets' / 'campaign_previews' / scenario['id']
     folder.mkdir(parents=True, exist_ok=True)
     for mode, img in images.items(): img.save(folder / (mode + '.png'), optimize=True)
     picks.save(folder / 'pick.png', optimize=True)

@@ -92,7 +92,7 @@ inline int relation(const json& w,const std::string& origin,const std::string& e
 inline json quote(const json& w,const std::string& tag,const json& company){
     const auto origin=text(company,"origin");const int opinion=relation(w,origin,tag);
     const double multiplier=(1.+std::max(0,-opinion)*.04+std::max(0.,num(obj(obj(w,"countries"),tag),"infamy"))*.05);
-    const double price=state_finance::money((men(company)/200.)*num(rules(w),"gold_per_regiment",10)*multiplier);
+    const double price=state_finance::money((men(company)/200.)*num(rules(w),"gold_per_regiment",10)*multiplier*mandate_effects::hiring_multiplier(w,tag));
     const auto cap=text(obj(obj(w,"countries"),tag),"capital");const auto& p=obj(obj(w,"provinces"),cap);
     const bool home=military_detail::national_land(p)&&text(p,"owner")==tag&&military_detail::controller(p)==tag;
     const bool listed=text(company,"employer").empty()&&men(company)>0&&pool_available(w,tag,text(company,"kind","ronin"));

@@ -116,7 +116,7 @@ func run() -> void:
 		check(app.theme.get_color("font_color","TooltipLabel")==Color.WHITE,"White tooltip text in both themes")
 	# Validate all replaceable environmental/stat/road SVG assets without changing campaign data.
 	for category: String in ["terrain","vegetation","weather","climate"]:
-		var folder: String="res://assets/ui/location_icons/"+category
+		var folder: String="res://Assets/ui/location_icons/"+category
 		for file: String in DirAccess.get_files_at(folder):
 			if not file.ends_with(".png"):continue
 			var image:=Image.new()

@@ -1,0 +1,54 @@
+VALIDATION v281 - Central Assets, global research and Mandate effects
+24 December 2026 | Not-main / Japan branch only
+
+Production: C++20 -O2 -DNDEBUG -static DLL, revision 281; Godot 4.7.2.
+Final build passes; AI registry still classifies 94 commands. Mandate prices,
+unrest and annual prestige use the same authoritative functions for AI/player.
+Focused native: 15 checks pass (tools/regression_v281.cpp,
+reports/v281_native.log). Zero/full/midpoint Mandate effects, unaffected outsider,
+authoritative recruitment and hired-company quotes, annual payout and duplicate
+prevention, serialization of derived effects and imperial-title transfer.
+
+Art/source audit: 685 assertions pass, primarily per-file checks, not 685 broad
+campaign simulations. 924 literal art references resolve with exact Linux-safe
+case; no missing runtime art references. All 4,399 image/font art files in this
+product are in Assets (historical screenshots excluded). Ten data/tools source
+images were relocated too. Offline Python source syntax passes. Research IDs,
+costs, effects, prerequisites and companion border data compare exactly with
+HEAD. Two research atlases retain 1536x1024 dimensions; capital badge is RGBA
+96x96. Source/log: tools/test_art_assets_v281.py, reports/v281_art_checks.log.
+Path inventory: reports/art_relocation_v281.json and v281_art_reference_audit.json.
+Previous JKUS/JNIT SVG URLs now point to their existing PNGs. The compatibility
+adapter also reads old saved asset prefixes without rewriting campaign state.
+
+Actual GUI: 24 checks, zero failures (tools/regression_ui_v281.gd,
+reports/v281_gui.log). Expanded Ming start, legacy saved URL normalization,
+retired flag URL, retained map scenery, capital star/tooltip/noncapital hiding,
+regional army painting/contained aspect/bounded height, paintings for all 120
+research entries, both global sheets, global training captions, Mandate left
+controls, shared reform cost, percent labels/conditional colour, exposed effects
+and viewport fit. Visually inspected screenshots: v281_capital_gui.png,
+v281_army_gui.png, v281_technology_gui.png, v281_mandate_gui.png.
+The screenshots exposed Japanese unit wording in unlock captions; corrected
+presentation aliases and three native research requirement captions, then
+rebuilt and repeated the GUI check successfully.
+
+Campaign integration: Ming, seed 235, 35 daily advances to day 36; three legitimate
+opening events; no calculation error. Raw day-36 save reloads under strict
+workforce and Estate quest validation and retains its active/resolved quest.
+Source/log: tools/regression_campaign_v281.gd, reports/v281_campaign.log.
+The expanded campaign's complete province dictionary compares exactly with HEAD:
+8,043 records unchanged, including geometry fields/IDs, population, ownership,
+links, cores/claims, terrain, markets and areas. Country asset URLs changed;
+structural geography did not. No new campaign/save format required.
+
+Final headless editor/import scan exits 0 without script errors. The isolated
+profile still reports the known root-certificate-store warning. No TLS handling
+was changed. GUI hardware is Intel Iris Xe Compatibility OpenGL 3.3, not GT510
+acceptance. Moving/recasing 4,000+ assets required a full one-time Godot import.
+No graphics budget or whole-game speed claim. Active research textures retain
+the previous atlas dimensions; capital badge adds 36 KiB raw RGBA before mipmaps.
+Unused old research sheets remain as source art and are not loaded by research.
+New atlases were made with built-in image_gen; exact prompts/paths are in
+reports/v281_art_provenance.json. The capital icon is a new antialiased geometric
+PNG; no existing picture was edited. No generated audio was added.

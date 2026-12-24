@@ -292,7 +292,7 @@
       "craft_levels": 0,
       "minimum_development": 5,
       "max_level": 1,
-      "icon_asset": "assets/ui/buildings/courthouse.png"
+      "icon_asset": "Assets/ui/buildings/courthouse.png"
     }
   },
   "initial_urban": 2000,

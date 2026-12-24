@@ -1,3 +1,99 @@
+PROJECT SENGOKU v281 - Central Assets, global research art and Mandate effects
+24 December 2026 | Not-main / Japan branch only
+
+All runtime art is under World_Conquest_Godot/Assets with exact uppercase A.
+The former assets tree and ten images from data/tools were relocated, including
+source elevation and regional texture inputs. Renderers, content, preview loaders
+and offline art producers use the new paths. Historical report screenshots and
+baseline manifests remain evidence outside the runtime asset directory. Existing
+saved flag URLs resolve through ui/asset_paths.gd without mutating saved state.
+The case-only move is recorded in Git for Linux/cloud checkouts. New checkouts or
+older local caches can require an asset import; the existing launcher does it.
+
+Army paintings fit completely inside their preview with preserved proportions.
+Capital provinces show a gold star beside the four environment icons. The badge
+follows legal capital ownership, is hidden by current FOW, and updates even when
+the rest of the selected province view remains cached.
+
+Technology names, descriptions, sponsorship and unlock captions use global terms.
+Two original High Renaissance-style atlases replace the Japanese-themed research
+paintings: Assets/backgrounds/global_research_1_v281.png and global_research_2_v281.png.
+They contain 40 paintings used by all 120 research entries. Both retain 1536x1024
+source dimensions and shared AtlasTextures. Research IDs, costs, dates, effects,
+prerequisites, sponsor IDs and companion border data remain unchanged. The star
+is a separate 96x96 antialiased geometric PNG. Built-in image_gen prompts and
+paths: reports/v281_art_provenance.json. No generated music or audio was added.
+
+Mandate: Great Wall, Landmarks and Imperial Works are at the bottom of the left
+column. Tributary flag buttons include liberty desire as a percentage; values
+below 50 are red, as requested. Reform buttons omit repeated costs; a line below
+the score states that every reform costs 75 Mandate. Current effects are in the
+score tooltip and the Emperor's national modifier list.
+
+The Emperor's effects interpolate continuously with Mandate, through shared
+native/mandate_effects.hpp. At 0: unrest +20, hired company and recruitment prices
++50%, no annual prestige bonus. At 100: unrest -5, no hiring/recruitment penalty,
+yearly prestige +5. At 50: unrest +7.5, hiring/recruitment +25%, yearly prestige
++2.5. Other nations are unaffected. Shared prices apply to player and AI; yearly
+prestige uses the existing once-per-year settlement receipt. Transfer of the
+imperial title redirects the effects immediately. Unrest remains clamped at zero.
+
+No geometry, province IDs, population, ownership or save-format change. Active
+research atlas GPU dimensions are unchanged; the new badge adds 36 KiB raw RGBA
+before mipmaps. Old unused research sources remain in Assets for provenance;
+only the two new sheets are used by the current research screen. No graphics
+budget was raised and no full-game speed improvement is claimed.
+Validation: reports/VALIDATION_V281.txt; BASELINE_V281.json.
+
+PROJECT SENGOKU v280 - Estate quests and unified Nation Management
+24 December 2026 | Not-main / Japan branch only
+
+The country selector combines North and South America under Americas. Character
+trait names and icons receive hover input and explain talents, personalities and
+agent training; numerical talent bonuses are already included in general skills.
+Tooltips retain white text.
+
+Nation Management and its nested tabs share the Finance gold/navy theme. All
+seven sections, their subtabs and data remain accessible in the stable window.
+Finance has fixed-width monthly gold amounts beside all five budget sliders,
+with detailed tooltips. These are native ledger line items, refreshed after a
+funding change commits. Development has no direct gold charge; taxation shows
+revenue after national modifiers and estate diversion, excluding incoming
+Shogunal tariffs. Other expenses remain in total upkeep; individual displayed
+lines round to cents. Descriptive breakdowns are produced only for Finance queries.
+
+Estates / Quests contains the existing Secret Objective plus active and recent
+Estate requests. Call Diet opens a bounded, scrollable picker. Opening/cancelling
+is free and does not reroll RNG. Acceptance pays 25 gold / 5 prestige, modified
+by inflation/corruption, starts the 365-day Diet cooldown, and permits one active
+quest per nation. Fresh native eligibility rejects obsolete or forged choices.
+The old unconditional Diet loyalty/power/embellishment boost is removed.
+
+Requests: grant a missing privilege (365 days); raise a named province's total
+development by one (730 days); convert 20 percentage points of an owned province
+(730 days); acquire legal ownership of a known neighbouring foreign province
+(1,095 days). Occupation alone does not count as conquest. Active basic and
+accepted foreign estates can issue requests. The requesting estate earns +15
+loyalty on success plus the listed gold/prestige/ruler-legitimacy reward. Failure
+loses 15 estate loyalty and 10 ruler legitimacy. Rewards/penalties settle once;
+completion on the deadline succeeds, expiration is the next day. Keep the last
+20 resolved requests per nation. Costs, times, rewards and penalties are editable
+in data/content/world_systems.json under estate_quests.
+
+Implementation: native/estate_quests.hpp and ui/estate_quests.gd. Native query:
+estate_quests. Acceptance: estate_action, action=diet, quest=<current offer id>.
+Secret Objectives retain their original event-system completion/reward handler;
+the Quests page only displays that existing state. AI uses the shared acceptance
+and privilege/conversion commands, preferring feasible domestic requests without
+starting wars solely for quests. Daily checking visits active quests, not every
+province; read-only quest queries preserve the visibility input cache. Estate
+controls remain retained while day changes update statistics and quest content.
+
+No map, province ID, population, asset-budget or save-format changes. Pre-quest
+saves remain valid; quests and deadlines persist in an optional version-1 model
+under the existing save format. Malformed quest saves are rejected explicitly.
+Validation: reports/VALIDATION_V280.txt and BASELINE_V280.json.
+
 PROJECT SENGOKU v279 - Cultural estates, capital emblems and regional paintings
 24 December 2026 | Not-main / Japan branch only
 
@@ -27,11 +123,11 @@ load and daily updates do not replay the starting grant.
 Artwork: three square 3x3 sheets contain 27 paintings (nine local military
 traditions, early/middle/late), covering all 38 land Regions and 114 Region/era
 combinations. Mixed Siberia & Steppe uses the army owner's culture for the
-steppe/forest distinction. Exact assets/ui/armies/<period>_<region>_army.png files
+steppe/forest distinction. Exact Assets/ui/armies/<period>_<region>_army.png files
 still override a shared painting. data/content/army_art.json controls the mapping.
 Era bounds remain early before 1480, middle 1480-1560, late after 1560.
 
-Province previews use assets/ui/terrain/<terrain>-<vegetation>.png everywhere.
+Province previews use Assets/ui/terrain/<terrain>-<vegetation>.png everywhere.
 Four new square paintings complete all 17 combinations in the current campaign:
 plains-jungle, plains-sparse, sea-zone-none and ocean-none. The frontier sheet
 remains used by nation selection. All new paintings were made with the built-in
@@ -529,7 +625,7 @@ Shared personnel and services:
 - 106 flat flags have vector masters, including 34 cleaned Japanese mon. Remove
   printed clan IDs, centre crests and improve contrast; preserve the original motifs.
   Detailed supplied heraldry and existing SVGs remain. These are stylized artwork,
-  not newly authenticated historical heraldry. Original assets/checksums are kept.
+  not newly authenticated historical heraldry. Original Assets/checksums are kept.
   Shared loading uses source-hash guards, mipmaps, bounded 256x171 vector uploads and
   a 32-entry cache. No runtime tracing. A Japanese raster flag gains about 0.03 MiB
   including mipmaps; wider existing raster/SVG sources keep their former behavior.
@@ -735,8 +831,8 @@ maximum-level roads remain inspectable and cannot be removed.
 Recruitment retains the province image and four environment icons. Sidebar
 Society hides Cultures while retaining Religion/Social status and their charts.
 Environment icons are detailed192px SVG sources, displayed at the existing
-30px size. Replace assets/ui/location_icons/<category>/<value>.svg directly.
-Estate and road artwork: assets/ui/estate_stats/ and assets/ui/roads/.
+30px size. Replace Assets/ui/location_icons/<category>/<value>.svg directly.
+Estate and road artwork: Assets/ui/estate_stats/ and Assets/ui/roads/.
 Offline reproducible vector generator: tools/generate_sidebar_icons.py.
 
 Validation: reports/VALIDATION_V253.txt; native GUI screenshots:japan_v253/.
@@ -886,14 +982,14 @@ No map/scenario geometry, budgets, campaign IDs or save envelope were changed.
 
 Province and selected-army details use separate, equally sized sidebars.
 The army panel lists only selected armies, their commanders and actions. Its
-136px artwork frame uses assets/ui/armies/<period>_<capital_region>_army.png,
+136px artwork frame uses Assets/ui/armies/<period>_<capital_region>_army.png,
 for example early_western_europe_army.png. Period cutoffs are listed above.
 Filename matching ignores case. Missing artwork displays its expected filename.
 
 The original plain Terrain/Army strength/Ownership(polygons)/Infrastructure
 selectors are removed. Former Terrain type is now Terrain; Vegetation is new.
 Terrain, vegetation, monthly weather and climate each have replaceable per-type
-SVG badges under assets/ui/location_icons/<category>/. Society/Religions keeps
+SVG badges under Assets/ui/location_icons/<category>/. Society/Religions keeps
 faith statistics and conversion, without the direct tolerance-policy buttons.
 Person ages display as integers without approximation markers or age caveats.
 

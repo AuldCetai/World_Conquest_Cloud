@@ -78,7 +78,8 @@ def main(cache):
         b = source[iy[row]+1,ix]*(1-fx) + source[iy[row]+1,ix+1]*fx
         result[row] = np.rint(a*(1-fy[row]) + b*fy[row] + 12000).clip(0,65535).astype(np.uint16)
     out = ROOT/"data/scenarios/japan_1400/source_geography"
-    image = out/"japan_dem_z8.png"
+    image = ROOT/"Assets/source_geography/japan_dem_z8.png"
+    image.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(result).save(image, optimize=True)
     meta = {"source":"Mapzen Terrain Tiles, public AWS Open Data", "registry":"https://registry.opendata.aws/terrain-tiles/",
             "attribution":"Global SRTM and GMTED2010 data courtesy of the U.S. Geological Survey. Global ETOPO1 data from NOAA. Terrain tiles processed by Mapzen.",

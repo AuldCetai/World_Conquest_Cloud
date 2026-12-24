@@ -56,8 +56,8 @@ func configure(data) -> void:
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var surface := ArrayMesh.new()
 	surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	var ground: Texture2D = data.load_texture("res://assets/terrain/japan_1400_ground.jpg")
-	var detail: Texture2D = data.load_texture("res://assets/terrain/ground_micro_detail.png")
+	var ground: Texture2D = data.load_texture("res://Assets/terrain/japan_1400_ground.jpg")
+	var detail: Texture2D = data.load_texture("res://Assets/terrain/ground_micro_detail.png")
 	if ground == null or detail == null: return
 	var paint := ShaderMaterial.new()
 	paint.shader = load(SURFACE) as Shader

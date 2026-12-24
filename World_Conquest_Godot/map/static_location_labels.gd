@@ -23,7 +23,7 @@ func build(overlay: Control, budget = null) -> void:
 	_province_cells.clear()
 	_area_cells.clear()
 	if font == null:
-		font = load("res://assets/fonts/Sekuya-Regular.ttf") as Font
+		font = load("res://Assets/fonts/Sekuya-Regular.ttf") as Font
 	var groups: Dictionary = {}
 	var height: float = font.get_height(BASE_PIXELS)
 	var ascent: float = font.get_ascent(BASE_PIXELS)

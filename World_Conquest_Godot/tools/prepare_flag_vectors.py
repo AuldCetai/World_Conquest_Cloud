@@ -43,9 +43,9 @@ def runs(image,color,japan=False):
    rects.append(box(first,y,x,y+1))
  return unary_union(rects) if rects else None
 def main():
- dest=ROOT/'assets/flags/vector';dest.mkdir(parents=True,exist_ok=True);records={}
+ dest=ROOT/'Assets/flags/vector';dest.mkdir(parents=True,exist_ok=True);records={}
  japan=json.loads((ROOT/'data/scenarios/japan_1400/map.json').read_text(encoding='utf-8-sig'))['countries']
- for src in sorted((ROOT/'assets/flags/countries').glob('*.png')):
+ for src in sorted((ROOT/'Assets/flags/countries').glob('*.png')):
   image=Image.open(src).convert('RGB');width,height=image.size;is_japan=src.stem in japan and src.stem.startswith('J');bg=image.getpixel((0,0));layers=[]
   if is_japan:image=image.quantize(colors=3).convert('RGB')
   colors=image.getcolors(32)

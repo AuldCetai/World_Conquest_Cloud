@@ -76,7 +76,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	construction.clear()
 	marches.configure(data)
 	set_process(false)
-	settlement_atlas = data.load_texture("res://assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
+	settlement_atlas = data.load_texture("res://Assets/graphics_lab/settlements_topdown.png") if data.scenario.get("id") == "japan_1400" else null
 	settlement_sites = data._read_json("res://data/scenarios/japan_1400/settlement_sites.json") if settlement_atlas != null else {}
 	_island_towns = {}
 	compact_towns = {}
@@ -103,7 +103,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 	if not font_path.is_empty() and ResourceLoader.exists(font_path):
 		font = load(font_path) as Font
 	for kind: String in ["location", "capital", "fort", "battle", "siege"]:
-		var path := "res://assets/graphics_lab/" + kind + ".png"
+		var path := "res://Assets/graphics_lab/" + kind + ".png"
 		var texture := data.load_texture(path)
 		if texture != null:
 			sprite_cache[kind] = texture
@@ -496,7 +496,7 @@ func build_economic_markers() -> void:
 	for id: String in data.province_ids:
 		if data.is_water(id): continue
 		var good := str(data.provinces[id].get("resource", "none"))
-		if not goods_textures.has(good): goods_textures[good] = data.load_texture("res://assets/ui/goods/" + good + ".png")
+		if not goods_textures.has(good): goods_textures[good] = data.load_texture("res://Assets/ui/goods/" + good + ".png")
 		if goods_textures[good] == null or not data.centers.has(id): continue
 		var point: Vector2 = data.centers[id]
 		var cell := Vector2i((point / GOODS_CELL).floor())

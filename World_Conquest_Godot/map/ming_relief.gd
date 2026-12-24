@@ -83,10 +83,10 @@ func configure(data) -> void:
 		return
 	_ink = ShaderMaterial.new()
 	_ink.shader = preload("res://map/ming_relief.gdshader")
-	_ink.set_shader_parameter("pattern", load("res://assets/terrain/sea_sky_noise.png"))
-	_ink.set_shader_parameter("groves", load("res://assets/terrain/forest_topdown_tile.png"))
-	_ink.set_shader_parameter("cropland", load("res://assets/terrain/fields_topdown_tile.png"))
-	_ink.set_shader_parameter("crowns", load("res://assets/terrain/japan_tree_crowns.png"))
+	_ink.set_shader_parameter("pattern", load("res://Assets/terrain/sea_sky_noise.png"))
+	_ink.set_shader_parameter("groves", load("res://Assets/terrain/forest_topdown_tile.png"))
+	_ink.set_shader_parameter("cropland", load("res://Assets/terrain/fields_topdown_tile.png"))
+	_ink.set_shader_parameter("crowns", load("res://Assets/terrain/japan_tree_crowns.png"))
 	_ink.set_shader_parameter("boughs", _brush("canopy.bin"))
 	_ink.set_shader_parameter("erosion", _brush("erosion.bin"))
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

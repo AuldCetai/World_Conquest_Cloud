@@ -12,7 +12,7 @@ func configure(host: Control, actions: Control) -> void:
 		button.set_meta("peasant_action",true)
 		button.custom_minimum_size=Vector2(44,44)
 		button.accessibility_name="Impress 100 peasants (Area)" if impress else "Call 200 core peasants"
-		button.icon=app._texture("res://assets/ui/army_actions/"+("impress" if impress else "levy")+".png")
+		button.icon=app._texture("res://Assets/ui/army_actions/"+("impress" if impress else "levy")+".png")
 		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
 func _process(_delta: float) -> void:
 	if not is_visible_in_tree() or app.state.is_empty():return

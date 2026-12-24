@@ -12,7 +12,7 @@ from japan_lake_water import lake_geometry, lake_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 SCENARIO = ROOT / "data/scenarios/japan_1400"
-OUT = ROOT / "assets/terrain"
+OUT = ROOT / "Assets/terrain"
 
 
 def seamless_noise(random, size, features):

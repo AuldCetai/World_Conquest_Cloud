@@ -173,7 +173,7 @@ def terrain_surface(sources, mask):
     import numpy as np
     from PIL import Image
     rows, columns = mask.shape
-    with Image.open(sources / "japan_dem_z8.png") as original:
+    with Image.open((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")) as original:
         grid = original.convert("F").resize((columns, rows), Image.Resampling.BOX)
     return np.where(mask, np.maximum(0., np.asarray(grid) - 12000.), 0.)
 
@@ -524,7 +524,7 @@ def main():
             controls.append({"tag": tag, "error_map_units": math.dist(projected, (actual["x"], actual["y"]))})
     output = {"schema": 1, "width": WIDTH, "height": HEIGHT, "world_rect": [0, 0, WIDTH, HEIGHT], "rivers": rivers,
         "lake_outlets": lake_outlets,
-        "provenance": {"reference_dataset": manifest["rivers"], "elevation_raster_sha256": sha(sources / "japan_dem_z8.png"),
+        "provenance": {"reference_dataset": manifest["rivers"], "elevation_raster_sha256": sha((Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")),
             "projection": manifest["projection"], "geometry_sha256": sha(args.scenario / "polygons.json"),
             "widths": "Cartographic display widths in map units, not measured river widths.",
             "lake_geometry_sha256": {path.name: sha(path) for path in lake_sources(args.scenario)},

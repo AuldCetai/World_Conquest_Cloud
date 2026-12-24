@@ -27,7 +27,7 @@ class WorldSystemsDataTests(unittest.TestCase):
             if not scenario.get('ready'):
                 continue
             with self.subTest(scenario=scenario['id']):
-                folder = ROOT / 'assets/campaign_previews' / scenario['id']
+                folder = ROOT / 'Assets/campaign_previews' / scenario['id']
                 manifest = json.loads((folder / 'index.json').read_text())
                 source = ROOT / scenario['map'].removeprefix('res://')
                 polygons = ROOT / scenario['polygons'].removeprefix('res://')

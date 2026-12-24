@@ -99,7 +99,7 @@ func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 	_mist.polygon = PackedVector2Array([bounds.position,Vector2(bounds.end.x,bounds.position.y),bounds.end,Vector2(bounds.position.x,bounds.end.y)])
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("res://map/tidal_mist.gdshader")
-	sky.set_shader_parameter("drift",load("res://assets/terrain/sea_sky_noise.png"))
+	sky.set_shader_parameter("drift",load("res://Assets/terrain/sea_sky_noise.png"))
 	_mist.material = sky
 	add_child(_mist)
 	_seabirds = _batch(art,false)

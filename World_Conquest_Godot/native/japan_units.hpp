@@ -70,9 +70,9 @@ inline bool firearm(std::string_view id) { const auto* u=find(id);return u && u-
 
 inline const char* requirement_name(std::string_view id) {
     if(id=="JP_MIL_01")return "Organized Military Musters";
-    if(id=="JP_MIL_04")return "Organized Yari Formations";
+    if(id=="JP_MIL_04")return "Organized Spear Formations";
     if(id=="JP_IND_04")return "Refined Smelting Practices";
-    if(id=="JP_MIL_03")return "Ashigaru Drill";
+    if(id=="JP_MIL_03")return "Infantry Drill";
     if(id=="JP_IND_03")return "Specialized Craft Workshops";
     if(id=="JP_ECO_03")return "Regional Merchant Agreements";
     if(id=="JP_MIL_07")return "Matchlock Adoption";
@@ -80,7 +80,7 @@ inline const char* requirement_name(std::string_view id) {
     if(id=="JP_MIL_08")return "Coordinated Combined-Arms Formations";
     if(id=="JP_ECO_07")return "Open Market Charters";
     if(id=="JP_MIL_02")return "Organized Field Provisioning";
-    if(id=="JP_MIL_06")return "Domain Army Organization";
+    if(id=="JP_MIL_06")return "Provincial Army Organization";
     if(id=="JP_IND_06")return "Coordinated Ironworking Centers";
     return "";
 }

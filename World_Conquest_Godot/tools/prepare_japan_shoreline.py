@@ -258,7 +258,7 @@ def bake(scenario):
     # All selected lakes are inland. Clipping them against province seams would
     # split Chuzenji in two and draw false banks along a shared border.
     lakes = shapely.orient_polygons(lake_geometry(scenario))
-    dem_file = scenario / "source_geography/japan_dem_z8.png"
+    dem_file = (Path(__file__).resolve().parents[1] / "Assets/source_geography/japan_dem_z8.png")
     dem = np.asarray(Image.open(dem_file), dtype=float) - 12000
     extent = (source["width"], source["height"])
     rings = []

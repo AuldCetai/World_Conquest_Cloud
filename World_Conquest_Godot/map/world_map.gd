@@ -441,7 +441,7 @@ func _begin_scenario(candidate: MapData) -> void:
 		_terra_incognita.mesh = surface
 		var ink := ShaderMaterial.new()
 		ink.shader = preload("res://map/korea_unknown.gdshader")
-		ink.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
+		ink.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 		var frame := data.uncharted_bounds
 		ink.set_shader_parameter("extent",Vector4(frame.position.x,frame.position.y,frame.end.x,frame.end.y))
 		_terra_incognita.material = ink

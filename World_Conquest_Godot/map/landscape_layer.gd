@@ -271,7 +271,7 @@ func _configure_rivers(source: Dictionary) -> void:
 	channels.append_array(detailed)
 	var water := ShaderMaterial.new()
 	water.shader = load(RIVER_SURFACE) as Shader
-	water.set_shader_parameter("pattern", data.load_texture("res://assets/terrain/sea_sky_noise.png"))
+	water.set_shader_parameter("pattern", data.load_texture("res://Assets/terrain/sea_sky_noise.png"))
 	var banks := water.duplicate() as ShaderMaterial
 	banks.set_shader_parameter("bank_pass", true)
 	# A stationary wet margin below the moving water. The true bank and

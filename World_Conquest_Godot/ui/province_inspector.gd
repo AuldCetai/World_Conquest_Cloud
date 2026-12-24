@@ -8,7 +8,7 @@ const Art = preload("res://ui/economy_style.gd")
 const INK := Color("#292316")
 const MUTED := Color("#685b41")
 const PREVIEW_HEIGHT := 136
-const ART_DIRECTORY := "res://assets/ui/terrain/"
+const ART_DIRECTORY := "res://Assets/ui/terrain/"
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 static var _texture_cache: Dictionary = {}
@@ -49,6 +49,7 @@ var _religions: VBoxContainer
 var _religion_rows: Dictionary = {}
 var _army_details: RichTextLabel
 var _environment_icons: Dictionary = {}
+var _capital_icon: TextureRect
 var _tooltip_catalog: Dictionary = {}
 var _title_rows: Dictionary = {}
 var _title_cache: Dictionary = {}
@@ -89,6 +90,7 @@ func show_army(army: Dictionary, own: bool) -> void:
 
 func show_province(view: Dictionary) -> void:
 	_ensure_ui()
+	_update_capital_icon(view.get("province", {}))
 	if view == _last_view and not _last_view.is_empty():
 		return
 	var province: Dictionary = view.get("province", {})
@@ -272,12 +274,20 @@ func _ensure_ui() -> void:
 	_tooltip_catalog = JSON.parse_string(FileAccess.get_file_as_string("res://data/content/location_icon_tooltips.json"))
 	for kind: String in ["terrain", "vegetation", "weather", "climate"]:
 		var icon := TextureRect.new()
-		icon.texture = _asset("res://assets/ui/location_icons/" + kind + ".png")
+		icon.texture = _asset("res://Assets/ui/location_icons/" + kind + ".png")
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		icon.custom_minimum_size = Vector2(30, 30)
 		icons.add_child(icon)
 		_environment_icons[kind] = icon
+	_capital_icon = TextureRect.new()
+	_capital_icon.name = "CapitalProvinceIcon"
+	_capital_icon.texture = _asset("res://Assets/ui/location_icons/capital.png")
+	_capital_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_capital_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_capital_icon.custom_minimum_size = Vector2(30, 30)
+	icons.add_child(_capital_icon)
+	_capital_icon.hide()
 	_title = _label("", 22, true)
 	_title.name = "ProvinceName"
 	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -687,15 +697,15 @@ func _update_preview(province: Dictionary) -> void:
 	if _missing_image==null:_missing_image=missing_art_label(_image)
 	_missing_image.visible=_image.texture==null
 	_missing_image.text="Missing texture\n"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
-	_missing_image.tooltip_text="res://assets/ui/terrain/"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
+	_missing_image.tooltip_text="res://Assets/ui/terrain/"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"
 	_image.tooltip_text = "%s · %s" % [terrain, vegetation]
 
 func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> void:
 	for kind: String in _environment_icons:
 		var value := str(province.get(kind, "Not simulated (TODO)"))
 		if prior.is_empty() or value != str(prior.get(kind, "Not simulated (TODO)")):
-			var path := "res://assets/ui/location_icons/"+kind+"/"+_art_token(value)+".png"
-			_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://assets/ui/location_icons/"+kind+".png")
+			var path := "res://Assets/ui/location_icons/"+kind+"/"+_art_token(value)+".png"
+			_environment_icons[kind].texture = _asset(path) if FileAccess.file_exists(path) else _asset("res://Assets/ui/location_icons/"+kind+".png")
 		elif kind != "weather" and kind != "climate":
 			continue
 		var definition: Dictionary = _tooltip_catalog.get(kind, {})
@@ -705,6 +715,14 @@ func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> 
 			var effects: Dictionary = province.weather_effects
 			_environment_icons[kind].tooltip_text += "\nTravel time x%.2f | Battle x%.2f | Production x%.2f\nSupply x%.2f | Field attrition +%.2f%%/day" % [effects.movement, effects.battle, effects.production, effects.supply, float(effects.attrition)*100]
 		if kind == "climate": _environment_icons[kind].tooltip_text += "\nSeason: " + str(province.get("season", "Unknown"))
+
+func _update_capital_icon(province: Dictionary) -> void:
+	if _capital_icon == null or host == null: return
+	var owner := str(province.get("owner", "Neutral"))
+	var id := str(province.get("id", ""))
+	var nation: Dictionary = host.state.get("countries", {}).get(owner, {})
+	_capital_icon.visible = not id.is_empty() and owner != "Neutral" and str(nation.get("capital", "")) == id and int(host.world_map.data.visibility.get(id, 0)) == 2
+	_capital_icon.tooltip_text = "Capital of " + str(nation.get("short_name", nation.get("name", "")))
 
 func _sync_titles(province: Dictionary) -> void:
 	var roles := {"Ownership": {str(province.get("owner", "Neutral")): {}}, "Cores": province.get("cores", {}), "Claims": province.get("claims", {})}
@@ -725,7 +743,7 @@ func _sync_titles(province: Dictionary) -> void:
 			if role == "Ownership" and tag != owner: row.add_child(_label("/"))
 			var button := Button.new()
 			button.custom_minimum_size = Vector2(50, 30)
-			button.icon = _asset("res://assets/flags/countries/" + tag + ".png")
+			button.icon = _asset("res://Assets/flags/countries/" + tag + ".png")
 			button.expand_icon = true
 			button.add_theme_constant_override("icon_max_width", 28)
 			if button.icon == null: button.text = tag
@@ -770,6 +788,7 @@ func set_image_theme(dark: bool) -> void:
 
 
 static func _asset(path: String) -> Texture2D:
+	path = preload("res://ui/asset_paths.gd").canonical(path)
 	if _texture_cache.has(path):
 		return _texture_cache[path] as Texture2D
 	var texture: Texture2D

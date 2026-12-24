@@ -39,7 +39,7 @@ func configure(value: MapData) -> void:
 		var water := ShaderMaterial.new()
 		water.shader = load(RIVER_SURFACE) as Shader
 		water.set_shader_parameter("estuary_fade", true)
-		water.set_shader_parameter("pattern", data.load_texture("res://assets/terrain/sea_sky_noise.png"))
+		water.set_shader_parameter("pattern", data.load_texture("res://Assets/terrain/sea_sky_noise.png"))
 		var banks := water.duplicate() as ShaderMaterial
 		banks.set_shader_parameter("bank_pass", true)
 		_add_river_mesh("KoreanBanks", channels, 1., .22, banks)

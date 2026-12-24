@@ -7,7 +7,7 @@ static func tile(sheet: String, slot: int, columns: int = 4, rows: int = 4) -> T
 	var key := "%s/%d" % [sheet,slot]
 	if tiles.has(key): return tiles[key]
 	if not sheets.has(sheet):
-		var path := "res://assets/backgrounds/japan_"+sheet+".png"
+		var path := "res://Assets/backgrounds/japan_"+sheet+".png"
 		var texture: Texture2D
 		if ResourceLoader.exists(path): texture = load(path) as Texture2D
 		if texture == null and FileAccess.file_exists(path):

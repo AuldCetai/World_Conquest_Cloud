@@ -466,7 +466,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
                 std::max(0.,60.-num(c,"stability",75.))*.5,
                 std::max(0.,num(object(c,"budget"),"taxation",50.)-50.)*.25,
                 disloyalty(c,rules),
-                world.contains("jp_research_month")?10.*num(object(c,"jp_tech_effects"),"unrest_points"):0.,
+                (world.contains("jp_research_month")?10.*num(object(c,"jp_tech_effects"),"unrest_points"):0.)+mandate_effects::unrest(world,tag),
                 japan && !player.empty() && tag!=player && !fighting.count(tag)});
         }
         return table;

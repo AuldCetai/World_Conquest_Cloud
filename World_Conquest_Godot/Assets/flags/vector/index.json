@@ -1,0 +1,539 @@
+{
+  "version": 1,
+  "raster_size": [
+    384,
+    256
+  ],
+  "flags": {
+    "ARAG.png": {
+      "source_sha256": "19e7a6fc18cc8d80311c7230e9540bb6e18425729233e93cc31ccce32c6a5ff9",
+      "vector": "Assets/flags/vector/ARAG.png",
+      "japanese_mon": false
+    },
+    "AUST.png": {
+      "source_sha256": "c22a6c50d7d80af41715a1733b361521a59b6d46e67705c2b90ba277cc25241e",
+      "vector": "Assets/flags/vector/AUST.png",
+      "japanese_mon": false
+    },
+    "AYUT.png": {
+      "source_sha256": "6691f9d55a8231584dc08a8e5615a64c6ad723f24e94b1e811127d1978409a66",
+      "vector": "Assets/flags/vector/AYUT.png",
+      "japanese_mon": false
+    },
+    "AZTE.png": {
+      "source_sha256": "2fd5590a7167c1bf364fc4cddbad9de7228354054f2449e3e89aa0ae750e4339",
+      "vector": "Assets/flags/vector/AZTE.png",
+      "japanese_mon": false
+    },
+    "BAHM.png": {
+      "source_sha256": "94c7a78fd6fae198197c9f8ffb407e036711d88b36b43412e33f38cfd653a71c",
+      "vector": "Assets/flags/vector/BAHM.png",
+      "japanese_mon": false
+    },
+    "BAVA.png": {
+      "source_sha256": "61b0af77d74f0f469bbb1c161a13551d48b7ddd1367ee2827301942665ec1395",
+      "vector": "Assets/flags/vector/BAVA.png",
+      "japanese_mon": false
+    },
+    "BENG.png": {
+      "source_sha256": "ed2efa6348b1ea48af8fcb6cf8b4d20e81d8a3c2bb79ecc107e8afb2e8780a13",
+      "vector": "Assets/flags/vector/BENG.png",
+      "japanese_mon": false
+    },
+    "BOHE.png": {
+      "source_sha256": "263e78a66d8e937f65e4f508ad5c48c2b02b2b047d231f6c855fd74ae6826bbd",
+      "vector": "Assets/flags/vector/BOHE.png",
+      "japanese_mon": false
+    },
+    "BRET.png": {
+      "source_sha256": "697e28be6498eaced8d9f83f93f04bd3d9b2b0715340ef14fcf3fe82d573bf06",
+      "vector": "Assets/flags/vector/BRET.png",
+      "japanese_mon": false
+    },
+    "BURG.png": {
+      "source_sha256": "4fb2c07c1c7ac6cb79e211a96f3a7853689cde542d12bd49e4b27084d521fb75",
+      "vector": "Assets/flags/vector/BURG.png",
+      "japanese_mon": false
+    },
+    "BYZA.png": {
+      "source_sha256": "71d75a2bc530817966413bdf5ceff1ec74600640dbdc8b3f3c6df91a68c4bd11",
+      "vector": "Assets/flags/vector/BYZA.png",
+      "japanese_mon": false
+    },
+    "CAST.png": {
+      "source_sha256": "220fc533e71740b388df5f2eaaa51900f7944558ec049504e7ee13636b27f096",
+      "vector": "Assets/flags/vector/CAST.png",
+      "japanese_mon": false
+    },
+    "CHAG.png": {
+      "source_sha256": "08f116d553760bac94bcca58196dec19c906599930d4f503915b18daa9443c3e",
+      "vector": "Assets/flags/vector/CHAG.png",
+      "japanese_mon": false
+    },
+    "CHIM.png": {
+      "source_sha256": "d4623293fdf10a74ef10abc58adcc98e22adb3527512087abd506f3f59b65c73",
+      "vector": "Assets/flags/vector/CHIM.png",
+      "japanese_mon": false
+    },
+    "CRIM.png": {
+      "source_sha256": "3c173b02ef41130e3a7af846f974dc1701fd4c7c28c359872943212d61f0f408",
+      "vector": "Assets/flags/vector/CRIM.png",
+      "japanese_mon": false
+    },
+    "DANM.png": {
+      "source_sha256": "88b37026624eb727b3e8a24599296bcf6bc9aada95089ceaf1a96a997f6b59de",
+      "vector": "Assets/flags/vector/DANM.png",
+      "japanese_mon": false
+    },
+    "DELH.png": {
+      "source_sha256": "94c7a78fd6fae198197c9f8ffb407e036711d88b36b43412e33f38cfd653a71c",
+      "vector": "Assets/flags/vector/DELH.png",
+      "japanese_mon": false
+    },
+    "EGYP.png": {
+      "source_sha256": "f324735fe7e757936473b7833bbea7009d686198f2e7f50619058eae5b6cd3e0",
+      "vector": "Assets/flags/vector/EGYP.png",
+      "japanese_mon": false
+    },
+    "ENGR.png": {
+      "source_sha256": "9898857ab51e0d2c7eab749e7cde22f638be486ab410559f1c8f5f7651855394",
+      "vector": "Assets/flags/vector/ENGR.png",
+      "japanese_mon": false
+    },
+    "ETHI.png": {
+      "source_sha256": "21e98e168c268258cedd14695e9f50b5e7ca641baec061ca272c69471d5a60bf",
+      "vector": "Assets/flags/vector/ETHI.png",
+      "japanese_mon": false
+    },
+    "FLOR.png": {
+      "source_sha256": "81c900bcb949be7b6d4d0cdf18e7fed4469ef95dfad3e4afc17890cc88cac5cd",
+      "vector": "Assets/flags/vector/FLOR.png",
+      "japanese_mon": false
+    },
+    "FRAN.png": {
+      "source_sha256": "5cd6b1f178733641d5918f4fe33c4303742315c7236dc2e747800b1853571270",
+      "vector": "Assets/flags/vector/FRAN.png",
+      "japanese_mon": false
+    },
+    "GENO.png": {
+      "source_sha256": "9898857ab51e0d2c7eab749e7cde22f638be486ab410559f1c8f5f7651855394",
+      "vector": "Assets/flags/vector/GENO.png",
+      "japanese_mon": false
+    },
+    "GOLD.png": {
+      "source_sha256": "7fc87e3ef2231bfb79debad8e1f66ceb8b685b7075ffefb0cf904ad9146c879f",
+      "vector": "Assets/flags/vector/GOLD.png",
+      "japanese_mon": false
+    },
+    "HAUD.png": {
+      "source_sha256": "264b929af7010c451a53476e215dc0a572da1c93312c4105114a1d7c7beefea8",
+      "vector": "Assets/flags/vector/HAUD.png",
+      "japanese_mon": false
+    },
+    "HORM.png": {
+      "source_sha256": "81c900bcb949be7b6d4d0cdf18e7fed4469ef95dfad3e4afc17890cc88cac5cd",
+      "vector": "Assets/flags/vector/HORM.png",
+      "japanese_mon": false
+    },
+    "HUNG.png": {
+      "source_sha256": "3ee2b4d90c16eae85d21dd60f52d7a3233a9c7707a488fe200a9254b571215c4",
+      "vector": "Assets/flags/vector/HUNG.png",
+      "japanese_mon": false
+    },
+    "INCA.png": {
+      "source_sha256": "161606c220cc50bc58b5f874616cafe04f0b64262221e2827e4e5bfe7c98b4f1",
+      "vector": "Assets/flags/vector/INCA.png",
+      "japanese_mon": false
+    },
+    "IREL.png": {
+      "source_sha256": "43de497fe01f7f21027aa9ccda6733a616b6bfe6444cad97b3c8bed1ce9ba832",
+      "vector": "Assets/flags/vector/IREL.png",
+      "japanese_mon": false
+    },
+    "JAIN.png": {
+      "source_sha256": "17b940a21af35eaff734e51a5d9c34f0d1125814b4ee4af8ce5267c96f303964",
+      "vector": "Assets/flags/vector/JAIN.png",
+      "japanese_mon": true
+    },
+    "JAKA.png": {
+      "source_sha256": "dde287d53908029cc841353e8e830b2ad21f19a84ed47a98eb6fc77edba71102",
+      "vector": "Assets/flags/vector/JAKA.png",
+      "japanese_mon": true
+    },
+    "JAND.png": {
+      "source_sha256": "2251f1f7b5ff5b7b9a0b37d8850b29f81fece2a1f4fcd4b34749dfd75bcda922",
+      "vector": "Assets/flags/vector/JAND.png",
+      "japanese_mon": true
+    },
+    "JAPA.png": {
+      "source_sha256": "6b52c032cb37979a777b14f1a646b8bdc014b5c710824ca31ea2494a18f51b6b",
+      "vector": "Assets/flags/vector/JAPA.png",
+      "japanese_mon": false
+    },
+    "JASH.png": {
+      "source_sha256": "148a0f116e76a7222810d6f2f25106c4a56360f3cb596fb20dcac70d249e83cd",
+      "vector": "Assets/flags/vector/JASH.png",
+      "japanese_mon": true
+    },
+    "JASN.png": {
+      "source_sha256": "1aafa9a6b76559bab21abeabfd407b3b7267071792e65586319ae69d669919af",
+      "vector": "Assets/flags/vector/JASN.png",
+      "japanese_mon": true
+    },
+    "JCHI.png": {
+      "source_sha256": "46dd621a49b1535132e43be17c45a6b2ce284bcca51266770119d6b1df08e13f",
+      "vector": "Assets/flags/vector/JCHI.png",
+      "japanese_mon": true
+    },
+    "JDAT.png": {
+      "source_sha256": "d20494ff1397c84f8d8b60b09e82ef9fbd7d9a3c9183b1345ce2ce97e9525e3a",
+      "vector": "Assets/flags/vector/JDAT.png",
+      "japanese_mon": true
+    },
+    "JHAT.png": {
+      "source_sha256": "4948b482bbaa84251eb0fced8a126f963c8f9f57d0e0d041f60805650d09d36e",
+      "vector": "Assets/flags/vector/JHAT.png",
+      "japanese_mon": true
+    },
+    "JHOS.png": {
+      "source_sha256": "738a3c3ab24d2d1c7bc3df2a67c51e6784b7c7bf1f6626be10eefc8967b377b4",
+      "vector": "Assets/flags/vector/JHOS.png",
+      "japanese_mon": true
+    },
+    "JIMA.png": {
+      "source_sha256": "86924102ae91bf6296eb7c0c39b27af88cad1ad5708a4136d8b91270841f19fa",
+      "vector": "Assets/flags/vector/JIMA.png",
+      "japanese_mon": true
+    },
+    "JISS.png": {
+      "source_sha256": "bd1d9af5a5ad3d0397af8085b085147b1e8b2a1e322228bf88405add774da389",
+      "vector": "Assets/flags/vector/JISS.png",
+      "japanese_mon": true
+    },
+    "JITO.png": {
+      "source_sha256": "0e9a64e037a4233373f29d72cfbfc6933dcae4d0d6b6a75a120d455bcf54d363",
+      "vector": "Assets/flags/vector/JITO.png",
+      "japanese_mon": true
+    },
+    "JKAM.png": {
+      "source_sha256": "ee46da089ffa4c67ee9663a68b302de332efdd0c0003fac3b3c96a86521d3d60",
+      "vector": "Assets/flags/vector/JKAM.png",
+      "japanese_mon": true
+    },
+    "JKIK.png": {
+      "source_sha256": "be1ed7e21004aefc3d724f215c48b691f5874b773e5f2aab7cf4e66251da5430",
+      "vector": "Assets/flags/vector/JKIK.png",
+      "japanese_mon": true
+    },
+    "JKON.png": {
+      "source_sha256": "4070de25ec09bce8b0fb956f94f9bccdf3afbae27ab5031769d5d63a306e350a",
+      "vector": "Assets/flags/vector/JKON.png",
+      "japanese_mon": true
+    },
+    "JKYO.png": {
+      "source_sha256": "08c5730b05959e54be13e92456185a70dc6973e89c249416dabdc163e6993ac4",
+      "vector": "Assets/flags/vector/JKYO.png",
+      "japanese_mon": true
+    },
+    "JMOG.png": {
+      "source_sha256": "1b020b2a1df4bb8ba16ac545862acaed824efa55a8268748184e8b9bbba7d48a",
+      "vector": "Assets/flags/vector/JMOG.png",
+      "japanese_mon": true
+    },
+    "JNAN.png": {
+      "source_sha256": "d57af12cdf32f8bbe7ce5ee3b32c99c6d7269eabc8200689968e568a8c468467",
+      "vector": "Assets/flags/vector/JNAN.png",
+      "japanese_mon": true
+    },
+    "JOGA.png": {
+      "source_sha256": "88c314cbb110ebe4e4f473edfedc148b4bf2ebddfae39b499a53ceb2493d4180",
+      "vector": "Assets/flags/vector/JOGA.png",
+      "japanese_mon": true
+    },
+    "JOSK.png": {
+      "source_sha256": "c33bf2cbd745e17a63b631e97145f05c03fc318e52f73a254a1cdf8a7f74bd91",
+      "vector": "Assets/flags/vector/JOSK.png",
+      "japanese_mon": true
+    },
+    "JOTM.png": {
+      "source_sha256": "072644a58d5432e321b494e51552321c7869f0505af75ed2fa2aa26b99377562",
+      "vector": "Assets/flags/vector/JOTM.png",
+      "japanese_mon": true
+    },
+    "JOUC.png": {
+      "source_sha256": "4d7042ca2566852460ba05d2681df2a31d18c41c1e540dd07ca4cf26a4f9baee",
+      "vector": "Assets/flags/vector/JOUC.png",
+      "japanese_mon": true
+    },
+    "JROK.png": {
+      "source_sha256": "f0cdcf8786d5269432cbdbbf6d257ff6ed3892054abdcd87705b9e70f263935d",
+      "vector": "Assets/flags/vector/JROK.png",
+      "japanese_mon": true
+    },
+    "JSAT.png": {
+      "source_sha256": "319fb6b3750de761b27bf88c23d6e714f4ea152e34b7afa04590bd256d69a313",
+      "vector": "Assets/flags/vector/JSAT.png",
+      "japanese_mon": true
+    },
+    "JSHM.png": {
+      "source_sha256": "689e87fd328b08997262453a10c046052b0836265d888afeea5b2b4d9feec1c0",
+      "vector": "Assets/flags/vector/JSHM.png",
+      "japanese_mon": true
+    },
+    "JSHN.png": {
+      "source_sha256": "0b59b4240d2582e7a2d0c1362a9c4eb7503e21be182c23299b9313472600883e",
+      "vector": "Assets/flags/vector/JSHN.png",
+      "japanese_mon": true
+    },
+    "JSIB.png": {
+      "source_sha256": "7b6da549b64b7ee7b66d065dce1d58e00127ea0e8f33bbf288f77d7cdb65bbdc",
+      "vector": "Assets/flags/vector/JSIB.png",
+      "japanese_mon": true
+    },
+    "JSOU.png": {
+      "source_sha256": "27e47fb74b78070088bfb5ba72748dced50aadf0a302364dbbbb650b78fb30ae",
+      "vector": "Assets/flags/vector/JSOU.png",
+      "japanese_mon": true
+    },
+    "JTAK.png": {
+      "source_sha256": "85cdbab9e22dc9159d743eb049c3f14371fad227ba91192e980976582a259d5e",
+      "vector": "Assets/flags/vector/JTAK.png",
+      "japanese_mon": true
+    },
+    "JTOG.png": {
+      "source_sha256": "aae8f5d200dbdc33c99c734b33b34da38256bd0bd970bdb52c4dc43e2bbc5947",
+      "vector": "Assets/flags/vector/JTOG.png",
+      "japanese_mon": true
+    },
+    "JTOK.png": {
+      "source_sha256": "845ef26b2f1c32a99424a6edbee21b401a0735c90e93ab66652464481a59bd0d",
+      "vector": "Assets/flags/vector/JTOK.png",
+      "japanese_mon": true
+    },
+    "JUES.png": {
+      "source_sha256": "f4b916c929ca6ce3561b8fe17e2d2a1030d0b17354647349ade6c0bb7e37b969",
+      "vector": "Assets/flags/vector/JUES.png",
+      "japanese_mon": true
+    },
+    "JUTS.png": {
+      "source_sha256": "3fb29dda4acf7868ba86fc41a10e146abd12b9d8dc197ee0ee1b3baeeb4d5d71",
+      "vector": "Assets/flags/vector/JUTS.png",
+      "japanese_mon": true
+    },
+    "JYAM.png": {
+      "source_sha256": "a0c9c43226f15b67f22b300891ac0531cb54f1b65065637d886ed7ce01553613",
+      "vector": "Assets/flags/vector/JYAM.png",
+      "japanese_mon": true
+    },
+    "KANM.png": {
+      "source_sha256": "c2f39e433b6ca152d7c7266df7b5644bb252ed06899c889b35401a4e7750b5e9",
+      "vector": "Assets/flags/vector/KANM.png",
+      "japanese_mon": false
+    },
+    "KHMR.png": {
+      "source_sha256": "84ac5c321eb4df227d3beac1b01e23ebe0d25c1ca5622ed6f92f296c2c7b63bb",
+      "vector": "Assets/flags/vector/KHMR.png",
+      "japanese_mon": false
+    },
+    "KONG.png": {
+      "source_sha256": "ca2626a74bb4855041d76e82c54c1f3fa9e6576dd0d8819a391c1d2c73cd1c13",
+      "vector": "Assets/flags/vector/KONG.png",
+      "japanese_mon": false
+    },
+    "KORE.png": {
+      "source_sha256": "43ae6d2d24d33232d464b4ce51fc6b9030e4a28bb60544f550d4b0af76f924bd",
+      "vector": "Assets/flags/vector/KORE.png",
+      "japanese_mon": false
+    },
+    "LITH.png": {
+      "source_sha256": "bf2407819b10620d76e0d3a34950d95e4d13dde76d2418baf6a695c5abe48186",
+      "vector": "Assets/flags/vector/LITH.png",
+      "japanese_mon": false
+    },
+    "MAJA.png": {
+      "source_sha256": "d572615f236aaeec34882f4597d898caa9f0a16d0a5752deb7c1857f0067bf13",
+      "vector": "Assets/flags/vector/MAJA.png",
+      "japanese_mon": false
+    },
+    "MALI.png": {
+      "source_sha256": "07fbdc39085a456736cab177ebb81db3a0d633142c95773979c6ed305e684a38",
+      "vector": "Assets/flags/vector/MALI.png",
+      "japanese_mon": false
+    },
+    "MAML.png": {
+      "source_sha256": "bcdfd95fc757488260e69d7a4e9fc39fb36755ea75c4eb03a31430d65b5fe2b7",
+      "vector": "Assets/flags/vector/MAML.png",
+      "japanese_mon": false
+    },
+    "MARI.png": {
+      "source_sha256": "fe898485122b85945911203aea6a1a32a8957d5d10017110f18716d55ffed74f",
+      "vector": "Assets/flags/vector/MARI.png",
+      "japanese_mon": false
+    },
+    "MAYA.png": {
+      "source_sha256": "d707eb4d7f478303dd043a3edec99bf7cdd99aed8419ee620e7c496d6237fa03",
+      "vector": "Assets/flags/vector/MAYA.png",
+      "japanese_mon": false
+    },
+    "MILN.png": {
+      "source_sha256": "9898857ab51e0d2c7eab749e7cde22f638be486ab410559f1c8f5f7651855394",
+      "vector": "Assets/flags/vector/MILN.png",
+      "japanese_mon": false
+    },
+    "MING.png": {
+      "source_sha256": "ad80fed4c7b5560a5dfba747fc6c73a44fc755ddd98f9281428abacc12ed0232",
+      "vector": "Assets/flags/vector/MING.png",
+      "japanese_mon": false
+    },
+    "MISS.png": {
+      "source_sha256": "425c030d6a04870c17c9efb6ad9ac74c8dcb24bc3f86df0563577030bf23b8f1",
+      "vector": "Assets/flags/vector/MISS.png",
+      "japanese_mon": false
+    },
+    "MOSC.png": {
+      "source_sha256": "ffd123d01ad79291d5f361b45abc73f2d3071275ff935ca33f5aada36c8a6ee4",
+      "vector": "Assets/flags/vector/MOSC.png",
+      "japanese_mon": false
+    },
+    "MUIS.png": {
+      "source_sha256": "70104f38b0b856d0b9ba18aa7403bb821b9857466327e6cd7c6a10117371db3b",
+      "vector": "Assets/flags/vector/MUIS.png",
+      "japanese_mon": false
+    },
+    "MUTP.png": {
+      "source_sha256": "5eb6cd287a1b221a8e7eb20411d3b832dd86aff7987fa286a8d122388e92c957",
+      "vector": "Assets/flags/vector/MUTP.png",
+      "japanese_mon": false
+    },
+    "NAPL.png": {
+      "source_sha256": "ad2540f470a961f9f2857e7dc7033317f263502a028e2e0e38b315a64fadf549",
+      "vector": "Assets/flags/vector/NAPL.png",
+      "japanese_mon": false
+    },
+    "NAVA.png": {
+      "source_sha256": "0f37fc05d29e6cb6b57b6fad5098788e97f109f797f18248af41aea36b24c8cc",
+      "vector": "Assets/flags/vector/NAVA.png",
+      "japanese_mon": false
+    },
+    "NEUT.png": {
+      "source_sha256": "e59c5901ce62785c5837af1b1f198bff75d60983971addf84e28a84e9c19454c",
+      "vector": "Assets/flags/vector/NEUT.png",
+      "japanese_mon": false
+    },
+    "NORG.png": {
+      "source_sha256": "a9542a84261d2da8e5fd0c922b12c38b44ad35f19fc29749ff2ae5b50127e867",
+      "vector": "Assets/flags/vector/NORG.png",
+      "japanese_mon": false
+    },
+    "NOVG.png": {
+      "source_sha256": "f879743aeafc1c59ee1bb92f3cf701134423c124a8974bfad55e391c6d262a22",
+      "vector": "Assets/flags/vector/NOVG.png",
+      "japanese_mon": false
+    },
+    "PAPA.png": {
+      "source_sha256": "537754bdb23b2a470fa1a566917280444b942a242366c7105d8dc5e8b01cde18",
+      "vector": "Assets/flags/vector/PAPA.png",
+      "japanese_mon": false
+    },
+    "POLN.png": {
+      "source_sha256": "c99c47d3701176c3f9d7e832cfe2af2e92d60388038c4b22436e24d5d409dca0",
+      "vector": "Assets/flags/vector/POLN.png",
+      "japanese_mon": false
+    },
+    "PORT.png": {
+      "source_sha256": "3934007210098ab036d3b2fba86c499ff8b57ca6c92c8966d3f372b1efbbc975",
+      "vector": "Assets/flags/vector/PORT.png",
+      "japanese_mon": false
+    },
+    "QARA.png": {
+      "source_sha256": "c2f39e433b6ca152d7c7266df7b5644bb252ed06899c889b35401a4e7750b5e9",
+      "vector": "Assets/flags/vector/QARA.png",
+      "japanese_mon": false
+    },
+    "RYUK.png": {
+      "source_sha256": "81c900bcb949be7b6d4d0cdf18e7fed4469ef95dfad3e4afc17890cc88cac5cd",
+      "vector": "Assets/flags/vector/RYUK.png",
+      "japanese_mon": false
+    },
+    "SAXO.png": {
+      "source_sha256": "9d1b9a49fca9544126a8d839a95a03023adcc05cd111cdbf4be034ae95b79fe2",
+      "vector": "Assets/flags/vector/SAXO.png",
+      "japanese_mon": false
+    },
+    "SCOT.png": {
+      "source_sha256": "bb73f94b695501062d2358d44c827a8b97ea8135c09d3d6034a06afe13b5cb2a",
+      "vector": "Assets/flags/vector/SCOT.png",
+      "japanese_mon": false
+    },
+    "SERB.png": {
+      "source_sha256": "31a95feb3e5c0c6250050ea97374388760f3dc2b9d4a4ee92de88c14e367be4d",
+      "vector": "Assets/flags/vector/SERB.png",
+      "japanese_mon": false
+    },
+    "SONG.png": {
+      "source_sha256": "4f73895e8f3bfbac7c20a17030c1660a1514999220285ca65a17de1145ff5011",
+      "vector": "Assets/flags/vector/SONG.png",
+      "japanese_mon": false
+    },
+    "SWAH.png": {
+      "source_sha256": "d9bf7fdd520a906601361fbf1b2d6c4227f8eaeab91805c53d7736259e50f84d",
+      "vector": "Assets/flags/vector/SWAH.png",
+      "japanese_mon": false
+    },
+    "SWED.png": {
+      "source_sha256": "d2b2825ae24f93521e92eaac5dde5d06889e6a12c7def238b07f1ba54436a33a",
+      "vector": "Assets/flags/vector/SWED.png",
+      "japanese_mon": false
+    },
+    "SWIZ.png": {
+      "source_sha256": "73623ea959c6018c4be4292fc2181dc5326d32498d0c2270155d05826a2360ac",
+      "vector": "Assets/flags/vector/SWIZ.png",
+      "japanese_mon": false
+    },
+    "TARA.png": {
+      "source_sha256": "81c900bcb949be7b6d4d0cdf18e7fed4469ef95dfad3e4afc17890cc88cac5cd",
+      "vector": "Assets/flags/vector/TARA.png",
+      "japanese_mon": false
+    },
+    "TEUT.png": {
+      "source_sha256": "e1163d42c921bec04d3922e3ee64677507527f12c1388b87f5780ad426714ed7",
+      "vector": "Assets/flags/vector/TEUT.png",
+      "japanese_mon": false
+    },
+    "TIMU.png": {
+      "source_sha256": "c2f39e433b6ca152d7c7266df7b5644bb252ed06899c889b35401a4e7750b5e9",
+      "vector": "Assets/flags/vector/TIMU.png",
+      "japanese_mon": false
+    },
+    "TLEM.png": {
+      "source_sha256": "ec983b31dd06f2fc10595712455a9c3628dd38dc043f0305652f83be5212314c",
+      "vector": "Assets/flags/vector/TLEM.png",
+      "japanese_mon": false
+    },
+    "TUNI.png": {
+      "source_sha256": "a18e56de59e290aa8012eb9f47d522539e552ef44208d407e1568064c4d3a539",
+      "vector": "Assets/flags/vector/TUNI.png",
+      "japanese_mon": false
+    },
+    "UNKN.png": {
+      "source_sha256": "0c14524af4715550b1a4fe62b58cf84e78a7fdfd4b5df1232b5cfb3866b6ad17",
+      "vector": "Assets/flags/vector/UNKN.png",
+      "japanese_mon": false
+    },
+    "VENE.png": {
+      "source_sha256": "7fc87e3ef2231bfb79debad8e1f66ceb8b685b7075ffefb0cf904ad9146c879f",
+      "vector": "Assets/flags/vector/VENE.png",
+      "japanese_mon": false
+    },
+    "VIJA.png": {
+      "source_sha256": "647a77a2ad4d2a6fa5ddf6b62e6010f30c74df0325f0ab9b702f2267d6a323e5",
+      "vector": "Assets/flags/vector/VIJA.png",
+      "japanese_mon": false
+    },
+    "WALL.png": {
+      "source_sha256": "8b19dd7329930af7fd686143b3a45f0f5062f3c730cff8ec680775d93452fcf8",
+      "vector": "Assets/flags/vector/WALL.png",
+      "japanese_mon": false
+    }
+  }
+}

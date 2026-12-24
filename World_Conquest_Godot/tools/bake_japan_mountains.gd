@@ -27,10 +27,10 @@ func bake() -> void:
 	surface.size = Vector2(viewport.size)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://tools/bake_japan_mountains.gdshader")
-	mat.set_shader_parameter("grit", load("res://assets/terrain/ground_micro_detail.png"))
-	mat.set_shader_parameter("noise_tex", load("res://assets/terrain/sea_sky_noise.png"))
-	mat.set_shader_parameter("land_coverage", load("res://assets/terrain/japan_1400_land_coverage.png"))
-	mat.set_shader_parameter("biome", load("res://assets/terrain/japan_1400_landscape_mask.png"))
+	mat.set_shader_parameter("grit", load("res://Assets/terrain/ground_micro_detail.png"))
+	mat.set_shader_parameter("noise_tex", load("res://Assets/terrain/sea_sky_noise.png"))
+	mat.set_shader_parameter("land_coverage", load("res://Assets/terrain/japan_1400_land_coverage.png"))
+	mat.set_shader_parameter("biome", load("res://Assets/terrain/japan_1400_landscape_mask.png"))
 	surface.material = mat
 	viewport.add_child(surface)
 	await process_frame

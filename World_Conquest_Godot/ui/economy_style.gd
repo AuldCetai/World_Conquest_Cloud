@@ -27,6 +27,15 @@ static func make_theme() -> Theme:
 		theme.set_color("font_shadow_color", type, Color(0.0, 0.0, 0.0, 0.75))
 		theme.set_constant("shadow_offset_y", type, 1)
 	theme.set_color("font_placeholder_color", "LineEdit", MUTED)
+	# Shared by Nation Management and its nested pages; content remains scrollable.
+	for type: String in ["TabContainer", "TabBar"]:
+		for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled", "tab_focus"]:
+			theme.set_stylebox(role, type, _plate({"tab_selected":"header", "tab_hovered":"button_hover", "tab_disabled":"disabled", "tab_focus":"button_pressed"}.get(role,"button")))
+		for role: String in ["font_selected_color", "font_unselected_color", "font_hovered_color", "font_focus_color"]:
+			theme.set_color(role, type, Color.WHITE)
+		theme.set_color("font_disabled_color", type, MUTED)
+		theme.set_font_size("font_size", type, 14)
+	theme.set_stylebox("panel", "TabContainer", _plate("section"))
 	theme.set_color("caret_color", "LineEdit", GOLD)
 	theme.set_color("selection_color", "LineEdit", Color("#6b5734"))
 	for type: String in ["Button", "OptionButton", "MenuButton"]:

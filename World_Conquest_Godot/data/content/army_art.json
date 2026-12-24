@@ -57,9 +57,9 @@
     "Baikal Mongol": "steppe"
   },
   "sheets": {
-    "early": "res://assets/ui/armies/early_regional_armies.png",
-    "middle": "res://assets/ui/armies/middle_regional_armies.png",
-    "late": "res://assets/ui/armies/late_regional_armies.png"
+    "early": "res://Assets/ui/armies/early_regional_armies.png",
+    "middle": "res://Assets/ui/armies/middle_regional_armies.png",
+    "late": "res://Assets/ui/armies/late_regional_armies.png"
   },
   "columns": 3,
   "rows": 3,

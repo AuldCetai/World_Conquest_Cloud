@@ -3,6 +3,7 @@
 #include "military.hpp"
 #include "country_actions.hpp"
 #include "japan_ronin_court.hpp"
+#include "estate_quests.hpp"
 namespace wc::actors { inline json decision(json&,const json&,const std::string&,const std::string&); }
 namespace wc {
 
@@ -143,7 +144,7 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
             }
         }
     }
-    if(disloyalty(c,nation_rules)>8&&num(c,"treasury")>80)ai_receipt(w,tag,"diet",systems::estate_action(w,tag,"","diet"));
+    estate_quests::ai(w,nation_rules,tag,holdings);
     if(num(c,"religious_unity",100)<85)for(const auto& policy:systems::obj(systems::rules(w),"religious_policies").items()){
         if(!object(c,"religious_modifiers").contains(policy.key())||num(c["religious_modifiers"][policy.key()],"expires_day",1e12)<=day){auto answer=systems::religious_policy(w,tag,policy.key(),false);ai_receipt(w,tag,"religion",answer);if(answer.value("ok",false))break;}
     }

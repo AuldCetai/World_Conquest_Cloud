@@ -11,7 +11,7 @@ func configure(host: Control, mandate: Dictionary) -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var painting := TextureRect.new()
 	painting.name = "MandateBackground"
-	painting.texture = app._texture("res://assets/backgrounds/mandate_of_heaven_v268.png")
+	painting.texture = app._texture("res://Assets/backgrounds/mandate_of_heaven_v268.png")
 	painting.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	painting.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	painting.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -48,22 +48,31 @@ func configure(host: Control, mandate: Dictionary) -> void:
 	var reforms := preload("res://ui/mandate_reforms.gd").new()
 	center.add_child(reforms)
 	reforms.configure(app, mandate, dialog, false)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	emperor.add_child(spacer)
 	if app.world_map._ming_heritage != null:
-		app._mandate_places(center, dialog, "Great Wall", app.world_map._ming_heritage.gates)
-		app._mandate_places(center, dialog, "Landmarks", app.world_map._ming_heritage.monuments)
+		app._mandate_places(emperor, dialog, "Great Wall", app.world_map._ming_heritage.gates)
+		app._mandate_places(emperor, dialog, "Landmarks", app.world_map._ming_heritage.monuments)
 		var works := VBoxContainer.new()
-		center.add_child(works)
-		app._button(center, "Imperial Works", func():
+		emperor.add_child(works)
+		app._button(emperor, "Imperial Works", func():
 			if works.get_child_count() == 0: app._imperial_works(works, dialog)
 			else: works.visible = not works.visible)
 	var subjects := column(columns, "Tributaries", "TributaryColumn", 1.1)
 	var tributaries: Array = mandate.get("tributaries", [])
 	if tributaries.is_empty(): text(subjects, "No tributaries")
 	for tag: String in tributaries:
-		app._nation_flag(subjects, tag)
+		var button: Button = app._nation_flag(subjects, tag)
 		var data: Dictionary = Native.invoke("diplomacy", {"country": tag})
 		var desire: Dictionary = data.get("liberty_desire", {})
-		text(subjects, "Liberty desire: %.1f%%" % desire.get("value", 0.))
+		var value := float(desire.get("value", 0.))
+		button.text += "  %.1f%%" % value
+		button.tooltip_text += "\nLiberty desire: %.1f%%" % value
+		button.custom_minimum_size.x = 0
+		button.clip_text = true
+		if value < 50.:
+			for role: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: button.add_theme_color_override(role, Color("#f2796e"))
 	var commands: Array = mandate.get("vassals", [])
 	if not commands.is_empty():
 		text(subjects, "Vassal commands")
@@ -93,6 +102,7 @@ func column(parent: Control, title: String, id: String, weight: float) -> VBoxCo
 	panel.add_child(scroll)
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.add_child(list)
 	text(list, title).add_theme_font_size_override("font_size", 20)
 	return list

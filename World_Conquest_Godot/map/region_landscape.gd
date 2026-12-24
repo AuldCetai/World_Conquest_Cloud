@@ -24,15 +24,15 @@ func configure(data) -> void:
 		Rect2(extent.position.x,sheet.end.y,extent.size.x,extent.end.y-sheet.end.y)]
 	_ocean = ShaderMaterial.new()
 	_ocean.shader = Ground
-	_ocean.set_shader_parameter("pattern",preload("res://assets/terrain/sea_sky_noise.png"))
+	_ocean.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 	_ocean.set_shader_parameter("sheet",data.background)
 	_ocean.set_shader_parameter("ambient_clouds",data.scenario.get("id","")!="japan_1400")
 	_ocean.set_shader_parameter("sheet_size",sheet.size)
 	material = _ocean
 	_terrain = _ocean.duplicate()
 	_terrain.set_shader_parameter("relief_tile",true)
-	_terrain.set_shader_parameter("groves",preload("res://assets/terrain/forest_topdown_tile.png"))
-	_terrain.set_shader_parameter("cropland",preload("res://assets/terrain/fields_topdown_tile.png"))
+	_terrain.set_shader_parameter("groves",preload("res://Assets/terrain/forest_topdown_tile.png"))
+	_terrain.set_shader_parameter("cropland",preload("res://Assets/terrain/fields_topdown_tile.png"))
 	_materials = [_ocean,_terrain]
 	for region: Dictionary in data.modules:
 		var plan: Dictionary = region.get("land_tiles",{})

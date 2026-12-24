@@ -36,7 +36,7 @@ try {
     $distribution = Join-Path $stage 'World Conquest'
     $game = Join-Path $distribution 'game'
     New-Item -ItemType Directory -Path $game | Out-Null
-    foreach ($directory in 'assets', 'data', 'editor', 'map', 'ui') {
+    foreach ($directory in 'Assets', 'data', 'editor', 'map', 'ui') {
         robocopy (Join-Path $project $directory) (Join-Path $game $directory) /E /XD configurations __pycache__ /XF *.wcport *.log *.tmp /R:2 /W:1 /NFL /NDL /NJH /NJS /NP
         if ($LASTEXITCODE -ge 8) { throw "Could not copy $directory." }
     }
@@ -83,7 +83,7 @@ beside Borders only. The music controls work on the title screen and in game.
     }
     # The portable launcher starts without the editor or PowerShell. All
     # soundtrack streams must therefore be available in the packaged cache.
-    foreach ($source in Get-ChildItem -LiteralPath (Join-Path $game 'assets/audio') -File) {
+    foreach ($source in Get-ChildItem -LiteralPath (Join-Path $game 'Assets/audio') -File) {
         if ($source.Extension -notin '.ogg','.wav') { continue }
         $info = Get-Content -LiteralPath ($source.FullName + '.import') -Raw
         $path = [regex]::Match($info, '(?m)^path="res://(\.godot/imported/[^"]+)"')

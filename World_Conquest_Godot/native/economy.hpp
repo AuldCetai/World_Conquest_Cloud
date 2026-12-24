@@ -967,7 +967,7 @@ inline double economy_military_upkeep(const json& world,const std::string& tag) 
     return std::ceil(sum-1.e-9);
 }
 
-inline json economy_totals(const json& world,const json& config,const std::string& tag,const json& summary=json(),double military_upkeep=-1.,const ProvinceIds* owned=nullptr) {
+inline json economy_totals(const json& world,const json& config,const std::string& tag,const json& summary=json(),double military_upkeep=-1.,const ProvinceIds* owned=nullptr,bool budget_details=false) {
     using namespace economy_detail;
     json snap,base=summary;
     if(base.is_null()) {snap=economy_snapshot(world,config);base=object(snap["owners"],tag);}
@@ -1005,6 +1005,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     if(num(country,"bankrupt_until",-1)>num(world,"day"))income*=.75;
     const double estate_diversion=economy_money(income*std::clamp(num(country,"estate_diversion_rate"),0.,1.));
     income=economy_money(income-estate_diversion);cost=economy_money(cost);
+    const double budget_revenue=income;
     // Inter-clan transfers are already assessed in gold. Do not levy tax or
     // estate diversion again, and do not inflate the outgoing tariff.
     if(japan && base.contains("shogun_tag")) {
@@ -1014,6 +1015,18 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     }
     json result={{"income",income},{"upkeep",cost},{"net",economy_money(income-cost)},{"trade",num(base,"trade")},
         {"gross",income},{"cost",cost},{"estate_diversion",estate_diversion},{"loan_interest",state_finance::interest(country)},{"debt",state_finance::debt(country)},{"inflation",num(country,"inflation")}};
+    // Only the Finance query requests descriptive line items. Daily/monthly
+    // settlement keeps its existing allocation cost and authoritative formulas.
+    if(budget_details){
+        const double army=military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.);
+        result["budget_lines"]={
+            {"army_maintenance",{{"amount",economy_money(state_finance::price(world,tag,army))},{"regiment_upkeep",military_upkeep},{"funding_multiplier",.25+budget("army_maintenance",75.)/100.},{"law_multiplier",num(country,"law_army_upkeep_multiplier",1.)},{"advisor_multiplier",num(country,"advisor_army_upkeep_multiplier",1.)}}},
+            {"cultural",{{"amount",economy_money(state_finance::price(world,tag,budget("cultural",25.)*std::max(1,count)/250.))}}},
+            {"diplomatic",{{"amount",economy_money(state_finance::price(world,tag,budget("diplomatic",25.)*std::max(1,count)/250.))}}},
+            {"development",{{"amount",0.}}},
+            {"taxation",{{"amount",budget_revenue},{"revenue_multiplier",.55+budget("taxation",50.)/100.},{"estate_diversion",estate_diversion}}}};
+        result["budget_provinces"]=std::max(1,count);
+    }
     if(japan){
         result["road_upkeep"]=num(base,"road_upkeep");
         result["road_local_trade"]=num(base,"road_local_trade");

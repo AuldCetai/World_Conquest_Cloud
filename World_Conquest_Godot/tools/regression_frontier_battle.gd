@@ -13,8 +13,8 @@ class Host extends Control:
 		{"id":"infantry","group":"infantry","code":"ASH","name":"Ashigaru"},
 		{"id":"cavalry","group":"cavalry","code":"CAV","name":"Mounted samurai"},
 		{"id":"artillery","group":"artillery","code":"ART","name":"Field artillery"}]}}
-	var map_catalog := {"countries":{"JASH":{"short_name":"Ashikaga","flag_texture":"res://assets/flags/countries/JASH.png"},
-		"JHOS":{"short_name":"Hosokawa","flag_texture":"res://assets/flags/countries/JHOS.png"}},"provinces":{"fixture":{"terrain":"Plains"}}}
+	var map_catalog := {"countries":{"JASH":{"short_name":"Ashikaga","flag_texture":"res://Assets/flags/countries/JASH.png"},
+		"JHOS":{"short_name":"Hosokawa","flag_texture":"res://Assets/flags/countries/JHOS.png"}},"provinces":{"fixture":{"terrain":"Plains"}}}
 	var textures := {}
 	func _label(parent: Control,title: String="") -> Label:
 		var label := Label.new()

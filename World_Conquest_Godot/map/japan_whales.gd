@@ -74,7 +74,7 @@ func _new_whale() -> Sprite2D:
 	sprite.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sprite.material = ShaderMaterial.new()
 	sprite.material.shader = SURFACE
-	sprite.material.set_shader_parameter("pattern",load("res://assets/terrain/sea_sky_noise.png"))
+	sprite.material.set_shader_parameter("pattern",load("res://Assets/terrain/sea_sky_noise.png"))
 	add_child(sprite)
 	return sprite
 

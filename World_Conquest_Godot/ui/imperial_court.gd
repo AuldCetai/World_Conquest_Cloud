@@ -38,7 +38,7 @@ func configure(host: Control) -> void:
 	name = "ImperialCourt"
 	app = host
 	dialog = get_parent() as AcceptDialog
-	painting = app._texture("res://assets/backgrounds/imperial_council.png")
+	painting = app._texture("res://Assets/backgrounds/imperial_council.png")
 	canvas.size = DESIGN
 	canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	add_child(canvas)

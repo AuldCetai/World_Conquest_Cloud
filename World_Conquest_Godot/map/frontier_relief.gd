@@ -2,9 +2,10 @@ extends Node2D
 ## Retained regional topography. The base mesh uses the same triangles as
 ## political fills, picking and fog. Shared material per survey sheet.
 const ROOT := "res://data/regions/frontier/"
+const ART := "res://Assets/terrain/frontier_sources/"
 const GROUND = preload("res://map/frontier_relief.gdshader")
 const WATER = preload("res://map/frontier_water.gdshader")
-const NOISE = preload("res://assets/terrain/sea_sky_noise.png")
+const NOISE = preload("res://Assets/terrain/sea_sky_noise.png")
 var _river_vertices := PackedVector2Array()
 var _river_uv := PackedVector2Array()
 var _river_colors := PackedColorArray()
@@ -19,10 +20,10 @@ func configure(data) -> void:
 	name = "FrontierRelief"
 	_coast()
 	var materials := {}
-	var branches := Image.load_from_file(ProjectSettings.globalize_path(ROOT+"larch.png"))
+	var branches := Image.load_from_file(ProjectSettings.globalize_path(ART+"larch.png"))
 	branches.generate_mipmaps()
 	var larch := ImageTexture.create_from_image(branches)
-	var ranges := Image.load_from_file(ProjectSettings.globalize_path(ROOT+"glades.png"))
+	var ranges := Image.load_from_file(ProjectSettings.globalize_path(ART+"glades.png"))
 	ranges.convert(Image.FORMAT_R8)
 	var clearings := ImageTexture.create_from_image(ranges)
 	var buckets := {}
@@ -32,7 +33,7 @@ func configure(data) -> void:
 			var id: String = sheet.id
 			var mat := ShaderMaterial.new()
 			mat.shader = GROUND
-			var bitmap := Image.load_from_file(ProjectSettings.globalize_path(ROOT+id+"_relief.png"))
+			var bitmap := Image.load_from_file(ProjectSettings.globalize_path(ART+id+"_relief.png"))
 			if bitmap == null or bitmap.is_empty():
 				push_error("Missing topography for " + id)
 				continue
@@ -42,8 +43,8 @@ func configure(data) -> void:
 			mat.set_shader_parameter("branches",larch)
 			mat.set_shader_parameter("glades",clearings)
 			_seasons.append(mat)
-			mat.set_shader_parameter("canopy",preload("res://assets/terrain/forest_topdown_tile.png"))
-			mat.set_shader_parameter("fields",preload("res://assets/terrain/fields_topdown_tile.png"))
+			mat.set_shader_parameter("canopy",preload("res://Assets/terrain/forest_topdown_tile.png"))
+			mat.set_shader_parameter("fields",preload("res://Assets/terrain/fields_topdown_tile.png"))
 			mat.set_shader_parameter("origin",Vector2(sheet.focus[0],sheet.focus[1]))
 			mat.set_shader_parameter("span",4.5 if id=="north" else 1.5)
 			mat.set_shader_parameter("northern",id=="north")

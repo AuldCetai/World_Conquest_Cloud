@@ -35,7 +35,7 @@ func configure(host: Control) -> void:
 	app=host;name="ArmyInspector";theme=preload("res://ui/campaign_style.gd").parchment_theme()
 	frame=PanelContainer.new();add_child(frame)
 	var border:=StyleBoxFlat.new();border.set_border_width_all(2);border.border_color=Color("#d9ad62");border.bg_color=Color("#b9a98a");frame.add_theme_stylebox_override("panel",border)
-	image=TextureRect.new();image.name="ArmyImage";image.custom_minimum_size.y=Province.PREVIEW_HEIGHT;image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;frame.add_child(image)
+	image=TextureRect.new();image.name="ArmyImage";image.custom_minimum_size.y=Province.PREVIEW_HEIGHT;image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;frame.add_child(image)
 	missing_image=Province.missing_art_label(image)
 	summary=app._label(self);summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var actions:=GridContainer.new();actions.columns=6;actions.name="ArmyActions";add_child(actions)
@@ -76,7 +76,7 @@ func configure(host: Control) -> void:
 		_recruit_rows[kind] = {"minus": minus, "plus": plus, "quantity": quantity}
 	_recruit_commit = app._button(_recruit_panel, "Queue Reinforcements", _queue_reinforcements, false)
 	_recruit_commit.name = "QueueReinforcements"
-	_recruit_commit.icon=app._texture("res://assets/ui/army_actions/recruit.png")
+	_recruit_commit.icon=app._texture("res://Assets/ui/army_actions/recruit.png")
 	_recruit_commit.expand_icon=true
 	_recruit_commit.add_theme_constant_override("icon_max_width",26)
 	_recruit_status = app._label(_recruit_panel)
@@ -89,7 +89,7 @@ func configure(host: Control) -> void:
 	for all_here in [false,true]:
 		var merge: Button=app._button(actions,"",func():app._merge_sidebar_armies(all_here),false)
 		merge.name="MergeAllArmies" if all_here else "MergeSelectedArmies"
-		merge.icon=app._texture("res://assets/ui/army_actions/merge_all.png" if all_here else "res://assets/ui/army_actions/merge.png")
+		merge.icon=app._texture("res://Assets/ui/army_actions/merge_all.png" if all_here else "res://Assets/ui/army_actions/merge.png")
 		merge.tooltip_text="Merge all own armies at this location" if all_here else "Merge selected armies"
 		merge.accessibility_name=merge.tooltip_text
 		merge.expand_icon=true;merge.add_theme_constant_override("icon_max_width",30)
@@ -225,8 +225,8 @@ static func expected_art(year: int,region: String) -> String:
 
 static func art_path(year: int,region: String) -> String:
 	if art_catalog.is_empty():
-		for file: String in DirAccess.get_files_at("res://assets/ui/armies"):
-			if file.get_extension().to_lower()=="png":art_catalog[file.to_lower()]="res://assets/ui/armies/"+file
+		for file: String in DirAccess.get_files_at("res://Assets/ui/armies"):
+			if file.get_extension().to_lower()=="png":art_catalog[file.to_lower()]="res://Assets/ui/armies/"+file
 	return str(art_catalog.get(expected_art(year,region),""))
 
 func show_selection(selected: Array) -> void:
@@ -267,7 +267,7 @@ func show_selection(selected: Array) -> void:
 		image.texture = Province._asset(path) if not path.is_empty() else preload("res://ui/army_art.gd").painting(int(app.state.date.year), region, art_culture)
 	missing_image.visible=image.texture==null
 	missing_image.text="Missing texture\n"+expected_art(int(app.state.date.year),region)
-	missing_image.tooltip_text="res://assets/ui/armies/"+expected_art(int(app.state.date.year),region)
+	missing_image.tooltip_text="res://Assets/ui/armies/"+expected_art(int(app.state.date.year),region)
 	image.tooltip_text="Army of "+tag+" | Capital region: "+region
 	frame.get_theme_stylebox("panel").border_color=Color("#d9ad62") if app.dark_theme else Color("#78634c")
 	_replenish.text=""
@@ -381,7 +381,7 @@ func _style_actions(actions: Control) -> void:
 	for button: Button in actions.get_children():
 		if button.has_meta("peasant_action"):continue
 		var key: String=keys[mini(index,keys.size()-1)]
-		button.icon=app._texture("res://assets/ui/army_actions/"+key+".png")
+		button.icon=app._texture("res://Assets/ui/army_actions/"+key+".png")
 		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
 		button.accessibility_name=button.text
 		button.tooltip_text=button.text
