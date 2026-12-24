@@ -260,9 +260,11 @@ func show_selection(selected: Array) -> void:
 	var path:=art_path(int(app.state.date.year),region)
 	var japanese: bool = app.state.military.has("unit_roster")
 	frame.show()
-	if path != image_path:
-		image_path = path
-		image.texture = Province._asset(path) if not path.is_empty() else null
+	var art_culture: String = str(app.state.countries.get(tag, {}).get("primary_culture", app.map_catalog.countries.get(tag, {}).get("primary_culture", "")))
+	var art_key := expected_art(int(app.state.date.year), region) + ":" + art_culture
+	if art_key != image_path:
+		image_path = art_key
+		image.texture = Province._asset(path) if not path.is_empty() else preload("res://ui/army_art.gd").painting(int(app.state.date.year), region, art_culture)
 	missing_image.visible=image.texture==null
 	missing_image.text="Missing texture\n"+expected_art(int(app.state.date.year),region)
 	missing_image.tooltip_text="res://assets/ui/armies/"+expected_art(int(app.state.date.year),region)

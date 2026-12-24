@@ -94,6 +94,7 @@ inline json clan_treaty_preview(const json& w,const std::string& a,const std::st
     if(a==b || neutral(a) || neutral(b) || sender.empty() || recipient.empty())return quote("Choose two clans.");
     if(sender.value("eliminated",false)||recipient.value("eliminated",false)||capital(w,a).empty()||capital(w,b).empty())
         return quote("Both clans need a seat of power.");
+    if(!diplomatic_knows(w,a,b))return quote(unknown_diplomatic_target);
     if(war(w,a,b))return quote("Conclude peace first.");
     if(gift){
         if(number(r,"opinion")>=200)return quote("Diplomatic ties are already at their maximum.");

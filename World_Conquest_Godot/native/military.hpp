@@ -1,5 +1,6 @@
 #pragma once
 #include "frontier.hpp"
+#include "diplomatic_knowledge.hpp"
 #include "sim_jobs.hpp"
 // Native C++17 campaign port. Source: v235 core/{manpower,movement,
 // military_logistics,campaign_combat,campaign_attrition,war_campaign}.py.
@@ -1318,6 +1319,7 @@ inline const char* military_war_blocker(const json& w,const std::set<std::string
                                         const std::string& attacker,const std::string& target) {
     using namespace military_detail;
     if(attacker==target||!players.count(attacker)||!players.count(target))return "Choose two active nations.";
+    if(!diplomatic_knows(w,attacker,target))return unknown_diplomatic_target;
     const auto first=root(w,attacker),second=root(w,target);
     if(first.empty()||second.empty())return "Cyclic or malformed subject hierarchy.";
     if(first==second)return "Cannot attack your subject hierarchy.";
@@ -1378,6 +1380,7 @@ inline json military_declare_war(json& w,const std::string& a,const std::string&
             }
             if(rel.is_object())rel.erase("access_until");
         }
+        diplomatic_encounter(w,x,y);diplomatic_encounter(w,y,x);
         rel["status"]="war";rel["non_aggression_until"]=0;
         break_clan_pact(w,rel,x,y);
         m["wars"][pair(x,y)]={{"a",std::min(x,y)},{"b",std::max(x,y)},{"attacker",x},{"defender",y},{"casus_belli",plan["cb"]},{"objective",plan["goal"][1]},{"objective_kind",plan["goal"][0]},{"declaration_id",id},{"active",true},{"start_day",day(w)},{"battle_score",0.},{"siege_score",0.},{"objective_score",0.},{"score",0.},{"last_month",day(w)/30},{"casualties",{{x,0},{y,0}}}};
@@ -1409,6 +1412,7 @@ inline json military_make_peace(json& w,const std::string& a,const std::string& 
 }
 
 inline json military_treaty(json& w,const std::string& a,const std::string& b,const std::string& action) {
+    if(!diplomatic_knows(w,a,b))return military_detail::result(false,unknown_diplomatic_target);
     if(military_detail::str(w,"id")=="japan_1400"){
         military_initialize(w);
         return military_detail::clan_treaty(w,a,b,action);

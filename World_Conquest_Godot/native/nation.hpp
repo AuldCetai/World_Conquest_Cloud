@@ -286,6 +286,7 @@ inline json nation_establish_subject(json& world,const json& rules,const std::st
 }
 inline json nation_subject_eligibility(const json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
     using namespace nation_detail;
+    if(!diplomatic_knows(world,overlord,subject))return result(false,unknown_diplomatic_target);
     auto key=overlord<subject?overlord+"|"+subject:subject+"|"+overlord;
     double opinion=num(object(object(object(world,"military"),"relations"),key),"opinion");
     auto strength=[&](const std::string& tag){double total=0.;for(const auto& p:object(world,"provinces"))if(owner(p)==tag)total+=1.+development(p);return total;};

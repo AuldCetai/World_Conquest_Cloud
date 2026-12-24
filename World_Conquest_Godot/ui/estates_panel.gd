@@ -3,7 +3,6 @@ const Native = preload("res://ui/native_campaign.gd")
 var app: Control
 var rules: Dictionary
 var cards: Dictionary = {}
-const JAPAN_NAMES := {"crown": "Ichimon", "nobility": "Buke", "burghers": "Machishu", "clergy": "Jisha", "commoners": "Hyakusho", "clansmen": "Kokujin"}
 const JAPAN_DESCRIPTIONS := {"crown": "Ruling house and kin", "nobility": "Warrior houses", "burghers": "Townspeople and merchants", "clergy": "Temples and shrines", "commoners": "Peasant households", "clansmen": "Local warrior families"}
 
 func configure(controller: Control) -> void:
@@ -15,7 +14,7 @@ func refresh() -> void:
 	for child: Node in get_children():
 		remove_child(child); child.queue_free()
 	cards.clear()
-	var frontier: bool = app.map_catalog.countries.get(app.state.player_tag,{}).get("region_pack","") == "frontier"
+	var primary_culture: String = str(app.state.countries.get(app.state.player_tag, {}).get("primary_culture", ""))
 	var nation: Dictionary = Native.invoke("society").get("nation", {})
 	custom_minimum_size = Vector2(660, 220)
 	var diet: Button = app._button(self, "Call diet", func():
@@ -49,11 +48,14 @@ func refresh() -> void:
 			grid.add_child(frame)
 			var card := VBoxContainer.new()
 			frame.add_child(card); cards[group + ":" + name] = card
-			var caption: Label = app._label(card, name.capitalize() if frontier else str(JAPAN_NAMES.get(name, name.capitalize())))
+			var estate_culture := primary_culture if group == "estates" else str(estate.get("culture", ""))
+			var title: String = preload("res://ui/estate_names.gd").caption(estate_culture, kind, kind.capitalize())
+			if group == "foreign_estates": title = estate_culture + " " + title
+			var caption: Label = app._label(card, title.strip_edges())
 			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
 			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
-			if frontier: caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize()))
+			if primary_culture != "Japanese": caption.tooltip_text = kind.capitalize() + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			var is_crown: bool=group=="estates" and name=="crown"
 			var stats := HBoxContainer.new()
 			stats.name = "EstateStats"
@@ -116,7 +118,8 @@ func _icon(definition: Dictionary) -> Texture2D:
 	return app._texture("res://" + path) if not path.is_empty() else null
 
 func _picker(estate: String, kind: String, selected: Array) -> void:
-	var body: VBoxContainer = app._dialog("Privileges — " + str(JAPAN_NAMES.get(estate,estate)))
+	var title: String = preload("res://ui/estate_names.gd").caption(str(app.state.countries.get(app.state.player_tag, {}).get("primary_culture", "")), kind, kind.capitalize()) if estate == kind else estate.capitalize()
+	var body: VBoxContainer = app._dialog("Privileges - " + title)
 	var catalog: Dictionary = rules.get("estate_privileges", {}).get(kind, {})
 	if catalog.is_empty(): app._label(body, "No privileges are authored for this estate yet.")
 	for key: String in catalog:

@@ -40,7 +40,11 @@ func _picker(id: String,title: String,nations: bool) -> OptionButton:
 	var label: Label=app._label(self,title);label.name=id+"Label"
 	var picker:=OptionButton.new();picker.name=id;picker.fit_to_longest_item=false;picker.size_flags_horizontal=SIZE_EXPAND_FILL;add_child(picker)
 	if nations:
+		var known: Dictionary = {}
+		for province_id: String in app.state.get("visibility", {}):
+			if int(app.state.visibility[province_id]) > 0: known[str(app.world_map.data.owner(province_id))] = true
 		for tag: String in app.state.countries:
+			if not known.has(tag): continue
 			if tag in ["Neutral",str(app.state.player_tag)] or app.state.countries[tag].get("eliminated",false):continue
 			var c: Dictionary=app.state.countries[tag]
 			_add(picker,str(c.get("short_name",c.get("name",tag))),tag)

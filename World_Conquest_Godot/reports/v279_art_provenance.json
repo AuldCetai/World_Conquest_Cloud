@@ -1,0 +1,42 @@
+﻿{
+  "provider": "Built-in image_gen",
+  "version": 279,
+  "interpretation": "9:9 square paintings; army cells retained in three 3x3 sheets without resampling or offline pixel edits.",
+  "assets": [
+    {
+      "key": "early",
+      "dest": "assets/ui/armies/early_regional_armies.png",
+      "prompt": "Create a production game-art contact sheet: exactly 3 columns by 3 rows, nine equally sized SQUARE paintings filling a square canvas, no gutters, no text, no borders. High Renaissance oil painting technique with restrained atmospheric light, natural faces, painterly detail, clear spacious composition, locally authentic clothing. Each panel shows a small group of 3-5 soldiers resting or mustering in an open natural landscape, with ample scenery, not crowded. This sheet depicts EARLY armies circa 1400-1479, no firearms, no buildings, no roads, no modern objects. Row 1 left to right: Japanese samurai and ashigaru with bows and spears; Joseon Korean soldiers in period helmets with bows and polearms; Ming Chinese soldiers in early Ming lamellar armor with spears and bows. Row 2: Mongol steppe horsemen with composite bows; Siberian indigenous forest warriors with fur-trimmed clothing and spears; Philippine island warriors with shields and spears among coastal tropical vegetation. Row 3: Vietnamese soldiers with spears and crossbows in humid hills; Ryukyuan island retainers with modest armor, bows and spears; indigenous Taiwan warriors in woven garments with spears and bows. Each painting must occupy exactly its own ninth of the square canvas, with subjects kept comfortably away from its cell edges. No writing or symbols resembling letters."
+    },
+    {
+      "key": "middle",
+      "prompt": "A square production game-art contact sheet, exactly 3 columns by 3 rows of nine equally sized square paintings, no gutters, no captions or borders. High Renaissance oil painting technique, natural lighting, restrained colors, ample landscape, small relaxed groups of 3-5 historically inspired soldiers with authentic local dress, NOT crowded, subjects inset from cell edges. MIDDLE era 1480-1560. All open countryside, NO buildings or roads or modern objects. Row 1: Japanese samurai and ashigaru with spear, bow and an early matchlock; Joseon Korean archers with polearm soldiers; Ming Chinese soldiers with lamellar armor, spears and a simple matchlock. Row 2: Mongol cavalry with composite bows; indigenous Siberian warriors in fur-trimmed garments with spears and bows; Philippine island warriors with shields, spears and swords in tropical coast. Row 3: Vietnamese troops with crossbows and spears in humid hills; Ryukyuan retainers with modest armor, spear and bow; indigenous Taiwan warriors in woven garments with spears and bows. Nine DISTINCT scenes, strictly equal square cell layout. No writing.",
+      "dest": "assets/ui/armies/middle_regional_armies.png"
+    },
+    {
+      "key": "late",
+      "prompt": "A square production game-art contact sheet, exactly 3 columns by 3 rows of nine equally sized square paintings, no gutters, no captions or borders. High Renaissance oil paintings with expressive natural light and clear painterly detail. Three to five soldiers in each spacious scene, resting in open natural landscape, with locally appropriate clothing. LATE era 1561-1603. No buildings, roads or modern objects, no crowded formations, keep figures inset from cell edges. Row 1: late Sengoku Japanese samurai and ashigaru, cuirass, yari and matchlock; Joseon Korean troops in brigandine with bows and early matchlocks; late Ming Chinese soldiers with brigandine armor, polearms and matchlocks. Row 2: Mongolian mounted archers with composite bows; indigenous Siberian forest warriors in fur-trimmed coats with bows and spears; Philippine island warriors with local shields, swords and a simple early matchlock. Row 3: Vietnamese soldiers with spears and early matchlock in green hills; Ryukyuan island retainers with bows and spears; indigenous Taiwan warriors in woven garments, with spears and bows. Exactly nine independent square compositions. No writing.",
+      "dest": "assets/ui/armies/late_regional_armies.png"
+    },
+    {
+      "key": "plains-jungle",
+      "prompt": "Square game province landscape painting. High Renaissance oil painting style, tranquil atmospheric light, nuanced natural detail, composition akin to a fine painted Japanese province landscape. Flat PLAINS covered in tropical JUNGLE: broad flat green forest, lush canopy, distant low mist, a natural stream. Exactly two small deer in foreground as part of landscape, not dominating. No people, buildings, roads, text or borders. Spacious, believable flat terrain; not mountains.",
+      "dest": "assets/ui/terrain/plains-jungle.png"
+    },
+    {
+      "key": "plains-sparse",
+      "prompt": "Square game province landscape painting, High Renaissance oil painting style and subtle natural atmospheric light, compatible with painted Japanese province views. Open flat PLAINS with SPARSE vegetation, patches of dry grass, bare earth, a few widely spaced small shrubs and distant low horizon. One or two small steppe antelopes. No people, buildings, roads, text, borders, prominent mountains, or crowded objects. Spacious calm landscape.",
+      "dest": "assets/ui/terrain/plains-sparse.png"
+    },
+    {
+      "key": "sea-zone-none",
+      "prompt": "Square game province landscape painting in High Renaissance oil painting style, compatible with painted Japanese landscapes. Coastal SEA ZONE with open calm blue-green water dominating, gentle currents, a distant low natural rocky coast and soft clouds. Two small sea birds in flight, no other animals. No vegetation in the main view, no people, boats, ships, roads, buildings, text or borders. Spacious natural seascape.",
+      "dest": "assets/ui/terrain/sea-zone-none.png"
+    },
+    {
+      "key": "ocean-none",
+      "prompt": "Square game province landscape painting in High Renaissance oil painting style, compatible with painted Japanese landscapes. Deep OCEAN without any visible land or vegetation. Gently swelling dark blue sea stretching to a soft horizon, luminous distant clouds and subtle sunlit waves, two small seabirds. No people, boats, ships, roads, buildings, text or borders. Spacious atmospheric open seascape.",
+      "dest": "assets/ui/terrain/ocean-none.png"
+    }
+  ]
+}

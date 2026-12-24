@@ -261,6 +261,8 @@ inline json intelligence_update(json& world,const std::string& observer="",bool 
     auto known=strings(array(s,"known")),before=known,old_visible=strings(old);
     const bool ti=terra_incognita(world);
     if(!flag(s,"initialized")) {
+        const auto group=str(object(world,"starting_chart_groups"),tag,"");
+        for(const auto& id:array(object(world,"starting_shared_charts"),group))if(id.is_string())known.insert(str(id));
         if(ti) {
             auto cap=capital(world,tag);auto home=str(object(ps,cap),"region","");std::set<std::string> regions={home};
             for(const auto& r:array(object(world,"initial_visibility"),home))regions.insert(str(r));

@@ -7,7 +7,7 @@ inline bool operation(const std::string& type){return type=="assassinate_ruler"|
 inline double chance(const json& w,const std::string& person,const std::string& target){const auto& actor=obj(obj(obj(w,"people"),"records"),person);const auto& ruler=obj(obj(obj(w,"people"),"records"),text(obj(obj(obj(w,"countries"),target),"household_people"),"ruler"));return std::clamp(.3+.07*num(obj(actor,"skills"),"military")-.025*num(obj(ruler,"skills"),"military"),.1,.85);}
 inline std::string block(const json& w,const std::string& tag,const std::string& type,const std::string& target){
  const auto& c=obj(obj(w,"countries"),target);if(target==tag||target=="Neutral"||c.empty()||num(c,"governed_territories")<=0)return "Choose another active country.";
- const auto capital=text(c,"capital");if(capital.empty()||!intelligence_explored(w,capital,tag))return "Explore the target capital first.";
+ if(!diplomatic_knows(w,tag,target))return unknown_diplomatic_target;
  const auto& own=obj(obj(w,"countries"),tag);if(num(obj(own,"agent_operation_days"),type+":"+target,-10000)+365>num(w,"day"))return "This mission against this country is available once per year.";
  const double required=type=="assassinate_ruler"?60.:type=="steal_technology"?25.:0.;
  if(num(obj(own,"spy_networks"),target)<required)return "Requires a spy network of "+std::to_string(int(required))+" in the target country.";

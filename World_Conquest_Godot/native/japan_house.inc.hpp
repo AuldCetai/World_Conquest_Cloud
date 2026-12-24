@@ -252,6 +252,7 @@ inline bool local_match(const json& w,const string& t){
     return true;
 }
 inline string marriage_block(const json& w,const string& t,const string& other){
+    if(other!="local"&&!diplomatic_knows(w,t,other))return unknown_diplomatic_target;
     if(!japan(w)||!active(seat(w,t))||clan(w,t).empty())return "This action requires an active Japanese clan.";
     auto id=bachelor(w,t);
     if(id.empty())return "The ruler or heir must be at least 18 and single.";

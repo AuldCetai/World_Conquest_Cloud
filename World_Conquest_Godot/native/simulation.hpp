@@ -33,6 +33,7 @@
 #include "frontier_storms.hpp"
 #include "ming.hpp"
 #include "expansion_governance.hpp"
+#include "starting_institution_charts.hpp"
 
 namespace wc {
 class Simulation {
@@ -71,7 +72,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 278}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 279}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -292,7 +293,7 @@ public:
         if (command == "diplomacy") {
             const auto target = in.at("country").get<std::string>();
             auto view = diplomacy_view(state,player,target);
-            view["liberty_desire"]=nation_liberty_desire(state,target);
+            if(view.value("ok",false))view["liberty_desire"]=nation_liberty_desire(state,target);
             if (in.value("with_actions",false) && view.contains("clans") && player != target)
                 jp_relations_view::actions(view,state,nation_rules,player,target,id);
             return view;
@@ -591,6 +592,7 @@ private:
         hud_monthly::initialize(state, "campaign");
         japanese_research.initialize(state);
         monthly_maintenance();
+        starting_institution_charts(state);
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
         systems::refresh_if_needed(state);

@@ -679,15 +679,11 @@ func _named_row(parent: VBoxContainer, name: String) -> Dictionary:
 func _update_preview(province: Dictionary) -> void:
 	var terrain := str(province.get("terrain", ""))
 	var vegetation := str(province.get("vegetation", ""))
-	var style := str(province.get("local_style",""))
-	var path := _terrain_art(terrain, vegetation) if style.is_empty() else "frontier-" + style
+	var path := _terrain_art(terrain, vegetation)
 	_preview.show()
 	if path != _image_path:
 		_image_path = path
-		if not style.is_empty():
-			_image.texture = preload("res://ui/frontier_art.gd").landscape(style)
-		else:
-			_image.texture = _asset(path) if not path.is_empty() else null
+		_image.texture = _asset(path) if not path.is_empty() else null
 	if _missing_image==null:_missing_image=missing_art_label(_image)
 	_missing_image.visible=_image.texture==null
 	_missing_image.text="Missing texture\n"+_art_token(terrain)+"-"+_art_token(vegetation)+".png"

@@ -1,0 +1,54 @@
+VALIDATION v279 - Japan branch
+24 December 2026
+
+Production: C++20 -O2 -DNDEBUG -static DLL, revision 279; Godot 4.7.2.
+The 93-command static AI registry passes (registration, not behavior coverage).
+Focused native regression: 21 checks pass. Unknown-country treaty/war/subject/
+agent gates, non-capital discovery, institutional charts, Korean disclosure,
+non-shared current FOW, complete deferred war-contact records and idempotence.
+Source: tools/regression_v279.cpp. Output: reports/v279_native.log.
+
+Actual GUI: 26 checks, zero failures. Native revision; mainland/Japanese capitals;
+legal ownership versus occupation; current FOW; camera retention; primary-culture
+estate names and fallback; selected army artwork; province filename lookup.
+All 38 land Regions have paintings in all three eras (114 Region/era assignments,
+27 distinct square paintings in three shared sheets). All 17 terrain/vegetation
+combinations used by the campaign have standalone files. No runtime image crops
+are generated: AtlasTexture references share the three army sheets.
+GUI source/log: tools/regression_ui_v279.gd, reports/v279_gui.log.
+
+Country label fitted sizes in world units: Joseon 60.8, Northern Yuan
+76.0. Joseon previously used the small-map 8-unit ceiling; mainland
+captions additionally flattened at 28.32 screen pixels. Both constraints are
+corrected. Glyphs still fit owned polygons; panning does not run new layout jobs.
+Recorded layout work: 47.267 ms in this isolated GUI run. This is diagnostic
+work duration, not a whole-game performance claim or an uncached-load benchmark.
+Before/after screenshots use the previous overlay/layout source from HEAD,
+loaded only from an untracked .godot comparison fixture. Animation can differ;
+these are visual comparisons, not pixel-equivalence tests.
+Screenshots: reports/v279_map_before.png, v279_map_after.png,
+v279_army_gui.png, v279_estates_gui.png. Metrics: v279_visual_metrics.json.
+
+Campaign integration: Ashikaga, expanded map, seed 235, 90 daily advances to
+1 April 1400 / day 91; three legitimate opening events; no calculation error.
+The raw day-91 save reloads under strict workforce/intelligence validation.
+Source/log: tools/regression_campaign_v279.gd, reports/v279_campaign.log.
+The first run exposed incomplete AI contact observer records on reload; fixed
+record construction, preserving the validators. Earlier failure evidence:
+reports/v279_campaign_before_contact_fix.log. The final rerun passes.
+
+Final headless editor scan/import: reports/v279_parse.log, no script errors.
+The test profile still reports the pre-existing root-certificate-store warning.
+No TLS or certificate handling was changed. Actual GUI hardware is Intel Iris Xe
+Compatibility OpenGL 3.3, not GT510 acceptance. No graphics budgets were raised.
+New atlas/square-image assets add approximately 42 MiB of raw RGBA texels if all
+seven images are resident, before any driver compression/mipmaps. Atlas tiles do
+not duplicate their source pixels. No broad performance acceptance is inferred.
+
+Compatibility: geometry, population, ownership, province IDs and format
+world-conquest-godot-1 unchanged. New starting institution grants run only on new
+campaigns. Existing exploration remains intact; loads/days do not regrant charts.
+Optional shared-chart fields are saved with new campaigns. Treaty participants
+receive valid charted capital contact when a war declaration is established.
+Historical name sources are listed in data/content/estate_names.json; unsupported
+culture/estate pairs keep default names. Art prompts: v279_art_provenance.json.

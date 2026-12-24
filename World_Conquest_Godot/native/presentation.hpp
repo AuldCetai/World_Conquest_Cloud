@@ -5,13 +5,14 @@
 namespace wc {
 inline json diplomacy_view(const json& world,const std::string& viewer,const std::string& tag) {
     using namespace military_detail;const auto& countries=object(world,"countries");if(!countries.contains(tag))return result(false,"Unknown country.");
+    if(!diplomatic_knows(world,viewer,tag))return result(false,unknown_diplomatic_target);
     json out={{"ok",true},{"country",tag},{"allies",json::array()},{"enemies",json::array()},{"rivals",json::array()},{"subjects",json::array()},{"overlord",""},{"army_men",nullptr}};
     const bool japan=str(world,"id")=="japan_1400";
     if(japan){
         out["shogun"]=jp_shogunate::holder(world);
         out["clans"]=json::array();
         for(const auto& clan:countries.items()){
-            if(neutral(clan.key()) || clan.value().value("eliminated",false))continue;
+            if(neutral(clan.key()) || clan.value().value("eliminated",false)||!diplomatic_knows(world,viewer,clan.key()))continue;
             out["clans"].push_back({{"tag",clan.key()},{"opinion",clan_opinion(world,clan.key(),viewer)}});
         }
         if(viewer!=tag){

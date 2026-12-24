@@ -154,8 +154,9 @@ inline json advisor(json& w,const std::string& tag,const std::string& action,con
 }
 inline std::string block(const json& w,const std::string& tag,const std::string& type,const std::string& target){
  const auto& specs=obj(rules(w),"tasks");if(!specs.contains(type))return "Unknown task.";const auto& spec=specs[type];const auto& ps=obj(w,"provinces");const auto& countries=obj(w,"countries");const auto& c=countries[tag];
+ if((type=="build_spy_network"||type=="improve_relations"||agent_operations::operation(type))&&!diplomatic_knows(w,tag,target))return unknown_diplomatic_target;
  if(agent_operations::operation(type)){const auto why=agent_operations::block(w,tag,type,target);if(!why.empty())return why;}
- else if(type=="build_spy_network"){if(target==tag||target=="Neutral"||!countries.contains(target)||num(countries[target],"governed_territories")<=0)return "Choose another active country.";if(!intelligence_explored(w,text(countries[target],"capital"),tag))return "Explore the target capital first.";}
+ else if(type=="build_spy_network"){if(target==tag||target=="Neutral"||!countries.contains(target)||num(countries[target],"governed_territories")<=0)return "Choose another active country.";if(!diplomatic_knows(w,tag,target))return unknown_diplomatic_target;}
  else if(type=="improve_relations"){if(target==tag||!countries.contains(target)||num(countries[target],"governed_territories")==0||military_detail::war(w,tag,target))return "Choose another active country at peace.";}
  else{
   if(!ps.contains(target)||(type!="explore"&&!state_finance::land(ps[target])))return "Select a land province.";const auto& p=ps[target];const auto owner=text(p,"owner");

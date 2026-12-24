@@ -1,0 +1,11 @@
+v279 regional army paintings
+
+The three <period>_regional_armies.png sheets each contain nine square paintings.
+Row 1: Japanese, Korean, Chinese. Row 2: Steppe, Siberian, Philippine.
+Row 3: Vietnamese, Ryukyuan, Taiwanese. Runtime AtlasTexture regions reference
+these sheets directly; no per-province pixel copies or runtime cropping.
+
+See data/content/army_art.json for Region assignments. Early: before 1480;
+middle: 1480-1560 inclusive; late: after 1560. All images are stylized historical
+approximations, with no buildings. Per-region named PNG files override the sheet.
+Source prompts: reports/v279_art_provenance.json (built-in image_gen).

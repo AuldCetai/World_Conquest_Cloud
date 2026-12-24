@@ -1,0 +1,58 @@
+{
+  "cultures": {
+    "Japanese": {
+      "crown": "Ichimon",
+      "nobility": "Buke",
+      "burghers": "Machishu",
+      "clergy": "Jisha",
+      "commoners": "Hyakusho",
+      "clansmen": "Kokujin"
+    },
+    "Korean": {
+      "nobility": "Yangban",
+      "commoners": "Sangmin"
+    },
+    "Mongol": {
+      "nobility": "Noyans"
+    },
+    "Oirat": {
+      "nobility": "Noyans"
+    },
+    "Baikal Mongol": {
+      "nobility": "Noyans"
+    },
+    "Ryukyuan": {
+      "nobility": "Aji",
+      "clergy": "Noro"
+    },
+    "Tagalog": {
+      "nobility": "Maginoo"
+    }
+  },
+  "families": {
+    "Han": {
+      "cultures": [
+        "Northern Han",
+        "Xiang Han",
+        "Yue Han",
+        "Gan Han",
+        "Min Han",
+        "Wu Han"
+      ],
+      "names": {
+        "nobility": "Scholar-gentry",
+        "burghers": "Merchants",
+        "commoners": "Peasant households"
+      }
+    }
+  },
+  "sources": [
+    "https://dh.aks.ac.kr/Korea100/wiki/index.php/Draft_Understanding_the_Social_Classes_of_the_Joseon_Period",
+    "https://uw.manifoldapp.org/read/a-ming-confucian-s-world/section/98af741b-05f9-402f-b809-9c0b30888cd7",
+    "https://api.pageplace.de/preview/DT0400.9780198039662_A23605980/preview-9780198039662_A23605980.pdf",
+    "https://codex.siah.ac/uploads/short-url/7v7WQft6fS3h51kVdNbsost3Z6O.pdf",
+    "https://oki-park.jp/sp/kaiyohaku/en/inst/79/6897",
+    "https://sealang.net/oldmalay/archives/postma1992laguna.pdf"
+  ],
+  "notes": "Presentation only. Missing culture/estate pairs deliberately retain the default name. Estate IDs and privileges are unchanged."
+}

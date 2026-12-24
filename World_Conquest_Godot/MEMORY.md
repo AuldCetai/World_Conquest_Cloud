@@ -1,3 +1,45 @@
+PROJECT SENGOKU v279 - Cultural estates, capital emblems and regional paintings
+24 December 2026 | Not-main / Japan branch only
+
+Estate display names follow the player's current primary culture, with default
+names for historically unsupported culture/estate pairs. Foreign cards retain
+their culture heading. Estate IDs, privileges and simulation effects are intact.
+The moddable names and historical references are in data/content/estate_names.json.
+
+CapitalMarkers is a separate retained overlay above settlements. It registers
+all active legal capitals, including mainland modules; occupation does not move
+or remove a capital. Emblems follow current FOW, camera and the Capitals toggle.
+Country captions now search all supported fitting candidates, recognize Joseon
+through its capital's region pack, and retain territorial scale rather than a
+fixed mainland screen-size cap. Ownership-driven layout caching remains intact.
+
+Diplomatic actions require discovery of at least one currently owned province
+of the target nation. Shared native checks cover player/AI treaties, declarations,
+subject offers, foreign marriages and agent missions; unknown nations are omitted
+from the diplomatic roster. A war declaration gives its participants charted
+contact with opposing capitals, without revealing armies or live FOW.
+
+New campaigns share the starting charts of Imperial Court and Mandate members
+and reveal all eight Korean Regions to them. This is initial exploration, not
+an ongoing sight-sharing pact. Existing campaigns keep their saved exploration;
+load and daily updates do not replay the starting grant.
+
+Artwork: three square 3x3 sheets contain 27 paintings (nine local military
+traditions, early/middle/late), covering all 38 land Regions and 114 Region/era
+combinations. Mixed Siberia & Steppe uses the army owner's culture for the
+steppe/forest distinction. Exact assets/ui/armies/<period>_<region>_army.png files
+still override a shared painting. data/content/army_art.json controls the mapping.
+Era bounds remain early before 1480, middle 1480-1560, late after 1560.
+
+Province previews use assets/ui/terrain/<terrain>-<vegetation>.png everywhere.
+Four new square paintings complete all 17 combinations in the current campaign:
+plains-jungle, plains-sparse, sea-zone-none and ocean-none. The frontier sheet
+remains used by nation selection. All new paintings were made with the built-in
+image_gen tool. Exact prompts and destinations: reports/v279_art_provenance.json.
+
+No geography, IDs, demographics, save-format or graphics-budget changes.
+Validation and limitations: reports/VALIDATION_V279.txt; BASELINE_V279.json.
+
 PROJECT SENGOKU v278 - Starting knowledge, agents and Japanese clan reforms
 23 December 2026 | Not-main / Japan branch only
 

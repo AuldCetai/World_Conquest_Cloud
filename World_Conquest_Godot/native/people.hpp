@@ -169,6 +169,7 @@ inline void kill(json& w,const std::string& id){auto& p=w["people"]["records"][i
 }
 inline bool christian_monarchy(const json& w,const std::string& tag){const auto& c=obj(obj(w,"countries"),tag);return text(c,"government_type")=="monarchy"&&systems::family(w,text(c,"primary_religion"))=="Christian";}
 inline std::string royal_marriage_block(const json& w,const std::string& tag,const std::string& other){
+    if(other!="local"&&!diplomatic_knows(w,tag,other))return unknown_diplomatic_target;
     if(house::japan(w))return house::marriage_block(w,tag,other);
     const auto& countries=obj(w,"countries");const auto& contracts=obj(obj(w,"nation"),"subjects");
     if(tag==other||!countries.contains(tag)||!countries.contains(other)||!christian_monarchy(w,tag)||!christian_monarchy(w,other)||military_detail::capital(w,tag).empty()||military_detail::capital(w,other).empty())return "Royal marriages require two active Christian monarchies.";

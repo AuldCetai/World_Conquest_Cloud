@@ -49,6 +49,7 @@ var recruitment = preload("res://map/japan_recruitment.gd").new()
 var construction = preload("res://map/japan_construction.gd").new()
 var marches = preload("res://map/japan_march_routes.gd").new()
 var location_batch: MeshInstance2D
+var capital_emblems: Node2D
 var capital_batch: MeshInstance2D
 var settlement_development: Dictionary = {}
 var settlement_layout_seed := 0
@@ -63,6 +64,11 @@ const NAME_FADE_END := 7.5
 func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void:
 	map_view = view
 	data = value
+	if capital_emblems == null:
+		capital_emblems = preload("res://map/capital_layer.gd").new()
+		capital_emblems.name = "CapitalMarkers"
+		add_child(capital_emblems)
+	capital_emblems.configure(view, value)
 	_label_language = Locale.language
 	settlement_development = {}
 	settlement_layout_seed = 0
@@ -167,6 +173,7 @@ func affects_capitals(ids: PackedStringArray) -> bool:
 	return false
 
 func rebuild_markers() -> void:
+	capital_emblems.rebuild()
 	# All settlements share one roof atlas and at most two mesh draws.
 	for item: MeshInstance2D in [location_batch, capital_batch]:
 		if is_instance_valid(item):
@@ -301,6 +308,9 @@ func _marker_batch(label: String, ids: PackedStringArray, is_capital: bool) -> M
 
 func update_camera() -> void:
 	_request_static_labels()
+	if capital_emblems != null:
+		capital_emblems.visible = show_capitals
+		capital_emblems.queue_redraw()
 	var regional := settlement_atlas != null and Detail.enabled and label_mode in ATLAS_MODES
 	for item: MeshInstance2D in [location_batch, capital_batch]:
 		if is_instance_valid(item):
@@ -395,7 +405,7 @@ func rebuild_country_centers(budget: LoadBudget = null, transfers := PackedStrin
 		for component: Dictionary in components.slice(0, 2):
 			if component.area < 4 or component.area < components[0].area * .2: continue
 			country_layout_jobs += 1
-			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea","frontier"]
+			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea","frontier"] or data.provinces.get(str(data.countries.get(tag,{}).get("capital","")),{}).get("region_pack","") in ["ming","korea","frontier"]
 			var record: Dictionary = country_layout.layout(text, component.ids,76. if command else 8.)
 			if not record.is_empty() and command: record["regional"] = true
 			if record.is_empty(): continue
@@ -445,9 +455,8 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	var zoom: float = map_view.zoom
 	var regional: bool = record.get("regional",false)
 	if regional:
-		# Cap long names while approaching. Keep the whole caption visible
-		# or omit it if the actual territory is undiscovered.
-		zoom = minf(zoom, .59 / float(record.font_scale))
+		# The layout already fits actual holdings. Do not flatten large nations
+		# to a fixed screen font size; retain their territorial scale.
 		opacity *= 1. - smoothstep(2.2,4.2,map_view.zoom)
 		if opacity<.01 or not _on_screen(point,220.): return
 		for glyph: Dictionary in record.glyphs:

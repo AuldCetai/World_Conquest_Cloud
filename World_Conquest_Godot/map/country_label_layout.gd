@@ -146,6 +146,4 @@ func layout(text: String, ids: Array, limit := 8.0) -> Dictionary:
 								"glyphs": glyphs, "bounds": extent, "world_scaled": true, "minimum_zoom": 7.0 / pixels}
 							score = pixels * (1 - absf(angle) * .08)
 							break
-					if not best.is_empty(): break
-		if not best.is_empty(): break
 	return best
