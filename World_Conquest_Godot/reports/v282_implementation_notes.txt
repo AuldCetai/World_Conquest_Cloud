@@ -1,0 +1,54 @@
+PROJECT SENGOKU v282 - Cultural policy, compact Estates, map purchases and battle scenery
+26 December 2026 | Not-main / Japan branch only
+
+Culture acceptance is editable again, using the existing six levels and cooldown.
+Accepted/Integrated foreign cultures can create or restore up to four foreign
+estate cards. Primary-culture promotion transfers matching foreign privileges to
+the basic estates as before. Changing Primary culture or national religion now
+requires strictly more than 50% of national population, including native/AI actions.
+No change to the demographic data or the composition of existing countries.
+
+Local identity: at least 50% Primary culture removes cultural unrest and economic
+penalties; at least 50% national faith removes religious penalties. Below either
+threshold the deficit scales continuously from zero to one. Each identity can
+reduce production/tax basis by up to 20% and Authority target by up to 20 points;
+the two production multipliers combine multiplicatively. Acceptance still modifies
+cultural unrest, and tolerance still modifies religious unrest. Religion no longer
+imposes a national disunity spillover on locally compliant provinces. Neutral
+provinces remain exempt. Existing distance, occupation, corruption and core rules
+still apply; this does not guarantee full Authority in a compliant province.
+
+Estates use compact single-line rows: name, stat icons/values, privilege icons and
+one Interactions selector. Foreign estates can be accepted from the same page.
+The second estate tab is Objectives, including the existing Secret Objective.
+There is one Call Diet button. The compact Diet offers exactly one deterministic
+request per active estate; choose one objective, retaining the existing cost,
+cooldown, deadline, reward and failure rules. Hover a request for exact targets.
+Council is the sole advisor recruitment location; the duplicate Court button is
+removed. Recruitment names are global; unit IDs, stats and prerequisites stay.
+Army paintings fill their preview with preserved proportions and centre cropping.
+
+Purchase Maps in Diplomacy quotes fully charted regions with unknown locations.
+All provinces assigned to the region must be known to the seller. Premium prices
+start at 250 gold plus unknown locations/development. Selling requires peace,
+at least +50 seller opinion and a strategic acceptance score of 65; an alliance
+helps, and owning territory in the sold region makes a sale harder. No charge on
+refusal/stale quote/duplicate purchase. Only permanent map knowledge transfers,
+not live sight or enemy units. Monthly AI buyers use the same validated action,
+only buy from AI allies, start with over 600 gold and retain at least 300 gold.
+AI never forces a human seller to accept a sale.
+
+Fetched upstream ad21909, containing 90 supplied battlefield PNGs rather than a
+single Battle_screen_backgrounds_90.png atlas. They now live in Assets/battlefields
+with their directory layout and original HTML catalogue. A battlefield scene is
+selected from terrain/vegetation/Dawn-Noon-Dusk (Dawn uses morning). Missing
+combinations retain terrain/time where possible, with authored fallbacks. Two
+variants are selected stably. The current phased resolver has no mechanical
+time of day: its scenery time is presentation-only and consumes no campaign RNG;
+legacy battles use their reported time. No combat formulas or pacing were changed.
+All images are 1254x410; only up to four scene textures are retained (about 7.85 MiB
+raw RGBA before driver overhead). No graphics budget increase or GT510 claim.
+
+Province IDs, geometry, borders, population, ownership and save format are unchanged.
+Optional derived identity fields are recalculated through existing policy refreshes.
+Validation: reports/VALIDATION_V282.txt; BASELINE_V282.json.

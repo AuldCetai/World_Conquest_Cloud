@@ -1,0 +1,14 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+START true
+10 map quote queries on 8043-location campaign: 473081 us; isolated query timing, no whole-turn speed claim
+EVENT day=1.0 type=notice title=A Stable Realm
+EVENT day=1.0 type=notice title=Cities Grow in Influence
+EVENT day=1.0 type=choice title=The Border Lords Demand Attention
+DAY 2.0
+DAY 32.0
+PASS 35 daily advances without calculation errors; final day 36.0; legitimate events 3
+PASS day-36 campaign save reloads under strict workforce and Estate quest validation
+PASS campaign retains active or resolved Estate request

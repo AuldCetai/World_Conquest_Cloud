@@ -29,15 +29,15 @@ func refresh() -> void:
 	overview.name = "Estates"
 	pages.add_child(overview)
 	var quests := VBoxContainer.new()
-	quests.name = "Quests"
+	quests.name = "Objectives"
 	pages.add_child(quests)
 	pages.current_tab = selected
 	var diet: Button = app._button(overview, "Call Diet", _open_diet)
 	diet.name = "CallDiet"
-	diet.tooltip_text = "Choose one timed Estate quest. Acceptance costs 25 gold and 5 prestige, modified by inflation/corruption; once per 365 days. Success grants the requesting estate +15 loyalty and the listed rewards. Failure loses estate loyalty and ruler legitimacy. Opening or cancelling is free."
+	diet.tooltip_text = "Choose one timed Estate objective. Acceptance costs 25 gold and 5 prestige, modified by inflation/corruption; once per 365 days. Success grants the requesting estate +15 loyalty and the listed rewards. Failure loses estate loyalty and ruler legitimacy. Opening or cancelling is free."
 	var grid := GridContainer.new()
 	grid.name = "EstateGrid"
-	grid.columns = 2
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	overview.add_child(grid)
@@ -52,16 +52,19 @@ func refresh() -> void:
 			if not estate.get("active", true) and group == "estates": continue
 			var kind := str(estate.get("type", name))
 			var frame := preload("res://ui/economy_style.gd").panel("card")
-			frame.custom_minimum_size.x = 320
+			frame.custom_minimum_size.x = 640
 			frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			grid.add_child(frame)
-			var card := VBoxContainer.new()
+			var card := HBoxContainer.new()
 			frame.add_child(card); cards[group + ":" + name] = card
 			var estate_culture := primary_culture if group == "estates" else str(estate.get("culture", ""))
 			var title: String = preload("res://ui/estate_names.gd").caption(estate_culture, kind, kind.capitalize())
 			if group == "foreign_estates": title = estate_culture + " " + title
 			var caption: Label = app._label(card, title.strip_edges())
-			caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			caption.custom_minimum_size.x = 145
+			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
 			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			if primary_culture != "Japanese": caption.tooltip_text = kind.capitalize() + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
@@ -78,29 +81,54 @@ func refresh() -> void:
 			if not is_crown:
 				_stat(stats, "embellishment", "%.1f%%" % estate.get("embellishment",10), "Embellishment diverts this estate's power-weighted share of gross province income into its own wealth.")
 				_stat(stats, "wealth", "%.2f" % estate.get("wealth",0), "Private wealth. Disloyal estate wealth can finance larger rebellions.")
-			var slots := HFlowContainer.new()
+			var slots := HBoxContainer.new()
 			card.add_child(slots)
 			var privileges: Array = estate.get("privileges", [])
-			for index in range(maxi(4, privileges.size())):
+			for index in range(maxi(1, privileges.size())):
 				var privilege := str(privileges[index]) if index < privileges.size() else ""
 				var definition: Dictionary = rules.get("estate_privileges", {}).get(kind, {}).get(privilege, {})
 				var button: Button = app._button(slots, "+" if privilege.is_empty() else "", func(): _picker(name, kind, privileges))
-				button.custom_minimum_size = Vector2(44, 38)
+				button.custom_minimum_size = Vector2(32, 32)
 				button.icon = _icon(definition); button.expand_icon = true
-				button.add_theme_constant_override("icon_max_width", 28)
+				button.add_theme_constant_override("icon_max_width", 24)
 				button.tooltip_text = str(definition.get("name", "Choose privilege"))
-			var actions := HBoxContainer.new()
+			var actions := MenuButton.new()
+			actions.name = "EstateInteractions"
+			actions.text = "Interactions"
 			card.add_child(actions)
-			for action: String in (["gift"] if is_crown else ["gift", "audit", "levy"]):
-				var button: Button = app._button(actions, action.capitalize(), func():
-					await app._act("estate_action", {"estate": group + ":" + name, "action": action})
-					refresh())
-				button.tooltip_text = ("25 gold: loyalty +10. 180-day interaction cooldown." if is_crown else {"gift": "25 gold: loyalty +10, embellishment +2.", "audit": "15 gold, 3 prestige: embellishment -15, loyalty -8.", "levy": "2 prestige: take up to 50 saved wealth, loyalty -12."}[action] + " 180-day interaction cooldown.")
-				button.disabled = not estate.get("active",true)
-			if group == "foreign_estates":
-				var suspend: Button = app._button(card,"Suspend estate",func():
-					await app._act("estate_action",{"estate":group+":"+name,"action":"suspend"});refresh())
-				suspend.tooltip_text = "Free an accepted-estate slot; retain all privileges and wealth in the dormant record."
+			var menu := actions.get_popup()
+			var choices: Array = ["gift"] if is_crown else ["gift", "audit", "levy"]
+			if group == "foreign_estates": choices.append("suspend")
+			for action: String in choices:
+				menu.add_item(action.capitalize())
+				menu.set_item_disabled(menu.item_count - 1, not estate.get("active", true) and action != "suspend")
+				menu.set_item_tooltip(menu.item_count - 1, {"gift":"25 gold: loyalty +10; non-Crown embellishment +2.", "audit":"15 gold and 3 prestige: embellishment -15, loyalty -8.", "levy":"2 prestige: take up to 50 wealth, loyalty -12.", "suspend":"Suspend the foreign estate; preserve its privileges and wealth."}[action] + " 180-day interaction cooldown (except suspension).")
+			menu.index_pressed.connect(func(index: int):
+				await app._act("estate_action", {"estate":group + ":" + name, "action":choices[index]})
+				refresh())
+	var accept: Button = app._button(overview, "Accept foreign estate", _accept_picker)
+	accept.name = "AcceptForeignEstate"
+	accept.tooltip_text = "Accepted or Integrated foreign cultures may form an estate. At most four foreign estates."
+	accept.disabled = bool(app.state.countries.get(app.state.player_tag, {}).get("nomadic", false))
+
+func _accept_picker() -> void:
+	var result := Native.invoke("society")
+	var nation: Dictionary = result.get("nation", {})
+	var body: VBoxContainer = app._dialog("Accept foreign estate")
+	var count := 0
+	for culture: String in nation.get("cultures", {}):
+		if not str(nation.get("culture_acceptance", {}).get(culture, "Neutral")) in ["Accepted", "Integrated"]: continue
+		for kind: String in ["nobility", "burghers", "clergy", "commoners"]:
+			var key := culture + " " + kind.capitalize()
+			if nation.get("foreign_estates", {}).has(key): continue
+			count += 1
+			var button: Button = app._button(body, key, func():
+				await app._act("foreign_estate", {"culture":culture, "kind":kind})
+				body.get_meta("dialog").queue_free(); refresh())
+			button.disabled = nation.get("foreign_estates", {}).size() >= 4
+			button.tooltip_text = "Create or restore this estate, retaining saved privileges. Four foreign estate slots in total."
+	if count == 0: app._label(body, "Raise a foreign culture to Accepted or Integrated first.")
+	app.PopupLayout.show_body(body)
 
 func _stat(row: HBoxContainer, kind: String, value: String, description: String) -> Label:
 	var cell := HBoxContainer.new()

@@ -72,7 +72,10 @@ inline double weighted_cultural_unrest(const json& parts, Modifier modifier) {
     return total ? value / total : 0.;
 }
 inline double cultural_unrest(const json& country,const json& parts) {
-    return weighted_cultural_unrest(parts,[&](const std::string& culture) {
+    double total=0.;for(const auto& part:parts)total+=std::max(0.,num(part));
+    const double primary=total>0?num(parts,str(country,"primary_culture",""))/total:1.;
+    if(primary>=.5)return 0.;
+    return std::max(0.,1.-2.*primary)*weighted_cultural_unrest(parts,[&](const std::string& culture) {
         return unrest[culture_index(country,culture)];
     });
 }
@@ -186,7 +189,6 @@ inline void nation_promote_estates(json& c,const std::string& culture,const std:
 }
 inline json nation_change_acceptance_ready(json& world,const json& rules,const std::string& tag,const std::string& culture,int direction,int day,const json* shares=nullptr) {
     using namespace nation_detail;
-    if(str(world,"id","")=="japan_1400")return result(false,"Culture status is fixed on the Japan branch.");
     if(!known(world,tag)||(direction!=1&&direction!=-1)||
        !(shares ? shares->contains(culture) : nation_culture_shares(world,tag).contains(culture)))
         return result(false,"Choose a culture present in your country.");
@@ -197,9 +199,12 @@ inline json nation_change_acceptance_ready(json& world,const json& rules,const s
     if(old==5)return result(false,"Promote another Integrated culture to change your sole Primary culture.");
     if(next<0||next>=6)return result(false,"This culture is already at the lowest status.");
     if(next==5) {
+        const auto totals=shares?*shares:nation_culture_shares(world,tag);
+        if(num(totals.at(culture),"percentage")<=50.)return result(false,"A Primary culture requires more than 50% of national population.");
         auto previous=str(c,"primary_culture","");if(!previous.empty())c["culture_acceptance"][previous]="Integrated";
         nation_promote_estates(c,culture,previous);c["primary_culture"]=culture;c["culture_acceptance"].erase(culture);systems::estate_weights(c);
     }else c["culture_acceptance"][culture]=levels[next];
+    c["religious_dirty"]=true;const std::set<std::string> affected{tag};systems::refresh_religion(world,&affected);
     c["culture_change_day"]=day;
     return result(true,culture+": "+levels[old]+" -> "+levels[next]+".");
 }

@@ -8,13 +8,11 @@ var stamp := ""
 var queued := false
 var root_item: TreeItem
 var items: Dictionary = {}
-var hire_advisor: Button
 var japan := false
 
 func configure(host: Control) -> void:
 	app = host
 	var actions := HFlowContainer.new(); add_child(actions)
-	hire_advisor = app._button(actions, "Hire advisor", func(): await app._act("advisor", {"action":"hire"}))
 	japan = app.map_catalog.get("id","")=="japan_1400"
 	if japan:
 		var ports: Button = app._button(actions,"Maritime Command",_open_ports)
@@ -47,8 +45,6 @@ func refresh() -> void:
 	stamp=str(app.state.get("day",0))+":"+str(app.state.get("developer",{}).get("show_person_chances",false))
 	var result := Native.invoke("persons")
 	var country: Dictionary = app.state.countries[app.state.player_tag]
-	hire_advisor.disabled = country.get("employed_advisors", []).size() >= 3
-	hire_advisor.tooltip_text = "Council is full (3/3 advisors)." if hire_advisor.disabled else "Hire and employ a new council advisor."
 	for id: String in items.keys():
 		if not result.get("persons",{}).has(id): items[id].free();items.erase(id)
 	for id: String in result.get("persons",{}):

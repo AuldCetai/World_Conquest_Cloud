@@ -14,9 +14,18 @@ var previous: Button
 var following: Button
 var page_label: Label
 var damage_log: Control
+var landscape: TextureRect
+var landscape_path := ""
 
 func configure(host: Control, id: String, data: Dictionary) -> void:
 	app = host; province = id
+	landscape = TextureRect.new()
+	landscape.name = "BattlefieldPainting"
+	landscape.custom_minimum_size = Vector2(0, 130)
+	landscape.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	landscape.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	landscape.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(landscape)
 	caption = app._label(self,"")
 	times = HBoxContainer.new(); add_child(times)
 	var factors_by_time: Dictionary = Native.read_json("res://data/content/battle_rules.json").get("time_of_day_factors",{})
@@ -54,6 +63,18 @@ func _refresh() -> void:
 
 func _apply(data: Dictionary) -> void:
 	last_day=int(app.state.get("day",0))
+	var location: Dictionary = app.map_catalog.provinces.get(province, {})
+	var battle_time := str(data.battle.get("time_of_day", ""))
+	if battle_time.is_empty():
+		# Phased battles have no mechanical time-of-day. Pick stable scenery only;
+		# never consume the simulation RNG or alter combat rolls/modifiers.
+		battle_time = ["Dawn", "Noon", "Dusk"][posmod((province + str(data.battle.get("start_day", 0))).hash(), 3)]
+	var art := preload("res://ui/battlefield_art.gd")
+	var path := art.scene_path(str(location.get("terrain", "Plains")), str(location.get("vegetation", "Grassland")), battle_time, province + str(data.battle.get("start_day", 0)))
+	if path != landscape_path:
+		landscape_path = path
+		landscape.texture = art.painting(path)
+	landscape.tooltip_text = "%s / %s / %s" % [location.get("terrain", "Plains"), location.get("vegetation", "Grassland"), "Dawn" if battle_time == "Morning" else battle_time]
 	var phased: bool = data.battle.get("combat_mode","") == "japan_phases"
 	times.visible = not phased
 	board.update_report(app,data)

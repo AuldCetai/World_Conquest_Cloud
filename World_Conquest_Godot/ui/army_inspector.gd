@@ -35,7 +35,7 @@ func configure(host: Control) -> void:
 	app=host;name="ArmyInspector";theme=preload("res://ui/campaign_style.gd").parchment_theme()
 	frame=PanelContainer.new();add_child(frame)
 	var border:=StyleBoxFlat.new();border.set_border_width_all(2);border.border_color=Color("#d9ad62");border.bg_color=Color("#b9a98a");frame.add_theme_stylebox_override("panel",border)
-	image=TextureRect.new();image.name="ArmyImage";image.custom_minimum_size.y=Province.PREVIEW_HEIGHT;image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;frame.add_child(image)
+	image=TextureRect.new();image.name="ArmyImage";image.custom_minimum_size.y=Province.PREVIEW_HEIGHT;image.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;image.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED;frame.add_child(image)
 	missing_image=Province.missing_art_label(image)
 	summary=app._label(self);summary.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	var actions:=GridContainer.new();actions.columns=6;actions.name="ArmyActions";add_child(actions)

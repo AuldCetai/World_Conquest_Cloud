@@ -1,0 +1,55 @@
+VALIDATION v282 - Cultural policy, compact Estates, map purchases and battle scenery
+26 December 2026 | Project Sengoku / Not-main only
+
+Upstream: fast-forwarded 7a77950 to ad21909 before implementation. This brought
+90 battlefield PNGs, not a single atlas. No baseline branch was modified.
+
+Production C++20 -O2 -DNDEBUG -static DLL builds successfully, revision 282.
+AI integration registry passes with 96 commands. Map purchases have a shared
+validated transaction and a conservative staggered monthly AI buyer policy.
+
+Native: 43 focused checks pass (tools/regression_v282.cpp; compiled -O0 as an
+isolated correctness fixture, not a performance build). Coverage: exact 50%
+identity exemptions; continuous deficits; neutral exclusions; majority-only
+Primary culture and national religion; foreign estate creation, duplicates/cap;
+one stable Diet offer per estate; active objective serialization; fully charted
+regions including water; read-only quotes; exact gold transfers; no duplicate or
+refused charge; permanent knowledge without live sight; reluctant sellers;
+AI purchases, treasury reserve, and no imposed human sale; global recruitment.
+100 tiny-world quote calls: 23,172 microseconds in this unoptimized fixture.
+This is not whole-game or turn-performance evidence.
+
+Actual GUI on Godot 4.7.2, Intel Iris Xe/OpenGL 3.3: 24 checks, zero failures.
+Compact estate rows retain stat/privilege icons and interaction selectors; one
+Diet button; foreign estate acceptance; Objectives; exact target/deadline/reward
+hover details; culture controls; terrain/vegetation/time scenery and fallbacks;
+all 90 files; bounded four-texture cache; real battle panel fed by the shared
+disposable resolver; army painting cover mode. Screenshots were visually inspected:
+reports/v282_estates_gui.png, v282_diet_gui.png, v282_battlefield_gui.png.
+Final script scan passes after the saved battle start_day seed adjustment.
+A typed-Array conditional runtime error found in the initial GUI pass was fixed;
+the successful rerun has no script errors. Failed intermediate results are not
+acceptance evidence.
+
+Campaign: 35 daily advances on the maintained 8,043-location Ming campaign,
+seed 235, reaches day 36, crosses a monthly tick, and reloads a raw save under
+strict workforce and Estate objective validation. Three legitimate opening
+events were handled. The active/resolved Estate objective survives reload.
+Ten production map-option queries on this campaign took 473,081 microseconds
+in total while the GUI test was also running. This is query-only timing, without
+a before/after comparison or whole-turn/renderer speed claim.
+
+Asset audit: all 90 supplied 1254x410 paintings preserve their original image
+bytes after relocation to Assets/battlefields. Maintained base map, expanded
+campaign and render-triangle data match upstream; Git LFS object IDs are used
+for LFS-backed files. No province/geography/ownership/population data changes.
+Source/check: tools/test_v282_assets.py; reports/v282_art_checks.log.
+
+Resources: at most four battle scene textures retained, about 7.85 MiB raw RGBA
+before driver overhead. No larger world/map rendering workload or budget change.
+These checks do not certify GT510 performance. UI scripts retain white tooltips.
+
+Environment-only warning in isolated Godot profiles: "Failed to read the root
+certificate store." No TLS behavior was changed. Final GUI/campaign processes
+exit successfully. No save-format increment or new campaign is required:
+world-conquest-godot-1; derived provincial identity fields are recalculated.

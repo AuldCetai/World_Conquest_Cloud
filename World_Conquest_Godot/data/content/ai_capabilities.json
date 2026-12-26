@@ -376,6 +376,14 @@
     "estate_quests": {
       "kind": "interface",
       "implementation": "Read-only Estate offers, active and past quests, and existing player secret objective."
+    },
+    "map_purchase_options": {
+      "kind": "interface",
+      "implementation": "Read-only region chart availability and conservative seller quote in native/map_trade.hpp."
+    },
+    "purchase_maps": {
+      "kind": "planner",
+      "implementation": "Shared map_trade::purchase; monthly AI buys only affordable AI-allied charts while retaining 300 gold."
     }
   },
   "automatic": [

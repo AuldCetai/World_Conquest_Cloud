@@ -42,6 +42,7 @@ inline json offers(const json& w,const json& nation_rules,const std::string& tag
     for(const auto group:{"estates","foreign_estates"})for(const auto& [name,e]:obj(c,group).items()){
         if(!systems::active(c,group,name,e))continue;
         const auto kind=text(e,"type",name),estate=std::string(group)+":"+name;
+        const auto begin=result.size();
         auto add=[&](const std::string& type,const std::string& target,const std::string& title,double baseline=0.,double goal=1.){
             const auto& spec=obj(obj(cfg,"types"),type);
             result.push_back({{"id",std::to_string(int(num(c,"last_diet",-365)))+":"+estate+":"+type+":"+target},
@@ -57,6 +58,8 @@ inline json offers(const json& w,const json& nation_rules,const std::string& tag
         if(!develop.empty())add("development",develop,"Develop "+caption(ps.at(develop),develop),development(ps.at(develop)),development(ps.at(develop))+1);
         if((kind=="clergy"||kind=="crown")&&!convert.empty())add("conversion",convert,"Convert more people in "+caption(ps.at(convert),convert)+" to "+faith,num(obj(obj(ps.at(convert),"demographics"),"religions"),faith),std::min(100.,num(obj(obj(ps.at(convert),"demographics"),"religions"),faith)+20.));
         if((kind=="nobility"||kind=="clansmen"||kind=="crown")&&!conquer.empty())add("conquest",conquer,"Conquer "+caption(ps.at(conquer),conquer));
+        // A single stable request per estate, favouring the estate's own concerns.
+        if(result.size()>begin+1){const auto choice=begin+(static_cast<size_t>(day(w)/365)+begin)% (result.size()-begin);auto selected=result.at(choice);result.erase(result.begin()+begin,result.end());result.push_back(selected);}
     }
     return result;
 }

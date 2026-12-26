@@ -141,7 +141,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         if (capital != provinces.end() && text_view(*capital,"owner") == entry.key() && text_view(*capital,"controller",text_view(*capital,"owner")) == entry.key())
             country.sources.push_back({num(*capital,"x"),num(*capital,"y"),100.});
         country.corruption = -num(state,"corruption") * corruption_penalty;
-        country.religion = (num(state,"effective_authority",100)-100.)*.15;
+        country.religion = 0.; // Identity penalties are local, with a 50% safe threshold.
     }
     std::vector<const CountryAuthority*> jurisdictions(rows.size());
     for (std::size_t i=0;i<rows.size();++i) {
@@ -189,7 +189,7 @@ inline void refresh(json& w,const std::vector<Row>& rows){
         const double local = location.local;
         const double distance = reach-100;
         const double occupation = occupied ? -30. : 0.;
-        const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+local+temporary,0.,std::clamp(reach,0.,100.)));
+        const double target = money(std::clamp(base+distance+country.corruption+occupation+country.religion+num(p,"identity_authority_penalty")+local+temporary,0.,std::clamp(reach,0.,100.)));
         if (!p.contains("authority_owner")) {
             p["authority_owner"] = owner;
             p["authority_recovering"] = false;
@@ -274,7 +274,7 @@ inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive)
         if(row.owner!="Neutral")residents[row.owner]+=row.population;
         if(!row.eligible)continue;
         word(row.id);word(row.owner);word(row.controller);
-        scalar(row.base);scalar(row.local);scalar(row.x);scalar(row.y);scalar(row.courts);scalar(row.dev);
+        scalar(num(*row.province,"identity_authority_penalty"));scalar(row.base);scalar(row.local);scalar(row.x);scalar(row.y);scalar(row.courts);scalar(row.dev);
         if(row.modifiers)for(const auto& m:*row.modifiers){
             const double expiry=num(m,"expires_day");
             if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}
@@ -283,7 +283,7 @@ inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive)
     if(alive)for(const auto& [owner,count]:residents)alive->emplace(owner);
     if(daily_tick)daily_loans(w);
     for(auto& item:w.at("countries").items()){
-        auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));scalar(num(c,"administrative_capacity_modifier"));
+        auto& c=item.value();word(item.key());word(text_view(c,"capital"));scalar(num(c,"corruption"));scalar(num(c,"effective_authority",100));word(text_view(c,"primary_culture"));word(text_view(c,"primary_religion"));scalar(num(c,"administrative_capacity_modifier"));
         const auto found = residents.find(item.key());
         c["merchant_population"] = found == residents.end() ? 0LL : found->second;
     }

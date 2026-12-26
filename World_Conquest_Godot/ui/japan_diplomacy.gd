@@ -404,6 +404,7 @@ func _options(data: Dictionary) -> void:
 	var treaties := _sections[0]
 	var influence := _sections[1]
 	_treaties(data)
+	_row(treaties,"PurchaseMaps","Purchase Maps",func(): preload("res://ui/map_purchase.gd").open(app,target),"Purchase a fully charted region. Sellers demand high trust and a substantial payment; strategic charts are harder to obtain.","Gold","Regions","")
 	_row(treaties,"ClanMarriage","Dynastic Marriage",_act.bind("royal_marriage",{"country":target}),"Ten years of ties, +20 opinion and +3 legitimacy.","35 gold","+20 opinion",data.marriage)
 	_agent(influence,data.envoy,"improve_relations",target,"Send Merchant Envoy","Send a merchant to improve relations by 20.")
 	var price := "%s prestige" % str(data.subject_price)

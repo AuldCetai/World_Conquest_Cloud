@@ -29,7 +29,7 @@ inline void reputation(json& w,const std::string& tag,double prestige,double inf
 }
 inline double diplomatic_cost(const json& w,const std::string& action){return num(obj(rules(w),"diplomacy_costs"),action);}
 inline double diplomatic_modifier(const json& w,const std::string& actor){const auto& c=obj(obj(w,"countries"),actor);return num(c,"prestige")*.2-num(c,"infamy")*.6;}
-inline double effect(const json& p,const std::string& kind,double fallback=1.){return province_ram::weather(p,kind,fallback)*(kind=="production"?num(p,"levy_production_multiplier",1.):1.);}
+inline double effect(const json& p,const std::string& kind,double fallback=1.){return province_ram::weather(p,kind,fallback)*(kind=="production"?num(p,"levy_production_multiplier",1.)*num(p,"identity_production_multiplier",1.):1.);}
 inline double random(json& w){auto& state=w["world_systems"];std::uint64_t v=state.value("rng",std::uint64_t(244));if(!v)v=1;v^=v<<13;v^=v>>7;v^=v<<17;state["rng"]=v;return (v>>11)*(1.0/9007199254740992.0);}
 inline std::string season(double latitude,int month){int m=latitude<0?(month+5)%12+1:month;return m==12||m<=2?"Winter":m<=5?"Spring":m<=8?"Summer":"Autumn";}
 inline double latitude(const json& w,const json& p){
@@ -110,7 +110,7 @@ inline void refresh_religion(json& w,const std::set<std::string>* scope=nullptr,
         const auto tag=text(p,"owner");
         if(scope && !scope->count(tag))return;
         if(tag=="Neutral"||!p.value("habitable",false)) {
-            p["religious_unrest"]=0.;p["religious_supply"]=1.;return;
+            p["religious_unrest"]=0.;p["religious_supply"]=1.;p["identity_production_multiplier"]=1.;p["identity_authority_penalty"]=0.;return;
         }
         auto& faith=policies[tag];
         const auto& parts=obj(obj(p,"demographics"),"religions");
@@ -138,7 +138,7 @@ inline void refresh_religion(json& w,const std::set<std::string>* scope=nullptr,
         for(const auto& kind:{"government","national_values","national_ideas","laws"}){const auto& v=obj(c,kind);heretic+=num(v,"heretic_tolerance");heathen+=num(v,"heathen_tolerance");authority+=num(v,"authority_bonus");}
         auto& faith=policies.at(entry.key());
         const double unity=faith.people>0?100.*faith.faithful/faith.people:100.;
-        c["religious_unity"]=std::clamp(unity,0.,100.);c["effective_heretic_tolerance"]=heretic;c["effective_heathen_tolerance"]=heathen;c["effective_authority"]=std::clamp(num(c,"base_authority",100.)*(.5+.005*unity)+authority,0.,100.);
+        c["religious_unity"]=std::clamp(unity,0.,100.);c["effective_heretic_tolerance"]=heretic;c["effective_heathen_tolerance"]=heathen;c["effective_authority"]=std::clamp(num(c,"base_authority",100.)+authority,0.,100.);
         faith.ht=std::max(0.,.5-.1*heretic);
         faith.he=std::max(0.,.5-.1*heathen);
         faith.disunity=(100.-std::clamp(unity,0.,100.))/100.;
@@ -147,8 +147,16 @@ inline void refresh_religion(json& w,const std::set<std::string>* scope=nullptr,
     for(const auto& [province,policy,heretic,heathen]:locations) {
         auto& p=*province;
         const double ht=policy->ht, he=policy->he, disunity=policy->disunity;
-        p["religious_unrest"]=std::clamp(20*heretic*ht+25*heathen*he+5*disunity*(ht+he)/2.,0.,100.);
-        p["religious_supply"]=std::clamp(1.-disunity*.2-(heretic+heathen)*.2,.5,1.);
+        const auto& c=obj(obj(w,"countries"),text(p,"owner"));
+        const auto& cultures=obj(obj(p,"demographics"),"cultures");
+        double culture_total=0.;for(const auto& value:cultures)if(value.is_number())culture_total+=std::max(0.,value.get<double>());
+        const double primary=culture_total>0?std::max(0.,num(cultures,text(c,"primary_culture")))/culture_total:1.;
+        const double culture_deficit=std::max(0.,1.-2.*primary);
+        const double faith_deficit=std::max(0.,1.-2.*share(p,policy->name));
+        p["religious_unrest"]=faith_deficit*std::clamp(20*heretic*ht+25*heathen*he+5*disunity*(ht+he)/2.,0.,100.);
+        p["religious_supply"]=std::clamp(1.-faith_deficit*(disunity*.2+(heretic+heathen)*.2),.5,1.);
+        p["identity_production_multiplier"]=(1.-.2*culture_deficit)*(1.-.2*faith_deficit);
+        p["identity_authority_penalty"]=-20.*(culture_deficit+faith_deficit);
     }
 }
 inline void refresh_if_needed(json& w){

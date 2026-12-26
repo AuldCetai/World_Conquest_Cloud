@@ -1530,8 +1530,8 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 		_message(response.get("message", response.get("reason", "")))
 	if response.get("ok", false):
 		if is_instance_valid(_nation_panel):
-			if command == "culture_status": _nation_panel.invalidate("Estates")
 			if command in ["culture_status","foreign_estate","estate_action","enact_law"]: _nation_panel.invalidate("Finance")
+			if command in ["culture_status", "state_religion"]: _nation_panel.invalidate("Estates")
 			if command in ["enact_law","reform","government"]: _nation_panel.invalidate("Society")
 			if command in ["enact_law", "imperial_order"]: _nation_panel.invalidate("Country")
 			if command == "imperial_order": _nation_panel.invalidate("Finance")

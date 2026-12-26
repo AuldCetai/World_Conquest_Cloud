@@ -4,6 +4,7 @@
 #include "country_actions.hpp"
 #include "japan_ronin_court.hpp"
 #include "estate_quests.hpp"
+#include "map_trade.hpp"
 namespace wc::actors { inline json decision(json&,const json&,const std::string&,const std::string&); }
 namespace wc {
 
@@ -124,6 +125,8 @@ inline void ai_country_month(json& w,const json& nation_rules,const json& conten
         for(const auto& faith:religions.items())if(faith.value().get<double>()>largest){largest=faith.value();preferred=faith.key();}
         if(!preferred.empty())ai_receipt(w,tag,"national_religion",country_set_religion(w,tag,preferred));
     }
+    const auto map_purchase=map_trade::ai_purchase(w,tag,neighbours);
+    if(map_purchase.value("ok",false))ai_receipt(w,tag,"purchase_maps",map_purchase);
     const auto shares=nation_culture_shares(w,tag,"cultures",holdings);
     for(const auto& culture:shares.items())if(culture.key()!=systems::text(c,"primary_culture")&&num(culture.value(),"percentage")>=5&&culture_index(c,culture.key())<3){ai_receipt(w,tag,"culture",nation_change_acceptance_ready(w,nation_rules,tag,culture.key(),1,day,&shares));break;}
     if(object(c,"foreign_estates").size()>=4){std::string suspended;for(const auto& e:object(c,"foreign_estates").items())if(!systems::active(c,"foreign_estates",e.key(),e.value())){suspended=e.key();break;}

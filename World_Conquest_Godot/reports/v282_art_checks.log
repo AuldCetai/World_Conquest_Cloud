@@ -1,0 +1,3 @@
+PASS 90 battlefield paintings unchanged byte-for-byte, 1254x410 each, centralized in Assets
+
+PASS maintained base map, 8043-location campaign and render triangles unchanged in all data values (Git line endings ignored)

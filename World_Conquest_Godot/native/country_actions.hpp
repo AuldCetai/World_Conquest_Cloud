@@ -23,8 +23,9 @@ inline json country_research(json& state,const json& content_rules,const std::st
     }
 
 inline json country_set_religion(json& state,const std::string& tag,const std::string& faith){
-    if(!society_shares(state,tag,"religions").contains(faith))return systems::result(false,"Choose a religion present in your country.");
-    state["countries"][tag]["primary_religion"]=faith;if(state.contains("world_systems"))systems::refresh_religion(state);return systems::result(true,"National religion changed to "+faith+".");
+    const auto shares=society_shares(state,tag,"religions");
+    if(!shares.contains(faith)||shares.at(faith).get<double>()<=50.)return systems::result(false,"A national religion requires more than 50% of national population.");
+    state["countries"][tag]["primary_religion"]=faith;if(state.contains("world_systems")){const std::set<std::string> affected{tag};systems::refresh_religion(state,&affected);}return systems::result(true,"National religion changed to "+faith+".");
 }
 inline json country_government(json& state,const json& content_rules,const std::string& tag, const std::string& id) {
         for (const auto& kind : content_rules.value("governments", json::array())) {

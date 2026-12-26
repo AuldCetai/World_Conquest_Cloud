@@ -746,7 +746,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         if(japan && p.contains("road_upgrade"))v["road_upgrade"]=japan_roads::level(p);
         if(japan && p.contains("resource"))v["resource"]=p.at("resource");
         if(p.contains("weather_effects"))v["weather_effects"]=province_ram::weather_view(p);
-        v["levy_production_multiplier"]=num(p,"levy_production_multiplier",1.);v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
+        v["identity_production_multiplier"]=num(p,"identity_production_multiplier",1.);v["levy_production_multiplier"]=num(p,"levy_production_multiplier",1.);v["authority"]=num(p,"authority",100.);v["market_attraction_bonus"]=num(p,"market_attraction_bonus");
         data["provinces"][it.key()]=v;
     }
     if(accounts)accounts->finish(data["nations"]);

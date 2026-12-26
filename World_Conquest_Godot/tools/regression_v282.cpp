@@ -1,0 +1,71 @@
+#include "native_test_support.hpp"
+#include <chrono>
+bool near(double a,double b){return std::abs(a-b)<.00001;}
+int main()try{
+ const auto nr=read("data/content/nation_systems.json");
+ json w={{"id","japan_1400"},{"player_tag","A"},{"day",1},{"width",1000},{"height",800},{"date",{{"year",1400},{"month",1},{"day",1}}},{"world_systems",json::object()},{"world_systems_rules",read("data/content/world_systems.json")},{"nation",{{"subjects",json::object()}}},{"military",{{"relations",json::object()},{"armies",json::object()}}},{"log",json::array()}};
+ for(const auto tag:{"A","B"})w["countries"][tag]={{"capital",tag==std::string("A")?"P":"Q"},{"primary_culture","Alpha"},{"primary_religion","Shinto"},{"treasury",10000.},{"prestige",80.},{"culture_acceptance",{{"Beta","Integrated"}}},{"estates",nr["estates"]},{"foreign_estates",json::object()},{"heretic_tolerance",-5.},{"heathen_tolerance",-5.}};
+ for(const auto id:{"P","Q","R"})w["provinces"][id]={{"name",id},{"region",id==std::string("P")?"Home":"Remote"},{"owner",id==std::string("P")?"A":"B"},{"controller",id==std::string("P")?"A":"B"},{"habitable",true},{"water",false},{"impassable",false},{"urban",1000},{"rural",9000},{"x",id==std::string("P")?100:900},{"y",100},{"development",{{"Agriculture",3.},{"Commerce",2.},{"Infrastructure",1.}}},{"demographics",{{"cultures",{{"Alpha",50.},{"Beta",50.}}},{"religions",{{"Shinto",50.},{"Buddhist",50.}}}}},{"neighbors",json::array()},{"cores",json::object()}};
+ auto original=w;
+ auto& p=w["provinces"]["P"];
+ wc::systems::refresh_religion(w);
+ check(near(p["religious_unrest"],0)&&near(p["identity_production_multiplier"],1)&&near(p["identity_authority_penalty"],0),"At exactly 50% identity there are no religious/economic/Authority maluses");
+ check(near(w["countries"]["A"]["effective_authority"],100),"National unity no longer applies an extra nationwide Authority penalty");
+ check(near(wc::nation_detail::cultural_unrest(w["countries"]["A"],p["demographics"]["cultures"]),0),"At 50% Primary culture cultural unrest is zero");
+ p["demographics"]["cultures"]={{"Alpha",25.},{"Beta",75.}};p["demographics"]["religions"]={{"Shinto",25.},{"Buddhist",75.}};w["countries"]["A"]["culture_acceptance"]["Beta"]="Hostile";
+ wc::systems::refresh_religion(w);
+ check(near(p["identity_production_multiplier"],.81)&&near(p["identity_authority_penalty"],-20),"Both identity penalties scale continuously below 50%");
+ check(p["religious_unrest"].get<double>()>0&&wc::nation_detail::cultural_unrest(w["countries"]["A"],p["demographics"]["cultures"])>0,"Low identity causes scaled unrest");
+ const auto scaled=p["religious_unrest"].get<double>();
+ p["demographics"]["religions"]["Shinto"]=49.99;p["demographics"]["religions"]["Buddhist"]=50.01;wc::systems::refresh_religion(w);check(p["religious_unrest"].get<double>()<scaled*.01,"No sharp penalty cliff at majority boundary");
+ p["owner"]="Neutral";wc::systems::refresh_religion(w);check(near(p["religious_unrest"],0)&&near(p["identity_production_multiplier"],1),"Neutral provinces excluded");
+ w=original;
+ check(!wc::nation_change_acceptance_ready(w,nr,"A","Beta",1,1)["ok"],"Primary promotion denied at 50%");
+ check(!wc::country_set_religion(w,"A","Buddhist")["ok"],"National religion denied at 50%");
+ w["provinces"]["P"]["demographics"]["cultures"]={{"Alpha",49.},{"Beta",51.}};
+ check(wc::nation_change_acceptance_ready(w,nr,"A","Beta",1,1)["ok"],"Japan culture promotion restored above 50%");
+ check(w["countries"]["A"]["primary_culture"]=="Beta"&&w["countries"]["A"]["culture_acceptance"]["Alpha"]=="Integrated","Only one Primary culture; old identity remains Integrated");
+ w["provinces"]["P"]["demographics"]["religions"]={{"Shinto",49.},{"Buddhist",51.}};
+ check(wc::country_set_religion(w,"A","Buddhist")["ok"],"National religion changes above 50%");
+ check(wc::nation_accept_foreign_estate_ready(w,nr,"A","Alpha","burghers")["ok"],"Accepted foreign estate creation works in Japan");
+ check(!wc::nation_accept_foreign_estate_ready(w,nr,"A","Alpha","burghers")["ok"],"Duplicate foreign estate rejected");
+ for(const auto kind:{"nobility","clergy","commoners"})check(wc::nation_accept_foreign_estate_ready(w,nr,"A","Alpha",kind)["ok"],"Foreign estate accepted within four-card limit");
+ check(w["countries"]["A"]["foreign_estates"].size()==4,"Four foreign estate cap retained");
+ w=original;
+ auto view=wc::estate_quests::offers(w,nr,"A");std::set<std::string> estate_ids;
+ for(const auto& q:view)check(estate_ids.insert(q["estate"]).second,"Each active estate offers exactly one request");
+ check(view.size()==5,"Five active basic estates offer one request each");
+ auto stable=w;check(wc::estate_quests::offers(w,nr,"A")==view&&w==stable,"Diet offers read-only and stable");
+ check(wc::estate_quests::accept(w,nr,"A",view[0]["id"])["ok"],"Compact Diet accepts shared validated objective");
+ wc::estate_quests::validate(json::parse(w.dump()));check(true,"Active objective preserves existing save format");
+ // Fully explored seller, partially explored buyer; never use developer visibility.
+ w=original;
+ w["intelligence"]={{"schema",1},{"active_observer","A"},{"observers",{{"A",{{"initialized",true},{"known",json::array({"P","Q"})},{"visible",json::array({"P"})},{"seen_owners",{{"P","A"},{"Q","B"}}}}},{"B",{{"initialized",true},{"known",json::array({"Q","R"})},{"visible",json::array({"Q","R"})},{"seen_owners",{{"Q","B"},{"R","B"}}}}}}}};
+ w["military"]["relations"]["A|B"]={{"status","peace"},{"opinion",200}};
+ auto quotes=wc::map_trade::options(w,"A","B");check(quotes["ok"]&&quotes["regions"].size()==1,"Only fully known regions containing unknown provinces are purchasable");
+ auto ocean=w;ocean["provinces"]["S"]=ocean["provinces"]["R"];ocean["provinces"]["S"]["continent"]="Ocean";ocean["provinces"]["S"]["water"]=true;check(wc::map_trade::options(ocean,"A","B")["regions"].empty(),"Fully charted means every assigned province, including water");
+ stable=w;wc::map_trade::options(w,"A","B");check(w==stable,"Map quotes do not mutate RNG, sight or treasury");
+ const auto price=quotes["regions"][0]["gold"].get<double>();check(quotes["regions"][0]["reason"]=="","Trusted wealthy friend accepts a premium quote");
+ check(wc::map_trade::purchase(w,"A","B","Remote")["ok"],"Maps can be purchased through shared authoritative action");
+ check(near(w["countries"]["A"]["treasury"],10000-price)&&near(w["countries"]["B"]["treasury"],10000+price),"Exactly quoted gold transfers once");
+ check(wc::map_trade::charts(w,"A").count("R"),"Purchased region permanently explored");
+ check(!wc::intelligence_detail::strings(w["intelligence"]["observers"]["A"]["visible"]).count("R"),"Purchased maps do not reveal live sight");
+ stable=w;check(!wc::map_trade::purchase(w,"A","B","Remote")["ok"]&&stable==w,"Duplicate purchase cannot charge again");
+ w=original;w["intelligence"]=stable["intelligence"];w["intelligence"]["observers"]["A"]["known"]=json::array({"P","Q"});w["military"]["relations"]["A|B"]={{"status","peace"},{"opinion",0}};
+ check(!wc::map_trade::options(w,"A","B")["regions"][0]["reason"].get<std::string>().empty(),"Low-trust AI refuses to sell maps lightly");
+ stable=w;check(!wc::map_trade::purchase(w,"A","B","Remote")["ok"]&&w==stable,"Refusal leaves treasury and charts untouched");
+ w["intelligence"]["observers"]["B"]["known"]=json::array({"Q"});check(wc::map_trade::options(w,"A","B")["regions"].empty(),"Partial seller knowledge cannot be sold");
+ w=original;w["player_tag"]="Observer";
+ w["intelligence"]=stable["intelligence"];w["intelligence"]["observers"]["A"]["known"]=json::array({"P","Q"});
+ w["military"]["relations"]["A|B"]={{"status","alliance"},{"opinion",200}};
+ const auto prior_gold=w["countries"]["A"]["treasury"].get<double>();
+ check(wc::map_trade::ai_purchase(w,"A",{"B"})["ok"]&&w["countries"]["A"]["treasury"].get<double>()<prior_gold,"Monthly AI uses the same validated paid purchase");
+ w=original;w["player_tag"]="B";w["intelligence"]=stable["intelligence"];w["military"]["relations"]["A|B"]={{"status","alliance"},{"opinion",200}};
+ auto unchanged=w;check(!wc::map_trade::ai_purchase(w,"A",{"B"})["ok"]&&w==unchanged,"AI never imposes a map sale on the human player");
+ w["player_tag"]="Observer";w["countries"]["A"]["treasury"]=400.;unchanged=w;
+ check(!wc::map_trade::ai_purchase(w,"A",{"B"})["ok"]&&w==unchanged,"AI retains a conservative reserve and does not overspend");
+ auto began=std::chrono::steady_clock::now();for(int i=0;i<100;++i)wc::map_trade::options(w,"A","B");
+ std::cout<<"100 tiny-fixture region quotes: "<<std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now()-began).count()<<" us (isolated; not whole-turn performance).\n";
+ check(wc::japan_units::all[0].name==std::string("Infantry"),"Recruitment has global captions without ID changes");
+ std::cout<<"v282 native: "<<checks<<" checks passed\n";
+}catch(const std::exception& e){std::cerr<<"FAIL "<<e.what()<<"\n";return 1;}
