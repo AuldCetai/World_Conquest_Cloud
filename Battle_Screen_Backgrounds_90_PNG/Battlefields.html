@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Battlefields · East Asia 1400</title>
+<style>
+:root{color-scheme:dark;--gold:#dcc18c;--paper:#f0e9d7;--line:#635741;--night:#0c171a}
+*{box-sizing:border-box}body{max-width:1750px;background:var(--night);color:var(--paper);font:16px Georgia,serif;margin:auto;padding:0 clamp(14px,3vw,54px) 30px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:16px 0 15px;position:sticky;top:0;background:#0c171afa;border-bottom:1px solid #9a7f51;z-index:2}
+h1,h2,figure,p{margin:0;font-weight:400}h1{font-size:clamp(24px,3vw,34px);line-height:1.15}
+small{display:block;color:var(--gold);font:11px system-ui;letter-spacing:.18em;text-transform:uppercase;margin-bottom:5px}
+nav,fieldset{display:flex;border:0;margin:0;padding:0;gap:5px;flex-wrap:wrap}nav{gap:14px}
+label,select{font:17px Georgia,serif;color:#ecd7af;background:#17262a;border:1px solid var(--line);cursor:pointer;padding:9px clamp(13px,1.7vw,27px);border-radius:3px}
+select{padding:9px 16px}
+input{position:absolute;width:1px;height:1px;opacity:0}
+label:hover,select:hover{border-color:#e3c484}
+label:has(input:checked){color:#251b12;border-color:#ffe2a1;background:linear-gradient(#f3d9a1,#c39a55)}
+label:has(input:focus-visible),a:focus-visible{outline:2px solid white;outline-offset:3px}
+section{margin:22px 0 25px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+h2{font-size:clamp(19px,2vw,24px);margin-bottom:11px}
+span{color:#c6a873}a{color:var(--paper);text-decoration:none}a:hover{color:#ffdc95}
+figcaption{display:flex;align-items:center;gap:10px;font:16px Georgia,serif;margin-top:8px}
+figcaption span{font:12px system-ui;letter-spacing:.07em}
+figcaption b{font:14px system-ui;margin-left:auto;color:var(--gold)}
+img{display:block;width:100%;height:auto;outline:1px solid #897552;outline-offset:-1px;background:#1a282b}
+a:hover img{outline:2px solid #ddbd77}
+footer{padding-top:14px;border-top:1px solid var(--line);color:#bac2b9;font:13px system-ui;line-height:1.55}
+@media(max-width:850px){.pair{grid-template-columns:1fr}header{gap:10px;padding:12px 0}label,select{padding:7px 10px;font-size:15px}nav{gap:8px}}
+@media(max-width:510px){nav{width:100%;justify-content:space-between}select{width:31%;padding:6px}label{padding:7px 9px}fieldset{flex:1}label{flex:1;text-align:center}small{font-size:10px}h1{font-size:22px}}
+@media(max-width:360px){select{width:auto}label{font-size:13px;padding:7px 4px}}
+</style></head>
+<body>
+<header><div><small>East Asia · 1400</small><h1>Battlefields</h1></div>
+<nav aria-label="View landscapes">
+<select aria-label="Terrain" id="land"><option value="">All terrain</option><option>Plains</option><option>Hills</option><option>Mountains</option><option>Desert</option></select>
+<fieldset aria-label="Time of day">
+<label><input name="time" type="radio" value="morning" checked>Morning</label>
+<label><input name="time" type="radio" value="noon">Noon</label>
+<label><input name="time" type="radio" value="dusk">Dusk</label>
+</fieldset></nav></header>
+<main id="gallery"></main>
+<footer>30 landscapes &nbsp;·&nbsp; 90 PNGs &nbsp;·&nbsp; 1254 × 410 px each. Select a painting to open it at full size.</footer>
+<script>
+const catalogue = {
+ "plains/farmlands": [
+  "Harvest Crossing",
+  "The Waterwheel"
+ ],
+ "hills/forest": [
+  "Autumn Lookout",
+  "Cherry Blossom Ford"
+ ],
+ "mountains/forest": [
+  "Waterfall Pass",
+  "The Frontier Wall"
+ ],
+ "hills/jungle": [
+  "Bamboo Road",
+  "The Cascades"
+ ],
+ "mountains/jungle": [
+  "Limestone Gorge",
+  "Volcanic Ridge"
+ ],
+ "plains/jungle": [
+  "Elephant Grass",
+  "The Palm Coast"
+ ],
+ "plains/forest": [
+  "The Oak Clearing",
+  "Frozen Oxbow"
+ ],
+ "plains/grassland": [
+  "The Steppe Camp",
+  "Silver Grass"
+ ],
+ "hills/grassland": [
+  "The Lone Elm",
+  "Above the Estuary"
+ ],
+ "mountains/grassland": [
+  "Alpine Meadow",
+  "The Stone Trail"
+ ],
+ "hills/shrubland": [
+  "Wild Azaleas",
+  "The Old Beacon"
+ ],
+ "plains/sparse": [
+  "Tamarisk Flats",
+  "The Frost Steppe"
+ ],
+ "hills/sparse": [
+  "Ochre Hills",
+  "The Slate Tarn"
+ ],
+ "mountains/sparse": [
+  "Snow Pass",
+  "Red Gorge"
+ ],
+ "desert/sparse": [
+  "Wind-Carved Pillars",
+  "Dune Watch"
+ ]
+};
+const main=document.getElementById('gallery'), land=document.getElementById('land');
+const title=s=>s[0].toUpperCase()+s.slice(1);
+for (const [key, names] of Object.entries(catalogue)) {
+ const [terrain,cover]=key.split('/');
+ const sec=document.createElement('section');sec.dataset.terrain=title(terrain);
+ const heading=document.createElement('h2');
+ heading.append(title(terrain),' ');
+ const dot=document.createElement('span');dot.textContent='·';heading.append(dot,' ',title(cover));sec.append(heading);
+ const pair=document.createElement('div');pair.className='pair';
+ names.forEach((name,idx)=>{
+  const n=idx?'02':'01';
+  const fig=document.createElement('figure'),a=document.createElement('a'),img=document.createElement('img'),cap=document.createElement('figcaption');
+  a.target='_blank';a.rel='noopener';a.dataset.key=key;a.dataset.variant=n;
+  img.width=1254;img.height=410;img.alt=name;
+  const number=document.createElement('span'),arrow=document.createElement('b');number.textContent=n;arrow.textContent='↗';cap.append(number,name,arrow);
+  a.append(img,cap);fig.append(a);pair.append(fig);
+ });
+ sec.append(pair);main.append(sec);
+}
+function display(){
+ const time=document.querySelector('[name="time"]:checked').value;
+ for(const sec of main.children){
+  sec.hidden=!!land.value && sec.dataset.terrain!==land.value;
+  for(const a of sec.querySelectorAll('a')){
+   const file=[a.dataset.key,time,a.dataset.variant+'.png'].join('/');
+   if(a.getAttribute('href')===file)continue;
+   a.href=file;a.querySelector('img').src=file;
+  }
+ }
+}
+land.addEventListener('change',()=>{display();window.scrollTo(0,0)});
+for(const r of document.querySelectorAll('input'))r.addEventListener('change',display);
+display();
+</script></body></html>
