@@ -1573,16 +1573,21 @@
         },
         "japanese_clans": {
           "name": "Japanese clans",
-          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
+          "description": "Japanese clan monarchy. Allows Imperial Court participation; grants 5 imperial support annually and reduces Peasant Levy recruitment cost by 5%. Fixed within this government, but lost when government form changes.",
           "requires_primary_culture": "Japanese",
           "requires_japanese_capital": true,
           "gold": 50,
           "prestige": 5,
           "requires_values": {},
           "values": {},
-          "effects": {},
-          "annual_reward": {},
-          "ai_priority": 20
+          "effects": {
+            "peasant_levy_cost_multiplier": 0.95
+          },
+          "annual_reward": {
+            "imperial_support": 5
+          },
+          "ai_priority": 20,
+          "unchangeable": true
         }
       },
       "2": {
@@ -1724,19 +1729,6 @@
           "annual_reward": {
             "manpower": 200
           }
-        },
-        "japanese_clans": {
-          "name": "Japanese clans",
-          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
-          "requires_primary_culture": "Japanese",
-          "requires_japanese_capital": true,
-          "gold": 50,
-          "prestige": 5,
-          "requires_values": {},
-          "values": {},
-          "effects": {},
-          "annual_reward": {},
-          "ai_priority": 20
         }
       },
       "2": {
@@ -1883,19 +1875,6 @@
           "annual_reward": {
             "prestige": 3
           }
-        },
-        "japanese_clans": {
-          "name": "Japanese clans",
-          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
-          "requires_primary_culture": "Japanese",
-          "requires_japanese_capital": true,
-          "gold": 50,
-          "prestige": 5,
-          "requires_values": {},
-          "values": {},
-          "effects": {},
-          "annual_reward": {},
-          "ai_priority": 20
         }
       },
       "2": {
@@ -2053,19 +2032,6 @@
           },
           "description": "Commission a 90-day fishing expedition to an explored neighbouring sea for 5 gold. Random catch, prestige or stability reward.",
           "ai_priority": 100
-        },
-        "japanese_clans": {
-          "name": "Japanese clans",
-          "description": "A Japanese clan government participating in the Imperial Court. Requires Japanese primary culture and a capital in Japan.",
-          "requires_primary_culture": "Japanese",
-          "requires_japanese_capital": true,
-          "gold": 50,
-          "prestige": 5,
-          "requires_values": {},
-          "values": {},
-          "effects": {},
-          "annual_reward": {},
-          "ai_priority": 20
         }
       },
       "2": {
@@ -2306,7 +2272,8 @@
       "map": "japan_1400",
       "min_land_fraction": 0.75,
       "requires_shogun": true,
-      "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers."
+      "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers.",
+      "requires_japanese_capital": true
     },
     "government_tribal_council": {
       "name": "Adopt Tribal Government",

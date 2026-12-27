@@ -2,15 +2,15 @@ extends VBoxContainer
 const Native=preload("res://ui/native_campaign.gd")
 const Gate=preload("res://ui/value_requirements.gd")
 var host: Control
-var last_day: int=-1
+var last_context: String=""
 var stamp: String=""
 var pending: bool=false
 func configure(app: Control) -> void:
-	host=app;last_day=int(app.state.day)
+	host=app;last_context=_context()
 	var data:=Native.invoke("actors");stamp=_signature(data);var country:=Native.invoke("country")
 	for id: String in data.decisions:
 		var spec: Dictionary=data.decisions[id]
-		if spec.get("requires_shogun",false) and app.map_catalog.countries.get(app.state.player_tag,{}).get("region_pack","") == "frontier": continue
+		if not spec.get("visible",true):continue
 		var row:=HBoxContainer.new();add_child(row)
 		var button: Button=app._button(row,str(spec.name),func():await app._act("decision",{"decision":id}))
 		button.custom_minimum_size=Vector2(280,36)
@@ -23,8 +23,10 @@ func configure(app: Control) -> void:
 		add_child(HSeparator.new())
 
 func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or pending or int(host.state.get("day",0))==last_day:return
-	last_day=int(host.state.day);pending=true;host._after_day(self,_refresh_visible)
+	if not is_instance_valid(host) or not is_visible_in_tree() or pending:return
+	var context:=_context()
+	if context==last_context:return
+	last_context=context;pending=true;host._after_day(self,_refresh_visible)
 func _refresh_visible() -> void:
 	pending=false
 	if is_queued_for_deletion():return
@@ -34,3 +36,8 @@ func _refresh_visible() -> void:
 	configure(host)
 func _signature(data: Dictionary) -> String:
 	return JSON.stringify(data.get("decisions",{}))
+
+func _context() -> String:
+	var tag:=str(host.state.get("player_tag",""))
+	var country: Dictionary=host.state.get("countries",{}).get(tag,{})
+	return str([host.state.get("day",0),tag,country.get("capital","")])

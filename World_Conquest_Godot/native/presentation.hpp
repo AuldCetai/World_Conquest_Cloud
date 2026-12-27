@@ -53,7 +53,8 @@ inline json war_report(const json& world,const std::string& viewer,const std::st
     if(!allowed)return result(false,"This is not one of your active wars.");
     const auto& military=object(world,"military");auto declaration=object(object(military,"declarations"),id);
     if(declaration.empty())return result(false,"This campaign lacks the declaration record.");
-    auto out=result(true,"");out["declaration"]=declaration;out["participants"]=json::object();out["battles"]=json::array();
+    auto out=result(true,"");out["declaration"]=declaration;out["battle_history"]=json::array();
+    for(const auto& battle:object(object(military,"battle_history"),id))out["battle_history"].push_back(battle);out["participants"]=json::object();out["battles"]=json::array();
     for(const auto side:{"attackers","defenders"})for(const auto& tv:array(declaration,side)) {
         auto tag=tv.get<std::string>();json losses=nullptr;bool complete=true;
         for(const auto& w:object(military,"wars"))if(str(w,"declaration_id")==id&&(str(w,"a")==tag||str(w,"b")==tag)) {

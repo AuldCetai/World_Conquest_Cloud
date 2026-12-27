@@ -93,7 +93,7 @@ inline json run(const json& input) {
         {"initial",men(initial.at(id))},{"survivors",men(army)},{"losses",men(initial.at(id))-men(army)},
         {"routed",routed(army)},{"regiments",army["regiments"]}});}
     return {{"ok",true},{"model","japan_phases"},{"seed",input.value("seed",std::uint64_t(252))},
-        {"days",w["day"]},{"status",battle["status"]},{"battle",battle},{"summary",summary},
+        {"battle_history",object(object(w["military"],"battle_history"),key)},{"days",w["day"]},{"status",battle["status"]},{"battle",battle},{"summary",summary},
         {"rules",rules},{"terrain",p["terrain"]},{"weather",p["weather"]}};
 }
 }

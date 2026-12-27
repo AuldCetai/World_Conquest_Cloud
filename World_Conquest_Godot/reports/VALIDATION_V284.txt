@@ -1,0 +1,51 @@
+VALIDATION v284 - Mandate, regional decisions and Imperial Court
+27 December 2026 | Project Sengoku / Not-main only
+
+Production: revision 284, C++20 -O2 -DNDEBUG -static native DLL.
+Optimized build succeeds; actual GUI invokes revision 284. DLL 7,255,040 bytes.
+AI integration registry: 97 commands pass. mandate_status is read-only;
+existing planners use the same reform, decision and recruitment validators.
+
+Focused native: tools/regression_v284.cpp - 49 checks, zero failures.
+Covers signed Mandate factors, exact settlement/component sum, duplicate wall
+keys, subject-controlled walls, pure repeated projection, one-time tributary
+growth, negative current conditions and no projected gain for a landless holder.
+Regional decisions follow live capital changes out/back across Japan, Ryukyu
+and Philippines; global decisions remain. Direct commands enforce geography.
+Japanese Clans is monarchy-only and cannot be replaced within its tier; later
+tiers remain available. Government conversion clears it; returning to monarchy
+permits selecting it again. The earlier government-family lock is superseded
+by the user's subsequent instruction. Clan reform grants exactly 5 annual
+support once/year, discounts only Peasant Levy recruitment
+by 5%, and loses its court access/bonuses upon government conversion.
+Temporary wartime peasant service has no new money charge.
+
+Actual GUI: tools/regression_ui_v284.gd - 39 checks, zero failures.
+Godot 4.7.2 Compatibility on Intel Iris Xe. Starts expanded JASH campaign;
+checks hidden out-of-region decision rows and same-day capital invalidation,
+reform lock labels/reasons, compact cost-free action captions, current shogun
+person link and actual character-card opening, interactive title-holder flag,
+removal of claimant section, custom support tooltip with only active sources
+and green gains/red losses/white heading. Mandate accepts hover and refreshes
+current signed factors before the first monthly settlement; checks negative
+text and white tooltip theme. Save/load round-trip preserves the selected
+clan reform and recomputes its 0.95 Peasant Levy cost multiplier.
+Inspected: v284_imperial_court_gui.png and v284_mandate_tooltip_gui.png.
+The latter records the Mandate court layout; hover content/colours are verified
+by the GUI fixture, not claimed as visibly open in that screenshot.
+
+Compatibility: world-conquest-godot-1 retained; no new campaign required.
+Existing selected clan reforms infer their tier lock from current rules.
+On load, a formerly allowed clan reform on a non-monarchy is explicitly removed
+with a log message. Government changes clear reform cooldowns and reform choices;
+normal government decision Values/costs still apply. Annual support uses the
+existing year receipts; no new per-day planning or ordinary snapshot map scan.
+
+336 scenario/region/battlefield assets match v283 SHA256 hashes.
+8043 locations, 7889 land, 154 water; population 80,970,640 unchanged.
+Office Universalis, Legacy, archives and unrelated local files are untouched.
+Prior v283 changes and their focused evidence accompany this upload.
+
+Scope: focused correctness, actual interface and save/load checks. No full-turn,
+frame-time or GT510 performance acceptance is inferred. The known Windows root
+certificate-store warning remains isolated from script/simulation/render tests.

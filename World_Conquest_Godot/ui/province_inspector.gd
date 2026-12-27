@@ -183,8 +183,6 @@ func show_province(view: Dictionary) -> void:
 	if inhabited:
 		var urban: Variant = province.get("urban")
 		var rural: Variant = province.get("rural")
-		_put("urban", _number(urban))
-		_put("rural", _number(rural))
 		_put("population", _number(float(urban) + float(rural)) if _numeric(urban) and _numeric(rural) else "—")
 		var development: Dictionary = province.get("development", {})
 		for key: String in ["Agriculture", "Commerce", "Infrastructure"]:
@@ -208,10 +206,10 @@ func show_province(view: Dictionary) -> void:
 			_cultures.show()
 			_sync_parts(_cultures, _culture_rows, demographics.get("cultures", {}))
 			_sync_parts(_religions, _religion_rows, demographics.get("religions", {}))
-			_sync_parts(_social, _social_rows, demographics.get("social_groups", {}))
+			_sync_parts(_social, _social_rows, demographics.get("social_groups", {}), demographics.get("social_counts", {}))
 			for kind: String in _charts:
 				_charts[kind].configure(demographics.get(kind, {}))
-			_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nUrban/rural settlement totals above remain the economy's workforce basis.\nPopulation by status: " + str(demographics.get("social_counts", {}))
+			_social.tooltip_text = "Exclusive social status shares of total population. Elite: Nobility, Burghers, Clergy and Crown household members.\nThe counts beside these shares use this same exclusive census; Elite and Nomads are not counted again as Urban or Rural.\nPopulation by status: " + str(demographics.get("social_counts", {}))
 	else:
 		_buildings.hide()
 		_jobs.hide()
@@ -347,16 +345,6 @@ func _ensure_ui() -> void:
 	_pages.Society.add_child(population)
 	_inhabited_rows.append(population)
 	_cell(population, "Population", "population", true)
-	var split := VBoxContainer.new()
-	split.add_theme_constant_override("separation", 0)
-	split.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	population.add_child(split)
-	var urban := HBoxContainer.new()
-	split.add_child(urban)
-	_cell(urban, "Urban", "urban", true)
-	var rural := HBoxContainer.new()
-	split.add_child(rural)
-	_cell(rural, "Rural", "rural", true)
 	_build_population_panel()
 	_pair(_pages.Goods, "Agriculture", "Agriculture", "Commerce", "Commerce", true)
 	_inhabited_rows.append(_pages.Goods.get_child(-1))
@@ -650,7 +638,7 @@ func _sync_jobs(jobs: Dictionary) -> void:
 	_jobs.visible = not jobs.is_empty()
 
 
-func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary) -> void:
+func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary, counts: Dictionary = {}) -> void:
 	var names := parts.keys()
 	names.sort()
 	var text_column: VBoxContainer = group.get_meta("text_column", group)
@@ -660,7 +648,7 @@ func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary) -> 
 			cache[name] = _named_row(text_column, name)
 		var entry: Dictionary = cache[name]
 		(entry.node as Control).show()
-		(entry.value as Label).text = "%.1f%%" % float(parts[name]) if _numeric(parts[name]) else "—"
+		(entry.value as Label).text = ("%s | %.1f%%" % [_number(counts[name]),float(parts[name])] if counts.has(name) else "%.1f%%" % float(parts[name])) if _numeric(parts[name]) else "\u2014"
 		text_column.move_child(entry.node, index)
 	for name: String in cache:
 		if not parts.has(name):

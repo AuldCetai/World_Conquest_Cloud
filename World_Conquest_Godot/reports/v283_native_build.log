@@ -1,0 +1,1 @@
+PASS focused native build: C++20 -O0 -static; exit 0; no compiler diagnostics.

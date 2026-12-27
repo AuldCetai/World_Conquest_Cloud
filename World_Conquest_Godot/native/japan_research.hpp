@@ -220,7 +220,7 @@ public:
             for(const auto& key:src.at("prerequisites_all"))row.requires_all.set(index.at(key.get<string>()));
             const auto parent=text(src,"parent_technology_id");
             if(row.innovation)row.requires_all.set(index.at(parent));
-            for(const string prefix:{"effect_1_","effect_2_"}){
+            for(const string prefix:{"effect_1_","effect_2_","effect_3_"}){
                 const string key=text(src,prefix+"key");
                 if(!key.empty())row.effects.emplace_back(key,num(src,prefix+"value"));
             }

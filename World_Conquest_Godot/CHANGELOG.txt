@@ -1,3 +1,67 @@
+PROJECT SENGOKU v284 - Mandate and Imperial Court safeguards
+27 December 2026 | Not-main / Japan branch only
+
+Hover Mandate for the current signed monthly breakdown: ruler legitimacy,
+effective Authority, loyal/growing tributaries and uncontrolled Great Wall keys.
+The read-only court query shares the settlement formula and does not consume
+tributary growth. Ordinary campaign snapshots do not add a province scan.
+
+Region-specific decisions follow the actual capital; unavailable regions are
+hidden and capital relocation refreshes even during the same paused day.
+Form Japan requires a Japanese-region capital. Other unmet requirements remain
+visible with their explanations. AI and direct commands use the same rules.
+
+Japanese Clans is a monarchy-only, unchangeable tier-one reform. It cannot be
+replaced within that government, but changing government form removes it and
+its bonuses. Returning to monarchy allows selecting it again under the normal
+culture/capital requirements. Obsolete clan reforms on saved non-monarchies
+are removed explicitly on load. The separate government-form Values and costs
+still apply. This supersedes the earlier request to block government changes.
+
+The reform enables Imperial Court participation, grants 5 support once each
+year and discounts recruitment of the Peasant Levy unit by 5%. Its discount
+uses the shared human/AI recruitment price; temporary wartime peasant service
+still has no monetary charge. Nonmembers cannot gain court support or act.
+The court has compact actions with costs in tooltips, a right-clickable title
+holder flag banner, and the current shogun's linked character name. The leading
+claimant section is removed. Monthly support hover lists only active sources,
+with green gains, red losses and a white heading.
+
+Save format world-conquest-godot-1 retained; no new campaign required. Map
+geometry, ownership, demographics, IDs and the separate baseline are unchanged.
+Focused evidence: reports/VALIDATION_V284.txt and BASELINE_V284.json.
+
+PROJECT SENGOKU v283 - Daily battles, war history and subject loyalty
+26 December 2026 | Not-main / Japan branch only
+
+Battles alternate one Fire/Shock exchange per day and draw Dawn/Noon/Dusk
+(30/40/30) from saved simulation RNG. The existing battlefield painting resolver
+uses the actual day's time. Military technologies JP_MIL_04 and JP_MIL_06 each
+add one centre slot; side frontages are 9/10/11 with two slots on each flank.
+The battle board and visual replay align differing widths against the widest
+frontage. War summaries retain completed battle results independently of later
+battles at the same province: location, per-side losses, per-tag tooltips, actual
+battle-score change and victory colour.
+
+Light Infantry (Light Ashigaru / regional equivalents) is retired. Existing
+regiments, garrisons, snapshots and queued training convert to Infantry with
+men, regiment IDs, morale and progress retained. Training Grounds now grant
+0.01 monthly Army tradition per completed controlled level instead of force
+capacity; the existing 0.5 monthly tradition decay still applies.
+
+Province Society uses the exclusive social census for both pie shares and
+adjacent headcounts; the duplicated settlement Urban/Rural headings are gone.
+Mandate reforms use unnumbered names, connected markers and completed styling,
+with a centred title banner. Subjects strictly above 50% liberty desire withhold
+tribute and defend their legal homeland only; war membership remains unchanged.
+Armies already abroad return home and outbound orders are cancelled.
+
+Save format remains world-conquest-godot-1. No new campaign is required.
+Existing three-day battle records remain loadable and switch to daily phases
+on the next exchange. No geography, province IDs or demographics were changed.
+Validation: 46 focused native checks, 25 actual GUI checks and 32 campaign days.
+reports/VALIDATION_V283.txt.
+
 PROJECT SENGOKU v282 - Cultural policy, compact Estates, map purchases and battle scenery
 26 December 2026 | Not-main / Japan branch only
 

@@ -25,10 +25,27 @@ func configure(host: Control, mandate: Dictionary) -> void:
 	margin.add_child(body)
 	var heading := HBoxContainer.new()
 	body.add_child(heading)
-	var title: Label = app._label(heading, "Mandate of Heaven")
+	var balance := Control.new()
+	balance.custom_minimum_size.x = 80
+	heading.add_child(balance)
+	var banner := PanelContainer.new()
+	banner.name = "MandateTitleBanner"
+	banner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var trim := StyleBoxFlat.new()
+	trim.bg_color = Color("#263b3dec")
+	trim.border_color = Color("#d2b579")
+	trim.set_border_width_all(2)
+	trim.set_corner_radius_all(4)
+	trim.set_content_margin_all(8)
+	banner.add_theme_stylebox_override("panel",trim)
+	heading.add_child(banner)
+	var title: Label = app._label(banner, "Mandate of Heaven")
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", Color.WHITE)
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	app._button(heading, "Close", dialog.queue_free)
+	var close: Button = app._button(heading, "Close", dialog.queue_free)
+	close.custom_minimum_size.x = 80
 	var columns := HBoxContainer.new()
 	columns.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	columns.add_theme_constant_override("separation", 14)

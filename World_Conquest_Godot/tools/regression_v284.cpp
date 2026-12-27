@@ -1,0 +1,76 @@
+#include "native_test_support.hpp"
+bool near(double a,double b){return std::abs(a-b)<.000001;}
+int main()try{
+ const auto authored=read("data/content/country_governance.json");
+ json w={{"id","japan_1400"},{"day",500},{"date",{{"year",1500}}},{"country_rules",authored},{"countries",{{"A",{{"capital","J"},{"government_type","monarchy"},{"governance","feudal_monarchy"},{"primary_culture","Japanese"},{"reforms",{{"1","japanese_clans"}}},{"reform_days",json::object()},{"values",json::object()},{"treasury",10000.},{"prestige",100.}}}}},{"provinces",{{"J",{{"region","Kansai"},{"owner","A"}}},{"R",{{"region","Ryukyu Islands"},{"owner","A"}}},{"P",{{"region","Philippines"},{"owner","A"}}}}},{"nation",{{"subjects",json::object()}}}};
+ for(const auto& [family,tiers]:authored["government_reforms"].items())check(family=="monarchy"?tiers["1"]["japanese_clans"].value("unchangeable",false):!tiers["1"].contains("japanese_clans"),"Japanese Clans is an unchangeable monarchy-only reform");
+ check(!wc::country_locked_reform(w,"A").empty(),"Saved clan reform inherits rule lock without save migration");
+ std::string replacement;for(const auto& [id,spec]:w["country_rules"]["government_reforms"]["monarchy"]["1"].items())if(id!="japanese_clans"){replacement=id;break;}
+ check(!replacement.empty(),"Generic tier-one alternative exists");
+ check(wc::country_reform_block(w,"A",1,replacement).find("unchangeable")!=std::string::npos,"Replacing selected special reform rejected");
+ auto before=w;check(!wc::country_reform(w,"A",1,replacement)["ok"].get<bool>()&&w==before,"Rejected replacement spends nothing and mutates nothing");
+ auto converted=w;check(wc::country_government(converted,read("data/content/wc_content.json"),"A","council_republic")["ok"].get<bool>()&&converted["countries"]["A"]["reforms"].empty(),"Government conversion allowed and removes special reform");
+ check(wc::actors::decision_block(w,"A","government_council_republic").find("unchangeable")==std::string::npos,"Government decisions are not blocked by special-tier lock");
+ check(wc::country_government(converted,read("data/content/wc_content.json"),"A","feudal_monarchy")["ok"].get<bool>()&&wc::country_reform_block(converted,"A",1,"japanese_clans").empty(),"Returning to monarchy permits selecting Japanese Clans again");
+ check(wc::actors::decision_geography(w,"A",authored["decisions"]["form_japan"]).empty(),"Japanese capital shows Form Japan even before other requirements met");
+ check(!wc::actors::decision_geography(w,"A",authored["decisions"]["form_ryukyu"]).empty(),"Ryukyu formation hidden outside its region");
+ check(wc::actors::decision_geography(w,"A",authored["decisions"]["expand_agent_corps"]).empty(),"Global decisions remain visible");
+ w["countries"]["A"]["capital"]="R";
+ check(wc::actors::decision_geography(w,"A",authored["decisions"]["form_ryukyu"]).empty(),"Capital relocation immediately reveals Ryukyu formation");
+ check(!wc::actors::decision_geography(w,"A",authored["decisions"]["form_japan"]).empty(),"Capital relocation immediately hides Form Japan");
+ check(wc::actors::decision_block(w,"A","form_japan").find("capital")!=std::string::npos,"Direct formation action also enforces capital region");
+ check(!wc::country_locked_reform(w,"A").empty(),"Moving outside Japan does not release an enacted lock");
+ w["countries"]["A"]["capital"]="P";
+ check(wc::actors::decision_geography(w,"A",authored["decisions"]["form_philippines"]).empty(),"Philippines formation follows actual capital region");
+ check(!wc::actors::decision_geography(w,"A",authored["decisions"]["form_ryukyu"]).empty(),"Leaving Ryukyu hides its formation again");
+ w["countries"]["A"]["capital"]="J";
+ auto& tier2=w["country_rules"]["government_reforms"]["monarchy"]["2"];auto next=tier2.begin().key();tier2[next]["requires_values"]=json::object();
+ check(wc::country_reform_block(w,"A",2,next).empty(),"Special tier-one lock does not prevent later tiers");
+ w["countries"]["A"]["reforms"]["1"]=replacement;
+ w["country_rules"]["government_reforms"]["monarchy"]["1"][replacement]["requires_values"]=json::object();
+ check(wc::country_locked_reform(w,"A").empty(),"Ordinary reforms remain replaceable");
+ check(wc::country_reform_block(w,"A",1,"japanese_clans").empty(),"Eligible country can adopt special reform");
+ w["countries"]["A"]["reforms"]["1"]="japanese_clans";
+ w["countries"]["A"]["governed_territories"]=1;w["countries"]["A"]["household_people"]["ruler"]="r";
+ w["countries"]["A"]["reform_award_year"]=1400;w["countries"]["A"]["manpower_capacity"]=1000;w["countries"]["A"]["manpower"]=100;
+ w["people"]["records"]["r"]={{"name","Clan ruler"},{"alive",true},{"legitimacy",0.}};
+ w["ronin_court"]["court"]={{"support",{{"A",10.}}},{"sponsor","A"},{"title_holder","A"}};
+ w["provinces"]["J"]["habitable"]=true;w["provinces"]["J"]["water"]=false;
+ wc::country_law_effects(w,"A");
+ check(near(w["countries"]["A"]["law_peasant_levy_cost_multiplier"],.95),"Clan reform applies five-percent Peasant Levy discount");
+ auto undiscounted=w["countries"]["A"];undiscounted["law_peasant_levy_cost_multiplier"]=1.;
+ const auto militia=wc::military_detail::unit("militia");
+ check(near(wc::military_detail::recruitment_price(w,w["countries"]["A"],"A","militia",militia),wc::military_detail::recruitment_price(w,undiscounted,"A","militia",militia)*.95),"Shared human and AI recruitment price applies discount");
+ const auto infantry=wc::military_detail::unit("infantry");
+ check(near(wc::military_detail::recruitment_price(w,w["countries"]["A"],"A","infantry",infantry),wc::military_detail::recruitment_price(w,undiscounted,"A","infantry",infantry)),"Discount does not affect other unit types");
+ check(wc::jp_service::court_member(w,"A"),"Monarchy with clan reform participates in Imperial Court");
+ json sources;const auto delta=wc::jp_service::support_delta(w,"A",&sources);
+ check(near(delta,-.15)&&sources.size()==2,"Monthly support lists active sponsorship and legitimacy only");
+ for(const auto& value:sources)check(std::abs(value.get<double>())>1e-9,"Zero support sources omitted");
+ w["date"]["year"]=1401;wc::country_annual_reforms(w);
+ check(near(w["ronin_court"]["court"]["support"]["A"],15.),"Clan reform grants five annual support");
+ before=w;wc::country_annual_reforms(w);check(w==before,"Annual court reward cannot be collected twice");
+ wc::country_government(w,read("data/content/wc_content.json"),"A","council_republic");wc::country_law_effects(w,"A");
+ check(!wc::jp_service::court_member(w,"A")&&near(wc::jp_service::support_delta(w,"A"),0.),"Government change ends court participation and support accrual");
+ check(!wc::jp_service::court_order(w,"A","influence")["ok"].get<bool>(),"Nonmembers cannot issue court actions");
+ check(near(w["countries"]["A"]["law_peasant_levy_cost_multiplier"],1.),"Government change removes levy discount");
+ w["date"]["year"]=1402;wc::country_annual_reforms(w);check(near(w["ronin_court"]["court"]["support"]["A"],15.),"Former members do not receive annual reward");
+ // Pure projection uses the same factors as settlement; queries never consume growth.
+ json m={{"id","fixture"},{"country_rules",{{"mandate",{{"great_wall_key_provinces",json::array({"W","W","S"})}}}}},{"mandate_state",{{"holder","A"},{"value",50.},{"last_month",-1},{"tributary_provinces",{{"B",2}}}}},{"countries",{{"A",{{"household_people",{{"ruler","r"}}},{"governed_territories",1}}},{"B",{{"governed_territories",3}}}}},{"people",{{"records",{{"r",{{"legitimacy",80.}}}}}}},{"provinces",{{"H",{{"owner","A"},{"habitable",true},{"authority",70.}}},{"W",{{"owner","C"},{"controller","C"}}},{"S",{{"owner","B"},{"controller","B"}}}}},{"nation",{{"subjects",{{"B",{{"overlord","A"},{"kind","tributary"}}}}}}}};
+ auto original=m;auto p=wc::expansion::mandate_projection(m);
+ check(m==original,"Mandate projection is read-only");
+ check(p==wc::expansion::mandate_projection(m),"Repeated hover projection does not consume tributary growth");
+ check(near(p["breakdown"]["Legitimate emperor"],.30),"Current ruler legitimacy contributes exact rate");
+ check(near(p["breakdown"]["Effective provincial Authority"],.20),"Current Authority contributes exact rate");
+ check(near(p["breakdown"]["Growing tributaries"],.10),"New tributary province contributes once");
+ check(p["unheld_wall_keys"]==1&&near(p["breakdown"]["Great Wall key provinces"],-.05),"Wall penalty deduplicates keys and accepts subject control");
+ double total=0.;for(const auto& part:p["breakdown"])total+=part.get<double>();check(near(total,p["monthly_gain"]),"Tooltip total equals signed component sum");
+ wc::expansion::month(m,1);check(near(wc::systems::num(m["mandate_state"],"value"),50.+total),"Settlement applies exact projected total");
+ check(near(wc::expansion::mandate_projection(m)["breakdown"]["Growing tributaries"],0.),"Settlement consumes growth for next projection");
+ original=m;wc::expansion::month(m,1);check(m==original,"Duplicate monthly settlement has no effect");
+ m["people"]["records"]["r"]["legitimacy"]=40.;m["provinces"]["H"]["authority"]=20.;p=wc::expansion::mandate_projection(m);
+ check(wc::systems::num(p,"monthly_gain")<0.,"Current poor conditions show shrinking Mandate before month ends");
+ check(near(p["breakdown"]["Legitimate emperor"],-.25)&&near(p["breakdown"]["Effective provincial Authority"],0.),"Negative projection identifies current causes");
+ m["countries"]["A"]["governed_territories"]=0;check(near(wc::expansion::mandate_projection(m)["monthly_gain"],0.),"Landless emperor has no projected settlement");
+ std::cout<<"v284: "<<checks<<" focused checks passed\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<": "<<e.what()<<"\n";return 1;}

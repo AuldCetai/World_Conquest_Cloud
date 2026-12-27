@@ -3,6 +3,7 @@ var app: Control
 var report: Dictionary
 var page := 0
 var hit_boxes: Array = []
+var frontage := 9
 var phased := false
 var page_count := 1
 var attacks := {}
@@ -29,6 +30,8 @@ func _ready() -> void:
 
 func update_report(host: Control, data: Dictionary) -> void:
 	app = host; report = data
+	frontage = 9
+	for side: Dictionary in data.battle.get("sides",[]): frontage = maxi(frontage, side.get("front",[]).size())
 	phased = data.battle.get("combat_mode","") == "japan_phases"
 	if phased:
 		page_count = 1
@@ -204,10 +207,10 @@ func _phase_strip() -> void:
 	hit_boxes.append({"rect":Rect2(0,0,size.x,44),"text":"%s    ·    Day %d of %d\nEach side rolls once per phase. Strength and morale update every day." % [phase,current,length]})
 
 func _centre_line(y: float) -> void:
-	var w := (size.x - LABEL) / 9.0
+	var w := (size.x - LABEL) / float(frontage)
 	draw_rect(Rect2(0,y,size.x,MIDDLE),Color("#c6ae7d66"))
 	_ink(Vector2(4,y+19),LABEL-5,"Formation",15,Style.PAPER_MUTED)
-	for section in [[0,2,"Left wing"],[2,5,"Centre"],[7,2,"Right wing"]]:
+	for section in [[0,2,"Left wing"],[2,frontage-4,"Centre"],[frontage-2,2,"Right wing"]]:
 		var x := LABEL+int(section[0])*w
 		var width := int(section[1])*w
 		var mid := x+width*.5
@@ -263,7 +266,7 @@ func _draw_side(index: int, side: Dictionary, y: float) -> void:
 		var pool := key in ["reserve","retreated"]
 		if pool and ids.is_empty():
 			continue
-		var columns := PAGE_SIZE if pool else 9
+		var columns := PAGE_SIZE if pool else frontage
 		var cell := (size.x-LABEL)/columns
 		var start := page*PAGE_SIZE if pool else 0
 		var title := key.capitalize()
@@ -271,20 +274,20 @@ func _draw_side(index: int, side: Dictionary, y: float) -> void:
 		if pool:
 			title = ("Reserve" if key == "reserve" else "Routed") + " (%d)" % ids.size()
 		_ink(Vector2(5,top+height*.5+4),LABEL-7,title,14 if pool else 17,Style.PAPER_INK)
-		for j in columns:
+		for j in (columns if pool else ids.size()):
 			var id = ids[j+start] if j+start < ids.size() else null
-			var rect := Rect2(roundf(LABEL+j*cell),top,floorf(cell)-3,height-3)
+			var rect := Rect2(roundf(LABEL+(j+(0. if pool else (frontage-ids.size())*.5))*cell),top,floorf(cell)-3,height-3)
 			if pool and id == null:
 				continue
 			_draw_regiment(id,rect,key)
-			if key == "front" and collapsed.size() == 2 and (j < 2 or j > 6) and collapsed[0 if j < 2 else 1]:
+			if key == "front" and collapsed.size() == 2 and (j < 2 or j >= ids.size()-2) and collapsed[0 if j < 2 else 1]:
 				draw_rect(rect,Color("#ac48352a"))
 				if id == null:
 					_ink(rect.position+Vector2(0,36),rect.size.x,"Broken",14,Color("#90362a"),true)
 					hit_boxes.append({"rect":rect,"text":"Flank collapsed. The line lost %.0f%% of its remaining morale." % (100*float(rules.get("japan_phases",{}).get("flank_shock",.1)))})
 		if not pool:
-			for boundary in [2,7]:
-				var pos := Vector2(LABEL-2+boundary*cell,top)
+			for boundary in [2,ids.size()-2]:
+				var pos := Vector2(LABEL-2+(boundary+(frontage-ids.size())*.5)*cell,top)
 				draw_line(pos,pos+Vector2(0,height-3),Color("#755535"),2)
 		top += height
 
@@ -437,8 +440,9 @@ func _draw_regiment(slot: Variant, rect: Rect2, row: String) -> void:
 			var badge := pos+Vector2(w-loss_width-1.,1.)
 			draw_rect(Rect2(badge,Vector2(loss_width,20.)),Color("#a13a2a"))
 			_ink(badge+Vector2(0,15),loss_width,"−%d" % fell,12 if fell>=100 else 13,Color("#fff3d4"),true)
-		_ink(pos+Vector2(4,38),w*.46,str(men),17,Style.PAPER_INK,true)
-		_ink(pos+Vector2(w*.46,38),w*.53,"%d%%" % roundi(morale*100),16,Color("#376146") if morale>.4 else Color("#923125"),true)
+		_ink(pos+Vector2(4,38),w*.42,str(men),15 if w<80 else 17,Style.PAPER_INK,true)
+		draw_line(pos+Vector2(w*.48,25),pos+Vector2(w*.48,38),Color("#b9a783"),1)
+		_ink(pos+Vector2(w*.51,38),w*.48,"%d%%" % roundi(morale*100),12 if w<80 else 16,Color("#376146") if morale>.4 else Color("#923125"),true)
 		var bar := Rect2(pos + Vector2(5,41),Vector2(w-10,4))
 		draw_rect(bar,Color("#d4c2a3"))
 		draw_rect(Rect2(bar.position,Vector2(bar.size.x*minf(1.,morale+drop),4)),Color("#bc6949"))

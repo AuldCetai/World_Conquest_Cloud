@@ -86,6 +86,7 @@ inline bool war(const json& w,const std::string& a,const std::string& b) {
     const auto& relations=object(object(w,"military"),"relations");
     auto it=relations.find(pair(a,b)); return it!=relations.end() && str(*it,"status")=="war";
 }
+inline bool disloyal_subject(const json& w,const std::string& tag);
 inline bool access(const json& w,const std::string& a,const std::string& b) {
     if(a==b) return true;
     auto vassal_root=[&](std::string owner){std::set<std::string> seen;const auto& primary=object(object(w,"nation"),"subjects");const auto& contracts=primary.empty()?object(object(w,"military"),"subjects"):primary;while(contracts.contains(owner)&&is_military_subject(str(contracts.at(owner),"kind"))){if(!seen.insert(owner).second)return std::string{};owner=str(contracts.at(owner),"overlord");}return owner;};
@@ -479,6 +480,7 @@ inline std::string physical(const json& a) {
     return str(mv,(str(a,"status")=="engaged"||str(a,"status")=="sieging")?"target":"source",str(a,"province"));
 }
 inline std::vector<std::string> route(const json& w,const std::string& source,const std::string& target,const std::string& tag,bool safe=false) {
+    const bool home_only=disloyal_subject(w,tag);
     if(source==target)return {source};const auto& ps=object(w,"provinces");if(!ps.contains(source)||!ps.contains(target))return {};
     std::map<std::string,std::string> previous;previous[source]="";std::deque<std::string> todo={source};
     std::vector<const std::string*> next;
@@ -488,7 +490,7 @@ inline std::vector<std::string> route(const json& w,const std::string& source,co
         std::sort(next.begin(),next.end(),[](const auto* a,const auto* b){return *a<*b;});
         for(const auto* neighbour:next) {
             const auto& n = *neighbour;
-            if(previous.count(n)||!allowed(w,n,tag))continue;
+            if(previous.count(n)||(!allowed(w,n,tag)||(home_only&&str(object(ps,n),"owner")!=tag)))continue;
             if(!neutral(str(ps.at(n),"owner")) && war(w,tag,controller(ps.at(n))) && (safe||n!=target))continue;
             previous[n]=cur;if(n==target){std::vector<std::string> path{n};while(previous[path.back()]!="")path.push_back(previous[path.back()]);std::reverse(path.begin(),path.end());return path;}todo.push_back(n);
         }
@@ -578,6 +580,7 @@ inline json record_casualties(json& w,const std::string& victim,const std::map<s
 // is replaced when another battle starts at the same location.
 inline void japan_remember_battle(json& w,const json& battle,const std::vector<std::string>& keys) {
     if(str(battle,"status")!="resolved" || array(battle,"history").empty())return;
+    archive_battle_result(w,battle);
     std::set<std::string> present;
     const auto& armies=object(object(w,"military"),"armies");
     for(const auto& key:keys){
@@ -812,6 +815,7 @@ inline double recruitment_price(const json& w,const json& country,const std::str
     double gold=std::max(0,rule.gold-number(country,"recruitment_discount"));
     if(value_economy(w) && (japan_units::standard(type)||type=="matchlock"))gold+=type=="infantry"?2:type=="cavalry"?5:8;
     if(str(w,"id")=="japan_1400")gold*=std::max(0.,1.+.01*real(object(country,"jp_tech_effects"),"recruitment_cost_pct"));
+    if(type=="militia")gold*=std::max(0.,real(country,"law_peasant_levy_cost_multiplier",1.));
     return state_finance::price(w,tag,gold*mandate_effects::hiring_multiplier(w,tag));
 }
 inline const char* recruitment_supply_blocker(const json& w,const json& country,const Unit& rule,double price,int men,int capacity) {
@@ -932,6 +936,21 @@ public:
 inline double strength(const json& w,const std::string& owner) {
     return MilitaryPlanningIndex::strength_of(w,owner);
 }
+inline json subject_liberty(const json& world,const std::string& tag){
+
+    const auto& contract=object(object(object(world,"nation"),"subjects"),tag);
+    const auto lord=str(contract,"overlord","");if(lord.empty())return {{"value",0.},{"breakdown",json::object()}};
+    const auto& c=object(object(world,"countries"),tag);const auto& o=object(object(world,"countries"),lord);
+    const auto income=[](const json& c){return std::max(0.,real(object(c,"last_economy_report"),"income"));};
+    const double relation_opinion=opinion(world,tag,lord);
+    json parts={{"Relative development",30.*real(c,"governed_development")/std::max(1.,real(o,"governed_development"))},
+        {"Relative income",25.*income(c)/std::max(1.,income(o))},
+        {"Relative army strength",30.*strength(world,tag)/std::max(200.,strength(world,lord))},
+        {"Relations with overlord",-relation_opinion*.1},{"Tributary autonomy",str(contract,"kind","")=="tributary"?20.:0.}};
+    double total=0.;for(const auto& part:parts)total+=part.get<double>();
+    return {{"value",std::round(std::clamp(total,0.,100.)*100.)/100.},{"breakdown",parts}};
+}
+inline bool disloyal_subject(const json& w,const std::string& tag){return real(subject_liberty(w,tag),"value")>50.;}
 inline const json& war_rules(const json& w) {
     const auto& configured=object(object(w,"military"),"war_rules");if(configured.contains("types"))return configured;
     static const json defaults=json::parse(R"({"types":{"reconquest":{"name":"Reconquest","title":"cores","stability_extra":-5,"goals":["province"]},"conquest":{"name":"Conquest","title":"claims","stability_extra":0,"goals":["province"]},"religious":{"name":"Religious conflict","stability_extra":5,"goals":["capital","battles"]},"humiliation":{"name":"Humiliation","stability_extra":10,"goals":["battles"]},"no_cb":{"name":"No casus belli","stability_extra":20,"goals":["province","capital","battles"]}},"ai":{"ally_accept_score":20},"objective_scoring":{"monthly_gain":2,"cap":25}})");return defaults;
@@ -1166,6 +1185,18 @@ inline void military_cleanup_inactive_countries(json& w,const std::set<std::stri
 inline void military_initialize(json& w,const std::map<std::string,int>* opening_regiments=nullptr) {
     using namespace military_detail;if(!w.contains("countries")||!w["countries"].is_object())w["countries"]=json::object();if(!w.contains("provinces")||!w["provinces"].is_object())w["provinces"]=json::object();
     if(!w.contains("military")||!w["military"].is_object())w["military"]=json::object();auto& m=w["military"];
+    if(!m.value("light_infantry_retired",false)){
+        bool converted=false;
+        for(const auto key:{"armies","garrisons"})for(auto& a:m[key]){
+            bool changed=false;
+            for(auto& r:a["regiments"])if(str(r,"unit")=="light_infantry"){r["unit"]="infantry";converted=changed=true;}
+            if(changed)update(a);
+        }
+        for(auto& c:w["countries"])for(auto& order:c["recruitment_queue"])if(str(order,"unit")=="light_infantry"){order["unit"]="infantry";converted=true;}
+        for(auto& battle:m["battles"])for(auto& r:battle["unit_snapshot"])if(str(r,"unit")=="light_infantry")r["unit"]="infantry";
+        if(converted)w["log"].push_back("Retired Light Infantry converted to Infantry; strength, identities and training progress retained.");
+        m["light_infantry_retired"]=true;
+    }
     if(number(m,"schema_version")==1)return;
     for(const auto& k:{"armies","garrisons","wars","relations","battles","sieges","attrition_carries","food_carries","subjects","declarations"})if(!m.contains(k)||!m[k].is_object())m[k]=json::object();
     if(!m.contains("events")||!m["events"].is_array())m["events"]=json::array();if(!m.contains("next_army_id"))m["next_army_id"]=1;if(!m.contains("next_regiment_id"))m["next_regiment_id"]=1;if(!m.contains("current_day"))m["current_day"]=number(w,"day",number(w,"turn",0));if(!m.contains("last_day"))m["last_day"]=number(m,"current_day");
@@ -1578,7 +1609,9 @@ inline void japan_plan_fronts(json& w,const std::string& tag,const CapitalIndex&
         }
         return it->second;
     };
+    const bool home_only=disloyal_subject(w,tag);
     auto can_enter=[&](const json& province) {
+        if(home_only && str(province,"owner")!=tag)return false;
         if(!land(province))return false;
         const auto legal=str(province,"owner");
         if(neutral(legal))return true;
@@ -2004,9 +2037,22 @@ inline void military_tick(json& w,int current_day,bool monthly=false,
     }
     // Complete ordinary movement legs before resolving contact and occupation.
     std::set<std::string> arrived;
+    std::set<std::string> home_only;
+    { const MilitaryPlanningIndex loyalty_index(w);
+      for(const auto& subject:object(object(w,"nation"),"subjects").items())
+          if(disloyal_subject(w,subject.key()))home_only.insert(subject.key()); }
     for(auto& entry:as.items()) {
-        auto& a=entry.value();if(!live(a)||!a.contains("movement"))continue;const auto status=str(a,"status");if(status=="engaged"||status=="sieging")continue;
-        if(current_day<number(a["movement"],"arrival_day"))continue;const json mv=a["movement"];const auto target=str(mv,"target"),source=str(mv,"source"),tag=str(a,"owner");
+        auto& a=entry.value();if(!live(a))continue;
+        const auto tag=str(a,"owner");
+        if(home_only.count(tag)&&str(a,"status")!="returning"){
+            const auto source=physical(a);
+            if(str(object(w["provinces"],source),"owner")!=tag){
+                const auto home=capital(w,tag);if(!home.empty())dispatch(w,a,source,home,json::array(),true);
+            }else if(a.contains("movement")&&str(object(w["provinces"],str(a["movement"],"target")),"owner")!=tag)
+                land_army(w,a,source);
+        }
+        if(!a.contains("movement"))continue;const auto status=str(a,"status");if(status=="engaged"||status=="sieging")continue;
+        if(current_day<number(a["movement"],"arrival_day"))continue;const json mv=a["movement"];const auto target=str(mv,"target"),source=str(mv,"source");
         if(!allowed(w,target,tag)){if(allowed(w,source,tag)&&source!=target)dispatch(w,a,target,source,json::array(),true);else a["status"]="blocked";continue;}
         arrived.insert(entry.key());if(status=="returning"){land_army(w,a,target);if(a.contains("routed_from")){if(!mv.value("voluntary",false))for(auto& r:a["regiments"])if(number(r,"men")>0)r["morale"]=std::max(real(r,"morale"),real(object(w,"battle_rules"),"rally_morale",.25));a.erase("routed_from");}continue;}a["status"]="engaged";a["province"]=target;
     }

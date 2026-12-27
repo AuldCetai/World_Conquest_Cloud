@@ -263,18 +263,7 @@ inline json nation_war_participants(const json& world,const std::string& leader)
 }
 // Derived from the existing monthly census and accounts; no new daily map scan.
 inline json nation_liberty_desire(const json& world,const std::string& tag){
-    using namespace nation_detail;
-    const auto& contract=object(object(object(world,"nation"),"subjects"),tag);
-    const auto lord=str(contract,"overlord","");if(lord.empty())return {{"value",0.},{"breakdown",json::object()}};
-    const auto& c=object(object(world,"countries"),tag);const auto& o=object(object(world,"countries"),lord);
-    const auto income=[](const json& c){return std::max(0.,num(object(c,"last_economy_report"),"income"));};
-    const double opinion=military_detail::opinion(world,tag,lord);
-    json parts={{"Relative development",30.*num(c,"governed_development")/std::max(1.,num(o,"governed_development"))},
-        {"Relative income",25.*income(c)/std::max(1.,income(o))},
-        {"Relative army strength",30.*military_detail::strength(world,tag)/std::max(200.,military_detail::strength(world,lord))},
-        {"Relations with overlord",-opinion*.1},{"Tributary autonomy",str(contract,"kind","")=="tributary"?20.:0.}};
-    double total=0.;for(const auto& part:parts)total+=part.get<double>();
-    return {{"value",economy_money(std::clamp(total,0.,100.))},{"breakdown",parts}};
+    return military_detail::subject_liberty(world,tag);
 }
 
 inline json nation_establish_subject_ready(json& world,const std::string& overlord,const std::string& subject,const std::string& kind,int day) {
@@ -392,7 +381,7 @@ inline json nation_cancel_invalid_projects(json& world) {
 inline double nation_tribute_ready(json& world,const json& rules,const std::string& tag,int month,double gross_income) {
     using namespace nation_detail;auto& n=world.at("nation");
     auto receipt="tribute:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return 0.;n["receipts"][receipt]=month;
-    if(!n["subjects"].contains(tag))return 0.;const auto& contract=n["subjects"][tag];auto target=str(contract,"overlord","");
+    if(!n["subjects"].contains(tag)||military_detail::disloyal_subject(world,tag))return 0.;const auto& contract=n["subjects"][tag];auto target=str(contract,"overlord","");
     if(!known(world,target)||!known(world,tag))return 0.;auto& c=world["countries"][tag];
     double share=num(rules,"vassal_income_share",.1)*(str(contract,"kind","")=="tributary"?1.25:1.);
     double amount=std::min(std::max(0.,num(c,"treasury")),std::max(0.,economy_money(gross_income*share)));
@@ -401,7 +390,7 @@ inline double nation_tribute_ready(json& world,const json& rules,const std::stri
 inline double nation_tribute(json& world,const json& rules,const std::string& tag,int month,double gross_income) {
     nation_initialize(world,rules);return nation_tribute_ready(world,rules,tag,month,gross_income);
 }
-inline json nation_monthly_ready(json& world,const json& rules,const std::string& tag,int month,double gross_income=0.) {
+inline json nation_monthly_ready(json& world,const json& rules,const std::string& tag,int month,double gross_income=0.,const ProvinceIds* owned=nullptr) {
     using namespace nation_detail;if(!known(world,tag))return result(false,"Unknown country.");
     auto& n=world.at("nation");double paid=nation_tribute_ready(world,rules,tag,month,gross_income);
     auto receipt="estates:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return result(false,"Already settled estates this month.");n["receipts"][receipt]=month;
@@ -420,7 +409,14 @@ inline json nation_monthly_ready(json& world,const json& rules,const std::string
     for(auto it=c["estates"].begin();it!=c["estates"].end();++it)if(active(c,it.key()))update(it.value(),it.key());
     for(auto& e:c["foreign_estates"])if(active_foreign(c,e))update(e,str(e,"type",""));
     double upkeep=0.;for(const auto& leader:object(n,"leaders"))if(owner(leader)==tag&&!flag(leader,"retired"))upkeep+=num(rules,"general_monthly_upkeep",2.);
-    upkeep=state_finance::price(world,tag,upkeep);c["treasury"]=economy_money(num(c,"treasury")-upkeep);c["tradition"]=round3(std::max(0.,num(c,"tradition")-.5));
+    upkeep=state_finance::price(world,tag,upkeep);c["treasury"]=economy_money(num(c,"treasury")-upkeep);double training=0.;
+    const auto fallback=owned?ProvinceIds{}:owned_province_ids(world.at("provinces"),tag);
+    for(const auto& id:owned?*owned:fallback){
+        const auto& p=world.at("provinces").at(id);
+        if(owner(p)==tag && military_detail::controller(p)==tag)training+=.01*num(object(p,"buildings"),"Training Ground");
+    }
+    c["training_ground_tradition"]=round3(training);
+    c["tradition"]=round3(std::clamp(num(c,"tradition")-.5+training,0.,100.));
     for(auto it=n["receipts"].begin();it!=n["receipts"].end();)if(num(it.value(),month)<month-2)it=n["receipts"].erase(it);else++it;
     auto out=result(true,"Estates and national obligations settled.");out["tribute"]=paid;out["general_upkeep"]=upkeep;return out;
 }

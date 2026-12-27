@@ -1,0 +1,9 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+START expanded campaign
+PASS 32 daily advances across monthly settlement; final day 33.0
+Save keys ["format", "ok", "state"]
+PASS existing-schema campaign loads retired unit as Infantry with men and identity preserved
+PASS tradition and tribute monthly settlement complete without calculation errors

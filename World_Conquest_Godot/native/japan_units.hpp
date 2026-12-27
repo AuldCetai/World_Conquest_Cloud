@@ -17,10 +17,9 @@ struct Entry {
     constexpr bool battery() const { return std::string_view(group)=="artillery"; }
     constexpr bool dutch() const { return std::string_view(id)=="dutch_musketeers"; }
 };
-inline constexpr std::array<Entry,21> all{{
+inline constexpr std::array<Entry,20> all{{
     {"infantry", "Infantry", "ASH", "infantry", 14, 10, 10, 0.78, 1.16, 1, 0.1, "", "", false, false, "Barracks", ""},
     {"militia", "Peasant Levy", "LEV", "infantry", 7, 5, 12, 0.3, 0.65, 0.5, 0.08, "", "", false, false, "", ""},
-    {"light_infantry", "Light Infantry", "LGT", "infantry", 12, 15, 8, 0.65, 0.95, 0.9, 0.09, "JP_MIL_01", "", false, false, "Training Ground", ""},
     {"spearmen", "Spearmen", "YAR", "infantry", 18, 20, 10, 0.45, 1.45, 1.3, 0.11, "JP_MIL_01", "", false, false, "Yari School", ""},
     {"pikemen", "Pikemen", "PIK", "infantry", 22, 30, 11, 0.35, 1.65, 1.6, 0.12, "JP_MIL_04", "", false, false, "Yari School", ""},
     {"heavy_infantry", "Armored Infantry", "ARM", "infantry", 32, 50, 12, 0.55, 1.85, 2.4, 0.15, "JP_IND_04", "", false, false, "Armory", ""},
@@ -43,7 +42,6 @@ inline constexpr std::array<Entry,21> all{{
 
 inline int capacity(std::string_view type) {
     if(type=="Barracks")return 200;
-    if(type=="Training Ground")return 300;
     if(type=="Stable")return 100;
     if(type=="Archery School")return 100;
     if(type=="Yari School")return 200;
@@ -54,12 +52,12 @@ inline int capacity(std::string_view type) {
     if(type=="Cannon Foundry")return 100;
     return 0;
 }
-static_assert(std::string_view(all[0].id)=="infantry" && std::string_view(all[12].id)=="cavalry" && std::string_view(all[17].id)=="artillery");
+static_assert(std::string_view(all[0].id)=="infantry" && std::string_view(all[11].id)=="cavalry" && std::string_view(all[16].id)=="artillery");
 inline const Entry* find(std::string_view id) {
     // The three legacy IDs are also used by every non-Japan campaign.
     if(id=="infantry")return &all[0];
-    if(id=="cavalry")return &all[12];
-    if(id=="artillery")return &all[17];
+    if(id=="cavalry")return &all[11];
+    if(id=="artillery")return &all[16];
     for(const auto& item:all)if(item.id==id)return &item;
     return nullptr;
 }

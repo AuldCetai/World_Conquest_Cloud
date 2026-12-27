@@ -2557,7 +2557,7 @@ func _imperial_works(rows: VBoxContainer, dlg: AcceptDialog) -> void:
 	if rows.get_child_count()==0: _label(rows,"No imperial works are visible yet.")
 
 func _open_mandate() -> void:
-	var mandate: Dictionary = state.get("mandate", {})
+	var mandate: Dictionary = Native.invoke("mandate_status").get("mandate", {})
 	if mandate.is_empty():
 		_message("The imperial court has fallen. The mandate is vacant.")
 		return

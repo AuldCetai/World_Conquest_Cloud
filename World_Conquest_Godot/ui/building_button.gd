@@ -176,6 +176,8 @@ func _make_custom_tooltip(_text: String) -> Object:
 			_line(panel, "Province trade good  " + str(view.trade_good).capitalize())
 	if building == "Farm":
 		_line(panel, "+1 daily army provisions")
+	if building == "Training Ground":
+		_line(panel, "+0.01 Army tradition monthly per completed level while controlled.")
 	if building == "Fort":
 		_line(panel, "Defends the province during a siege.")
 	if building == "Courthouse":

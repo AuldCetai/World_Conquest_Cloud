@@ -107,7 +107,6 @@ inline const char* unit_name(const json& country, std::string_view id, const cha
         if(id=="elite_infantry")return "Veteran War Party";
     }
     if(id=="infantry")return steppe?"Camp Infantry":taiga?"Hunting Bands":coast?"Coastal Levies":"Foot Soldiers";
-    if(id=="light_infantry")return taiga?"Forest Scouts":coast?"Landing Parties":"Skirmishers";
     if(id=="spearmen")return coast?"Shield and Spear":"Spearmen";
     if(id=="pikemen")return "Pike Guard";
     if(id=="elite_infantry")return steppe?"Khan's Guard":taiga?"Veteran Hunters":coast?"Harbor Guard":"Palace Guard";

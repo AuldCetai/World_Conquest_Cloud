@@ -384,6 +384,10 @@
     "purchase_maps": {
       "kind": "planner",
       "implementation": "Shared map_trade::purchase; monthly AI buys only affordable AI-allied charts while retaining 300 gold."
+    },
+    "mandate_status": {
+      "kind": "interface",
+      "implementation": "Read-only current Mandate projection; shared monthly resolver, no AI action."
     }
   },
   "automatic": [

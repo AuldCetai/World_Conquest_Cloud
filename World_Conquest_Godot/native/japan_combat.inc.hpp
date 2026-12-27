@@ -50,13 +50,16 @@ inline void deploy(json& side,const std::vector<std::string>& ids,const std::map
     auto& back=side["back"];
     for(auto& slot:front)slot=nullptr;
     for(auto& slot:back)slot=nullptr;
-    const int order[]={4,3,5,2,6,1,7,0,8};
+    const int width=static_cast<int>(front.size());
+    std::vector<int> order;
+    for(int col=0;col<width;++col)order.push_back(col);
+    std::stable_sort(order.begin(),order.end(),[&](int a,int b){return std::abs(2*a-width+1)<std::abs(2*b-width+1);});
     int used=0;
     auto place=[&](const std::string& id){
-        if(used<9)front[order[used++]]=id;
+        if(used<width)front[order[used++]]=id;
         else side["reserve"].push_back(id);
     };
-    const int centre=std::min<int>(static_cast<int>(foot.size()),9-std::min<int>(4,static_cast<int>(horse.size())));
+    const int centre=std::min<int>(static_cast<int>(foot.size()),width-std::min<int>(4,static_cast<int>(horse.size())));
     for(int i=0;i<centre;++i)place(foot[i]);
     for(const auto& id:horse)place(id);
     for(std::size_t i=centre;i<foot.size();++i)place(foot[i]);
@@ -100,16 +103,18 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     const auto& catalog=object(object(w,"battle_rules"),"stratagems");
     const int count=static_cast<int>(sides.size());
     const int elapsed=number(b,"combat_days");
-    const bool fire=(elapsed/3)%2==0;
+    const bool fire=elapsed%2==0;
     const std::string phase=fire?"Fire":"Shock";
     const std::string skill=fire?"fire":"shock";
     b["combat_mode"]="japan_phases";
     b["combat_days"]=elapsed+1;
     b["phase"]=phase;
-    b["phase_day"]=elapsed%3+1;
-    b["phase_length"]=3;
+    b["phase_day"]=1;
+    b["phase_length"]=1;
     b["last_round"]=phase;
-    b.erase("time_of_day");
+    const int time_roll=die(w);
+    const std::string time_of_day=time_roll<=3?"Morning":time_roll<=7?"Noon":"Dusk";
+    b["time_of_day"]=time_of_day;
 
     std::map<std::string,int> team;
     int defender=-1;
@@ -186,7 +191,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         // commander in the phase specialty.
         const auto& career=object(object(leaders,leader),"jp_command");
         const int rating=8*(8*number(stats,skill)+number(stats,"maneuver"))+number(career,"rank");
-        if((elapsed%3==0 || !side.contains("die")) && rating>leadership[i]){
+        if(rating>leadership[i]){
             leadership[i]=rating;
             side["general"]=leader;
             side["general_name"]=str(object(leaders,leader),"name",leader);
@@ -228,9 +233,18 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             japan_command::clear(side);
             side["command_lost"]=true;
         }else side.erase("jp_command");
+        int width=9;
+        for(const auto& tag:array(side,"tags")){
+            const auto& tech=array(object(object(w,"countries"),tag.get<std::string>()),"technologies");
+            int extra=0;for(const auto id:{"JP_MIL_04","JP_MIL_06"})extra+=std::find(tech.begin(),tech.end(),id)!=tech.end();
+            width=std::max(width,9+extra);
+        }
+        side["frontage"]=width;side["center_width"]=width-4;
+        side["front"]=json::array();side["back"]=json::array();
+        for(int col=0;col<width;++col){side["front"].push_back(nullptr);side["back"].push_back(nullptr);}
         deploy(side,roster[i],units);
         before[i]=totals(roster[i],units);
-        phase_roll(w,side,catalog,elapsed%3==0);
+        phase_roll(w,side,catalog,true);
         rolls.push_back(side["die"]);
         strategies.push_back(side["stratagem"]);
         command[i]=japan_command::modifiers(side,fire,i==defender);
@@ -245,7 +259,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     // first so processing the left or right side first never denies a reply.
     for(int i=0;i<count;++i){
         auto& side=sides[i];
-        for(int col=0;col<9;++col)for(int row=0;row<2;++row){
+        for(int col=0;col<static_cast<int>(side["front"].size());++col)for(int row=0;row<2;++row){
             const auto& slot=side[row?"back":"front"][col];
             if(!slot.is_string())continue;
             const auto source=slot.get<std::string>();
@@ -253,25 +267,26 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             const auto* entry=japan_units::find(u.type);
             const bool mounted=entry && entry->mounted(),gun=entry && entry->battery();
             const int reach=mounted?2:1;
-            int opposing=-1,distance=reach+1,target_col=-1;
+            int opposing=-1,distance=reach*2+1,target_col=-1;
             std::string target;
             // Break equal-distance ties cyclically. In a three-way battle
             // the first army in the save must not draw every attack.
             for(int offset=1;offset<count;++offset){
                 const int j=(i+(fire?offset:count-offset))%count;
                 const auto& front=sides[j]["front"];
-                for(int c=std::max(0,col-reach);c<=std::min(8,col+reach);++c){
-                    if(!front[c].is_string() || std::abs(col-c)>=distance)continue;
+                for(int c=0;c<static_cast<int>(front.size());++c){
+                    const int gap=std::abs((2*col-static_cast<int>(side["front"].size()))-(2*c-static_cast<int>(front.size())));
+                    if(!front[c].is_string() || gap>reach*2 || gap>=distance)continue;
                     const auto id=front[c].get<std::string>();
                     if(!war(w,u.owner,units.at(id).owner))continue;
-                    opposing=j;target=id;target_col=c;distance=std::abs(col-c);
+                    opposing=j;target=id;target_col=c;distance=gap;
                 }
             }
             if(opposing<0)continue;
             auto& foe=sides[opposing];
             auto& v=units.at(target);
-            if(col<2 || col>6)side["flank_fought"][col<2?0:1]=true;
-            if(target_col<2 || target_col>6)foe["flank_fought"][target_col<2?0:1]=true;
+            if(col<2 || col>=static_cast<int>(side["front"].size())-2)side["flank_fought"][col<2?0:1]=true;
+            if(target_col<2 || target_col>=static_cast<int>(foe["front"].size())-2)foe["flank_fought"][target_col<2?0:1]=true;
             const auto& strategy=object(catalog,str(side,"stratagem"));
             const auto& counter=object(catalog,str(foe,"stratagem"));
             const int advantage=std::clamp(number(object(side,"skills"),skill)-number(object(foe,"skills"),skill),-6,6);
@@ -288,7 +303,9 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
                 *real(counter,"defense",1.)*(str(counter,"counters")==str(side,"stratagem")?1.08:1.)
                 *(opposing==defender && opposing==home && fort(p)?1.12:1.);
             const double received=opposing==defender?1.-protection:1.;
-            const double effect=quality*factor*weather*u.discipline*attack/std::max(.10,armour)
+            const auto& time_factors=object(object(object(w,"battle_rules"),"time_of_day_factors"),time_of_day);
+            const double time_factor=real(time_factors,u.type,real(time_factors,gun?"artillery":mounted?"cavalry":"infantry",1.));
+            const double effect=quality*factor*weather*time_factor*u.discipline*attack/std::max(.10,armour)
                 *(supported?1.-real(cfg,"rear_shield",.12):1.)*(row?.60:gun?.55:1.)
                 *(japan_units::battery(v.type)?1.5:1.)*(distance>0 && mounted?1.1:1.);
             const double raw=real(cfg,"casualties",6.8)*effect*strength*(.72+.28*spirit)*received;
@@ -350,7 +367,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         deploy(side,roster[i],units);
         for(int flank=0;flank<2;++flank){
             const auto& front=side["front"];
-            const bool occupied=front[flank?7:0].is_string() || front[flank?8:1].is_string();
+            const bool occupied=front[flank?front.size()-2:0].is_string() || front[flank?front.size()-1:1].is_string();
             auto& collapsed=side["flank_collapsed"][flank];
             if(occupied)collapsed=false;
             else if(side["flank_fought"][flank].get<bool>() && !collapsed.get<bool>()){
@@ -411,11 +428,11 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     auto& history=b["history"];
     if(!dice.empty())for(const auto& [id,side]:officers)
         japan_command::learn(w,id,str(b,"id"),str(sides.at(side),"general")==id);
-    history.push_back({{"day",day(w)},{"round",phase},{"phase_day",b["phase_day"]},{"side_dice",rolls},
+    history.push_back({{"day",day(w)},{"round",phase},{"time_of_day",time_of_day},{"time_roll",time_roll},{"phase_day",b["phase_day"]},{"side_dice",rolls},
         {"side_summaries",std::move(summaries)},{"rolls",dice.size()},{"dice",std::move(dice)},{"losses",losses},{"wars",wars},{"stratagems",strategies}});
     if(history.size()>18)history[history.size()-19].erase("dice");
     if(team.count(str(w,"player_tag"))){
-        std::string message="Battle "+str(p,"name",str(b,"province"))+" - "+phase+" "+std::to_string(elapsed%3+1)+"/3:";
+        std::string message="Battle "+str(p,"name",str(b,"province"))+" - "+phase+" at "+time_of_day+":";
         for(const auto& loss:losses.items())message+=" "+loss.key()+" -"+std::to_string(loss.value().get<int>());
         w["log"].push_back(message);
         if(w["log"].size()>150)w["log"].erase(w["log"].begin());

@@ -76,10 +76,10 @@ func _apply(data: Dictionary) -> void:
 		landscape.texture = art.painting(path)
 	landscape.tooltip_text = "%s / %s / %s" % [location.get("terrain", "Plains"), location.get("vegetation", "Grassland"), "Dawn" if battle_time == "Morning" else battle_time]
 	var phased: bool = data.battle.get("combat_mode","") == "japan_phases"
-	times.visible = not phased
+	times.visible = true
 	board.update_report(app,data)
 	damage_log.update_report(app,data)
-	caption.visible = not phased
+	caption.visible = true
 	history.visible = not phased
 	if phased:
 		_show_phase(data.battle)
@@ -122,15 +122,9 @@ func _update_pages() -> void:
 func _show_phase(battle: Dictionary) -> void:
 	_update_pages()
 	var phase := str(battle.get("phase",""))
-	var length := int(battle.get("phase_length",3))
-	var day := int(battle.get("phase_day",0))
-	caption.tooltip_text = "Fire and Shock alternate every %d days. Each side rolls one die from 0 to 9 at the start of the phase.\nThe roll stays fixed until the phase changes. Losses and morale update each day." % length
-	if day > 0 and phase in ["Fire","Shock"]:
-		var next := "Shock" if phase == "Fire" else "Fire"
-		caption.text = "%s    ·    Day %d of %d      |      Battle day %d      |      %s %s" % [
-			phase, day, length, int(battle.get("combat_days",day)), next,
-			"tomorrow" if day == length else "in %d days" % (length - day + 1)]
-	elif board.report.get("public_only",false):
-		caption.text = "Battle in progress"
-	else:
-		caption.text = "Deploying    ·    Fire begins on the first day"
+	caption.tooltip_text = "One combat phase per day. Fire and Shock alternate daily. Each side rolls D10 anew each day.\nTime of day is drawn once per daily exchange: Dawn 30%, Noon 40%, Dusk 30%."
+	var battle_time := str(battle.get("time_of_day",""))
+	for time: String in time_icons: time_icons[time].modulate = Color.WHITE if time == battle_time else Color(0.5,0.5,0.5,1)
+	if not phase.is_empty():
+		caption.text = "%s | %s | Battle day %d | One daily exchange" % [phase, "Dawn" if battle_time=="Morning" else battle_time, int(battle.get("combat_days",1))]
+	else: caption.text = "Battle in progress" if board.report.get("public_only",false) else "Deploying"

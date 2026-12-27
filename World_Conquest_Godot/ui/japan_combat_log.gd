@@ -48,7 +48,7 @@ func update_report(host: Control, data: Dictionary) -> void:
 		if dice.is_empty():
 			continue
 		var day := int(battle.get("combat_days",history.size())) - (history.size()-1-i)
-		var phase := "%s %d/%d" % [row.get("round",""),int(row.get("phase_day",1)),int(battle.get("phase_length",3))]
+		var phase := "%s | %s" % [row.get("round",""),row.get("time_of_day","")]
 		var cells: Array[Dictionary] = []
 		var summaries: Array = row.get("side_summaries",[])
 		for index in sides.size():

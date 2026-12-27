@@ -223,9 +223,16 @@ inline void daily(json& w){
   }state_finance::log(w,tag,"Completed: "+text(rules(w)["tasks"][type],"name")+" at "+target+".");it=tasks.erase(it);
  }refresh(w,"",true);
 }
+inline std::string decision_geography(const json& w,const std::string& tag,const json& spec){
+ if(spec.contains("map")&&text(spec,"map")!=text(w,"id"))return "Not available in this setting.";
+ const auto& c=obj(obj(w,"countries"),tag);
+ if(spec.value("requires_japanese_capital",false)&&!jp_shogunate::japanese_capital(w,tag))return "Requires a capital in a Japanese Region.";
+ if(spec.contains("formation_region")&&text(obj(obj(w,"provinces"),text(c,"capital")),"region")!=text(spec,"formation_region"))return "Capital must be in "+text(spec,"formation_region")+".";
+ return "";
+}
 inline std::string decision_block(const json& w,const std::string& tag,const std::string& id){
  const auto& all=obj(obj(w,"country_rules"),"decisions");if(!all.contains(id))return "Unknown decision.";const auto& spec=all[id];const auto& c=w["countries"][tag];
- if(spec.contains("map")&&text(spec,"map")!=text(w,"id"))return "Not available in this setting.";
+ const auto geography=decision_geography(w,tag,spec);if(!geography.empty())return geography;
  if(spec.value("requires_shogun",false)&&jp_shogunate::holder(w)!=tag)return "Must hold the shogunal title.";
  if(num(spec,"min_land_fraction")>0){int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)){
     if(id=="form_japan" && (frontier::external(p)||text(p,"region_pack")=="korea"))continue;
@@ -233,8 +240,7 @@ inline std::string decision_block(const json& w,const std::string& tag,const std
   if(!total||owned+1e-9<total*num(spec,"min_land_fraction"))return "Requires 75% of Japanese habitable land provinces ("+std::to_string(owned)+" / "+std::to_string(total)+" owned).";
  }
  if(spec.contains("formation_region")){
-  const auto region=text(spec,"formation_region"),cap=text(c,"capital");
-  if(text(obj(obj(w,"provinces"),cap),"region")!=region)return "Capital must be in "+region+".";
+  const auto region=text(spec,"formation_region");
   if(obj(obj(w,"nation"),"subjects").contains(tag))return "Must be independent.";
   int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)&&text(p,"region")==region){++total;if(text(p,"owner")==tag)++owned;}
   if(!total||owned+1e-9<total*num(spec,"min_region_fraction",.75))return "Requires at least 75% of habitable land in "+region+" ("+std::to_string(owned)+" / "+std::to_string(total)+").";
@@ -254,7 +260,7 @@ inline json decision(json& w,const json& content,const std::string& tag,const st
  if(id=="form_japan"){c["formed_nation"]="JAPN";c["name"]="Japan";c["short_name"]="Japan";}
  if(id=="form_russia"){c["formed_nation"]="RUSS";c["name"]="Russia";c["short_name"]="Russia";}
  refresh(w,tag);return systems::result(true,text(spec,"name")+" enacted.");}
-inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();for(auto& opt:options.items())opt.value()["reason"]=block(w,tag,opt.key(),target);for(auto& item:decisions.items())item.value()["reason"]=decision_block(w,tag,item.key());return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions},{"spy_network",num(obj(c,"spy_networks"),target)}};}
+inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();for(auto& opt:options.items())opt.value()["reason"]=block(w,tag,opt.key(),target);for(auto& item:decisions.items()){item.value()["visible"]=decision_geography(w,tag,item.value()).empty();item.value()["reason"]=decision_block(w,tag,item.key());}return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions},{"spy_network",num(obj(c,"spy_networks"),target)}};}
 inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(w,"player_tag"))return;auto& c=w["countries"][tag];if(decision_block(w,tag,"form_japan").empty())decision(w,content,tag,"form_japan");if(num(c,"treasury")>500)for(const auto& dec:obj(obj(w,"country_rules"),"decisions").items())if((dec.key()=="expand_agent_corps"||dec.key()=="form_russia"||dec.value().contains("formed_tag"))&&decision_block(w,tag,dec.key()).empty()){decision(w,content,tag,dec.key());break;}
  if(array(c,"employed_advisors").size()<3&&num(c,"treasury")>100)for(const auto& id:array(c,"court_people"))if(living(w,id)&&has(w["people"]["records"][id.get<std::string>()]["roles"],"advisor")&&!has(array(c,"employed_advisors"),id)){advisor(w,tag,"employ",id);break;}
  if(num(obj(obj(c,"agent_summary"),"adventurer"),"available")>0&&num(c,"treasury")>200){

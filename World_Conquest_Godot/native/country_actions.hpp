@@ -1,6 +1,7 @@
 #pragma once
 #include "world_systems.hpp"
 #include "society.hpp"
+#include "government_reform_policy.hpp"
 namespace wc {
 inline json country_research(json& state,const json& content_rules,const std::string& tag, const std::string& technology) {
         auto& country = state["countries"][tag];
@@ -32,7 +33,7 @@ inline json country_government(json& state,const json& content_rules,const std::
             if (kind.at("id") != id) continue;
             auto& country = state["countries"][tag];
             if(!meets_values(country,kind))return systems::result(false,"National Values do not meet this government requirement.");
-            country["government_type"]=kind.value("type",std::string("monarchy"));country["reforms"]=json::object();
+            country["government_type"]=kind.value("type",std::string("monarchy"));country["reforms"]=json::object();country["reform_days"]=json::object();
             country["governance"] = id;
             country["government"] = kind;
             country["religious_dirty"] = true;

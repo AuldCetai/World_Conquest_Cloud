@@ -8,7 +8,7 @@ const SYMBOLS := ["army", "wheat", "anvil", "income", "culture"]
 const SPONSORS := {"court":["State Sponsorship","economy","administration"],
 	"temple":["Religious Schools","agriculture","industry"],"clan":["Military Patronage","military"]}
 const EFFECTS := {"agriculture_output_pct":"Agricultural output","army_attack_pct":"Army attack",
-	"army_defense_pct":"Army defense","army_morale_pct":"Army morale","army_upkeep_pct":"Army upkeep",
+	"center_combat_width":"Center combat width","army_defense_pct":"Army defense","army_morale_pct":"Army morale","army_upkeep_pct":"Army upkeep",
 	"building_cost_pct":"Construction cost","building_speed_pct":"Construction speed",
 	"farm_build_cost_pct":"Farm construction cost","firearm_attack_pct":"Firearm attack",
 	"food_storage_capacity_pct":"Food storage capacity","industry_output_pct":"Industrial output",
@@ -422,7 +422,7 @@ func _training_unlocks(id: String) -> PackedStringArray:
 		for other: String in unit.requires:
 			if id != other and entries.has(other):
 				also.append(entries[other].name_en)
-		var generic_names := {"infantry":"Infantry", "light_infantry":"Light Infantry", "spearmen":"Spear Infantry", "pikemen":"Pikemen", "elite_infantry":"Elite Retainers", "archers":"Archers", "matchlock":"Matchlock Infantry", "musketeers":"Musketeers", "heavy_cavalry":"Heavy Cavalry", "mounted_gunners":"Mounted Gunners"}
+		var generic_names := {"infantry":"Infantry", "spearmen":"Spear Infantry", "pikemen":"Pikemen", "elite_infantry":"Elite Retainers", "archers":"Archers", "matchlock":"Matchlock Infantry", "musketeers":"Musketeers", "heavy_cavalry":"Heavy Cavalry", "mounted_gunners":"Mounted Gunners"}
 		var text := ("Foreign study    " if unit.foreign else "Recruit    ") + str(generic_names.get(str(unit.id), unit.name))
 		if not also.is_empty():
 			text += "  ·  Also needs " + " + ".join(also)
@@ -437,7 +437,7 @@ func _effect_value(key: String, amount: float) -> String:
 
 func _summary(e: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray([e.name_en,e.description_en])
-	for j in [1,2]:
+	for j in [1,2,3]:
 		var key := str(e.get("effect_%d_key"%j,""))
 		if key.is_empty(): continue
 		lines.append("%s    %s" % [EFFECTS.get(key,key.capitalize()),_effect_value(key,float(e["effect_%d_value"%j]))])
@@ -562,7 +562,7 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 	var cost := "Automatic innovation" if innovation else ("%d / %d RP" % [info.progress.get(id,0),e.research_cost_points])
 	var line := _text(details,"%s   ·   %d   ·   %s" % [state,e.available_from_year,cost],14,S.POSITIVE if known else S.GOLD,true)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	for j in [1,2]:
+	for j in [1,2,3]:
 		var key := str(e.get("effect_%d_key"%j,""))
 		if key.is_empty(): continue
 		var amount := float(e["effect_%d_value"%j])

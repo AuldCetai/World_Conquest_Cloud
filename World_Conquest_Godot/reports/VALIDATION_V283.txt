@@ -1,0 +1,52 @@
+VALIDATION v283 - Daily battles, war history and subject loyalty
+26 December 2026 | Project Sengoku / Not-main only
+
+Production: C++20 -O2 -DNDEBUG -static native DLL, revision 283.
+Final optimized DLL headless probe passes: revision 283, daily resolution,
+11-slot frontage and separated neutral-ground casualty history.
+AI integration registry: 96 commands pass. Shared movement/path planning and
+monthly tribute use the same liberty-desire calculation as diplomacy.
+
+Focused native fixture: tools/regression_v283.cpp - 46 checks pass
+(-O0 correctness build).
+Checks cover daily Fire/Shock phases; saved D10 time-of-day draws and deterministic
+seeds; 9/10/11-wide independent formations; unchanged two-slot flanks; complete
+battle/pursuit losses; per-tag allied casualty totals; actual score deltas;
+persistent results after replacing a province battle; idempotent archiving;
+active and old three-day save validation; exact 50% vs >50% subject rules;
+loyal/disloyal tribute, foreign and defensive routes; retired unit/queue migration;
+exclusive social census; completed/controlled Training Ground levels and duplicate
+monthly settlement. An additional neutral-ground reporting fixture separates
+sides without inventing a terrain-defense bonus.
+
+Actual GUI: tools/regression_ui_v283.gd - 25 checks, zero failures.
+Expanded campaign started under Godot 4.7.2 Compatibility on Intel Iris Xe.
+Inspected actual screenshots: v283_society_gui.png, v283_battle_gui.png,
+v283_mandate_gui.png, v283_history_gui.png. Covers social counts/shares, wider
+own-battle replay and board bounds, daily time icons and matching supplied
+painting, unnumbered/connected/completed reforms, white centred title banner,
+and casualty tooltips plus green attacker/red defender victory results.
+
+Campaign: tools/regression_campaign_v283.gd - 32 advances to day 33, crossing
+monthly settlement, with no simulation errors. Existing-schema save loads after
+injecting the retired unit ID, preserving regiment identity and troop strength.
+The fixture preserves original native JSON integer types; a full Godot JSON
+rewrite is deliberately avoided because strict Estate validation requires them.
+
+Compatibility: world-conquest-godot-1 retained; no new campaign required.
+Old light_infantry regiments, garrisons, snapshots and queues convert once to
+Infantry with a log entry. Men, morale, IDs and training progress are preserved.
+Old three-day phase records load and change to one-day phases at the next
+exchange. Completed result archival begins with this version's resolutions;
+previously stored daily replay history remains in the save.
+
+336 tracked scenario/region/battlefield assets match v282 SHA256 hashes.
+No map geometry, IDs, province count or demographic records were changed.
+8043 locations: 7889 land / 154 water; population 80,970,640.
+The separate Office Universalis baseline and unrelated local license change
+were not modified. No upload was requested in this task.
+
+Scope: focused correctness, actual GUI and monthly campaign checks only.
+No whole-turn, frame-time or GT510 performance acceptance is inferred.
+The isolated Godot profiles repeat the known Windows root-certificate-store
+warning; no application script/render/simulation errors were observed.

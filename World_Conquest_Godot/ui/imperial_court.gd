@@ -18,15 +18,14 @@ var roll := ScrollContainer.new()
 var ledger := Control.new()
 var support: Label
 var fill := ColorRect.new()
-var shogun: Label
+var shogun := Button.new()
+var shogun_id := ""
+var title_banner := PanelContainer.new()
 var emperor := Button.new()
 var audience := Button.new()
 var petition := Button.new()
 var depose := Button.new()
 var monthly: Label
-var claimant_label: Label
-var price: Label
-var status: Label
 var emperor_id := ""
 var last_rows: Array = []
 var day := -1
@@ -47,10 +46,10 @@ func configure(host: Control) -> void:
 	app.get_window().size_changed.connect(_fit_window)
 	_caption(canvas, "Imperial Court", Rect2(606, 13, 460, 71), 49, PAPER)
 	_caption(canvas, "S H O G U N", Rect2(690, 601, 282, 29), 17, GOLD)
-	shogun = _caption(canvas, "", Rect2(681, 621, 300, 45), 32, PAPER)
-	shogun.mouse_filter = MOUSE_FILTER_STOP
-	claimant_label = _caption(canvas, "", Rect2(600, 680, 480, 85), 24, PAPER)
-	claimant_label.mouse_filter = MOUSE_FILTER_STOP
+	_button(shogun,"ShogunPerson",Rect2(681,621,300,45),func():Card.open(app,shogun_id))
+	shogun.clip_text=true
+	shogun.add_theme_font_size_override("font_size",27)
+	shogun.add_theme_stylebox_override("normal",StyleBoxEmpty.new())
 	_build_scroll()
 	_build_banner()
 	var close := Button.new()
@@ -143,8 +142,15 @@ func _build_scroll() -> void:
 	fill.color = SEAL
 	fill.mouse_filter = MOUSE_FILTER_IGNORE
 	track.add_child(fill)
-	monthly = _caption(canvas, "", Rect2(157, 787, 323, 38), 20, INK)
-	monthly.mouse_filter = MOUSE_FILTER_STOP
+	monthly=preload("res://ui/court_support_label.gd").new()
+	monthly.name="MonthlyCourtSupport"
+	monthly.add_theme_font_override("font",Ink.serif())
+	monthly.add_theme_font_size_override("font_size",20)
+	monthly.add_theme_color_override("font_color",INK)
+	monthly.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	monthly.mouse_filter=MOUSE_FILTER_STOP
+	canvas.add_child(monthly)
+	monthly.position=Vector2(157,787);monthly.size=Vector2(323,38)
 
 
 func _build_banner() -> void:
@@ -154,18 +160,33 @@ func _build_banner() -> void:
 	emperor.add_theme_font_size_override("font_size", 27)
 	emperor.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	emperor.add_theme_stylebox_override("hover", Ink.plate("#d2a85625", "#d9a353", 1))
-	_button(audience, "Audience", Rect2(1310, 245, 225, 99), _order.bind("influence"))
-	audience.accessibility_name = "Sponsor an audience"
-	_caption(audience, "Sponsor an\naudience", Rect2(0, 3, 225, 58), 24, PAPER)
-	price = _caption(audience, "", Rect2(0, 63, 225, 31), 19, GOLD)
-	_button(petition, "Petition", Rect2(1310, 362, 225, 99), _order.bind("petition"))
-	petition.accessibility_name = "Petition for the shogunate"
-	_caption(petition, "Petition for the\nshogunate", Rect2(0, 3, 225, 58), 23, PAPER)
-	_caption(petition, "20 prestige", Rect2(0, 63, 225, 31), 19, GOLD)
-	_button(depose, "DeposeEmperor", Rect2(1310, 478, 225, 75), _order.bind("depose"))
-	depose.text = "Depose Emperor"
-	depose.add_theme_font_size_override("font_size", 23)
-	status = _caption(canvas, "", Rect2(1306, 563, 212, 68), 19, GOLD)
+	_button(audience,"Audience",Rect2(1310,245,225,58),_order.bind("influence"))
+	audience.text="Sponsor an audience"
+	audience.add_theme_font_size_override("font_size",22)
+	_button(petition,"Petition",Rect2(1310,317,225,58),_order.bind("petition"))
+	petition.text="Petition"
+	petition.add_theme_font_size_override("font_size",22)
+	_button(depose,"DeposeEmperor",Rect2(1310,389,225,52),_order.bind("depose"))
+	depose.text="Depose Emperor"
+	depose.add_theme_font_size_override("font_size",23)
+	title_banner.name="ShogunateBanner"
+	title_banner.add_theme_stylebox_override("panel",Ink.plate("#351a12ed","#edc478",2,8))
+	canvas.add_child(title_banner)
+	title_banner.position=Vector2(1300,461);title_banner.size=Vector2(245,68)
+
+func _title_holder(holder: String) -> void:
+	if str(title_banner.get_meta("holder","unset"))==holder:return
+	title_banner.set_meta("holder",holder)
+	for child: Node in title_banner.get_children():title_banner.remove_child(child);child.queue_free()
+	if holder.is_empty():
+		var label:=Label.new();label.text="Shogunate vacant";label.add_theme_color_override("font_color",Color.WHITE);title_banner.add_child(label);return
+	var flag: Button=app._nation_flag(title_banner,holder)
+	flag.name="ShogunateHolderFlag"
+	flag.custom_minimum_size=Vector2(0,48);flag.clip_text=true
+	flag.tooltip_text="Shogunate: "+str(app.state.countries.get(holder,{}).get("short_name",holder))+"\nClick: capital\nRight-click: diplomacy"
+	flag.gui_input.connect(func(event: InputEvent):
+		if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and not event.shift_pressed:
+			flag.accept_event();app._after_day(flag,app._diplomacy.bind(holder)))
 
 
 func _open_emperor() -> void:
@@ -205,14 +226,13 @@ func refresh() -> void:
 	if rows != last_rows:
 		last_rows = rows
 		_update_ledger(rows.duplicate(), player)
-	var incumbent := 0.0
-	shogun.text = holder if not holder.is_empty() else "Vacant"
-	for row: Dictionary in rows:
-		if row.tag == holder:
-			shogun.text = row.name
-			incumbent = float(row.support)
-			break
-	shogun.tooltip_text = shogun.text + "\nThe Emperor appoints the shogun. Occupying Kyoto alone does not grant the title."
+	shogun_id=str(data.get("shogun_person",""))
+	shogun.text=str(data.get("shogun_name","Vacant"))
+	if shogun.text.is_empty():shogun.text="Vacant"
+	shogun.disabled=shogun_id.is_empty()
+	shogun.tooltip_text="View the current shogun: "+shogun.text
+	Card.bind_person(shogun,app,shogun_id)
+	_title_holder(holder)
 	if emperor_id != str(data.get("emperor", "")) or emperor.text.is_empty():
 		emperor_id = str(data.get("emperor", ""))
 		var person := Native.invoke("character", {"person":emperor_id})
@@ -222,31 +242,17 @@ func refresh() -> void:
 		emperor.disabled = not person.get("ok", false)
 		Card.bind_person(emperor, app, emperor_id)
 	var value := float(data.get("support", 0))
-	claimant_label.text = "Leading claimant\n" + str(data.get("claimant_name", "Vacant"))
-	claimant_label.tooltip_text = "The living ruler with the highest imperial support inherits the shogunate when its holder dies.\n" + str(data.get("claimant_name", ""))
-	monthly.text = "Monthly support  %+.2f" % float(data.get("monthly_change", 0))
-	monthly.tooltip_text = "Sponsor +0.05; Kyoto owner +0.10; legitimacy -0.20 to +0.10.\nFavor / Ire of the Emperor: +0.25 / -0.25.\nSupport resets when the clan ruler changes."
+	monthly.update_sources(float(data.get("monthly_change",0)),data.get("breakdown",{}))
 	support.text = "Your support   %.1f / 100" % value
 	fill.size = Vector2(2.5 * clampf(value, 0, 100), 9)
 	var inflation := clampf(float(app.state.countries[player].get("inflation", 0)), 0, 1000)
 	var gold := String.num(roundf(25 * (100 + inflation)) / 100, 2).trim_suffix(".0")
-	price.text = "%s gold · 5 prestige" % gold
-	price.add_theme_font_size_override("font_size", 17 if gold.length() > 4 else 19)
+	var price_text: String="%s gold, 5 prestige" % gold
 	var audience_block := str(data.get("influence_reason", ""))
 	var petition_block := str(data.get("petition_reason", ""))
-	_availability(audience, audience_block, "Gain support based on diplomacy and Infamy.\nAvailable once every three months.\nCost with inflation: " + price.text)
+	_availability(audience, audience_block, "Gain support based on diplomacy and Infamy.\nAvailable once every three months.\nCost with inflation: " + price_text)
 	_availability(petition, petition_block, "Requires 60 support, at least 10 more than the incumbent,\nand 25 prestige. Investiture costs 20 prestige.\nAt least a year must pass between appointments.")
 	_availability(depose, str(data.get("depose_reason", "")), "Own and core Kyoto. Cost: 80 prestige and 40 ruler legitimacy.\nInstall a new Emperor of your clan. The former sponsor and its allies receive -100 opinion, recovering 1 per month.")
-	if holder == player:
-		status.text = "Your clan holds\nthe title"
-	elif petition_block.is_empty():
-		status.text = "Ready to\npetition"
-	elif incumbent > 90:
-		status.text = "Incumbent has\ntoo much support"
-	elif value < maxf(60, incumbent + 10):
-		status.text = "Support needed\n%.1f / 100" % maxf(60, incumbent + 10)
-	else:
-		status.text = "Petition\nunavailable"
 
 
 func _availability(button: Button, reason: String, help: String) -> void:

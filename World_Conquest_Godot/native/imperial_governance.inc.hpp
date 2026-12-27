@@ -3,11 +3,12 @@
 inline bool japanese_capital(const json& w,const std::string& tag){
  return jp_shogunate::japanese_capital(w,tag);
 }
-inline bool court_member(const json& w,const std::string& tag){return tag!="Neutral"&&text(obj(obj(obj(w,"countries"),tag),"reforms"),"1")=="japanese_clans"&&text(obj(obj(w,"countries"),tag),"primary_culture")=="Japanese"&&japanese_capital(w,tag)&&owns(w,tag);}
+inline bool court_member(const json& w,const std::string& tag){return tag!="Neutral"&&text(obj(obj(w,"countries"),tag),"government_type")=="monarchy"&&text(obj(obj(obj(w,"countries"),tag),"reforms"),"1")=="japanese_clans"&&text(obj(obj(w,"countries"),tag),"primary_culture")=="Japanese"&&japanese_capital(w,tag)&&owns(w,tag);}
 inline double support(const json& w,const std::string& tag){return num(obj(obj(obj(w,"ronin_court"),"court"),"support"),tag);}
 inline std::string ruler_id(const json& w,const std::string& tag){return text(obj(obj(obj(w,"countries"),tag),"household_people"),"ruler");}
 inline double support_delta(const json& w,const std::string& tag,json* breakdown=nullptr){
- double result=0;auto add=[&](const std::string& name,double v){result+=v;if(breakdown)(*breakdown)[name]=v;};
+ if(!court_member(w,tag))return 0.;
+ double result=0;auto add=[&](const std::string& name,double v){result+=v;if(breakdown&&std::abs(v)>1e-9)(*breakdown)[name]=v;};
  const auto& court=obj(obj(w,"ronin_court"),"court");const auto& p=obj(obj(obj(w,"people"),"records"),ruler_id(w,tag));
  add("Emperor's sponsoring clan",text(court,"sponsor")==tag?.05:0.);
  add("Ownership of Kyoto",text(obj(obj(w,"provinces"),jp_shogunate::kyoto),"owner")==tag?.1:0.);
@@ -50,7 +51,7 @@ inline void court_review(json& w){
  }
 }
 inline std::string court_block(const json& w,const std::string& tag,const std::string& action){
- if(!enabled(w)||!court_member(w,tag))return "Requires a monarchy with its capital in Japan.";
+ if(!enabled(w)||!court_member(w,tag))return "Requires the Japanese Clans reform, Japanese primary culture and a capital in Japan.";
  const auto& c=w["countries"][tag];const auto& court=w["ronin_court"]["court"];
  if(action=="influence"){
   if(month(w)<num(obj(court,"last_influence"),tag,-100)+3)return "An audience is available once every three months.";
@@ -106,7 +107,7 @@ inline json court_view(const json& w,const std::string& tag){
   standings.push_back({{"tag",id},{"name",origin_name(w,id)},{"ruler",person},{"ruler_name",text(obj(obj(w["people"],"records"),person),"name")},{"support",support(w,id)},{"monthly_change",delta},{"breakdown",breakdown}});
  }
  std::sort(standings.begin(),standings.end(),[](const auto& a,const auto& b){if(num(a,"support")==num(b,"support"))return text(a,"tag")<text(b,"tag");return num(a,"support")>num(b,"support");});
- const auto next=claimant(w);return {{"ok",true},{"member",court_member(w,tag)},{"holder",jp_shogunate::holder(w)},{"emperor",text(court,"emperor")},{"sponsor",text(court,"sponsor")},{"claimant",next},{"claimant_person",ruler_id(w,next)},{"claimant_name",text(obj(obj(w["people"],"records"),ruler_id(w,next)),"name")},{"monthly_change",support_delta(w,tag)},{"support",support(w,tag)},{"standings",standings},{"influence_reason",court_block(w,tag,"influence")},{"petition_reason",court_block(w,tag,"petition")},{"depose_reason",court_block(w,tag,"depose")}};
+ json sources=json::object();const auto monthly=support_delta(w,tag,&sources);const auto next=claimant(w);return {{"ok",true},{"member",court_member(w,tag)},{"holder",jp_shogunate::holder(w)},{"emperor",text(court,"emperor")},{"sponsor",text(court,"sponsor")},{"claimant",next},{"claimant_person",ruler_id(w,next)},{"claimant_name",text(obj(obj(w["people"],"records"),ruler_id(w,next)),"name")},{"monthly_change",monthly},{"breakdown",sources},{"shogun_person",ruler_id(w,jp_shogunate::holder(w))},{"shogun_name",text(obj(obj(w["people"],"records"),ruler_id(w,jp_shogunate::holder(w))),"name")},{"annual_support",court_member(w,tag)?5.:0.},{"support",support(w,tag)},{"standings",standings},{"influence_reason",court_block(w,tag,"influence")},{"petition_reason",court_block(w,tag,"petition")},{"depose_reason",court_block(w,tag,"depose")}};
 }
 inline void court_ai(json& w,const std::string& tag){
  if(!enabled(w)||tag==text(w,"player_tag")||!court_member(w,tag))return;

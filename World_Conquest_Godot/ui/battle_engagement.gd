@@ -22,6 +22,8 @@ var _moves: Array[Dictionary] = []
 var _hits := {}
 var _focus := ""
 var _home := -1
+var _frontage := 9
+var _widths := [9,9]
 var _replay: Button
 var _motion: Button
 
@@ -130,6 +132,8 @@ func update_report(state: Dictionary,report: Dictionary,top: float) -> void:
 		reset()
 		return
 	_home = own
+	_widths = [sides[0].get("front",[]).size(),sides[1].get("front",[]).size()]
+	_frontage = maxi(9,maxi(_widths[0],_widths[1]))
 	_phase = str(battle.get("phase",""))
 	_slots.clear()
 	_rear.clear()
@@ -142,7 +146,7 @@ func update_report(state: Dictionary,report: Dictionary,top: float) -> void:
 	for i in 2:
 		for row: String in ["back","front"]:
 			var ids: Array = sides[i].get(row,[])
-			for col in mini(9,ids.size()):
+			for col in ids.size():
 				if ids[col]==null: continue
 				var id := str(ids[col])
 				var u: Dictionary = report.get("units",{}).get(id,{})
@@ -205,21 +209,21 @@ static func _figure(kind: int,friendly: bool) -> Texture2D:
 	return art
 
 func _point(slot: Vector3i) -> Vector2:
-	var width := (size.x-GUTTER)/9.
-	var x := GUTTER+(slot.y+.5)*width
+	var width := (size.x-GUTTER)/float(_frontage)
+	var x := GUTTER+(slot.y+.5+(_frontage-int(_widths[slot.x]))*.5)*width
 	var y := 37. if slot.x==0 else 89.
 	if slot.z==2: x += width*.315
 	elif _rear.has(Vector2i(slot.x,slot.y)): x -= width*.102
 	return Vector2(x,y)
 
 func _draw() -> void:
-	var w := (size.x-GUTTER)/9.
+	var w := (size.x-GUTTER)/float(_frontage)
 	draw_rect(Rect2(Vector2.ZERO,size),NIGHT)
 	draw_rect(Rect2(0,0,size.x,23.),Color("#27373a"))
 	draw_rect(Rect2(Vector2.ZERO,size),Color("#8c7750"),false)
 	var font := ThemeDB.fallback_font
 	draw_string(font,Vector2(1,17),"ENGAGEMENT",HORIZONTAL_ALIGNMENT_CENTER,GUTTER,12,GOLD)
-	for section in [[0,2,"LEFT WING"],[2,5,"CENTRE"],[7,2,"RIGHT WING"]]:
+	for section in [[0,2,"LEFT WING"],[2,_frontage-4,"CENTRE"],[_frontage-2,2,"RIGHT WING"]]:
 		var x := GUTTER+w*int(section[0])
 		var span := w*int(section[1])
 		draw_string(font,Vector2(x,17),section[2],HORIZONTAL_ALIGNMENT_CENTER,span,12,Style.INK)
@@ -228,10 +232,10 @@ func _draw() -> void:
 			var extent := span*.5-51.
 			var dir := 1.-2.*float(side)
 			draw_line(Vector2(left+10.*dir,11),Vector2(left+extent*dir,11),Color("#aa935d"))
-	for j in 9:
+	for j in _frontage:
 		var left := GUTTER+j*w
 		if j%2==0: draw_rect(Rect2(left,23,w,80),Color("#efe4b008"))
-		draw_line(Vector2(left,23),Vector2(left,103),Color("#c79f7366" if j in [0,2,7] else "#53727445"))
+		draw_line(Vector2(left,23),Vector2(left,103),Color("#c79f7366" if j in [0,2,_frontage-2] else "#53727445"))
 		draw_line(Vector2(left+7,63),Vector2(left+w-7,63),Color("#8a927358"))
 	for i in 2:
 		var tint := ALLY if _home==i else FOE

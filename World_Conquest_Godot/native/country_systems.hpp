@@ -1,5 +1,6 @@
 #pragma once
 #include "nation.hpp"
+#include "government_reform_policy.hpp"
 namespace wc {
 inline std::string country_reform_geography(const json& w,const std::string& tag,const json& spec){
  const auto& c=systems::obj(systems::obj(w,"countries"),tag);
@@ -12,8 +13,8 @@ inline void country_law_effects(json& w,const std::string& tag){
     auto& c=w["countries"][tag];const auto& rules=systems::obj(w,"country_rules");json values=systems::obj(c,"values_base"),effects=json::object();
     for(const auto& axis:rules.at("axes"))if(!values.contains(axis.at("id")))values[axis.at("id").get<std::string>()]=0;
     for(auto& value:values)value=std::clamp(value.get<double>(),-5.,5.);c["values"]=values;
-    double income=1,upkeep=1,manpower=1;double expansion_speed=std::clamp(systems::num(systems::obj(c,"idea_effects"),"expansion_speed",.1),.1,1.);c["conscription_fraction"]=.015;c["inactive_laws"]=json::array();c["inactive_reforms"]=json::array();
-    auto apply=[&](const json& spec){const auto& e=systems::obj(spec,"effects");expansion_speed=std::max(expansion_speed,systems::num(e,"expansion_speed",.1));if(e.contains("conscription_fraction"))c["conscription_fraction"]=e["conscription_fraction"];income*=systems::num(e,"income_multiplier",1);upkeep*=systems::num(e,"army_upkeep_multiplier",1);manpower*=systems::num(e,"manpower_multiplier",1);for(const auto key:{"heretic_tolerance","heathen_tolerance","authority_bonus"})effects[key]=systems::num(effects,key)+systems::num(e,key);};
+    double income=1,upkeep=1,manpower=1,levy_cost=1;double expansion_speed=std::clamp(systems::num(systems::obj(c,"idea_effects"),"expansion_speed",.1),.1,1.);c["conscription_fraction"]=.015;c["inactive_laws"]=json::array();c["inactive_reforms"]=json::array();
+    auto apply=[&](const json& spec){const auto& e=systems::obj(spec,"effects");expansion_speed=std::max(expansion_speed,systems::num(e,"expansion_speed",.1));if(e.contains("conscription_fraction"))c["conscription_fraction"]=e["conscription_fraction"];income*=systems::num(e,"income_multiplier",1);upkeep*=systems::num(e,"army_upkeep_multiplier",1);manpower*=systems::num(e,"manpower_multiplier",1);levy_cost*=systems::num(e,"peasant_levy_cost_multiplier",1);for(const auto key:{"heretic_tolerance","heathen_tolerance","authority_bonus"})effects[key]=systems::num(effects,key)+systems::num(e,key);};
     // Signed per-tier tradeoffs: the opposite pole applies the exact reverse.
     // Feed the existing economy/manpower/religion consumers, not a second model.
     for(const auto& axis:rules.at("axes")){
@@ -30,12 +31,13 @@ inline void country_law_effects(json& w,const std::string& tag){
     const auto& tiers=systems::obj(systems::obj(rules,"government_reforms"),systems::text(c,"government_type"));bool prior=true;
     for(int tier=1;tier<=5;++tier){const auto key=std::to_string(tier),choice=systems::text(systems::obj(c,"reforms"),key);const auto& spec=systems::obj(systems::obj(tiers,key),choice);if(choice.empty()){prior=false;continue;}if(spec.empty())throw std::invalid_argument("Invalid reform for government family.");if(prior&&meets_values(c,spec)&&country_reform_geography(w,tag,spec).empty()&&(!spec.contains("tags")||std::find(spec["tags"].begin(),spec["tags"].end(),tag)!=spec["tags"].end())){apply(spec);}else{c["inactive_reforms"].push_back(choice);prior=false;}}
     if(systems::text(systems::obj(w,"mandate_state"),"holder")==tag){int n=0;for(const auto& spec:systems::obj(rules,"mandate").value("reforms",json::array()))if(++n<=systems::num(systems::obj(w,"mandate_state"),"reforms"))apply(spec);}
-    c["expansion_speed"]=std::clamp(expansion_speed,.1,1.);c["laws"]=effects;c["law_income_multiplier"]=income;c["law_army_upkeep_multiplier"]=upkeep;c["law_manpower_multiplier"]=manpower;c["religious_dirty"]=true;
+    c["expansion_speed"]=std::clamp(expansion_speed,.1,1.);c["laws"]=effects;c["law_income_multiplier"]=income;c["law_army_upkeep_multiplier"]=upkeep;c["law_manpower_multiplier"]=manpower;c["law_peasant_levy_cost_multiplier"]=levy_cost;c["religious_dirty"]=true;
 }
 inline std::string country_reform_block(const json& w,const std::string& tag,int tier,const std::string& choice){
     const auto& c=systems::obj(systems::obj(w,"countries"),tag);const auto& config=systems::obj(w,"country_rules");const auto& spec=systems::obj(systems::obj(systems::obj(systems::obj(config,"government_reforms"),systems::text(c,"government_type")),std::to_string(tier)),choice);
     if(spec.contains("tags")&&std::find(spec["tags"].begin(),spec["tags"].end(),tag)==spec["tags"].end())return "This reform belongs to Kamchatkan fishing societies.";
     if(tier<1||tier>5||spec.empty())return "Reform is unavailable to this government type.";
+    const auto lock=country_locked_reform(w,tag,std::to_string(tier));if(!lock.empty())return lock;
     for(int prior=1;prior<tier;++prior){const auto previous=systems::text(systems::obj(c,"reforms"),std::to_string(prior));const auto& earlier=systems::obj(systems::obj(systems::obj(systems::obj(config,"government_reforms"),systems::text(c,"government_type")),std::to_string(prior)),previous);if(previous.empty()||earlier.empty()||!meets_values(c,earlier))return "An active previous reform tier is required.";}
     if(int(systems::num(systems::obj(w,"date"),"year",1400))<1400+(tier-1)*50)return "This reform tier unlocks in "+std::to_string(1400+(tier-1)*50)+".";
     if(!meets_values(c,spec))return "Required national Values are not met.";
@@ -71,7 +73,10 @@ inline void country_initialize(json& w,const json& rules){
             c["government_type"]=overrides.contains(item.key())?overrides[item.key()]:json(kind.find("republic")!=std::string::npos?"republic":c.value("nomadic",false)?"tribal":"monarchy");
             if(kind=="tribal_council"){const auto type=c["government_type"].get<std::string>();c["governance"]=type=="republic"?"council_republic":type=="theocracy"?"theocracy":type=="tribal"?"tribal_council":"feudal_monarchy";c["government"]=systems::obj(systems::obj(rules,"government_bases"),type);}
         }
-        if(clan_upgrade&&systems::text(c,"primary_culture")=="Japanese"&&jp_shogunate::japanese_capital(w,item.key())&&!c["reforms"].contains("1"))c["reforms"]["1"]="japanese_clans";
+        if(clan_upgrade&&systems::text(c,"government_type")=="monarchy"&&systems::text(c,"primary_culture")=="Japanese"&&jp_shogunate::japanese_capital(w,item.key())&&!c["reforms"].contains("1"))c["reforms"]["1"]="japanese_clans";
+        if(systems::text(c,"government_type")!="monarchy"&&systems::text(systems::obj(c,"reforms"),"1")=="japanese_clans"){
+            c["reforms"]=json::object();w["log"].push_back("Japanese Clans reforms removed from a non-monarchical government; available again upon returning to monarchy.");
+        }
         for(const auto& item:systems::obj(c,"reforms").items())if((item.key()!="1"&&item.key()!="2"&&item.key()!="3"&&item.key()!="4"&&item.key()!="5")||!item.value().is_string())throw std::invalid_argument("Invalid saved reform tier.");
         if(!systems::obj(rules,"government_reforms").contains(c["government_type"].get<std::string>()))throw std::invalid_argument("Unknown saved government type.");
                 nation_limit_foreign_estates(c);systems::estate_weights(c);country_law_effects(w,item.key());
@@ -122,6 +127,9 @@ inline void country_annual_reforms(json& w){
    const auto& spec=systems::obj(systems::obj(tiers,tier),choice.get<std::string>());if(!meets_values(c,spec)||!country_reform_geography(w,tag,spec).empty())continue;const auto& award=systems::obj(spec,"annual_reward");
    c["treasury"]=state_finance::money(systems::num(c,"treasury")+systems::num(award,"gold"));systems::reputation(w,tag,systems::num(award,"prestige"),0);
    c["manpower"]=std::min(int(systems::num(c,"manpower_capacity")),int(systems::num(c,"manpower"))+int(systems::num(award,"manpower")));
+   if(systems::num(award,"imperial_support")!=0&&w.contains("ronin_court")){
+    auto& support=w["ronin_court"]["court"]["support"];support[tag]=std::clamp(systems::num(support,tag)+systems::num(award,"imperial_support"),0.,100.);
+   }
    const auto ruler=systems::text(systems::obj(c,"household_people"),"ruler");if(systems::obj(systems::obj(w,"people"),"records").contains(ruler)){auto& p=w["people"]["records"][ruler];p["legitimacy"]=std::clamp(systems::num(p,"legitimacy",100)+systems::num(award,"legitimacy"),0.,100.);}
   }
  }

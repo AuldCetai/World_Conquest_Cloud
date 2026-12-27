@@ -254,7 +254,9 @@
       "effect_2_value": 3.0,
       "effects_hu": "hadsereg támadóereje: +5%; hadsereg védekezőereje: +3%",
       "description_hu": "A lándzsás gyalogosok egységesebb alakzatban harcolnak, és összehangolják mozgásukat a támogató csapatokkal.",
-      "description_en": "Spear infantry hold a steadier formation and coordinate with supporting units."
+      "description_en": "Spear infantry hold a steadier formation and coordinate with supporting units. Center combat width +1.",
+      "effect_3_key": "center_combat_width",
+      "effect_3_value": 1
     },
     {
       "schema_version": 1,
@@ -411,7 +413,9 @@
       "effect_2_value": -4.0,
       "effects_hu": "hadsereg morálja: +5%; toborzási költség: -4%",
       "description_hu": "Az állandó katonai kíséretek, a gyalogos csapatok és az utánpótlás közös tartományi parancsnoki rendbe illeszkednek.",
-      "description_en": "A single command oversees the province's retainers, infantry and supply trains."
+      "description_en": "A single command oversees the province's retainers, infantry and supply trains. Center combat width +1.",
+      "effect_3_key": "center_combat_width",
+      "effect_3_value": 1
     },
     {
       "schema_version": 1,
