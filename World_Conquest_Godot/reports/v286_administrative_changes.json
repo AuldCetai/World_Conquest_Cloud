@@ -1,0 +1,1266 @@
+{
+  "old_regions": {
+    "Chubu": 91,
+    "Hokkaido": 79,
+    "Chugoku": 51,
+    "Kansai": 53,
+    "Shikoku": 27,
+    "Kanto": 52,
+    "Kyushu and islands": 65,
+    "Tohoku": 78,
+    "Ryukyu Islands": 22,
+    "Gyeonggi": 30,
+    "Hwanghae": 22,
+    "Chungcheong": 40,
+    "Jeolla": 48,
+    "Gyeongsang": 62,
+    "Gangwon": 27,
+    "Pyeongan": 41,
+    "Hamgyeong": 25,
+    "Southern Zhili": 460,
+    "Beiping": 336,
+    "Liaodong": 179,
+    "Shanxi": 207,
+    "Shaanxi": 533,
+    "Hexi Corridor": 100,
+    "Shandong": 300,
+    "Henan": 283,
+    "Huguang": 538,
+    "Sichuan": 426,
+    "Yunnan": 325,
+    "Guizhou": 206,
+    "Guangxi": 326,
+    "Guangdong": 315,
+    "Jiangxi": 253,
+    "Fujian": 142,
+    "Zhejiang": 142,
+    "Siberia & Steppe": 1157,
+    "Philippines": 394,
+    "Vietnam": 350,
+    "Taiwan": 104
+  },
+  "regions": {
+    "Alashan": {
+      "provinces": 9,
+      "areas": 2,
+      "sizes": {
+        "5": 1,
+        "4": 1
+      }
+    },
+    "Amur Highlands": {
+      "provinces": 23,
+      "areas": 6,
+      "sizes": {
+        "4": 5,
+        "3": 1
+      }
+    },
+    "Anadyr": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "5": 1,
+        "4": 2
+      }
+    },
+    "Angara Basin": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "3": 2,
+        "4": 2
+      }
+    },
+    "Baikal": {
+      "provinces": 21,
+      "areas": 5,
+      "sizes": {
+        "5": 1,
+        "4": 4
+      }
+    },
+    "Beiping": {
+      "provinces": 336,
+      "areas": 84,
+      "sizes": {
+        "4": 84
+      }
+    },
+    "Central Plateau": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Chubu": {
+      "provinces": 91,
+      "areas": 23,
+      "sizes": {
+        "4": 22,
+        "3": 1
+      }
+    },
+    "Chugoku": {
+      "provinces": 51,
+      "areas": 13,
+      "sizes": {
+        "4": 12,
+        "3": 1
+      }
+    },
+    "Chukotka": {
+      "provinces": 6,
+      "areas": 2,
+      "sizes": {
+        "3": 2
+      }
+    },
+    "Chungcheong": {
+      "provinces": 40,
+      "areas": 10,
+      "sizes": {
+        "4": 10
+      }
+    },
+    "East Daqing Foothills District": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "3": 2,
+        "4": 2
+      }
+    },
+    "Eastern Anadyr": {
+      "provinces": 17,
+      "areas": 5,
+      "sizes": {
+        "4": 2,
+        "3": 3
+      }
+    },
+    "Eastern Angara Basin": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Eastern Baikal": {
+      "provinces": 18,
+      "areas": 5,
+      "sizes": {
+        "3": 2,
+        "4": 3
+      }
+    },
+    "Eastern Central Plateau": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Eastern Gobi": {
+      "provinces": 31,
+      "areas": 8,
+      "sizes": {
+        "4": 7,
+        "3": 1
+      }
+    },
+    "Eastern Indigirka": {
+      "provinces": 10,
+      "areas": 3,
+      "sizes": {
+        "3": 2,
+        "4": 1
+      }
+    },
+    "Eastern Lower Lena": {
+      "provinces": 9,
+      "areas": 2,
+      "sizes": {
+        "5": 1,
+        "4": 1
+      }
+    },
+    "Eastern Middle Kolyma": {
+      "provinces": 8,
+      "areas": 2,
+      "sizes": {
+        "4": 2
+      }
+    },
+    "Eastern Sayan": {
+      "provinces": 22,
+      "areas": 6,
+      "sizes": {
+        "3": 2,
+        "4": 4
+      }
+    },
+    "Eastern Sea of Okhotsk": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "3": 2,
+        "4": 2
+      }
+    },
+    "Eastern Stanovoy Range": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Eastern Steppe": {
+      "provinces": 31,
+      "areas": 8,
+      "sizes": {
+        "4": 7,
+        "3": 1
+      }
+    },
+    "Eastern Taymyr": {
+      "provinces": 10,
+      "areas": 3,
+      "sizes": {
+        "3": 2,
+        "4": 1
+      }
+    },
+    "Eastern Tian Shan": {
+      "provinces": 27,
+      "areas": 7,
+      "sizes": {
+        "3": 2,
+        "4": 4,
+        "5": 1
+      }
+    },
+    "Eastern Ussuri": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Eastern Vitim Basin": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "4": 2,
+        "3": 2
+      }
+    },
+    "Fujian": {
+      "provinces": 142,
+      "areas": 36,
+      "sizes": {
+        "4": 34,
+        "3": 2
+      }
+    },
+    "Gangwon": {
+      "provinces": 27,
+      "areas": 7,
+      "sizes": {
+        "4": 6,
+        "3": 1
+      }
+    },
+    "Gobi": {
+      "provinces": 28,
+      "areas": 7,
+      "sizes": {
+        "4": 7
+      }
+    },
+    "Greater Khingan": {
+      "provinces": 30,
+      "areas": 8,
+      "sizes": {
+        "4": 6,
+        "3": 2
+      }
+    },
+    "Guangdong": {
+      "provinces": 315,
+      "areas": 79,
+      "sizes": {
+        "4": 76,
+        "3": 2,
+        "5": 1
+      }
+    },
+    "Guangxi": {
+      "provinces": 326,
+      "areas": 82,
+      "sizes": {
+        "4": 78,
+        "5": 1,
+        "3": 3
+      }
+    },
+    "Guizhou": {
+      "provinces": 206,
+      "areas": 52,
+      "sizes": {
+        "3": 2,
+        "4": 50
+      }
+    },
+    "Gyeonggi": {
+      "provinces": 30,
+      "areas": 8,
+      "sizes": {
+        "4": 6,
+        "3": 2
+      }
+    },
+    "Gyeongsang": {
+      "provinces": 62,
+      "areas": 16,
+      "sizes": {
+        "4": 14,
+        "3": 2
+      }
+    },
+    "Hamgyeong": {
+      "provinces": 25,
+      "areas": 6,
+      "sizes": {
+        "4": 5,
+        "5": 1
+      }
+    },
+    "Henan": {
+      "provinces": 283,
+      "areas": 71,
+      "sizes": {
+        "4": 70,
+        "3": 1
+      }
+    },
+    "Hexi Corridor": {
+      "provinces": 100,
+      "areas": 25,
+      "sizes": {
+        "4": 25
+      }
+    },
+    "Hokkaido": {
+      "provinces": 79,
+      "areas": 20,
+      "sizes": {
+        "4": 19,
+        "3": 1
+      }
+    },
+    "Huguang": {
+      "provinces": 538,
+      "areas": 135,
+      "sizes": {
+        "4": 133,
+        "3": 2
+      }
+    },
+    "Hwanghae": {
+      "provinces": 22,
+      "areas": 6,
+      "sizes": {
+        "3": 2,
+        "4": 4
+      }
+    },
+    "Indigirka": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "5": 1,
+        "4": 2
+      }
+    },
+    "Jeolla": {
+      "provinces": 48,
+      "areas": 12,
+      "sizes": {
+        "5": 2,
+        "4": 8,
+        "3": 2
+      }
+    },
+    "Jiangxi": {
+      "provinces": 253,
+      "areas": 63,
+      "sizes": {
+        "4": 62,
+        "5": 1
+      }
+    },
+    "Kamchatka": {
+      "provinces": 15,
+      "areas": 4,
+      "sizes": {
+        "4": 3,
+        "3": 1
+      }
+    },
+    "Kansai": {
+      "provinces": 53,
+      "areas": 14,
+      "sizes": {
+        "4": 11,
+        "3": 3
+      }
+    },
+    "Kanto": {
+      "provinces": 52,
+      "areas": 13,
+      "sizes": {
+        "5": 2,
+        "4": 9,
+        "3": 2
+      }
+    },
+    "Khangai": {
+      "provinces": 25,
+      "areas": 6,
+      "sizes": {
+        "5": 1,
+        "4": 5
+      }
+    },
+    "Khentii": {
+      "provinces": 30,
+      "areas": 8,
+      "sizes": {
+        "4": 6,
+        "3": 2
+      }
+    },
+    "Koryak Highlands": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "5": 1,
+        "4": 2
+      }
+    },
+    "Kuznetsk Highlands": {
+      "provinces": 6,
+      "areas": 2,
+      "sizes": {
+        "3": 2
+      }
+    },
+    "Kyushu and islands": {
+      "provinces": 65,
+      "areas": 16,
+      "sizes": {
+        "4": 11,
+        "3": 2,
+        "5": 3
+      }
+    },
+    "Liaodong": {
+      "provinces": 179,
+      "areas": 45,
+      "sizes": {
+        "4": 44,
+        "3": 1
+      }
+    },
+    "Lower Lena": {
+      "provinces": 10,
+      "areas": 3,
+      "sizes": {
+        "3": 2,
+        "4": 1
+      }
+    },
+    "Middle Amur": {
+      "provinces": 27,
+      "areas": 7,
+      "sizes": {
+        "3": 1,
+        "4": 6
+      }
+    },
+    "Middle Kolyma": {
+      "provinces": 10,
+      "areas": 3,
+      "sizes": {
+        "3": 2,
+        "4": 1
+      }
+    },
+    "Middle Lena": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Mongol Altai": {
+      "provinces": 28,
+      "areas": 7,
+      "sizes": {
+        "4": 7
+      }
+    },
+    "North Putorana District": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "3": 1
+      }
+    },
+    "Northeast Dzhugdzhur District": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "3": 2,
+        "4": 2
+      }
+    },
+    "Northeast Olenyok Headwaters District": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "3": 1
+      }
+    },
+    "Northern Central Plateau": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "3": 1
+      }
+    },
+    "Northern Indigirka": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Northern Khentii": {
+      "provinces": 4,
+      "areas": 1,
+      "sizes": {
+        "4": 1
+      }
+    },
+    "Northern Middle Lena": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "3": 1
+      }
+    },
+    "Northern Taymyr": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Northern Upper Amur": {
+      "provinces": 22,
+      "areas": 6,
+      "sizes": {
+        "3": 2,
+        "4": 4
+      }
+    },
+    "Northern Upper Yenisei": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Northwest Olenyok District": {
+      "provinces": 4,
+      "areas": 1,
+      "sizes": {
+        "4": 1
+      }
+    },
+    "Philippines": {
+      "provinces": 394,
+      "areas": 98,
+      "sizes": {
+        "4": 92,
+        "5": 4,
+        "3": 2
+      }
+    },
+    "Poronay Basin": {
+      "provinces": 15,
+      "areas": 4,
+      "sizes": {
+        "4": 3,
+        "3": 1
+      }
+    },
+    "Pyeongan": {
+      "provinces": 41,
+      "areas": 10,
+      "sizes": {
+        "5": 1,
+        "4": 9
+      }
+    },
+    "Ryukyu Islands": {
+      "provinces": 22,
+      "areas": 6,
+      "sizes": {
+        "3": 2,
+        "4": 4
+      }
+    },
+    "Sea of Okhotsk": {
+      "provinces": 13,
+      "areas": 4,
+      "sizes": {
+        "3": 3,
+        "4": 1
+      }
+    },
+    "Shaanxi": {
+      "provinces": 533,
+      "areas": 133,
+      "sizes": {
+        "5": 1,
+        "4": 132
+      }
+    },
+    "Shandong": {
+      "provinces": 300,
+      "areas": 75,
+      "sizes": {
+        "4": 75
+      }
+    },
+    "Shanxi": {
+      "provinces": 207,
+      "areas": 52,
+      "sizes": {
+        "4": 49,
+        "3": 2,
+        "5": 1
+      }
+    },
+    "Shikoku": {
+      "provinces": 27,
+      "areas": 7,
+      "sizes": {
+        "4": 6,
+        "3": 1
+      }
+    },
+    "Sichuan": {
+      "provinces": 426,
+      "areas": 107,
+      "sizes": {
+        "4": 105,
+        "3": 2
+      }
+    },
+    "Songhua Bend": {
+      "provinces": 33,
+      "areas": 8,
+      "sizes": {
+        "5": 1,
+        "4": 7
+      }
+    },
+    "South Anabar Gulf District": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "3": 1
+      }
+    },
+    "Southeast Putorana District": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "5": 1,
+        "4": 2
+      }
+    },
+    "Southern Central Plateau": {
+      "provinces": 4,
+      "areas": 1,
+      "sizes": {
+        "4": 1
+      }
+    },
+    "Southern Greater Khingan": {
+      "provinces": 16,
+      "areas": 4,
+      "sizes": {
+        "4": 4
+      }
+    },
+    "Southern Indigirka": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "3": 1,
+        "4": 2
+      }
+    },
+    "Southern Steppe": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "5": 1,
+        "4": 2
+      }
+    },
+    "Southern Upper Yenisei": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "5": 1
+      }
+    },
+    "Southern Zhili": {
+      "provinces": 460,
+      "areas": 115,
+      "sizes": {
+        "4": 115
+      }
+    },
+    "Stanovoy Range": {
+      "provinces": 15,
+      "areas": 4,
+      "sizes": {
+        "4": 3,
+        "3": 1
+      }
+    },
+    "Taiwan": {
+      "provinces": 104,
+      "areas": 26,
+      "sizes": {
+        "4": 26
+      }
+    },
+    "Tannu Mountains": {
+      "provinces": 24,
+      "areas": 6,
+      "sizes": {
+        "4": 6
+      }
+    },
+    "Taymyr": {
+      "provinces": 9,
+      "areas": 2,
+      "sizes": {
+        "5": 1,
+        "4": 1
+      }
+    },
+    "Tohoku": {
+      "provinces": 78,
+      "areas": 20,
+      "sizes": {
+        "4": 18,
+        "3": 2
+      }
+    },
+    "Transbaikalia": {
+      "provinces": 20,
+      "areas": 5,
+      "sizes": {
+        "4": 5
+      }
+    },
+    "Upper Amur": {
+      "provinces": 8,
+      "areas": 2,
+      "sizes": {
+        "4": 2
+      }
+    },
+    "Upper Yenisei": {
+      "provinces": 4,
+      "areas": 1,
+      "sizes": {
+        "4": 1
+      }
+    },
+    "Ussuri": {
+      "provinces": 32,
+      "areas": 8,
+      "sizes": {
+        "4": 8
+      }
+    },
+    "Vietnam": {
+      "provinces": 350,
+      "areas": 88,
+      "sizes": {
+        "4": 84,
+        "3": 3,
+        "5": 1
+      }
+    },
+    "Vitim Basin": {
+      "provinces": 7,
+      "areas": 2,
+      "sizes": {
+        "4": 1,
+        "3": 1
+      }
+    },
+    "Western Amur Highlands": {
+      "provinces": 21,
+      "areas": 5,
+      "sizes": {
+        "5": 1,
+        "4": 4
+      }
+    },
+    "Western Anadyr": {
+      "provinces": 12,
+      "areas": 3,
+      "sizes": {
+        "4": 3
+      }
+    },
+    "Western Angara Basin": {
+      "provinces": 13,
+      "areas": 3,
+      "sizes": {
+        "4": 2,
+        "5": 1
+      }
+    },
+    "Western Central Plateau": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "4": 2,
+        "3": 2
+      }
+    },
+    "Western Gobi": {
+      "provinces": 21,
+      "areas": 5,
+      "sizes": {
+        "4": 4,
+        "5": 1
+      }
+    },
+    "Western Indigirka": {
+      "provinces": 3,
+      "areas": 1,
+      "sizes": {
+        "3": 1
+      }
+    },
+    "Western Khangai": {
+      "provinces": 6,
+      "areas": 2,
+      "sizes": {
+        "3": 2
+      }
+    },
+    "Western Koryak Highlands": {
+      "provinces": 15,
+      "areas": 4,
+      "sizes": {
+        "4": 3,
+        "3": 1
+      }
+    },
+    "Western Lower Lena": {
+      "provinces": 9,
+      "areas": 2,
+      "sizes": {
+        "5": 1,
+        "4": 1
+      }
+    },
+    "Western Sayan": {
+      "provinces": 6,
+      "areas": 2,
+      "sizes": {
+        "3": 2
+      }
+    },
+    "Western Sea of Okhotsk": {
+      "provinces": 4,
+      "areas": 1,
+      "sizes": {
+        "4": 1
+      }
+    },
+    "Western Stanovoy Range": {
+      "provinces": 14,
+      "areas": 4,
+      "sizes": {
+        "3": 2,
+        "4": 2
+      }
+    },
+    "Western Taymyr": {
+      "provinces": 11,
+      "areas": 3,
+      "sizes": {
+        "3": 1,
+        "4": 2
+      }
+    },
+    "Western Upper Amur": {
+      "provinces": 5,
+      "areas": 1,
+      "sizes": {
+        "5": 1
+      }
+    },
+    "Yunnan": {
+      "provinces": 325,
+      "areas": 81,
+      "sizes": {
+        "4": 80,
+        "5": 1
+      }
+    },
+    "Zhejiang": {
+      "provinces": 142,
+      "areas": 36,
+      "sizes": {
+        "4": 34,
+        "3": 2
+      }
+    }
+  },
+  "administrative_island_bridges": {
+    "Chugoku": [
+      [
+        "JPN-000348",
+        "JPN-000176"
+      ]
+    ],
+    "Kansai": [
+      [
+        "JPN-000553",
+        "JPN-000554"
+      ],
+      [
+        "JPN-000553",
+        "JPN-000555"
+      ]
+    ],
+    "Kanto": [
+      [
+        "JPN-000167",
+        "JPN-000500"
+      ],
+      [
+        "JPN-000386",
+        "JPN-000387"
+      ],
+      [
+        "JPN-000166",
+        "JPN-000656"
+      ]
+    ],
+    "Kyushu and islands": [
+      [
+        "JPN-000341",
+        "JPN-000325"
+      ],
+      [
+        "JPN-000194",
+        "JPN-000583"
+      ],
+      [
+        "JPN-000188",
+        "JPN-000190"
+      ],
+      [
+        "JPN-000601",
+        "JPN-000603"
+      ]
+    ],
+    "Shikoku": [
+      [
+        "JPN-000613",
+        "JPN-000381"
+      ],
+      [
+        "JPN-000540",
+        "JPN-000545"
+      ]
+    ]
+  },
+  "tundra": [
+    "JPN-006272",
+    "JPN-006273",
+    "JPN-006274",
+    "JPN-006275",
+    "JPN-006276",
+    "JPN-006277",
+    "JPN-006278",
+    "JPN-006280",
+    "JPN-006281",
+    "JPN-006283",
+    "JPN-006290",
+    "JPN-006298",
+    "JPN-006299",
+    "JPN-006300",
+    "JPN-006301",
+    "JPN-006306",
+    "JPN-006318",
+    "JPN-006319",
+    "JPN-006320",
+    "JPN-006321",
+    "JPN-006322",
+    "JPN-006323",
+    "JPN-006328",
+    "JPN-006329",
+    "JPN-006337",
+    "JPN-006339",
+    "JPN-006344",
+    "JPN-006346",
+    "JPN-006348",
+    "JPN-006356",
+    "JPN-006361",
+    "JPN-006363",
+    "JPN-006367",
+    "JPN-006371",
+    "JPN-006373",
+    "JPN-006387",
+    "JPN-006401",
+    "JPN-006402",
+    "JPN-006408",
+    "JPN-006409",
+    "JPN-006418",
+    "JPN-006419",
+    "JPN-006421",
+    "JPN-006424",
+    "JPN-006438",
+    "JPN-006439",
+    "JPN-006450",
+    "JPN-006472",
+    "JPN-006474",
+    "JPN-006475",
+    "JPN-006485",
+    "JPN-006487",
+    "JPN-006488",
+    "JPN-006492",
+    "JPN-006502",
+    "JPN-006503",
+    "JPN-006504",
+    "JPN-006508",
+    "JPN-006516",
+    "JPN-006521",
+    "JPN-006526",
+    "JPN-006547",
+    "JPN-006548",
+    "JPN-006552",
+    "JPN-006562",
+    "JPN-006567",
+    "JPN-006581",
+    "JPN-006582",
+    "JPN-006584",
+    "JPN-006589",
+    "JPN-006591",
+    "JPN-006596",
+    "JPN-006597",
+    "JPN-006600",
+    "JPN-006601",
+    "JPN-006602",
+    "JPN-006611",
+    "JPN-006612",
+    "JPN-006627",
+    "JPN-006633",
+    "JPN-006636",
+    "JPN-006638",
+    "JPN-006648",
+    "JPN-006652",
+    "JPN-006653",
+    "JPN-006659",
+    "JPN-006672",
+    "JPN-006674",
+    "JPN-006678",
+    "JPN-006682",
+    "JPN-006684",
+    "JPN-006702",
+    "JPN-006706",
+    "JPN-006729",
+    "JPN-006743",
+    "JPN-006746",
+    "JPN-006748",
+    "JPN-006750",
+    "JPN-006751",
+    "JPN-006752",
+    "JPN-006768",
+    "JPN-006771",
+    "JPN-006777",
+    "JPN-006778",
+    "JPN-006782",
+    "JPN-006812",
+    "JPN-006832",
+    "JPN-006845",
+    "JPN-006862",
+    "JPN-006879",
+    "JPN-006897",
+    "JPN-006907",
+    "JPN-006917",
+    "JPN-006918",
+    "JPN-006923",
+    "JPN-006943",
+    "JPN-006952",
+    "JPN-006953",
+    "JPN-006954",
+    "JPN-006960",
+    "JPN-006961",
+    "JPN-006965",
+    "JPN-006979",
+    "JPN-006995",
+    "JPN-007015",
+    "JPN-007018",
+    "JPN-007021",
+    "JPN-007026",
+    "JPN-007046",
+    "JPN-007048",
+    "JPN-007055",
+    "JPN-007060",
+    "JPN-007096",
+    "JPN-007102",
+    "JPN-007107",
+    "JPN-007126",
+    "JPN-007128",
+    "JPN-007139",
+    "JPN-007158",
+    "JPN-007162",
+    "JPN-007202",
+    "JPN-007210",
+    "JPN-007219"
+  ],
+  "new_region_footprints": {
+    "Alashan": 218082.32,
+    "Amur Highlands": 825915.1,
+    "Anadyr": 959779.66,
+    "Angara Basin": 848394.09,
+    "Baikal": 899510.1,
+    "Central Plateau": 820963.65,
+    "Chukotka": 540669.4,
+    "East Daqing Foothills District": 350718.64,
+    "Eastern Anadyr": 901764.22,
+    "Eastern Angara Basin": 743827.79,
+    "Eastern Baikal": 823906.92,
+    "Eastern Central Plateau": 861683.12,
+    "Eastern Gobi": 807289.69,
+    "Eastern Indigirka": 831082.09,
+    "Eastern Lower Lena": 790343.51,
+    "Eastern Middle Kolyma": 673196.27,
+    "Eastern Sayan": 824103.12,
+    "Eastern Sea of Okhotsk": 810234.02,
+    "Eastern Stanovoy Range": 846533.58,
+    "Eastern Steppe": 794041.86,
+    "Eastern Taymyr": 889609.91,
+    "Eastern Tian Shan": 691835.22,
+    "Eastern Ussuri": 298854.23,
+    "Eastern Vitim Basin": 846905.08,
+    "Gobi": 807348.55,
+    "Greater Khingan": 831460.79,
+    "Indigirka": 931035.6,
+    "Kamchatka": 585998.97,
+    "Khangai": 832929.79,
+    "Khentii": 822241.2,
+    "Koryak Highlands": 866221.42,
+    "Kuznetsk Highlands": 272838.29,
+    "Lower Lena": 888897.05,
+    "Middle Amur": 812688.35,
+    "Middle Kolyma": 804488.84,
+    "Middle Lena": 863897.98,
+    "Mongol Altai": 805194.68,
+    "North Putorana District": 949792.03,
+    "Northeast Dzhugdzhur District": 814291.97,
+    "Northeast Olenyok Headwaters District": 847644.24,
+    "Northern Central Plateau": 829502.79,
+    "Northern Indigirka": 842060.77,
+    "Northern Khentii": 118398.61,
+    "Northern Middle Lena": 856945.32,
+    "Northern Taymyr": 1000421.48,
+    "Northern Upper Amur": 819325.99,
+    "Northern Upper Yenisei": 855061.55,
+    "Northwest Olenyok District": 329079.88,
+    "Poronay Basin": 248921.48,
+    "Sea of Okhotsk": 806680.73,
+    "Songhua Bend": 866227.66,
+    "South Anabar Gulf District": 819375.19,
+    "Southeast Putorana District": 927370.63,
+    "Southern Central Plateau": 286451.19,
+    "Southern Greater Khingan": 410949.09,
+    "Southern Indigirka": 855993.92,
+    "Southern Steppe": 333584.83,
+    "Southern Upper Yenisei": 849733.91,
+    "Stanovoy Range": 868308.0,
+    "Tannu Mountains": 810389.52,
+    "Taymyr": 701839.84,
+    "Transbaikalia": 817995.33,
+    "Upper Amur": 212421.18,
+    "Upper Yenisei": 194710.61,
+    "Ussuri": 813648.95,
+    "Vitim Basin": 519967.01,
+    "Western Amur Highlands": 804559.2,
+    "Western Anadyr": 900846.59,
+    "Western Angara Basin": 837781.58,
+    "Western Central Plateau": 1000138.72,
+    "Western Gobi": 498324.18,
+    "Western Indigirka": 177540.86,
+    "Western Khangai": 214410.96,
+    "Western Koryak Highlands": 823231.88,
+    "Western Lower Lena": 820662.41,
+    "Western Sayan": 233766.07,
+    "Western Sea of Okhotsk": 275712.73,
+    "Western Stanovoy Range": 813171.15,
+    "Western Taymyr": 850025.04,
+    "Western Upper Amur": 183703.91
+  },
+  "regional_outliers": [
+    {
+      "province": "JPN-007048",
+      "old": "Eastern Lower Lena",
+      "region": "Indigirka"
+    },
+    {
+      "province": "JPN-006323",
+      "old": "Eastern Lower Lena",
+      "region": "Indigirka"
+    },
+    {
+      "province": "JPN-006065",
+      "old": "Eastern Steppe",
+      "region": "Greater Khingan"
+    },
+    {
+      "province": "JPN-006212",
+      "old": "Poronay Basin",
+      "region": "Kamchatka"
+    }
+  ],
+  "locations": 8043,
+  "land": 7889,
+  "areas": 1991
+}

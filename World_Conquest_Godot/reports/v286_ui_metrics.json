@@ -1,0 +1,9 @@
+{
+  "areas": 1991,
+  "draw_calls": 414.0,
+  "label_build_usec": 76245409,
+  "label_builds": 1,
+  "locations": 8043,
+  "scope": "Isolated paused UI/mapmode checks, not a turn-time or GT510 benchmark",
+  "texture_bytes": 403993809.0
+}

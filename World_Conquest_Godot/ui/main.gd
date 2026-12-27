@@ -9,7 +9,6 @@ const EconomyWindow = preload("res://ui/economy_window.gd")
 const FinanceMenu = preload("res://ui/finance_menu.gd")
 const TradeRoutesMenu = preload("res://ui/trade_routes_menu.gd")
 const TradeRouteView = preload("res://ui/trade_route_view.gd")
-const EventClock = preload("res://ui/event_clock.gd")
 const SpeedControl = preload("res://ui/speed_control.gd")
 const CampaignStyle = preload("res://ui/campaign_style.gd")
 const ProvinceInspector = preload("res://ui/province_inspector.gd")
@@ -105,7 +104,6 @@ var _max_speed_day_ms := 0.0
 var _clock_tick_due := false
 var _quitting := false
 var _resume_after_event := false
-var _event_clock: EventClock
 var current_map_mode := "Political"
 var _advancing := false
 var _campaign_generation := 0
@@ -1688,8 +1686,6 @@ func _pause_clock() -> void:
 
 func _refresh_clock_indicator() -> void:
 	speed.set_clock(_clock_level, not _clock_running())
-	if is_instance_valid(_event_clock) and is_instance_valid(event_dialog):
-		_event_clock.set_clock(_clock_level, _resume_after_event)
 	if is_instance_valid(world_map) and is_instance_valid(world_map.overlay_layer) and world_map.overlay_layer.marches.enabled():
 		var overlay = world_map.overlay_layer
 		overlay.marches.restart_clock()
@@ -1857,12 +1853,6 @@ func _postpone_event(dialog: AcceptDialog) -> void:
 	_pending_button.visible = not state.events.is_empty()
 
 
-func _toggle_event_resume() -> void:
-	if not is_instance_valid(event_dialog) or state.get("game_over", false): return
-	_resume_after_event = not _resume_after_event
-	_event_clock.set_clock(_clock_level, _resume_after_event)
-
-
 func _reopen_event() -> void:
 	_pending_button.hide()
 	_defer_next_event()
@@ -1898,11 +1888,7 @@ func _show_next_event() -> void:
 				opt.effects = [{"text_en":str(opt.get("outcome",""))}]
 		add_child(event_dialog)
 		event_dialog.canceled.connect(_postpone_event.bind(event_dialog))
-		_event_clock = EventClock.new()
-		_event_clock.speed.speed_requested.connect(_set_clock_level)
-		_event_clock.speed.pause_requested.connect(_toggle_event_resume)
-		preload("res://ui/japan_event_panel.gd").populate(self, event_dialog, view, _event_clock)
-		_event_clock.set_clock(_clock_level, _resume_after_event)
+		preload("res://ui/japan_event_panel.gd").populate(self,event_dialog,view)
 		return
 	event_dialog.title = item.get("heading", "Campaign Event")
 	var body := VBoxContainer.new()

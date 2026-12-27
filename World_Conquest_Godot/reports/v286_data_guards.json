@@ -1,0 +1,21 @@
+{
+  "protected_world_sha256": "1cb662fe669a7dccef58cdb36a8178f90ee07351a0f0fff100fab01f1bea18d8",
+  "geometry_sha256": {
+    "data/scenarios/japan_1400/polygons_current.json": "578f1cd27897298e4addbbf6b3b7f3ff11306598f1060ba0591fca487122aa0e",
+    "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
+    "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
+    "data/regions/ming/geometry.json": "a6840ddae93f623402b9ec8b3cca94107b15f41d14549331e224cafc99e022dc",
+    "data/regions/frontier/geometry.json": "504c8b9aef28cb49b3b0fa04c96fb422877457b9a7f65f241b0d42850741b8ab",
+    "data/regions/seaways/geometry.json": "f698d4717604281c9a85b74c9fd64d7d38756d25ae12e09bb2f2759c9617ad2c"
+  },
+  "before_areas": 1642,
+  "before_invalid_area_sizes": 177,
+  "before_cross_region_areas": 0,
+  "new_regions": 80,
+  "areas": 1991,
+  "area_sizes": {
+    "5": 38,
+    "4": 1840,
+    "3": 113
+  }
+}

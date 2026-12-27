@@ -1,0 +1,57 @@
+VALIDATION v285 - Selector atlas, battle columns and event reading order
+27 December 2026 | Project Sengoku / Not-main only
+
+Production native revision 285: C++20 -O2 -DNDEBUG -static build succeeds.
+DLL 7,257,088 bytes. App version 285; existing user-storage identity retained.
+AI integration registry: 97 commands pass; no new gameplay commands or planners.
+
+Atlas diagnosis: current campaign SHA256 e3e896db384026c820b392fa4a7a59cce5adfbb54f2f71b09b106e18415fdca0
+was rejected against obsolete ec4696f6f8e7e65b5339545bc9597f949a52c4c9a8b1240bdc470bf44bb33835.
+The existing tools/prepare_campaign_previews.py --scenario japan_1400 rebaked
+only the Japan selector. Its six PNG hashes, 5120x3318 dimensions, pick IDs and
+all scenario geometry remain identical; only index.json source metadata changed.
+Strict source and region-geometry checks remain enabled. Continue rebaking the
+selector whenever its campaign source changes, including metadata-only edits.
+Region-focus controls share one dropdown; Political/Terrain/Religious/Trade
+remain available. The selector still uses baked images and a CPU pick raster,
+without starting a campaign or loading a live map renderer.
+
+Focused offline: tools/test_japan_selector_v285.py - 3 unittest checks pass.
+Checks current map/polygon hashes and PNG dimensions, all 7889 land rows,
+unique/valid raster IDs, current owner/name data and every suggested nation
+point landing on playable owned land. Other campaigns are excluded.
+
+Focused native: tools/regression_v285.cpp - 5 checks pass (-O0 build).
+Shared resolver completes a battle and retains tactical founding nations on
+both casualty sides, with valid start/end dates. Native changes only add optional
+attacker_tag / defender_tag metadata to completed reports. No damage, movement,
+AI, phase, warscore or casualty formulas were changed.
+
+Actual GUI: tools/regression_ui_v285.gd - 47 checks, zero failures.
+Godot 4.7.2 Compatibility / Intel Iris Xe. Opens the actual setup selector,
+loads all four atlas modes, selects Ashikaga, and focuses Japan via the dropdown.
+Checks two separate battle rows with all eight columns aligned to their header,
+inclusive seven-day and one-day durations, side flags, multi-party loss tooltips,
+older-history flag fallback and retained green/red warscore colours.
+Checks image-before-objective event reading order, a wide image with equal left
+and right insets, no top Postpone button or event speed bar, ornamental border,
+white tooltips, both choices and viewport bounds. Screenshots inspected:
+v285_nation_atlas_gui.png, v285_war_log_gui.png, v285_event_gui.png.
+The war log and world event screenshots use explicit disposable presentation
+fixtures; they do not represent a war or event injected into a player's save.
+
+Compatibility: world-conquest-godot-1 unchanged; no new campaign required.
+Existing reports are not rewritten. Their flag representative comes from known
+casualty participants because founding nations were not previously recorded.
+New reports store the tactical founding tags. Event choices and Esc postponement
+retain existing native actions; main-map clock controls remain available.
+
+336 geographic/region/battlefield assets and all six Japan atlas PNG hashes
+match v284. 8043 locations / 7889 land / 154 water; population 80,970,640 unchanged.
+Office Universalis, Legacy, archives and unrelated local license are untouched.
+No GitHub upload requested for this change.
+
+Scope: focused data/native/interface checks. No full-turn, frame-time or GT510
+performance acceptance is inferred. No graphics budgets or preview dimensions
+were increased. The known Windows root-certificate-store warning remains;
+the final run has no application script/render/simulation errors.

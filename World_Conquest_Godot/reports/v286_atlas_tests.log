@@ -1,0 +1,17 @@
+python : test_pick_rows_cover_current_land_and_raster_ids_are_valid (tools.test_japan_selector_v285.JapanAtlasChecks.te
+st_pick_rows_cover_current_land_and_raster_ids_are_valid) ... ok
+At line:2 char:1
++ python -m unittest tools.test_japan_selector_v285 -v > reports/v286_a ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_pick_rows_...e_valid) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+test_preview_sources_and_declared_image_dimensions (tools.test_japan_selector_v285.JapanAtlasChecks.test_preview_source
+s_and_declared_image_dimensions) ... ok
+test_suggested_country_points_hit_playable_owned_land (tools.test_japan_selector_v285.JapanAtlasChecks.test_suggested_c
+ountry_points_hit_playable_owned_land) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 15.038s
+
+OK

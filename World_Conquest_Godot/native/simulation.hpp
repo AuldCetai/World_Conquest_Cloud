@@ -72,7 +72,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 284}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 286}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -688,6 +688,8 @@ private:
                     return fail("Invalid saved developer setting.");
         }
         const auto map = exact_input(in, "map");
+        if (restored.value("administrative_setup_revision", 0) != map.value("administrative_setup_revision", 0))
+            return fail("This save uses a different Regions/Areas setup. Start a new campaign for the v286 geography; the saved campaign has not been modified.");
         if (restored.at("id") != map.at("id") || restored.at("provinces").size() != map.at("provinces").size() ||
             !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
         for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {

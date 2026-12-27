@@ -127,6 +127,10 @@ inline void archive_battle_result(json& w,const json& b){
         json ledger=object(b,"war_losses");
         if(ledger.empty())for(const auto& round:array(b,"history"))for(const auto& war:object(round,"wars").items())
             for(const auto& loss:war.value().items())ledger[war.key()][loss.key()]=number(ledger[war.key()],loss.key())+loss.value().get<int>();
+        auto first_tag=[&](int side)->std::string{
+            const auto& sides=array(b,"sides");if(side<0||side>=static_cast<int>(sides.size()))return "";
+            const auto& tags=array(sides[side],"tags");return tags.empty()?"":tags[0].get<std::string>();
+        };
         for(const auto& war:ledger.items()){
             if(!object(object(object(w["military"],"battle_history"),war.key()),str(b,"id")).empty())continue;
             json attack=json::object(),defend=json::object();int attack_total=0,defend_total=0;
@@ -136,6 +140,7 @@ inline void archive_battle_result(json& w,const json& b){
             }
             w["military"]["battle_history"][war.key()][str(b,"id")]=
                 {{"id",str(b,"id")},{"province",province},{"start_day",number(b,"start_day")},{"end_day",day(w)},
+                 {"attacker_tag",first_tag(defender==0?1:0)},{"defender_tag",first_tag(defender)},
                  {"attacker_losses",attack_total},{"defender_losses",defend_total},{"attacker_breakdown",attack},{"defender_breakdown",defend},
                  {"attacker_won",winner>=0&&winner!=defender},{"inconclusive",winner<0},{"warscore_change",real(object(b,"war_score_changes"),war.key())}};
         }

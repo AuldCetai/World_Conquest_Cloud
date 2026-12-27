@@ -1,0 +1,25 @@
+{
+  "revision": 286,
+  "source_region": "Siberia & Steppe",
+  "region_target_map_area": 800000,
+  "region_size_basis": "Geographic map footprint: Chinese regions span approximately 240000-1210000 square map units; low-density Siberian regions target 800000 before whole-province boundary rounding.",
+  "scope": "Expanded East Asia campaign; geographic subdivisions, not claims to precise historical administration.",
+  "tundra_basis": "Approximate Arctic treeline: 69 N, extending to 66 N in Chukotka. Preserve physical terrain; classify vegetation as Tundra and climate as Polar.",
+  "sources": ["https://www.feow.org/ecoregions/details/607", "https://files.worldwildlife.org/wwfcmsprod/files/Publication/file/5xdxix5fsv_The_Global_200_Priority_Ecoregions_for_Global_Conservation.pdf"],
+  "regions": {
+    "Altai & Sayan": {"color":"#9b9e83", "source_areas":["Oirats","Mongol Altai","Great Lakes Basin","Tannu Mountains","Minusinsk Basin","Eastern Sayan","Eastern Tian Shan","Dzungarian Basin","Kuznetsk Highlands"]},
+    "Mongolian Steppe": {"color":"#b5a27f", "source_areas":["Northern Yuan","Khangai","Selenge","Khentii","Eastern Steppe","Three Guards"]},
+    "Gobi": {"color":"#b8aa8a", "source_areas":["Gobi","Alashan","Western Gobi"]},
+    "Manchuria": {"color":"#92a48c", "source_areas":["Greater Khingan","Huligai","Odoli","Songhua","Changbai","Tumen","Songhua Bend","Ussuri"]},
+    "Amur": {"color":"#8fa6a1", "source_areas":["Middle Amur","Amur Estuary","Upper Amur","Amur Highlands","Nivkh"]},
+    "Sakhalin & Kurils": {"color":"#a0a698", "source_areas":["Karafuto","North Sakhalin","Poronay Basin","South Sakhalin","Kurils"]},
+    "Baikal & Transbaikalia": {"color":"#a39caa", "source_areas":["Baikal","Transbaikalia","Vitim","Vitim Basin"]},
+    "Yenisei & Angara": {"color":"#94a492", "source_areas":["Upper Yenisei","Angara Basin"]},
+    "Central Siberian Plateau": {"color":"#a1a48e", "source_areas":["Central Plateau"]},
+    "Taymyr": {"color":"#afb9b5", "source_areas":["Taymyr"]},
+    "Lena Basin": {"color":"#9aafb3", "source_areas":["Sakha","Stanovoy Range","Middle Lena","Lower Lena"]},
+    "Indigirka & Kolyma": {"color":"#a7acb9", "source_areas":["Yukaghirs","Indigirka","Middle Kolyma"]},
+    "Chukotka": {"color":"#b2adba", "source_areas":["Chukchi","Chukotka","Anadyr","Bering Strait"]},
+    "Kamchatka & Okhotsk": {"color":"#9dad9d", "source_areas":["Koryaks","Itelmens","Sea of Okhotsk","Koryak Highlands","Kamchatka"]}
+  }
+}

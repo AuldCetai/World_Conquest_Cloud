@@ -1,3 +1,55 @@
+PROJECT SENGOKU v286 - Siberian regions, compact Areas and Tundra
+27 December 2026 | Not-main / Japan branch only
+
+The expanded East Asia campaign replaces Siberia & Steppe with 80 geographic
+Regions. Their map footprints target 800,000 square map units, within the
+rough size range of the Chinese Regions; population/province density is lower.
+The full playable land map now has 1,991 Areas, each containing 3-5 provinces
+inside one Region. Existing Regions outside Siberia/steppe are preserved.
+Muted pastel/earth Area colours use the Japanese hue family. The Areas layer
+reads the authoritative catalog. All land, including impassable locations, is
+covered once. Offshore administrative groupings do not add movement links.
+
+143 northern Siberian locations use Tundra vegetation and Polar climate.
+Physical terrain, IDs, province geometry, ownership, demographics, markets,
+travel/exploration links and all 154 water locations remain unchanged.
+The approximate biome boundary is 69 N, extending south to 66 N in Chukotka.
+This is a coarse map-scale approximation, not a reconstruction of 1400 treeline.
+
+New campaigns are required for this Regions/Areas setup. Save envelope
+world-conquest-godot-1 is unchanged; administrative_setup_revision=286 is
+checked explicitly on load. Earlier administrative setups are rejected with
+an explanation; saved campaigns are never silently regrouped or overwritten.
+The selector atlas was rebaked against the current source, keeping its pixels,
+dimensions and picking IDs unchanged. Office Universalis was not modified.
+
+Policy: data/regions/frontier/administrative_regions.json
+Offline tool: tools/rebuild_administrative_areas.py (requires a reviewed backup).
+Evidence and before/after maps: reports/VALIDATION_V286.txt / BASELINE_V286.json.
+
+PROJECT SENGOKU v285 - Atlas, battle log and event layout
+27 December 2026 | Not-main / Japan branch only
+
+The Japan nation-selector atlas is rebaked against the current campaign source;
+its stale source hash had disabled it. Geometry, pick IDs, preview dimensions
+and all preview image pixels are unchanged. Region-focus buttons share one
+atlas dropdown; all four selection mapmodes remain available.
+
+Battle history uses aligned province / inclusive duration / attacker flag /
+attacker losses / separator / defender losses / defender flag / warscore
+columns. Both sides retain participant loss tooltips and victory colours.
+New reports record their tactical founding nations; older reports use casualty
+participants to choose a representative flag without rewriting their history.
+
+Event artwork fills the window width with equal side insets. The objective,
+narrative and choices follow below in a scrollable body. The separate close
+button and event speed bar are removed; Esc still postpones unanswered events.
+A resolution-independent gilt border frames events, with white tooltips.
+
+Save format world-conquest-godot-1 retained; no new campaign required. Reporting
+metadata is additive; no combat calculations or campaign geography changed.
+See reports/VALIDATION_V285.txt and BASELINE_V285.json for focused evidence.
+
 PROJECT SENGOKU v284 - Mandate and Imperial Court safeguards
 27 December 2026 | Not-main / Japan branch only
 

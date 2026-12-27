@@ -1,0 +1,20 @@
+python : test_adjacency_and_explicit_offshore_exceptions (test_administrative_areas_v286.AdministrativeAreas.test_adjac
+ency_and_explicit_offshore_exceptions) ... ok
+At line:2 char:1
++ python -m unittest discover -s tools -p test_administrative_areas_v28 ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_adjacency_...eptions) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+test_exact_land_coverage_and_no_region_crossings (test_administrative_areas_v286.AdministrativeAreas.test_exact_land_co
+verage_and_no_region_crossings) ... ok
+test_muted_catalog_colors (test_administrative_areas_v286.AdministrativeAreas.test_muted_catalog_colors) ... ok
+test_siberian_geographic_sizes_and_starting_charts (test_administrative_areas_v286.AdministrativeAreas.test_siberian_ge
+ographic_sizes_and_starting_charts) ... ok
+test_tundra_and_protected_world_data (test_administrative_areas_v286.AdministrativeAreas.test_tundra_and_protected_worl
+d_data) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 6.471s
+
+OK

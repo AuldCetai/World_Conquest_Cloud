@@ -18,6 +18,7 @@ var preview_notice: Label
 var play: Button
 var country_search: LineEdit
 var country_list: OptionButton
+var region_selector: OptionButton
 var country_tags: Array[String] = []
 var mode := "political"
 var texture: Texture2D
@@ -64,6 +65,7 @@ static func playable_tags(data: Dictionary) -> Array[String]:
 	return result
 
 func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
+	name="NationPicker"
 	catalog = data
 	maximum_zoom = MapData.max_zoom_for(str(entry.id))
 	country_tags = playable_tags(data)
@@ -86,21 +88,20 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 			if action == "Fit":
 				zoom = 1.0; center = Vector2(0.5, 0.5); map.queue_redraw()
 			else: zoom_at(map.size / 2.0, 1.3 if action == "+" else 1.0 / 1.3))
-	if catalog.countries.has("JMNG"):
-		var japan_button: Button = host._button(bar,"Japan",_focus_region.bind([0.,0.,3000.,2400.]))
-		japan_button.name = "Focus_japan"
-	var charts: Array = []
+	region_selector=OptionButton.new()
+	region_selector.name="AtlasRegionSelector"
+	region_selector.custom_minimum_size.x=220
+	region_selector.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	region_selector.get_popup().max_size.y=360
+	region_selector.tooltip_text="Choose an area to focus the atlas."
+	bar.add_child(region_selector)
+	region_selector.add_item("Entire atlas")
+	region_selector.set_item_metadata(0,[])
+	if catalog.countries.has("JMNG"):_add_region("Japan",[0.,0.,3000.,2400.])
 	for module: Dictionary in catalog.get("region_modules",[]):
-		charts.append_array(module.get("charts",[module]))
-	if charts.size() > 3:
-		bar = HBoxContainer.new()
-		bar.alignment = BoxContainer.ALIGNMENT_CENTER
-		add_child(bar)
-	for region: Dictionary in charts:
-		if region.get("focus",[]).size()!=4: continue
-		var focus_button: Button = host._button(bar,str(region.label),_focus_region.bind(region.focus))
-		focus_button.name = "Focus_" + str(region.id)
-		focus_button.tooltip_text = "Show " + str(region.label) + " on the map"
+		for region: Dictionary in module.get("charts",[module]):
+			if region.get("focus",[]).size()==4:_add_region(str(region.label),region.focus)
+	region_selector.item_selected.connect(_region_selected)
 	map = Control.new()
 	map.name = "NationSelectionMap"
 	map.custom_minimum_size = Vector2(880, 360)
@@ -140,6 +141,15 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	_filter_countries("")
 	_mode("political")
 	if host.country_menu.selected >= 0: select_nation(str(host.country_menu.get_item_metadata(host.country_menu.selected).tag))
+
+func _add_region(title: String,bounds: Array) -> void:
+	region_selector.add_item(title)
+	region_selector.set_item_metadata(region_selector.item_count-1,bounds)
+func _region_selected(index: int) -> void:
+	var bounds: Array=region_selector.get_item_metadata(index)
+	if bounds.is_empty():
+		zoom=1.;center=Vector2(.5,.5);map.queue_redraw()
+	else:_focus_region(bounds)
 
 func _filter_countries(query: String) -> void:
 	country_list.clear()

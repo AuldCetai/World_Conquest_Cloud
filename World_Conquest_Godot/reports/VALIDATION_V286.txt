@@ -1,0 +1,110 @@
+PROJECT SENGOKU v286 - Regions, Areas and northern Tundra
+27 December 2026 | Not-main / Japan branch only
+
+Scope
+The full expanded playable East Asia chart is audited, including Japan, Korea,
+China and every frontier region. Retained World/America data and the separate
+Office Universalis branch are outside this Japan-branch request.
+No province polygon rebuilding, splitting, merging or new movement links.
+
+Results
+- Siberia & Steppe: 1,157 land locations -> 80 geographic Regions.
+- Geographic footprints target 800,000 square map units. Result range:
+  118,398.61 to 1,000,421.48, versus roughly 240,000-1,210,000 for the
+  existing Chinese Regions. Small islands remain coherent regional groups.
+  Region names and boundaries are geographic approximations, not assertions
+  of historical administrative jurisdiction. Four small mainland regional
+  outliers were assigned to actual neighboring Regions.
+- Full playable land: 117 Regions / 1,991 Areas / 7,889 land locations.
+- Area sizes: 113 with 3, 1,840 with 4, 38 with 5 provinces.
+  Exact once-only land coverage; zero cross-Region Areas; zero stale members.
+- Previously 1,642 area groups, 177 outside the 3-5 size range. Existing
+  province Region fields already had zero crossings under their old Areas;
+  this constraint is revalidated after subdivision rather than assumed.
+- All Areas are connected in the administrative grouping graph. Twelve
+  explicitly recorded nearest-offshore bridges group detached Japanese
+  islands; these are offline grouping edges, NOT travel/exploration links.
+  No such exception is needed in the rebuilt Siberian Regions.
+- Muted Japanese-family Area hues: HLS saturation about 0.20, lightness
+  0.59-0.66. Areas rendering now reads province.area from the catalog,
+  with area_id retained only as a legacy fallback.
+- 143 northern Siberian locations: vegetation Tundra / climate Polar.
+  Physical terrain stays Plains/Hills/Mountains/etc. Approximate treeline
+  uses 69 N, extending to 66 N in Chukotka. It does not claim precise
+  reconstruction of the year-1400 biome boundary.
+
+Sources and policy
+data/regions/frontier/administrative_regions.json is the moddable policy.
+tools/rebuild_administrative_areas.py bakes the membership once, using existing
+shared land neighbors and whole-province geographic footprint. A backup is
+mandatory for --apply; reapplying an installed revision is refused.
+Arctic ecological reference:
+https://www.feow.org/ecoregions/details/607
+https://files.worldwildlife.org/wwfcmsprod/files/Publication/file/5xdxix5fsv_The_Global_200_Priority_Ecoregions_for_Global_Conservation.pdf
+The checkpoint is reports/local_checkpoints/v286_before_campaign.json,
+kept locally and excluded from the explicit release evidence list.
+
+Preservation and saves
+8,043 total locations / 7,889 land / 154 water / population 80,970,640.
+All six main/module geometry file SHA256 values are unchanged. A whole-world
+protected signature excludes only requested Region/Area/visibility fields
+and the 143 explicit vegetation/climate changes; everything else matches.
+This covers ownership, country data, population, markets, province names/IDs,
+capitals, impassable flags, travel/exploration links and physical terrain.
+Full fingerprints: reports/v286_data_guards.json.
+province_setup_revision remains 273; administrative_setup_revision is 286.
+Save envelope world-conquest-godot-1 retained. NEW CAMPAIGN REQUIRED for this
+administrative setup. Native restore checks the administrative revision
+before changing state; old setups get an explanatory error. A rejected load
+leaves the live campaign byte-identical. Current-revision saves restore.
+Starting visibility and known coastal water keys follow the new home Regions.
+Fog/TI stays enabled by default; institutional sharing is unchanged.
+
+Focused validation
+1. Production LLVM/MinGW C++20 -O2 -DNDEBUG DLL build: exit 0, no diagnostics.
+   DLL size 7,259,136 bytes; native port revision 286.
+2. python -m unittest discover -s tools -p test_administrative_areas_v286.py -v
+   5 tests passed: coverage/size/Region containment, adjacency exceptions,
+   geographic size and starting charts, muted colors, Tundra/protected data.
+3. tools/prepare_campaign_previews.py --scenario japan_1400: exit 0.
+   Atlas source digest updated; all six PNGs byte-identical to v285;
+   dimensions 5120x3318 and 7,889 land pick IDs unchanged.
+4. python -m unittest tools.test_japan_selector_v285 -v: 3 checks passed
+   against the final source and regenerated manifest.
+5. Godot 4.7.2 Compatibility / Intel Iris Xe, real Main.tscn at 1400x900:
+   tools/regression_ui_v286.gd: 24 checks / 0 failures / process exit 0.
+   Actual new Sakha start, region/area propagation, native inspection,
+   save-revision rejection/no mutation/current restore, fog default,
+   Regions/Areas/Vegetation palettes and static-label reuse verified.
+6. GDScript check-only for political_layer.gd and the UI fixture: exit 0.
+   Changed Python helper sources compile. AI command registry: 97 passed.
+   No AI commands or decision formulas were added.
+
+Rendering scope and limitation
+Areas increase 1,642 -> 1,991 groups (+349 / 21.3%). Static label data grows;
+province count/triangles, renderer budgets and map textures are unchanged.
+The first deferred combined province-and-Area label layout took 76,245,409
+microseconds elapsed INCLUDING cooperative frame waits in this isolated run.
+This is not exclusive CPU time, a blocking frame, or an attributed regression:
+there is no paired pre-change label benchmark. Later mode switches reused
+the completed layout once, without rebuilding. The initial fixture's short
+frame-count wait expired before completion; the final fixture uses a wall-time
+deadline and verifies completion plus subsequent reuse. Earlier harness runs
+are not counted as passing production evidence.
+Unpaired final paused view: 414 draw calls; 403,993,809 texture bytes. These
+are whole-scene probe counters, not incremental costs of this change.
+No full-game tick/turn, pan/zoom latency or GT510 acceptance is claimed.
+Known environment-only warning: Windows root certificate store unavailable.
+No GDScript/native runtime errors in the completed probe.
+
+Before/after evidence (actual polygons, offline thematic views, not AI images)
+reports/v286_regions_before.png / reports/v286_regions_after.png
+reports/v286_areas_before.png / reports/v286_areas_after.png
+reports/v286_vegetation_before.png / reports/v286_vegetation_after.png
+Live UI: reports/v286_regions_gui.png / v286_areas_gui.png /
+v286_vegetation_gui.png. The fixture changes the renderer mode directly;
+the UI selector text in these diagnostic frames is not synchronized.
+Region/province/Area counts: reports/v286_regions.csv.
+
+No commit or GitHub upload requested. Prior v285 local work and the unrelated
+llvm-mingw-LICENSE.TXT modification are preserved.

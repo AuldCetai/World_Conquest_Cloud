@@ -59,6 +59,8 @@ static func _art(parent: Control, category: String, narrow: bool, chain: String,
 	tile.filter_clip = true
 	var frame := PanelContainer.new()
 	frame.add_theme_stylebox_override("panel",Ink.plate("#0b1612","#bc9656",1,4))
+	frame.name="EventArtworkFrame"
+	frame.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(frame)
 	var picture := TextureRect.new()
@@ -66,7 +68,7 @@ static func _art(parent: Control, category: String, narrow: bool, chain: String,
 	picture.texture = tile
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	picture.custom_minimum_size = Vector2(0,170) if narrow else Vector2(328,218)
+	picture.custom_minimum_size = Vector2(0,190 if narrow else 240)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(picture)
 
@@ -152,7 +154,7 @@ static func _choice(host: Control, parent: Control, option: Dictionary, index: i
 	button.accessibility_description = "\n".join(notes)
 	return button
 
-static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, clock: Control = null) -> void:
+static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clock: Control = null) -> void:
 	var available := host.get_window().get_visible_rect().size
 	var choices: Array = item.get("options",[])
 	var outcome: bool = item.get("type","") == "jp_outcome"
@@ -171,7 +173,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 			break
 	if item.get("island_art",false): preferred_height = 728 if narrow else 500
 	if item.has("offer_art"): preferred_height = 816 if narrow else 568
-	if clock != null: preferred_height += 62
+	preferred_height += 180 # Wide artwork now precedes the objective and choices.
 	var height := mini(preferred_height,maxi(180,int(available.y)-58))
 	dialog.borderless = true
 	dialog.wrap_controls = false
@@ -180,64 +182,61 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 	dialog.get_ok_button().hide()
 	dialog.title = str(item.get("title",""))
 	dialog.theme = Ink.make()
+	dialog.theme.set_color("font_color","TooltipLabel",Color.WHITE)
 	dialog.theme.set_stylebox("panel","AcceptDialog",Ink.plate("#0d1d19","#ca9e55",2,18))
 	dialog.theme.set_constant("buttons_separation","AcceptDialog",0)
 	dialog.theme.set_stylebox("scroll","VScrollBar",Ink.plate("#112720","#313e33",1,5))
 	for state in ["grabber","grabber_highlight","grabber_pressed"]:
 		dialog.theme.set_stylebox(state,"VScrollBar",Ink.plate("#a48853" if state=="grabber" else "#eac67e","#112720",2,4))
+	var page:=VBoxContainer.new()
+	page.name="EventPage"
+	page.add_theme_constant_override("separation",14)
+	dialog.add_child(page)
 	var scroll := ScrollContainer.new()
 	scroll.name = "EventScroll"
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.focus_mode = Control.FOCUS_ALL
-	if clock == null:
-		dialog.add_child(scroll)
-	else:
-		# Keep the time controls accessible even for long, scrollable decisions.
-		var page := VBoxContainer.new()
-		page.add_theme_constant_override("separation", 10)
-		dialog.add_child(page)
-		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		page.add_child(scroll)
-		_rule(page)
-		clock.hint.visible = width >= 842
-		clock.status.visible = width >= 488
-		page.add_child(clock)
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	page.add_child(scroll)
 	var layout := VBoxContainer.new()
 	layout.name = "EventLayout"
 	layout.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	layout.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	layout.add_theme_constant_override("separation",14)
 	scroll.add_child(layout)
-	var top: BoxContainer = VBoxContainer.new() if narrow else HBoxContainer.new()
+	var top := VBoxContainer.new()
 	top.add_theme_constant_override("separation",14 if narrow else 22)
-	layout.add_child(top)
+	page.add_child(top)
+	page.move_child(top,0)
 	var offer_art := "res://Assets/backgrounds/japan_dutch_%d.png" % clampi(int(item.get("offer_art",0)),0,2)
 	if item.has("offer_art") and ResourceLoader.exists(offer_art):
 		var scene := TextureRect.new()
 		scene.name = "TradeEventArt"
 		scene.texture = load(offer_art)
 		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		scene.custom_minimum_size = Vector2(0 if narrow else 390,238 if narrow else 260)
+		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		scene.custom_minimum_size = Vector2(0,190 if narrow else 240)
 		scene.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		top.add_child(scene)
 	elif item.get("island_art",false):
-		preload("res://ui/japan_trade_island.gd").art(top,0 if narrow else 432,260 if narrow else 288,item.get("settled",false))
+		preload("res://ui/japan_trade_island.gd").art(top,0,190 if narrow else 240,item.get("settled",false))
+		(top.get_child(top.get_child_count()-1) as TextureRect).stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	elif item.has("house_art"):
 		var scene := TextureRect.new()
 		scene.texture = preload("res://ui/japan_house_art.gd").scene(int(item.house_art))
 		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		scene.custom_minimum_size=Vector2(0 if narrow else 380,152)
+		scene.custom_minimum_size=Vector2(0,190 if narrow else 240)
 		scene.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 		top.add_child(scene)
 	else:
 		_art(top,str(item.get("category","historical")),narrow,str(item.get("chain","")),int(item.get("shiba_art",-1)),int(item.get("court_art",-1)),int(item.get("regional_art",-1)))
 	var body := VBoxContainer.new()
+	body.name="EventObjective"
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_theme_constant_override("separation",9)
-	top.add_child(body)
+	layout.add_child(body)
 	var meta := HBoxContainer.new()
 	meta.add_theme_constant_override("separation",10)
 	body.add_child(meta)
@@ -246,17 +245,6 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 	if not place.is_empty(): category += ("   ·   " if not category.is_empty() else "") + place
 	var heading := _copy(meta,category,15,Ink.GOLD)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var close := Button.new()
-	close.name = "Postpone"
-	close.text = "×"
-	close.accessibility_name = "Decide later"
-	close.tooltip_text = "Decide later (Esc)"
-	close.custom_minimum_size = Vector2(32,32)
-	close.add_theme_font_size_override("font_size",22)
-	for state in ["normal","hover","pressed","focus"]:
-		close.add_theme_stylebox_override(state,Ink.plate("#10221c","#776848" if state=="normal" else "#eac67e",1,0))
-	close.pressed.connect(dialog.canceled.emit)
-	meta.add_child(close)
 	var title := _copy(body,dialog.title,26 if dialog.title.length() > 30 else 29,Ink.IVORY,true)
 	title.name = "EventTitle"
 	_rule(body)
@@ -287,6 +275,9 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, cloc
 		cards.add_theme_constant_override("v_separation",12)
 		layout.add_child(cards)
 		for index in choices.size(): _choice(host,cards,choices[index],index)
+	var ornament=preload("res://ui/event_border.gd").new()
+	dialog.add_child(ornament)
+	ornament.configure(dialog)
 	dialog.min_size = Vector2i(width,height)
 	dialog.popup_centered(dialog.min_size)
 	# Opening an event while the clock is running must never select a default

@@ -1,0 +1,54 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+OpenGL API 3.3.0 - Build 32.0.101.7092 - Compatibility - Using Device: Intel - Intel(R) Iris(R) Xe Graphics
+
+ERROR: Failed to read the root certificate store.
+   at: get_system_ca_certificates (platform/windows/os_windows.cpp:2582)
+PASS Production revision 285
+Simulation CPU | 11th Gen Intel(R) Core(TM) i5-1145G7 @ 2.60GHz | physical cores 4 | logical CPUs 8 | simulation threads 4
+PASS Atlas opens from actual nation-selector menu
+PASS Unavailable atlas warning absent
+PASS Region focus controls share one dropdown
+PASS Individual region buttons removed
+PASS Atlas mode available: political
+PASS Atlas mode available: terrain
+PASS Atlas mode available: religious
+PASS Atlas mode available: trade
+PASS Region dropdown focuses Japan
+PASS Current nation remains selectable through atlas
+PASS Campaign starts after atlas inspection
+PASS Every battle occupies a separate line
+PASS Battle row has requested eight columns
+PASS Attacker and defender flags present
+PASS Battle column aligned: 0
+PASS Battle column aligned: 1
+PASS Battle column aligned: 2
+PASS Battle column aligned: 3
+PASS Battle column aligned: 4
+PASS Battle column aligned: 5
+PASS Battle column aligned: 6
+PASS Battle column aligned: 7
+PASS Battle row has requested eight columns
+PASS Attacker and defender flags present
+PASS Battle column aligned: 0
+PASS Battle column aligned: 1
+PASS Battle column aligned: 2
+PASS Battle column aligned: 3
+PASS Battle column aligned: 4
+PASS Battle column aligned: 5
+PASS Battle column aligned: 6
+PASS Battle column aligned: 7
+PASS Inclusive calendar duration handles multi-day and one-day battles
+PASS Attacker tooltip includes all participating losses
+PASS Defender flag tooltip includes casualty breakdown
+PASS Older histories derive side flag from casualty participants
+PASS Warscore retains green attacker/red defender victory colours
+PASS Event objective below wide image
+PASS Event artwork is wide
+PASS Image has equal left and right window insets
+PASS Event top exit button removed
+PASS Event speed bar removed
+PASS World event has decorative border
+PASS Event tooltips remain white
+PASS Both event choices remain available
+PASS Event stays within viewport
+v285 GUI: 47 checks; 0 failures

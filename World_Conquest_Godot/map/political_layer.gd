@@ -189,7 +189,7 @@ func _color_for_mode(id: String) -> Color:
 	if mode == "Trade goods":
 		return Color(goods_colors.get(p.get("resource", "none"), "#55594e"))
 	if mode == "Areas":
-		var area: Dictionary = data.scenario.get("areas", {}).get(p.get("area_id", ""), {})
+		var area: Dictionary = data.scenario.get("areas", {}).get(p.get("area", p.get("area_id", "")), {})
 		return Color(area.get("color", p.get("area_color", "#596579")))
 	if mode == "Regions":
 		return Color(p.get("region_color", "#596579"))
