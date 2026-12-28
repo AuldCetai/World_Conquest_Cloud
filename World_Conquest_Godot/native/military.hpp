@@ -87,6 +87,11 @@ inline bool war(const json& w,const std::string& a,const std::string& b) {
     auto it=relations.find(pair(a,b)); return it!=relations.end() && str(*it,"status")=="war";
 }
 inline bool disloyal_subject(const json& w,const std::string& tag);
+// Old saves use a mutual deadline. New grants are keyed by the country whose
+// troops may cross. Both deadlines are inclusive and can overlap.
+inline int access_treaty_until(const json& relation,const std::string& beneficiary) {
+    return std::max(number(relation,"access_until",-1),number(object(relation,"access_grants"),beneficiary,-1));
+}
 inline bool access(const json& w,const std::string& a,const std::string& b) {
     if(a==b) return true;
     const auto& contracts=object(object(w,"nation"),"subjects");
@@ -94,7 +99,7 @@ inline bool access(const json& w,const std::string& a,const std::string& b) {
     auto vassal_root=[&](std::string owner){std::set<std::string> seen;const auto& primary=object(object(w,"nation"),"subjects");const auto& contracts=primary.empty()?object(object(w,"military"),"subjects"):primary;while(contracts.contains(owner)&&is_military_subject(str(contracts.at(owner),"kind"))){if(!seen.insert(owner).second)return std::string{};owner=str(contracts.at(owner),"overlord");}return owner;};
     const auto hierarchy=vassal_root(a);if(!hierarchy.empty()&&hierarchy==vassal_root(b))return true;
     const auto& rel=object(object(w,"military"),"relations"); auto it=rel.find(pair(a,b));
-    return it!=rel.end() && (str(*it,"status")=="alliance" || number(*it,"access_until",-1)>=day(w) || number(object(*it,"access_grants"),a,-1)>=day(w));
+    return it!=rel.end() && (str(*it,"status")=="alliance" || access_treaty_until(*it,a)>=day(w));
 }
 inline bool allowed(const json& w,const std::string& province,const std::string& owner) {
     const auto& ps=object(w,"provinces"); auto it=ps.find(province);

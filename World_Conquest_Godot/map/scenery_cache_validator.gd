@@ -7,9 +7,18 @@ const PROVINCE_FIELDS := ["terrain", "vegetation", "x", "y", "water", "impassabl
 const TOP_FIELDS := ["region_modules", "world_rect", "regional_trade_roads",
 	"render_edges", "geometry_binary", "borders_binary", "authoritative_region_borders"]
 const GROUPS := ["regional_scenery", "overland_markets", "merchant_shipping", "japan_roads", "japan_harbors"]
+# These four v289 Git blobs end in LF, while the original builder used CRLF.
+# Keep in sync with tools/scenery_cache_manifest.py. No body or binary conversion.
+const TERMINAL_EOL_FILES := [
+	"res://data/scenarios/japan_1400/polygons_current.json",
+	"res://data/scenarios/japan_1400/map.json",
+	"res://data/scenarios/japan_1400/harbors.json",
+	"res://data/regions/ryukyu/scenery.json",
+]
 var prepared_source: Dictionary = {} # Optional already-parsed authored catalogue, consumed once.
 var source_document: Dictionary = {}
 var hashes := {}
+var _alternate_hashes := {}
 var manifest: Dictionary = {}
 var checked_files := 0
 var check_us := 0
@@ -23,6 +32,25 @@ func file_hash(path: String) -> String:
 		checked_files += 1
 	return str(hashes[path])
 
+func matches_hash(path: String, expected: String) -> bool:
+	var raw := file_hash(path)
+	if raw.is_empty(): return false
+	if raw == expected: return true
+	if path not in TERMINAL_EOL_FILES: return false
+	if not _alternate_hashes.has(path):
+		var bytes := FileAccess.get_file_as_bytes(path)
+		if bytes.size() < 2 or bytes[-1] != 10: return false
+		var body_size := bytes.size() - (2 if bytes[-2] == 13 else 1)
+		if body_size < 1 or bytes[body_size - 1] in [10, 13]: return false
+		if bytes[-2] == 13:
+			bytes.remove_at(bytes.size() - 2)
+		else:
+			bytes.insert(bytes.size() - 1, 13)
+		var ctx := HashingContext.new()
+		if ctx.start(HashingContext.HASH_SHA256) != OK or ctx.update(bytes) != OK: return false
+		_alternate_hashes[path] = ctx.finish().hex_encode()
+	return _alternate_hashes[path] == expected
+
 static func safe_path(path: String) -> bool:
 	return path.begins_with("res://data/") and not path.contains("..") and not path.contains("\\")
 
@@ -30,6 +58,7 @@ func validate_files(manifest_path: String = MANIFEST) -> Array[String]:
 	var began := Time.get_ticks_usec()
 	var issues: Array[String] = []
 	hashes.clear()
+	_alternate_hashes.clear()
 	checked_files = 0
 	manifest = {}
 	source_document = prepared_source.duplicate()
@@ -66,7 +95,7 @@ func validate_files(manifest_path: String = MANIFEST) -> Array[String]:
 				var path := "res://" + relative
 				if not safe_path(path) or str(paths[relative]).length() != 64:
 					changed.append("invalid dependency: " + relative)
-				elif file_hash(path) != str(paths[relative]):
+				elif not matches_hash(path, str(paths[relative])):
 					changed.append(role + " changed or missing: " + relative)
 		if not changed.is_empty():
 			issues.append("Stale scenery [" + name + "]: " + "; ".join(changed) + "\n" + str(group.get("repair", "Run the matching scenery builder.")))

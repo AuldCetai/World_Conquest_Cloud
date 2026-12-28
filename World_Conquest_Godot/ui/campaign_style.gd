@@ -39,7 +39,9 @@ static func make_theme() -> Theme:
 			box.set_content_margin(SIDE_TOP, 6.0)
 			box.set_content_margin(SIDE_BOTTOM, 6.0)
 			result.set_stylebox(state, type, box)
-		result.set_color("font_pressed_color", type, Color.WHITE)
+		result.set_stylebox("hover_pressed",type,result.get_stylebox("pressed",type))
+		result.set_color("font_hover_pressed_color",type, Color("#17170f"))
+		result.set_color("font_pressed_color", type, Color("#17170f"))
 		result.set_color("font_hover_color", type, Color.WHITE)
 		result.set_constant("h_separation", type, 8)
 	for type: String in ["TabContainer", "TabBar"]:
@@ -59,7 +61,8 @@ static func make_theme() -> Theme:
 			result.set_color(state, type, INK)
 		result.set_color("font_disabled_color", type, Color("#79796b"))
 		result.set_color("font_outline_color", type, Color("#151b1c"))
-		result.set_constant("outline_size", type, 1)
+		result.set_constant("outline_size", type, 0)
+		result.set_color("font_selected_color", type, Color("#211b10"))
 		result.set_constant("side_margin", type, 4)
 	result.set_stylebox("panel", "TabContainer", _frame_box("map"))
 	result.set_stylebox("panel", "PanelContainer", _frame_box("strip"))
@@ -129,6 +132,11 @@ static func parchment_theme() -> Theme:
 		for state_name: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
 			result.set_color(state_name, kind, Color.WHITE)
 	result.set_color("font_color", "TooltipLabel", Color.WHITE)
+	preload("res://ui/imperial_controls.gd").lists(result,true)
+	for kind in ["Button","MenuButton","OptionButton"]:
+		result.set_color("font_pressed_color",kind,Color("#1b160d"))
+	for role in ["font_color","font_hover_color","font_focus_color","font_pressed_color"]:
+		result.set_color(role,"EconomyGoldButton",Color("#211b10"))
 	_parchment = result
 	return result
 

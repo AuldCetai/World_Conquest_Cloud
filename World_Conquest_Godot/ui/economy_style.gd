@@ -114,6 +114,23 @@ static func make_theme() -> Theme:
 	for kind: String in ["Button", "MenuButton", "OptionButton", "CheckBox", "CheckButton", "PopupMenu", "EconomyGoldButton"]:
 		for state_name: String in ["font_color", "font_focus_color", "font_hover_color", "font_pressed_color"]:
 			theme.set_color(state_name, kind, Color.WHITE)
+	var widgets = preload("res://ui/imperial_controls.gd")
+	widgets.details(theme)
+	widgets.lists(theme)
+	widgets.window(theme)
+	for kind in ["TabBar", "TabContainer"]:
+		theme.set_stylebox("tab_selected",kind,_plate("gold"))
+		theme.set_color("font_selected_color",kind,Color("#1a180f"))
+		theme.set_color("font_hovered_color",kind,Color("#fff0bf"))
+		theme.set_constant("h_separation",kind,6)
+		theme.set_font("font_selected",kind,_font(true))
+	for kind in ["Button","OptionButton","MenuButton"]:
+		theme.set_stylebox("hover_pressed",kind,_plate("button_pressed"))
+		theme.set_color("font_hover_pressed_color",kind,INK)
+		theme.set_color("font_disabled_color",kind,Color("#a1a39a"))
+	for role in ["font_color","font_hover_color","font_focus_color","font_pressed_color","font_hover_pressed_color"]:
+		theme.set_color(role,"EconomyGoldButton",Color("#201810"))
+	theme.set_stylebox("hover_pressed","EconomyGoldButton",_plate("gold_pressed"))
 	_cached_theme = theme
 	return theme
 

@@ -161,7 +161,8 @@ struct Context {
         if(security<20)return false;
         const double fatigue=real(other,"war_exhaustion");
         const bool allied=str(rel,"status")=="alliance";
-        const bool treaty=number(rel,"non_aggression_until")>=today || number(rel,"access_until")>=today;
+        // Evaluate goodwill from the responding clan's perspective, as in clan_opinion.
+        const bool treaty=number(rel,"non_aggression_until",-1)>=today || md::access_treaty_until(rel,partner)>=today;
         // The autumn truce requires a war. Weigh prior ties, invasions and
         // broken promises without penalising that same prerequisite again.
         const int opinion=n==200?md::clan_opinion(w,partner,tag,nullptr,true):md::opinion(w,partner,tag);

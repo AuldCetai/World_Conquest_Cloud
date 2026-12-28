@@ -6,6 +6,9 @@ var data: MapData
 var _batch: ArrayMesh
 var _colors: Image
 var _palette: ImageTexture
+var _width := 1
+# Only polygons without an authored triangle list need individual meshes.
+var _separate := {}
 
 # Read Japan's existing triangles once before Political releases the CPU copy.
 # One texel per province preserves visibility changes without rebuilding the
@@ -16,18 +19,36 @@ func configure(value: MapData) -> void:
 	_batch = null
 	_colors = null
 	_palette = null
+	_separate.clear()
 	var count := value.province_ids.size()
-	if value.scenario.get("id","") != "japan_1400" or count == 0 or count > 4096: return
+	if value.scenario.get("id","") != "japan_1400" or count == 0: return
+	# A square lookup keeps the texture small on integrated GPUs and the UVs
+	# at texel centres, even with more than 4096 provinces on the chart.
+	_width = 1
+	while _width * _width < count:
+		_width *= 2
 	var vertices := PackedVector2Array()
 	var coords := PackedVector2Array()
 	var block := PackedVector2Array()
 	for i in count:
 		var id := value.province_ids[i]
-		if not value.packed_triangles.has(id): return # Use regular meshes for JSON geometry.
+		if not value.packed_triangles.has(id):
+			# The original islands use JSON, while the added regions are binary.
+			# Convert these once and let Political reuse the very same vertices.
+			var source: Array = value.render_triangles.get(id, [])
+			if source.is_empty() or source.size() % 3 != 0:
+				_separate[id] = true
+				continue
+			var packed := PackedVector2Array()
+			packed.resize(source.size())
+			for j in source.size():
+				var point: Array = source[j]
+				packed[j] = Vector2(point[0], point[1])
+			value.packed_triangles[id] = packed
 		var points: PackedVector2Array = value.packed_triangles[id]
 		vertices.append_array(points)
 		block.resize(points.size())
-		block.fill(Vector2((i+.5)/count,.5))
+		block.fill(Vector2((i % _width) + 0.5, (i / _width) + 0.5) / _width)
 		coords.append_array(block)
 	if vertices.is_empty(): return
 	var arrays := []
@@ -36,7 +57,7 @@ func configure(value: MapData) -> void:
 	arrays[Mesh.ARRAY_TEX_UV] = coords
 	_batch = ArrayMesh.new()
 	_batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-	_colors = Image.create_empty(count,1,false,Image.FORMAT_RGBA8)
+	_colors = Image.create_empty(_width,_width,false,Image.FORMAT_RGBA8)
 	_palette = ImageTexture.create_from_image(_colors)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
@@ -64,8 +85,8 @@ func _draw() -> void:
 				# Use exact 8-bit components so Image.set_pixel and canvas
 				# modulation agree even on the darkest unexplored land.
 				color = Color("#080f18")
-		if batched:
-			_colors.set_pixel(i,0,color)
+		if batched and not _separate.has(id):
+			_colors.set_pixel(i % _width, i / _width, color)
 			fogged = true
 		elif data.meshes.has(id):
 			draw_mesh(data.meshes[id], null, Transform2D.IDENTITY, color)

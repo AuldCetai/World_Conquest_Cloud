@@ -240,6 +240,13 @@ func _keyboard_pan_allowed() -> bool:
 	return true
 
 func load_scenario(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> bool:
+	var candidate := read_scenario(map_path, polygon_path, catalog)
+	if candidate == null: return false
+	install_scenario(candidate)
+	return true
+
+# Validate the replacement before changing either the live map or the native game.
+func read_scenario(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> MapData:
 	var candidate := MapData.new()
 	if not candidate.load_files(map_path, polygon_path, true, catalog, allow_scenery_warnings):
 		var message := "\n".join(candidate.errors)
@@ -247,14 +254,16 @@ func load_scenario(map_path: String, polygon_path: String, catalog: Dictionary =
 			message = "The original scenario contains no usable province geometry."
 		load_failed.emit(message)
 		push_error(message)
-		return false
+		return null
+	return candidate
+
+func install_scenario(candidate: MapData) -> void:
 	_begin_scenario(candidate)
 	political_layer.configure(data)
 	border_layer.configure(data)
 	highlight_layer.configure(data, border_layer)
 	overlay_layer.configure(self, data)
 	_finish_scenario()
-	return true
 
 func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 	_begin_scenario(candidate)

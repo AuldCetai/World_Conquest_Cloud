@@ -71,7 +71,8 @@ func refresh() -> void:
 			var is_crown: bool=group=="estates" and name=="crown"
 			var stats := VBoxContainer.new()
 			stats.name = "EstateStats"
-			stats.add_theme_constant_override("separation", 9)
+			stats.custom_minimum_size.x = 233
+			stats.add_theme_constant_override("separation", 4)
 			card.add_child(stats)
 			_stat(stats, "power", "%.1f%%" % estate.get("power",0), "Power: this estate's political influence.")
 			var value := float(estate.get("effective_loyalty",estate.get("loyalty",50)))
@@ -82,6 +83,7 @@ func refresh() -> void:
 				_stat(stats, "embellishment", "%.1f%%" % estate.get("embellishment",10), "Embellishment diverts this estate's power-weighted share of gross province income into its own wealth.")
 				_stat(stats, "wealth", "%.2f" % estate.get("wealth",0), "Private wealth. Disloyal estate wealth can finance larger rebellions.")
 			var slots := VBoxContainer.new()
+			slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			card.add_child(slots)
 			var privileges: Array = estate.get("privileges", [])
 			var country: Dictionary=app.state.countries.get(app.state.player_tag,{})
@@ -102,7 +104,10 @@ func refresh() -> void:
 			spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card.add_child(spacer)
 			actions.name = "EstateInteractions"
-			actions.text = "Interactions"
+			actions.text = "Interactions  ▾"
+			actions.flat = false
+			actions.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			actions.tooltip_text = "View available actions, costs and effects for " + title.strip_edges() + "."
 			card.add_child(actions)
 			var menu := actions.get_popup()
 			var choices: Array = ["gift"] if is_crown else ["gift", "audit", "levy"]
@@ -141,7 +146,8 @@ func _accept_picker() -> void:
 func _stat(row: Container, kind: String, value: String, description: String) -> Label:
 	var cell := HBoxContainer.new()
 	cell.name = kind.capitalize()
-	cell.add_theme_constant_override("separation", 2)
+	cell.add_theme_constant_override("separation", 6)
+	cell.mouse_filter = Control.MOUSE_FILTER_STOP
 	cell.tooltip_text = description
 	row.add_child(cell)
 	var emblem := TextureRect.new()
@@ -151,9 +157,16 @@ func _stat(row: Container, kind: String, value: String, description: String) -> 
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.mouse_filter = Control.MOUSE_FILTER_PASS
 	cell.add_child(emblem)
+	var caption: Label = app._label(cell, kind.capitalize())
+	caption.add_theme_font_size_override("font_size", 15)
+	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption.custom_minimum_size.x = 114
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var label: Label = app._label(cell, value)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
 	label.name = kind.capitalize()+"Value"
-	label.add_theme_font_size_override("font_size",12)
+	label.add_theme_font_size_override("font_size",16)
 	label.mouse_filter = Control.MOUSE_FILTER_PASS
 	return label
 
@@ -170,7 +183,7 @@ func _process(_delta: float) -> void:
 			for stat: String in ["power", "loyalty", "embellishment", "wealth"]:
 				var label: Label = cards[key].find_child(stat.capitalize() + "Value", true, false)
 				if label == null: continue
-				var value := float(estate.get(stat, 50 if stat == "loyalty" else 0))
+				var value := float(estate.get("effective_loyalty", estate.get("loyalty", 50))) if stat == "loyalty" else float(estate.get(stat, 0))
 				label.text = "%.2f" % value if stat == "wealth" else "%.1f%%" % value
 				if stat == "loyalty":
 					label.add_theme_color_override("font_color", loyalty_color(value))

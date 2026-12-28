@@ -1,5 +1,6 @@
 extends TabContainer
 ## Lazy pages reuse existing controls without spawning separate top-level menus.
+const SYMBOLS := ["castle","culture","income","army","development","diplomacy","scale"]
 const SECTIONS := ["Country", "Society", "Finance", "Military", "Technology", "Diplomacy", "Estates"]
 var app: Control
 var target := ""
@@ -14,6 +15,7 @@ func configure(host: Control, tag: String) -> void:
 	theme = preload("res://ui/economy_style.gd").make_theme()
 	custom_minimum_size = Vector2(700, 420)
 	add_theme_font_size_override("font_size", 14)
+	add_theme_color_override("icon_selected_color", Color("#35281c"))
 	for role: String in ["tab_selected", "tab_unselected", "tab_hovered", "tab_disabled"]:
 		var box := get_theme_stylebox(role, "TabContainer").duplicate() as StyleBox
 		box.content_margin_left = 10
@@ -23,7 +25,10 @@ func configure(host: Control, tag: String) -> void:
 		var scroll := ScrollContainer.new()
 		scroll.name = section
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+		scroll.follow_focus = true
 		add_child(scroll)
+		var index := SECTIONS.find(section)
+		set_tab_icon(index,preload("res://ui/economy_style.gd")._icon_texture(SYMBOLS[index],18))
 		var body := VBoxContainer.new()
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(body)

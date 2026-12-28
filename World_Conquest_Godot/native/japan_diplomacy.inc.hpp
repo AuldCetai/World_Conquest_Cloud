@@ -45,7 +45,7 @@ inline int clan_opinion(const json& w,const std::string& observer,const std::str
     else if(number(r,"truce_until",-1)>=today)add("Recent hostilities",-12);
     if(status=="rival"||r.value("rival",false))add("Rivalry",-35);
     if(number(r,"non_aggression_until",-1)>=today)add("Non-aggression pact",12);
-    if(number(r,"access_until",-1)>=today||number(object(r,"access_grants"),observer,-1)>=today)add("Military access",5);
+    if(access_treaty_until(r,observer)>=today)add("Military access",5);
     if(number(r,"jp_ties_until")>month)add("Marriage pact",10);
     auto memory=[&](const char* label,const char* actor,const char* stamp,int size,int period){
         if(str(r,actor)!=target)return;

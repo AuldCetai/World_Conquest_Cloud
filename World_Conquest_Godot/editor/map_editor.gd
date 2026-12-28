@@ -123,6 +123,11 @@ func _source_theme() -> Theme:
 	result.set_stylebox("tab_unselected", "TabContainer", _box(BROWN["panel"]))
 	result.set_stylebox("selected", "ItemList", _box(BROWN["selected"]))
 	result.set_stylebox("panel", "ItemList", _box(BROWN["field"]))
+	var widgets = preload("res://ui/imperial_controls.gd")
+	widgets.details(result)
+	widgets.lists(result,true)
+	widgets.window(result)
+	result.set_stylebox("panel","AcceptDialog",_box(BROWN["field"],BROWN["accent"]))
 	return result
 
 func _box(fill: String, border: String = "#aaa190") -> StyleBoxFlat:
