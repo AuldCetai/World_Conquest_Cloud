@@ -5,6 +5,7 @@ uniform sampler2D available : filter_nearest, repeat_disable;
 uniform sampler2D pattern : filter_linear_mipmap, repeat_enable;
 uniform float view_zoom = 1.;
 uniform float chart = 0.;
+uniform bool motion_enabled = true;
 uniform float clock_override = -1.;
 varying vec2 location;
 varying float strength;
@@ -15,7 +16,7 @@ void vertex() {
 	strength = COLOR.r*open*seen;
 }
 void fragment() {
-	float hour = (clock_override < 0. ? TIME : clock_override)/3600.;
+	float hour = (clock_override < 0. ? (motion_enabled ? TIME : 0.) : clock_override)/3600.;
 	float near = smoothstep(.5,4.,view_zoom);
 	vec2 ripple = texture(pattern, location/66. - vec2(5.,-2.)*hour).rg-.5;
 	float d = abs(UV.y + (.16-.16*chart)*ripple.g);

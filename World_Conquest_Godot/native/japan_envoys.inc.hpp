@@ -6,7 +6,7 @@ inline json clan_answer(json& w,const json& proposal,int option){
     auto& pending=w["events"]["pending"];
     pending.erase(pending.begin());
     if(!object(w,"countries").contains(actor)||actor==player||
-        (action!="alliance" && action!="non_aggression" && action!="access"))
+        (action!="alliance" && action!="non_aggression" && action!="access" && action!="purchase_access"))
         return result(true,"The proposal has lapsed.");
     auto& r=w["military"]["relations"][pair(actor,player)];
     if(r.is_object())r.erase("jp_offer_until");
@@ -121,7 +121,7 @@ inline void clan_envoys(json& w,const json& rules,const std::string& tag,const s
             consider("non_aggression",65.+appeal+(danger?20.:0.));
         // Access matters if this neighbour borders a current enemy.
         if(can_offer && corridors.count(other) && trust>=8 && !access(w,tag,other))
-            consider("access",80.+appeal);
+            {consider("access",80.+appeal);if(real(sender,"treasury")>=150.&&theirs<20)consider("purchase_access",90.+appeal);}
         if(!human && independent && border && trust>=55 && number(rel,"opinion")>=50 &&
            other!=shogun && ratio<.60 && real(sender,"prestige")>=systems::diplomatic_cost(w,"subject") &&
            number(rel,"jp_subject_retry")<=today)
@@ -142,11 +142,11 @@ inline void clan_envoys(json& w,const json& rules,const std::string& tag,const s
         return;
     }
     if(other==player && action!="end_alliance" && action!="improve_relations"){
-        const auto title=action=="alliance"?"an alliance":action=="access"?"military access":"a non-aggression pact";
+        const auto title=action=="alliance"?"an alliance":(action=="access"||action=="purchase_access")?"military access":"a non-aggression pact";
         const std::string effect=action=="alliance"?"Our courts will grant one another military access and may call each other into wars.":
-            action=="access"?"For 90 days both armies can cross the other clan's lands. This carries no obligation to fight.":
+            (action=="access"||action=="purchase_access")?"Our armies request passage through your lands for 90 days, with no obligation to fight. A purchased agreement pays you 50 gold before inflation.":
             "For 365 days we pledge peace. Breaking the pact costs additional stability.";
-        const std::string motive=best.common?"We face a common enemy. ":action=="access"?"Our armies need passage to the front. ":
+        const std::string motive=best.common?"We face a common enemy. ":(action=="access"||action=="purchase_access")?"Our armies need passage to the front. ":
             action=="non_aggression"?"Our border needs peace. ":"Our houses would be stronger together. ";
         const int regard=opinion(w,tag,other);
         const std::string message=motive+effect+"\n\nTheir opinion of us: "+(regard>=0?"+":"")+

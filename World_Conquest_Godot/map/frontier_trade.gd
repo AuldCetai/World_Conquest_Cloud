@@ -6,6 +6,7 @@ const INK := """
 shader_type canvas_item;
 render_mode unshaded;
 uniform float view_zoom = 1.;
+uniform bool motion_enabled = true;
 varying float close_view;
 varying float across;
 
@@ -34,7 +35,7 @@ void fragment() {
 	float outgoing = caravan(along, side);
 	float returning = caravan(-along+72., side);
 	float d = min(outgoing, returning);
-	float train = smoothstep(.16,.60,view_zoom);
+	float train = motion_enabled ? smoothstep(.16,.60,view_zoom) : 0.;
 	float trim = 1. - smoothstep(.75, 2.15, side);
 	float line = 1. - smoothstep(.1, 1.19, side);
 	float rim = (1. - smoothstep(.3,1.62,d)) * train;
@@ -48,6 +49,7 @@ void fragment() {
 }
 """
 
+var motion_enabled := true
 var _fingerprint := ""
 var _file: FileAccess
 var _cells := {}
@@ -105,6 +107,7 @@ func _open_chart() -> void:
 	shader.code = INK
 	_ink = ShaderMaterial.new()
 	_ink.shader = shader
+	_ink.set_shader_parameter("motion_enabled",motion_enabled)
 	material = _ink
 
 
@@ -167,3 +170,7 @@ func set_camera(zoom: float,offset: Vector2,viewport: Vector2,mode: String) -> v
 func _draw() -> void:
 	for surface: ArrayMesh in _shown:
 		draw_mesh(surface,null)
+
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if _ink != null: _ink.set_shader_parameter("motion_enabled", enabled)

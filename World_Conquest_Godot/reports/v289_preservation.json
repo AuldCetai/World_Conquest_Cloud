@@ -1,0 +1,11 @@
+{
+  "compared_to": 288,
+  "checked": 196,
+  "changed_existing": [
+    "data/scenarios/japan_1400/road_provinces.json"
+  ],
+  "native_dll_unchanged": true,
+  "province_setup_revision": 273,
+  "administrative_setup_revision": 286,
+  "new_campaign_required": false
+}

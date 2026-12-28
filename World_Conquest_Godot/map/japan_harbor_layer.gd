@@ -12,6 +12,7 @@ var settlements := {}
 var active := false
 var mesh_builds := 0
 var plan_builds := 0
+var motion_enabled := true
 var _mode := "Political"
 var _zoom := 1.0
 var _observer := ""
@@ -156,6 +157,7 @@ func _rebuild() -> void:
 		_letters.draw.connect(_draw_signs)
 		_batch.add_child(_letters)
 		_fishing = preload("res://map/japan_fishing.gd").new()
+		_fishing.motion_enabled = motion_enabled
 		_batch.add_child(_fishing)
 	_letters.queue_redraw()
 	if vertices.is_empty():
@@ -647,3 +649,9 @@ func _letter(board: Transform2D, line: String, width: float, y: float, ink: Colo
 	var scale_xy := Vector2(width/extent,.019 if y<0 else .022)
 	_letters.draw_set_transform_matrix(board * Transform2D(0.,scale_xy,0.,Vector2(-width*.5,y)))
 	_letters.draw_string(_type,Vector2.ZERO,line,HORIZONTAL_ALIGNMENT_LEFT,-1,32,ink)
+
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if is_instance_valid(_fishing):
+		_fishing.motion_enabled = enabled
+		_fishing.set_zoom(_zoom)

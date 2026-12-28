@@ -1,0 +1,76 @@
+PROJECT SENGOKU v289 - automatic scenery cache validation
+28 December2026 | Not-main / Japan branch only
+
+Behavior
+The scenery dependency manifest covers five groups: regional scenery/cart samples,
+overland market corridors, merchant shipping, base Japanese road caches and harbors.
+Each records exact input/output content hashes and a repair instruction.
+MapData validates before geometry allocation, reuses those region hashes in loading,
+and rejects stale/missing assets with group/file information. Warmed-map reuse checks
+the manifest generation and current dependencies. No day/frame/camera/mode callbacks
+perform these checks. Runtime checking uses Godot only, with no Python dependency.
+
+The editor shows readiness after apply/undo/redo, save and before play. Ownership,
+population and names reuse existing scenery. Terrain, coast/travel/market edits show
+an explicit warning; they remain saveable for offline repair, but cannot launch
+against the old original scenery. Publish visual changes through the offline regional
+pipeline, then reopen/rebase the configuration against that authored setup, or undo
+the visual edits. Editor repair preview remains possible. Known file failures persist
+across later metadata edits. Saved readiness stamps are descriptive: direct loading
+and Play recompute validation instead of trusting them.
+
+Successful road, harbor, fleet, market and regional finishing builders refresh only
+their respective dependency groups, atomically. Failed embedded-artifact validation
+cannot publish a new fingerprint, and an unrelated successful build cannot bless
+another stale group. The stdlib CLI is python tools/scenery_cache_manifest.py.
+Initialization is one-time registration, refuses to overwrite an existing manifest,
+and verifies existing embedded source/artifact hashes. It is not a stale-cache repair.
+New regional packs must be present in dependency coverage. Hash-sensitive JSON paths
+are pinned -text so checkout newline conversion cannot silently invalidate assets.
+
+Provenance repair / preserved visuals
+Initial registration exposed outdated map.json provenance in road_provinces.json.
+A real road bake was run. Counts, positions and rendered triangles/fields matched;
+triangle-record UV differences were at most3.552714e-15, with equivalent face records
+when UVs are rounded at1e-9. See v289_road_rebake_equivalence.json. Equivalent shipped
+road mesh bytes were retained, and provenance metadata was corrected. No manual
+source-only fingerprint change was used instead of validating the generated product.
+Existing art/binary/geometry/simulation output remains unchanged from v288.
+
+Validation
+- Eight focused unittest cases PASS, exit0: same-size source edits, missing/corrupt
+  outputs, changed dependency coverage, builder group isolation, failed-build
+  atomicity, protected initialization, safe paths and current real artifact checks.
+- Godot4.7.2 headless:28 cache/editor checks PASS, exit0. Covers source changes,
+  missing outputs, region coverage, reject-before-geometry, current cache validity,
+  warmed-map invalidation/reuse, editable gameplay data, immediate editor warning,
+  undo/redo, stale save metadata, direct-load/play guards and persistent warnings.
+- Changed Python builders compile. Godot editor check-only exit0, final probe parses
+  and executes the current editor/map scripts. Source git diff --check passes.
+- Probe stderr only has the pre-existing Windows root-certificate-store warning.
+- This is dependency/editor correctness, not a graphics/turn-speed acceptance run.
+
+Measured checkpoint cost
+Twenty unique files hashed. Standalone preflight 5584.822ms;
+editor validation checkpoint 5293.163ms in this shared test
+run. These are isolated samples, not incremental whole-game loading overhead. Region
+hashes already required by loading are reused; parsed authored catalogues can also
+be reused. No daily/turn checks, GPU workload change or claimed performance speedup.
+Several seconds of checkpoint work is a material limitation; asynchronous loading/
+validation is a possible follow-up if it interferes with interaction on target PCs.
+
+Compatibility / upload scope
+Save envelope world-conquest-godot-1; province setup273; administrative setup286;
+expansion model1. No new campaign for current v286/v287/v288 saves. Existing private
+configurations with scenery-affecting edits now require the documented repair/rebase
+or undo before play. Gameplay-only configurations remain playable.
+196 recorded data/native/binary hashes compared with v288:195 unchanged, only the
+road provenance JSON changed. Native DLL and simulation unchanged (native revision287).
+Display version289. Locations8,043 /land7,889 /water154 /population80,970,640 unchanged.
+No before/after geographic image required: no rendered/geographic asset change from
+v288. The pending v288 actual before/after images remain in the upload.
+
+This upload includes prior locally validated v287 gameplay/UI and v288 scenery/cleanup
+work. Their original reports remain historical evidence. Current acceptance manifest
+is BASELINE_V289.json. Exclude local checkpoints, temporary probes, Legacy/ZIPs and
+pre-existing unrelated bin/llvm-mingw-LICENSE.TXT edits from this commit.

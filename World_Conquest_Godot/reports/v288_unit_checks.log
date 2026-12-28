@@ -1,0 +1,14 @@
+test_actual_cart_samples_follow_rendered_roads (test_visual_scenery_v288.VisualSceneryTests.test_actual_cart_samples_follow_rendered_roads) ... ok
+test_five_component_settlement_lots_use_center_and_size (test_visual_scenery_v288.VisualSceneryTests.test_five_component_settlement_lots_use_center_and_size) ... ok
+test_merge_sites_and_ports_without_changing_population (test_visual_scenery_v288.VisualSceneryTests.test_merge_sites_and_ports_without_changing_population) ... ok
+test_overland_chart_matches_current_geometry (test_visual_scenery_v288.VisualSceneryTests.test_overland_chart_matches_current_geometry) ... ok
+test_published_cart_hashes_members_and_bounds (test_visual_scenery_v288.VisualSceneryTests.test_published_cart_hashes_members_and_bounds) ... ok
+test_roads_follow_boundaries_and_keep_normals (test_visual_scenery_v288.VisualSceneryTests.test_roads_follow_boundaries_and_keep_normals) ... ok
+test_traffic_crossed_cells_and_deterministic_budget (test_visual_scenery_v288.VisualSceneryTests.test_traffic_crossed_cells_and_deterministic_budget) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.100s
+
+OK
+
+Exit: 0

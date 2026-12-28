@@ -428,6 +428,7 @@ var _atlas_texel := Vector2.ZERO
 var _lane_layer: MeshInstance2D
 var _smoke: MeshInstance2D
 var _smoke_zoom := 1.0
+var motion_enabled := true
 const FIRES := ["Smithy", "Porcelain Kiln", "Glassworks", "Gunsmith", "Cannon Foundry"]
 var local_lanes: Array[Dictionary] = []
 
@@ -839,7 +840,7 @@ func set_smoke_zoom(zoom: float) -> void:
 		return
 	var detail_zoom := preload("res://map/japan_closeup.gd").visual_zoom(zoom) if _japan else zoom
 	var opacity := smoothstep(7.5, 12.5, detail_zoom)
-	_smoke.visible = opacity > .001 and _smoke.mesh != null
+	_smoke.visible = motion_enabled and opacity > .001 and _smoke.mesh != null
 	_smoke.self_modulate = Color(1,1,1,opacity)
 
 func _chimneys(sources: Array[Dictionary]) -> void:
@@ -1151,3 +1152,8 @@ func _sprite_mesh(vertices: PackedVector2Array, uv: PackedVector2Array, indices:
 	var batch := ArrayMesh.new()
 	batch.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 	return batch
+
+func set_motion_enabled(enabled: bool) -> void:
+	if motion_enabled == enabled: return
+	motion_enabled = enabled
+	set_smoke_zoom(_smoke_zoom)

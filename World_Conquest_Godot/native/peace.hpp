@@ -3,6 +3,7 @@
 // Every preview is read-only. Commit prepares a complete JSON copy, then publishes
 // it only after validation, ownership, finances and military repatriation succeed.
 #include "military.hpp"
+#include "country_systems.hpp"
 #include "mobilization.hpp"
 #include "japan_ronin_court.hpp"
 #include "economy.hpp"
@@ -152,7 +153,7 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
     }return result;
 }
 
-inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"demand_maps",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
+inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"demand_maps",false},{"take_mandate",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
 inline json peace_subject_candidates(const json& w,const std::string& payer){
     using namespace peace_detail;json out=json::object();
     std::map<std::string,double> development_by_owner;
@@ -176,6 +177,17 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
             for(const auto& item:terms["goods"].items()){long long n=0;if(!catalog.contains(item.key())||!integer(item.value(),n)||n<0||n>10000||real(country["resources"],item.key())<n)return failed("Invalid or unavailable goods.");const double cost=real(catalog,item.key(),1.)*n/10.;costs[payer]["goods"][item.key()]=cost;value+=cost;}
             bool unique=false;const auto ceded=strings(terms["provinces"],unique);if(!unique)return failed("Duplicate or invalid province concession.");for(const auto& id:ceded){auto pi=provinces.find(id);if(pi==provinces.end()||selected.count(id)||str(*pi,"owner")!=payer||(controller(*pi)!=recipient&&!(unconditional&&payer==b&&controller(*pi)==payer)))return failed("Only provinces owned by the payer and occupied by the recipient may transfer.");const double cost=10.+2.*development(*pi)+1.5*std::max(0.,real(*pi,"base_income"))+3.*building_count(*pi)+20.*(capital(w,payer)==id);selected.insert(id);value+=cost;costs[payer]["provinces"][id]=cost;}
             auto nations=resolve_nations(w,terms,payer,selected);if(!nations.value("ok",false))return nations;plans[payer]=nations;costs[payer]["nations"]=nations["cost"];value+=real(nations,"cost");
+            if(terms.contains("take_mandate")&&!terms["take_mandate"].is_boolean())return failed("Invalid Mandate term.");
+            if(terms.value("take_mandate",false)){
+                if(!mandate_effects::challenge(w,recipient,payer))return failed("Only a Mandate participant may demand the title from the current Emperor.");
+                const auto seat=capital(w,payer);if(seat.empty()||controller(object(object(w,"provinces"),seat))!=recipient)return failed("The demander must hold the current Emperor's capital.");
+                const auto& wi=object(object(object(w,"military"),"wars"),pair(payer,recipient));
+                if(str(wi,"casus_belli")!="take_mandate"||!wi.value("active",false))return failed("Requires an active Take the Mandate of Heaven war.");
+                const auto ruler=str(object(object(object(w,"countries"),recipient),"household_people"),"ruler");
+                if(!object(object(w,"people"),"records").contains(ruler)||!people::alive(object(object(w,"people"),"records").at(ruler)))return failed("The demander needs a living ruler.");
+                if(terms.value("tributary",false)||sides[recipient].value("tributary",false))return failed("Mandate transfer cannot make either party a tributary in the same treaty.");
+                costs[payer]["take_mandate"]=90.;value+=90.;
+            }
             if(terms.contains("demand_maps")&&!terms["demand_maps"].is_boolean())return failed("Invalid Demand Maps term.");
             if(terms.value("demand_maps",false)){costs[payer]["demand_maps"]=10.;value+=10.;}
             if(terms.contains("tributary")&&!terms["tributary"].is_boolean())return failed("Invalid tributary term.");
@@ -251,6 +263,19 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
                 staged["military"]["subjects"][payer]=staged["nation"]["subjects"][payer];
             }
         }
+        for(const auto& payer:{a,b})if(offer["concessions"][payer].value("take_mandate",false)){
+            const auto recipient=payer==a?b:a;
+            if(capital(staged,recipient).empty())return failed("The new Emperor must retain a realm.");
+            for(const auto ledger:{"nation","military"}){
+                auto& contracts=staged[ledger]["subjects"];contracts.erase(recipient);
+                for(auto& contract:contracts)if(str(contract,"overlord")==payer&&str(contract,"kind")=="tributary")contract["overlord"]=recipient;
+            }
+            staged["countries"][recipient].erase("overlord");staged["countries"][recipient].erase("subject_kind");
+            for(auto& c:staged["countries"].items())if(str(object(object(staged["nation"],"subjects"),c.key()),"overlord")==recipient)c.value()["overlord"]=recipient;
+            staged["mandate_state"]={{"holder",recipient},{"value",75.},{"reforms",0},{"last_month",month_index},{"tributary_provinces",json::object()}};
+            country_law_effects(staged,payer);country_law_effects(staged,recipient);
+            event(staged,recipient+" received the Mandate of Heaven; imperial reforms reset, Mandate 75.");
+        }
         state_finance::refresh_authority(staged);
         for(auto& c:staged["countries"].items()){c.value()["monthly_army_upkeep"]=military_monthly_upkeep(staged,c.key());const auto cap=limits(staged,c.key());c.value()["manpower_capacity"]=cap.first;c.value()["manpower_daily"]=cap.second;c.value()["army_capacity"]=force_capacity(staged,c.key());}
         event(staged,"Peace between "+a+" and "+b+": "+str(preview,"explanation"));w=std::move(staged);auto out=result(true,"Peace settlement committed.");out["preview"]=preview;out["ended_wars"]=ended;return out;
@@ -275,6 +300,7 @@ inline json peace_pay_reparations(json& w,int month_index){
 
 inline json peace_build_ai_offer(const json& w,const std::string& winner,const std::string& loser,bool unconditional=false){
     using namespace peace_detail;json offer=peace_empty_offer(winner,loser);
+    if(mandate_effects::challenge(w,winner,loser)){auto mandate=offer;mandate["concessions"][loser]["take_mandate"]=true;if(peace_preview(w,mandate,unconditional,false,false).value("accepted",false))return mandate;}
     if(jp_service::enabled(w))for(const auto& company:object(object(w,"ronin_court"),"companies")){
         const auto origin=str(company,"origin");if(str(company,"employer")!=winner||str(company,"contract")!="promise"||company.value("restored",false))continue;
         const auto candidates=core_candidates(w,loser);

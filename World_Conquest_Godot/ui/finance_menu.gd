@@ -191,6 +191,7 @@ func update_totals(finance: Dictionary) -> void:
 		var tip := "Current ledger: %s gold per month.\n" % amount.text.replace(" / mo", "")
 		if kind in ["cultural", "diplomatic"]: tip += "Owned province count: %d. Inflation: %.2f%%.\n" % [int(finance.get("budget_provinces", 1)), float(finance.get("inflation", 0))]
 		if kind == "army_maintenance": tip += "Research-adjusted regiment upkeep: %.2f\nFunding: %.2fx; laws/Values: %.2fx; advisors: %.2fx\nInflation: %.2f%%\n" % [entry.get("regiment_upkeep", 0), entry.get("funding_multiplier", 1), entry.get("law_multiplier", 1), entry.get("advisor_multiplier", 1), finance.get("inflation", 0)]
+		if kind == "army_maintenance" and float(entry.get("shogun_multiplier",1))<1: tip += "Shogun: army maintenance -15% (0.85x).\n"
 		if kind == "taxation": tip += "Revenue after national modifiers and %.2f estate diversion; excludes incoming Shogunal tariffs.\n" % entry.get("estate_diversion", 0)
 		amount.tooltip_text = _wrap_budget_tip(tip + _budget_tooltip(kind, float((_sliders[kind] as HSlider).value)) + "\nAmounts update after the funding change is committed. Individual lines are rounded to cents; other expenses remain in total upkeep.")
 	if _totals.is_empty():

@@ -45,7 +45,7 @@ inline int clan_opinion(const json& w,const std::string& observer,const std::str
     else if(number(r,"truce_until",-1)>=today)add("Recent hostilities",-12);
     if(status=="rival"||r.value("rival",false))add("Rivalry",-35);
     if(number(r,"non_aggression_until",-1)>=today)add("Non-aggression pact",12);
-    if(number(r,"access_until",-1)>=today)add("Military access",5);
+    if(number(r,"access_until",-1)>=today||number(object(r,"access_grants"),observer,-1)>=today)add("Military access",5);
     if(number(r,"jp_ties_until")>month)add("Marriage pact",10);
     auto memory=[&](const char* label,const char* actor,const char* stamp,int size,int period){
         if(str(r,actor)!=target)return;
@@ -86,7 +86,7 @@ inline json clan_treaty_preview(const json& w,const std::string& a,const std::st
     const bool allied=str(r,"status")=="alliance";
     const bool gift=action=="improve_relations",dissolve=action=="end_alliance";
     const double prestige=state_finance::power(w,a,systems::diplomatic_cost(w,action));
-    const double gold=gift?state_finance::price(w,a,25.):0.;
+    const double gold=gift?state_finance::price(w,a,25.):action=="purchase_access"?state_finance::price(w,a,50.):0.;
     auto quote=[&](const std::string& reason,double chance=0.){
         return json{{"chance",chance},{"reason",reason},{"prestige",prestige},{"gold",gold}};
     };
@@ -105,20 +105,20 @@ inline json clan_treaty_preview(const json& w,const std::string& a,const std::st
     }else if(action=="non_aggression"){
         if(allied)return quote("An alliance is already in force.");
         if(number(r,"non_aggression_until",-1)>=today)return quote("A non-aggression pact is already active.");
-    }else if(action=="access"){
+    }else if(action=="access"||action=="purchase_access"){
         if(access(w,a,b))return quote("Military access is already granted.");
     }else return quote("Unknown diplomatic action.");
     if(!gift&&!dissolve&&number(r,"jp_retry_day")>today&&str(r,"jp_refused_by")==b)
         return quote("Recent refusal. Try again in "+std::to_string(number(r,"jp_retry_day")-today)+" days.");
     if(real(sender,"prestige")<prestige)return quote("Insufficient prestige.");
-    if(real(sender,"treasury")<gold && gift)return quote("Insufficient gold for an envoy.");
+    if(real(sender,"treasury")<gold)return quote("Insufficient gold for an envoy.");
     if(gift||dissolve)return quote("",1.);
     // The projected chance uses public factors only, never hidden enemy troops.
-    const double base=action=="alliance"?.36:action=="access"?.62:.55;
+    const double base=action=="alliance"?.36:(action=="access"||action=="purchase_access")?.62:.55;
     const double trust=clan_opinion(w,b,a)*.0055;
     const double council=std::clamp(real(sender,"jp_court_trade_pp")*.015,-.05,.05);
     const double reluctance=action=="alliance"?std::clamp(real(recipient,"war_exhaustion")*.002,0.,.20):0.;
-    return quote("",std::clamp(base+trust+council-reluctance,.02,.98));
+    return quote("",std::clamp(base+trust+council-reluctance+(action=="purchase_access"?.20:0.),.02,.98));
 }
 
 // Player consent bypasses the AI roll, while costs and eligibility are still
@@ -148,12 +148,14 @@ inline json clan_treaty(json& w,const std::string& a,const std::string& b,const 
         else {
             const int duration=action=="non_aggression"?365:90;
             const auto field=action=="non_aggression"?"non_aggression_until":"access_until";
-            r[field]=day(w)+duration-1;out["expires_day"]=r[field];
+            if(action=="non_aggression")r[field]=day(w)+duration-1;
+            else {r["access_grants"][a]=day(w)+duration-1;if(action=="purchase_access"){auto& from=w["countries"][a];auto& to=w["countries"][b];from["treasury"]=state_finance::money(real(from,"treasury")-real(q,"gold"));to["treasury"]=state_finance::money(real(to,"treasury")+real(q,"gold"));}}
+            out["expires_day"]=day(w)+duration-1;
         }
     }else{
         r["jp_refused_by"]=b;r["jp_refusal_day"]=day(w);r["jp_retry_day"]=day(w)+120;
     }
-    const char* title=action=="alliance"?"an alliance":action=="access"?"military access":"a non-aggression pact";
+    const char* title=action=="alliance"?"an alliance":(action=="access"||action=="purchase_access")?"military access":"a non-aggression pact";
     event(w,a+" proposed "+title+" to "+b+(accepted?". Accepted.":". Declined."));
     return out;
 }

@@ -701,7 +701,7 @@ func _update_environment_icons(province: Dictionary, prior: Dictionary = {}) -> 
 			definition.get("description", ""), definition.get("values", {}).get(value, "")]
 		if kind == "weather" and province.has("weather_effects"):
 			var effects: Dictionary = province.weather_effects
-			_environment_icons[kind].tooltip_text += "\nTravel time x%.2f | Battle x%.2f | Production x%.2f\nSupply x%.2f | Field attrition +%.2f%%/day" % [effects.movement, effects.battle, effects.production, effects.supply, float(effects.attrition)*100]
+			_environment_icons[kind].tooltip_text += "\nTravel time x%.2f | Battle x%.2f | Production x%.2f\nSupply x%.2f | Daily attrition risk +%.2f%% (casualties monthly)" % [effects.movement, effects.battle, effects.production, effects.supply, float(effects.attrition)*100]
 		if kind == "climate": _environment_icons[kind].tooltip_text += "\nSeason: " + str(province.get("season", "Unknown"))
 
 func _update_capital_icon(province: Dictionary) -> void:

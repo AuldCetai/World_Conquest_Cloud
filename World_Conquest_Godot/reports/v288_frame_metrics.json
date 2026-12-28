@@ -1,0 +1,17 @@
+{
+  "after": {
+    "frames": 120,
+    "median_ms": 16.74,
+    "p95_ms": 23.19
+  },
+  "before": {
+    "frames": 120,
+    "median_ms": 16.651,
+    "p95_ms": 33.953
+  },
+  "cart_loads": 1,
+  "hardware": "Intel(R) Iris(R) Xe Graphics",
+  "instances": 2628,
+  "routes_china": 384,
+  "scope": "Paused close-up, decorative clocks fixed; 120 frame intervals each. Ming instances alpha-masked/visible in the same loaded batch. Not a v287-v288 speed benchmark or GT510 acceptance."
+}

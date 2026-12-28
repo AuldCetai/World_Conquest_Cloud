@@ -2,6 +2,7 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform sampler2D waypoints : filter_nearest, repeat_disable;
 uniform sampler2D caravan : source_color, filter_linear_mipmap, repeat_disable;
+uniform float clock_override = -1.;
 varying vec4 tint;
 varying float regional;
 
@@ -10,6 +11,7 @@ vec2 point(int row, int i) {
 }
 
 void vertex() {
+	float clock = clock_override >= 0. ? clock_override : TIME;
 	bool korean = INSTANCE_CUSTOM.r > .5;
 	regional = korean ? 1. : 0.;
 	int row = korean ? int(INSTANCE_CUSTOM.r + .5) : INSTANCE_ID;
@@ -17,7 +19,7 @@ void vertex() {
 	float seed = fract((id+1.0)*.618034);
 	// Integer periods avoid a jump when the Godot clock wraps each hour.
 	float laps = 30.0 + floor(22.0*fract(id*.4567));
-	float progress = fract(seed + TIME/3600.0*laps);
+	float progress = fract(seed + clock/3600.0*laps);
 	// Reserve the last tenth of a route for the tail to arrive before the
 	// whole group starts again. No follower can wrap to the opposite end.
 	if (korean) progress = clamp(progress*1.1 - INSTANCE_CUSTOM.b,0.,1.);
@@ -40,7 +42,7 @@ void vertex() {
 		size = tile < 4. ? vec2(1.86,1.04) : (tile < 8. ? vec2(1.34,.83) : vec2(.91,.70));
 		// Different cadence for people and beasts. The two poses alternate feet,
 		// shoulder and head positions while leaving the cart bed steady.
-		float phase = fract(seed + INSTANCE_CUSTOM.b*9. + TIME/3600.*(tile < 8. ? 3100. : 3850.));
+		float phase = fract(seed + INSTANCE_CUSTOM.b*9. + clock/3600.*(tile < 8. ? 3100. : 3850.));
 		float gait = step(.5,phase);
 		offset += .014*sin(phase*6.283185);
 		UV = (vec2(mod(tile,4.),floor(tile*.25)+3.*gait) + UV) / vec2(4.,6.);

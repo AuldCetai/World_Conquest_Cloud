@@ -12,3 +12,8 @@ reports/*.exe
 editor/configurations/*
 *.wcport
 __pycache__/
+
+# Disposable desktop probe output; keep normalized acceptance evidence instead.
+reports/*.out
+reports/*.err
+reports/*.pid

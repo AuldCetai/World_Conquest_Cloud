@@ -6,7 +6,8 @@ const DEFAULT_ZOOM := 4.0
 const MapData = preload("res://map/map_data.gd")
 var maximum_zoom := 16.0
 const PROVINCE_ZOOM := 6.0
-const MODES := ["political", "terrain", "religious", "trade"]
+const MapModes = preload("res://map/map_modes.gd")
+const MODES := MapModes.ATLAS_KEYS
 const NEUTRAL_TAGS := ["", "Neutral", "neutral", "NEU", "---"]
 var catalog: Dictionary
 var household_traditions: Dictionary = {}
@@ -82,7 +83,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 		preview = {}
 	var bar := HBoxContainer.new()
 	add_child(bar)
-	for key: String in MODES: host._button(bar, key.capitalize(), func(): _mode(key))
+	for key: String in MODES: host._button(bar, MapModes.ATLAS[key], func(): _mode(key))
 	for action: String in ["-", "+", "Fit"]:
 		host._button(bar, action, func():
 			if action == "Fit":

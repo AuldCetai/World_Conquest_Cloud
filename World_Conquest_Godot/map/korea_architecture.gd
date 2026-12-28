@@ -1,4 +1,5 @@
 extends Node2D
+var motion_enabled := true
 ## Joseon towns, workshops, gates and harbor roofs. All construction follows
 ## the public campaign snapshot, and all geometry is in fixed map coordinates.
 ## Near-view batches are retained in independent cells: moving the camera does
@@ -86,7 +87,7 @@ class Block extends Node2D:
 
 	func fade(z: float) -> void:
 		if activity != null:
-			activity.visible = z>9.
+			activity.visible = z>9. and get_parent().motion_enabled
 			activity.modulate.a = smoothstep(9.,15.,z)
 
 func setup(data) -> void:
@@ -376,3 +377,11 @@ func _life(block: Block, sprites: Array) -> void:
 	effect.material = _smoke
 	block.activity = effect
 	block.add_child(effect)
+
+func set_motion_enabled(enabled: bool) -> void:
+	if motion_enabled == enabled: return
+	motion_enabled = enabled
+	_window = Rect2i()
+	if not enabled:
+		for block in _tiles.values():
+			if is_instance_valid(block.activity): block.activity.hide()

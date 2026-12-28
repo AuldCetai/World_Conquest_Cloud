@@ -40,4 +40,6 @@ def rebind(path, water, mapping, regions):
     info.update(seas=seas,sea_divisor=width-1,regions=regions,sha256=hashlib.sha256(payload).hexdigest())
     header=json.dumps(info,separators=(',',':'),ensure_ascii=True).encode()
     path.write_bytes(b'WCFLEET1'+struct.pack('<I',len(header))+header+payload)
+    from scenery_cache_manifest import refresh
+    refresh(path.resolve().parents[3], ('merchant_shipping',))
     return {'routes':len(info['routes']),'sea_cells_used':len(seas)-1,'status_texture_bytes':width*2,'sailing_samples_unchanged':True}

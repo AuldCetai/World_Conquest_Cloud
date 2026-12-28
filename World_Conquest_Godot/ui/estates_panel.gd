@@ -62,14 +62,14 @@ func refresh() -> void:
 			if group == "foreign_estates": title = estate_culture + " " + title
 			var caption: Label = app._label(card, title.strip_edges())
 			caption.custom_minimum_size.x = 145
-			caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			caption.size_flags_horizontal = Control.SIZE_FILL
 			caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 			caption.mouse_filter = Control.MOUSE_FILTER_STOP
 			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			if primary_culture != "Japanese": caption.tooltip_text = kind.capitalize() + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			var is_crown: bool=group=="estates" and name=="crown"
-			var stats := HBoxContainer.new()
+			var stats := VBoxContainer.new()
 			stats.name = "EstateStats"
 			stats.add_theme_constant_override("separation", 9)
 			card.add_child(stats)
@@ -81,10 +81,15 @@ func refresh() -> void:
 			if not is_crown:
 				_stat(stats, "embellishment", "%.1f%%" % estate.get("embellishment",10), "Embellishment diverts this estate's power-weighted share of gross province income into its own wealth.")
 				_stat(stats, "wealth", "%.2f" % estate.get("wealth",0), "Private wealth. Disloyal estate wealth can finance larger rebellions.")
-			var slots := HBoxContainer.new()
+			var slots := VBoxContainer.new()
 			card.add_child(slots)
 			var privileges: Array = estate.get("privileges", [])
-			for index in range(maxi(1, privileges.size())):
+			var country: Dictionary=app.state.countries.get(app.state.player_tag,{})
+			var limit:=maxi(0,4+int(country.get("estate_privilege_slots_bonus",0))+int(estate.get("privilege_slots_bonus",0)))
+			var choose: Button=app._button(slots,"Choose privilege",func():_picker(name,kind,privileges))
+			choose.name="ChoosePrivilege"
+			choose.tooltip_text="%d / %d privileges. Revoke existing privileges or choose another; extra slots require modifiers." % [privileges.size(),limit]
+			for index in range(privileges.size()):
 				var privilege := str(privileges[index]) if index < privileges.size() else ""
 				var definition: Dictionary = rules.get("estate_privileges", {}).get(kind, {}).get(privilege, {})
 				var button: Button = app._button(slots, "+" if privilege.is_empty() else "", func(): _picker(name, kind, privileges))
@@ -93,6 +98,9 @@ func refresh() -> void:
 				button.add_theme_constant_override("icon_max_width", 24)
 				button.tooltip_text = str(definition.get("name", "Choose privilege"))
 			var actions := MenuButton.new()
+			var spacer := Control.new()
+			spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			card.add_child(spacer)
 			actions.name = "EstateInteractions"
 			actions.text = "Interactions"
 			card.add_child(actions)
@@ -130,7 +138,7 @@ func _accept_picker() -> void:
 	if count == 0: app._label(body, "Raise a foreign culture to Accepted or Integrated first.")
 	app.PopupLayout.show_body(body)
 
-func _stat(row: HBoxContainer, kind: String, value: String, description: String) -> Label:
+func _stat(row: Container, kind: String, value: String, description: String) -> Label:
 	var cell := HBoxContainer.new()
 	cell.name = kind.capitalize()
 	cell.add_theme_constant_override("separation", 2)
@@ -188,6 +196,11 @@ func _picker(estate: String, kind: String, selected: Array) -> void:
 			await app._act("privilege", {"estate": estate, "privilege": key})
 			body.get_meta("dialog").queue_free()
 			refresh())
+		var country: Dictionary=app.state.countries.get(app.state.player_tag,{})
+		var estates: Dictionary=country.get("estates",{}) if country.get("estates",{}).has(estate) else country.get("foreign_estates",{})
+		var limit:=maxi(0,4+int(country.get("estate_privilege_slots_bonus",0))+int(estates.get(estate,{}).get("privilege_slots_bonus",0)))
+		button.disabled=not key in selected and selected.size()>=limit
+		button.tooltip_text="Privilege limit reached (%d). Revoke one first." % limit if button.disabled else str(definition.get("description",""))
 		button.icon = _icon(definition)
 		button.expand_icon = true
 		button.add_theme_constant_override("icon_max_width", 30)

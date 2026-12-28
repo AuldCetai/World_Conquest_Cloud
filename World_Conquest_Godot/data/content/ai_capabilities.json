@@ -388,6 +388,10 @@
     "mandate_status": {
       "kind": "interface",
       "implementation": "Read-only current Mandate projection; shared monthly resolver, no AI action."
+    },
+    "siege_report": {
+      "kind": "interface",
+      "implementation": "Read-only observer-filtered siege inspection. Shared occupations resolver and military AI provide siege behavior."
     }
   },
   "automatic": [

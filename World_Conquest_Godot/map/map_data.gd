@@ -49,16 +49,30 @@ var background: Texture2D:
 		background = value
 var flag_cache: Dictionary = {}
 var errors: Array[String] = []
+var scenery_warnings: Array[String] = []
+var scenery_check = preload("res://map/scenery_cache_validator.gd").new()
 
 static func max_zoom_for(scenario_id: String, base: float = 16.0) -> float:
 	return base * 1.5 if scenario_id == "japan_1400" else base
 
-func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}) -> bool:
+func load_files(map_path: String, polygon_path: String, with_background: bool = true, catalog: Dictionary = {}, allow_scenery_warnings: bool = false) -> bool:
 	# Own the top-level keys so dropping redundant geometry never mutates
 	# a caller's catalog (including the editor and setup picker).
 	scenario = _read_json(map_path) if catalog.is_empty() else catalog.duplicate()
 	if scenario.is_empty():
 		return false
+	errors.clear()
+	scenery_check.hashes.clear()
+	scenery_warnings.clear()
+	if scenery_check.applies(scenario):
+		if not scenario.has("configuration"): scenery_check.prepared_source = scenario
+		errors.append_array(scenery_check.validate_files())
+		if not errors.is_empty(): return false
+		if scenario.has("configuration"):
+			scenery_warnings = scenery_check.configuration_issues(scenario, scenery_check.authored_document())
+			if not allow_scenery_warnings and not scenery_warnings.is_empty():
+				errors.append_array(scenery_warnings)
+				return false
 	# Most rows stay unchanged. Share them until set_province_control writes
 	# an owner/controller. Nested metadata remains read-only in the renderer.
 	provinces = scenario.get("provinces", {}).duplicate()
@@ -138,7 +152,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 func _append_region(pack: Dictionary) -> bool:
 	var path: String = pack.get("geometry", "")
 	if not path.begins_with("res://data/regions/") or path.contains(".."): return false
-	if not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != pack.get("sha256"): return false
+	if not FileAccess.file_exists(path) or scenery_check.file_hash(path) != pack.get("sha256"): return false
 	var module := _read_json(path)
 	if module.get("schema") != 1 or module.get("id") != pack.get("id"): return false
 	if module.id == "korea" and not _load_uncharted(): return false
@@ -165,6 +179,16 @@ func _append_region(pack: Dictionary) -> bool:
 	if module.id == "ryukyu":
 		module.scenery = _read_json("res://data/regions/ryukyu/scenery.json")
 		module.towns = module.scenery.get("towns",{})
+	if str(scenario.get("id", "")) == "japan_1400" and scenario.get("province_setup_revision", 0) >= 273:
+		var scenery_path := "res://data/regions/visual_scenery.json"
+		if FileAccess.file_exists(scenery_path):
+			var finishing: Dictionary = _read_json(scenery_path).get("packs", {}).get(str(module.id), {})
+			if not finishing.is_empty():
+				if finishing.get("geometry_sha256", "") != pack.get("sha256", ""):
+					push_error("Stale visual scenery for " + str(module.id) + ". Run tools/rebuild_visual_scenery.py.")
+					return false
+				for field: String in ["towns", "fort_sites", "harbors", "road_paths", "land_traffic"]:
+					if finishing.has(field): module[field] = finishing[field]
 	var shapes: Dictionary = module.get("polygons", {})
 	var ordered := shapes.keys()
 	ordered.sort()

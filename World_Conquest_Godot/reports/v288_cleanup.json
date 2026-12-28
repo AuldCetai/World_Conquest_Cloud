@@ -1,0 +1,4194 @@
+{
+  "removed": 698,
+  "bytes": 429458794,
+  "files": [
+    {
+      "path": "reports/AMBIENT_OVERLAYS_V257.md",
+      "bytes": 346,
+      "sha256": "76e74f3c89a49eef9be1b42999e807146376123809ac3b31d55b4da609ab3f88",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/BUILDINGS_AND_FOLIAGE_V266.md",
+      "bytes": 4245,
+      "sha256": "5f1c733312f0e7c10441aefa787ae471b4ba4ae3a79ff61e055b1d19339eceeb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/EAST_ASIA_V260.md",
+      "bytes": 5103,
+      "sha256": "6cf3aa29fda5072943ea59878c19807c7a8788765d8e96b75be5123cd025923b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/EXPANSION_V268.md",
+      "bytes": 9799,
+      "sha256": "504af1d9d46f691228b139e483eecbd31758091d5ee7879c6fac8ccf7c9ea92d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/FRONTIER_DEMOGRAPHICS_V261.md",
+      "bytes": 6447,
+      "sha256": "25eab5190005b12da243d2c70ce7eb96284f1920d3337434bb9c73a3500509c1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/GITHUB_RECONCILIATION_V260.md",
+      "bytes": 4366,
+      "sha256": "98724d364fbc3462148991591ed881845b9fcadd4f35b85ff6792645e0e12894",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/JAPAN_BRANCH_V264.md",
+      "bytes": 5000,
+      "sha256": "787b22383e6ec9e93d1e3d0a9a0969cdd89bf68171fcebe92a71a7e42ff646a1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/JAPAN_EVENT_IDEAS_V259.md",
+      "bytes": 2358,
+      "sha256": "d2ddee70721bd69797e62dc80addfa395b7cfd161ee4ea55db5bc6dd3a8de5dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v274.exe",
+      "bytes": 11314176,
+      "sha256": "d1c180d998f448b2b4441197469018c4c6fa5e291d010d9554ccd3b2c179ab6c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v276.exe",
+      "bytes": 11326976,
+      "sha256": "d24ca269a4628099751ae57922c35777b62c3b2e257d8c78d0bbfcafbb7a75ad",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v277.exe",
+      "bytes": 11328000,
+      "sha256": "5f3daecd7bb8c42b4cb6d8b82c915fc612da9d14f070a3af4cb62ee2303b9ca4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v278.exe",
+      "bytes": 11339264,
+      "sha256": "0874d5f82d8698bce02083d1af98912ff8016105600181235b1c0b1acbd89f8f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v279.exe",
+      "bytes": 11367936,
+      "sha256": "d5d11187e2f3e9ee1dd1f5d2ae02830a0edaad41ed1f5ee6d3d6a8aae110d667",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v280.exe",
+      "bytes": 11466752,
+      "sha256": "c54f1e3f8a7e29de53adac6e8d46effad2d1acf3ea081fc6a6de846b0703f135",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regression_v281.exe",
+      "bytes": 2571264,
+      "sha256": "e3d7dcd6f00360bb174b7b5b4ca7c6a3d16c3dc32284441b289992962bfb47af",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v282.exe",
+      "bytes": 2127872,
+      "sha256": "3460fd54274ff05340276fe248f07b933549202311ae122a5d055b24c9f52e06",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v282_final.exe",
+      "bytes": 3177984,
+      "sha256": "87edc0f5b670132f75672cdfab57667132f0eb018ef7a3fdb0cc7be5c9e04eb3",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v283.exe",
+      "bytes": 4000256,
+      "sha256": "767629371b4c995e8fa5f26c576575dbf226d366be7e18cfb17d6408eacb1a54",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v283_compile.exe",
+      "bytes": 3177984,
+      "sha256": "d6956257de6a13e6afd6e69cfe4782d82ad31ec31faf4a5d4a259c490335970b",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v284.exe",
+      "bytes": 2861056,
+      "sha256": "0eb669ce035cbc06c093010cbfa6064844c4aa566933c4c531b0f5b94abb8e2a",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v285.exe",
+      "bytes": 3611648,
+      "sha256": "3773511146216a4f0d0b95437864f15e3de7e2118bf0420930ed81a1f87eaeeb",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/regression_v287.exe",
+      "bytes": 11737600,
+      "sha256": "5f69ae5c3b1b580065ca56c88824c4d075784e2d6b463c984c6e75f4f52add45",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/SEAZONES_V265.md",
+      "bytes": 4335,
+      "sha256": "1c1ab46fc733cae3fe4292381655242666972a094674de35fe368d58135f14d5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v236_campaign.png",
+      "bytes": 822505,
+      "sha256": "d6244cb54b9f3484b1f318acb6d9b1e0a1a1e344f78f930c3bf4661743e57617",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v236_campaign.png.import",
+      "bytes": 951,
+      "sha256": "92baa3fbdcbe753c3fa05d2f3095b76a7979c1da3746326982be3fef27161865",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v236_long_popup.png",
+      "bytes": 694670,
+      "sha256": "bbc60caf09b0835378ec9d37ba0ede02b37e5fac3fa1f12b98d927e37564c2a4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v236_long_popup.png.import",
+      "bytes": 956,
+      "sha256": "4125ff9360d47fd101cbacca188342d15bf63006470cf36f0780c0e23460446b",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v236_short_popup.png",
+      "bytes": 628873,
+      "sha256": "41c1241ed3f236a8b82b469993870afdb0f98e1a9b2cb33e5dba9984b506f2e7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v236_short_popup.png.import",
+      "bytes": 960,
+      "sha256": "8b85a6a3858aac9c6a56b320e9a535c2deb53805c67a8e2f9160cd41c661fa95",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_declaration.png",
+      "bytes": 584765,
+      "sha256": "1427f78f183f0f1d75c1baa11ccece0a03ccdafece2372a6fb51eb5068bae1a0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_declaration.png.import",
+      "bytes": 960,
+      "sha256": "de5d048fba16484051c8f6bbebe1f03e1de9376f2dd64b57c2df14ae63c2da68",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_declaration_light.png",
+      "bytes": 314958,
+      "sha256": "e123783e2e42c0ca6c0ab13e2173ecc0047bcbe600b3e1fde5d564338ffc4496",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_declaration_light.png.import",
+      "bytes": 978,
+      "sha256": "7c6b555fe0b8069f5f55a0b283eec07f789363b9adf487cdd5159e0961c4b816",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_markets.png",
+      "bytes": 517269,
+      "sha256": "d2289c574b1ef835b7c6c8129173b1b16a8a0b48da00c48309cd9a64a82d6468",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_markets.png.import",
+      "bytes": 947,
+      "sha256": "d5837bdf0320a9bd03790b3eca2b6f6abc7d7a08909af7eda81dac7ce4507ed1",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_mixed_chart.png",
+      "bytes": 699131,
+      "sha256": "a77aab2c770bf5aaaa52351ef761e4548f0896d8679a8fa6a7a182929aec68ee",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_mixed_chart.png.import",
+      "bytes": 960,
+      "sha256": "49f86a54d3eb37db433a65d79e8c594c02e5395885119e9bd5e772f1475ef54b",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_privileges.png",
+      "bytes": 583174,
+      "sha256": "9c9ceb3abdb247e00d670d196bf27fbb27a65ef4b8785f0309086c2e305d074a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_privileges.png.import",
+      "bytes": 957,
+      "sha256": "67a9425d6684d9e0cfda3fd76c34806fc0435f7eb49e2f1f4d6883a155809d26",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_society.png",
+      "bytes": 573275,
+      "sha256": "a2b4e3c67b2daff0ae98d1d2dae43b3132f94057c081208e4953bd4b72333cac",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_society.png.import",
+      "bytes": 948,
+      "sha256": "ff2acf919727fd28943a73ac51462f0fe377de4ebaecd1a086fca9a326469ce9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_trade.png",
+      "bytes": 534528,
+      "sha256": "a89f4e4e04508d390a720ae91f20fcb13c7e703b7ae9c2671fd042ccd5f19999",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_trade.png.import",
+      "bytes": 942,
+      "sha256": "64908c1b236fe47ee52b2fd894ae5ba21a36bd8885dfa4450db0fece10945941",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v237_war_summary.png",
+      "bytes": 606816,
+      "sha256": "89b8084d2c1e102c37068f7e14be983fd87a98fa0f9f58a3deb11ee99ecf130e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v237_war_summary.png.import",
+      "bytes": 960,
+      "sha256": "677ffe90aa7d746b638b2b06e58b8d6fdf788e2303e8462fb5ed9692eecda4ff",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v238_bottom_bar.png",
+      "bytes": 616329,
+      "sha256": "b531b4b1b7bbca259a3655b04278a4731f36577a3aa8ae4b494f240653eb2fb0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v238_bottom_bar.png.import",
+      "bytes": 956,
+      "sha256": "12694a55cdebb0ed6e7ca6e5271778472a816bb2593a92b8c3159b3b0963712c",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_buildings.png",
+      "bytes": 664857,
+      "sha256": "eb4470becd540c09b9287084b784e48709efad5fe3cbdeee7a308973d90b74d9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_buildings.png.import",
+      "bytes": 954,
+      "sha256": "74a4b744d94d5f347350ad020f2a95c3a0e55a3df8e24e1ecddcb203f2db9086",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_details.png",
+      "bytes": 661254,
+      "sha256": "57d71f4972bdf17a047aab4b5028c5b2091243c94ce7048e9dd386f528700f5d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_details.png.import",
+      "bytes": 948,
+      "sha256": "8e37b6514ccfc31aab49fcbf9740d87e5e0e163f4ab9bda19765c0aba614f5e4",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_developer.png",
+      "bytes": 581699,
+      "sha256": "460fdbf5640c06bd6d8f2e0f074d36df9f0e69c18a5262a846e7267dcf6ea41d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_developer.png.import",
+      "bytes": 953,
+      "sha256": "9b75575de0236030ddb9737b5991c325fe6fe0c25d444faeb8bebf5f21c57d0a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_goods.png",
+      "bytes": 668396,
+      "sha256": "f3302fd3a19da14325d5a20f9f2af0f5fe0968a66094fd026140f51e4ef506c5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_goods.png.import",
+      "bytes": 942,
+      "sha256": "9fe10fcd376b718f756f691ddecc8a1403cd96a8b6e44f81e02c4481c21a68bc",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_keybindings.png",
+      "bytes": 576022,
+      "sha256": "16187145706f6d597932dfce00ae7894fcd4652ab415d610fd6c2c1e167986c7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_keybindings.png.import",
+      "bytes": 959,
+      "sha256": "a370e9c1479073a7c613d150248d331767d79f41ed8fc216dd55037c309b4da8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v239_society.png",
+      "bytes": 666302,
+      "sha256": "01e1af847efd63faabd6b6773a008660d86e7808014129239d40137a6c3987f8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v239_society.png.import",
+      "bytes": 948,
+      "sha256": "97333074cb159cdd41c1dc08c5ef2b9c740ceae3f4d4a3596d3132d22dc98a96",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v240_areas.png",
+      "bytes": 237923,
+      "sha256": "b344413c6425643cb7937132614e58bb6023ebcc15fc59c1813fcd95e8040f3c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v240_areas.png.import",
+      "bytes": 941,
+      "sha256": "68db03feb83114a83a69cb0d748005c1db4ed3f4a77d81719c79d75467f4d656",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v240_diplomacy.png",
+      "bytes": 492560,
+      "sha256": "3b132301c6ab72c750e17ce06fc59322c4dc7979f4b36896693d39e4c7bddce4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v240_diplomacy.png.import",
+      "bytes": 954,
+      "sha256": "ad48147e513205e4f4da9369722c51eadcd5700febd1226bee4dfb237ff4dafb",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v240_nation_finance.png",
+      "bytes": 537032,
+      "sha256": "5099679561dc01e8e1fd3b96f7273ca7675a560300bca1c9ba098348f1e78c04",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v240_nation_finance.png.import",
+      "bytes": 968,
+      "sha256": "21321906c3dff5cd9ab10e84c02f54c85bd007c3ff7bab214bd0c93121486f2e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v240_provinces.png",
+      "bytes": 352072,
+      "sha256": "8e213799fe9d783b7f84d4c63e6ccbe86f038296a15535c2fdc405a524f4d669",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v240_provinces.png.import",
+      "bytes": 954,
+      "sha256": "615a8ab8f1c05c70fc290d1cbdbcea5a8c7dcc3bcef388bbc558cea19c3ef568",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_country_labels.png",
+      "bytes": 745283,
+      "sha256": "2ae34ccfbfebede842c13a15d919361c099808ac4b9d58df9fc4ad99ba6aee19",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_country_labels.png.import",
+      "bytes": 969,
+      "sha256": "38c9963488f83fe9de42a25e5f40ba487188f37cdd2b7b20bd4fdf17d73f5895",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_diplomacy.png",
+      "bytes": 482041,
+      "sha256": "86aa2016f000f038102e0304a7f262b01ad7c9d9e68ff602b4039d9d81fef0b5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_diplomacy.png.import",
+      "bytes": 954,
+      "sha256": "9845afde852341e9d493d4e1f9f507ce4092f82f7a2faa0f5f251af78532ba5e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_mixed_chart.png",
+      "bytes": 741493,
+      "sha256": "742f4b1d1f3848f36021c47a4dcc394f96d9026f3028f06eeacbdbd8b0086cdd",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_mixed_chart.png.import",
+      "bytes": 959,
+      "sha256": "e132f4615d112c55bd1724cb4c61139ccfcfc3bbd9e8ee50a4ae45e8d73ac849",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_nation_estates.png",
+      "bytes": 571854,
+      "sha256": "8ef4082fdcabd2c6f8fe92566cffc018de3b574334a2728c3b2dc117f32fb05a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_nation_estates.png.import",
+      "bytes": 969,
+      "sha256": "3f66d4710468ac32855d5d161bebf30202637e1b53a9d4e3fabef2f6b59c1b30",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_nation_finance.png",
+      "bytes": 526187,
+      "sha256": "2f7bf6ede6958d5d7264a44da68a11f182805d245db63789be86a919bc9672bb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_nation_finance.png.import",
+      "bytes": 968,
+      "sha256": "75b51b93fa98e915b949a96b6512f73f58a028316413e958e73f78ee963be3e9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_nation_society.png",
+      "bytes": 552391,
+      "sha256": "d1dbe506f0f3254948dca7d9fabbe4f53911cb14499f79a129908eed4eb19c0d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_nation_society.png.import",
+      "bytes": 969,
+      "sha256": "c8375984c4dd0409a47cd5c21ef3b07abe1cac75b2c96cffd72f2bea320b6ee9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_province_social_status.png",
+      "bytes": 613163,
+      "sha256": "774afb2be3ec2e906921a1e991a0eb78b264bf55a18ebabeeb98fdff00c80e04",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_province_social_status.png.import",
+      "bytes": 992,
+      "sha256": "d3b265e83c61877020a0b866810308404deb4a1507975c3aa937d6fb4c03ee59",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_province_society.png",
+      "bytes": 614406,
+      "sha256": "58975cfde3b7fdc37ceb85233e0ea5c8fdb221395473c721aceb98f159de1958",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_province_society.png.import",
+      "bytes": 974,
+      "sha256": "8c18d438baf581a855d765a719c09d7ebdb3c2ea80ed8d318be2ddb7487ca443",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v241_single_chart.png",
+      "bytes": 739959,
+      "sha256": "375b440ce6887d0e42a0437821cc7876465e508e2fd97b6a7d309d07c325b88e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v241_single_chart.png.import",
+      "bytes": 962,
+      "sha256": "11b1caddc4b1a0ac94c56857572b3ba64e8bb9ebe70a28d8d887e656d70bbc2a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_japan_fullscreen.png",
+      "bytes": 1857984,
+      "sha256": "a168abe767c9127297d8452f11c723299814a89de020390c55a857fd3a6d9329",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_japan_fullscreen.png.import",
+      "bytes": 975,
+      "sha256": "25358070205278bb5a79acf73a62f474ae03ab5d4ba35d117f208b44acacbcf0",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_japan_fullscreen_no_selection.png",
+      "bytes": 1895034,
+      "sha256": "47d19d2ce03d96353a5fef4a9ed5845275356a5bde84dad396f94b27ae14e81c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_japan_fullscreen_no_selection.png.import",
+      "bytes": 1014,
+      "sha256": "d7f98ec5656883597fd10ef50275068ad85d852177bc20dcb50c1a00a037a760",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_japan_no_selection.png",
+      "bytes": 362436,
+      "sha256": "a5b077cb29478906726037bacf9061643cbce2d41311445fb2de024edd634216",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_japan_no_selection.png.import",
+      "bytes": 981,
+      "sha256": "bef262034b4f6439c21f8196a918c596aeeec07b248235d9f735348931e4aea6",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_japan_windowed.png",
+      "bytes": 757015,
+      "sha256": "b1195ee25e334f512fbbc5e1356fd02ed298f8d3128f8186f72bec0e3aa0f756",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_japan_windowed.png.import",
+      "bytes": 968,
+      "sha256": "78258aca69e096a0ef53c6b7a756964d6af43e0a6604d89988c69f822d4551ec",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_world_fullscreen.png",
+      "bytes": 1755497,
+      "sha256": "be6da5160c005193a49fb3f2b57c80a26d7f59a82d7d04d06a101225793f2be4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_world_fullscreen.png.import",
+      "bytes": 975,
+      "sha256": "ceca66b718901ae0bc1f1eacd6facd2ebf3503776d50847a8f19c429597bbcc0",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_world_fullscreen_no_selection.png",
+      "bytes": 1608785,
+      "sha256": "fd8f6a91e1655f3469cae00906ef63bab11112677373a6c2b30f8e941d75bb09",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_world_fullscreen_no_selection.png.import",
+      "bytes": 1014,
+      "sha256": "2d64494693742e69d0530ab8782bc6f92278f77de236792df3a299498bd044a3",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_world_no_selection.png",
+      "bytes": 227312,
+      "sha256": "515c72535c9c1691c4081d05b8f180123cb9c268db2c80525231aa799d090490",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_world_no_selection.png.import",
+      "bytes": 980,
+      "sha256": "803a7bdb011c4e28c7edb33053b84882295e3d8decdc6473fb11a757e49fdb7a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v242_world_windowed.png",
+      "bytes": 714191,
+      "sha256": "118f132d93a5d55744e6c01c66796d2ec1d563615d9c202c70d2a4b2f88195bd",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v242_world_windowed.png.import",
+      "bytes": 969,
+      "sha256": "403cb310cb2302b86d734d6bb42a6e6e67daf3660df03f93cd6bd7f7769dfb85",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_japan_area_names.png",
+      "bytes": 252580,
+      "sha256": "885e5e76db0e907e955a7e1940daed6dce365fbc12145068fe39d9eafd8be1eb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_japan_area_names.png.import",
+      "bytes": 974,
+      "sha256": "3e204f5ce12392c375ffc95fa605ce93f399c2e7dc9ca2e8c0158c5f379d848f",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_japan_peace.png",
+      "bytes": 400516,
+      "sha256": "c025fdc8cfd4d58933b8b32465b53a9ea7b19006d9c143c6800be39cf6a78661",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_japan_peace.png.import",
+      "bytes": 959,
+      "sha256": "d39612f2f66855c2bad1df03ee538f2dd6e96e03076b2fefec916b6f3a2e5962",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_japan_province_names.png",
+      "bytes": 539058,
+      "sha256": "5a278c125aed38566038736d86a47a70d8b17e7cc84a55f294b81d49be5524fa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_japan_province_names.png.import",
+      "bytes": 987,
+      "sha256": "d53181b9b44afbc8a4f4daa111a4ce20e7a81f6662bc92445b5b266d0ef966c8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_japan_society.png",
+      "bytes": 254701,
+      "sha256": "9bc185d8939555d2b61b546752ee100c99cad7cc6819e862c9cb4db82b5ceaad",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_japan_society.png.import",
+      "bytes": 966,
+      "sha256": "a8e59fa7e41782c0db6296cc08b741fadebc9bb8ec2e195725760c8a116b4807",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_japan_terrain_asset.png",
+      "bytes": 378536,
+      "sha256": "1f967126e82ac9cabe3058b741d04ce7c3a6c1d2f4cf5065267921d89b71b876",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_japan_terrain_asset.png.import",
+      "bytes": 984,
+      "sha256": "5c07954b12881dd804e2aaf60a5c6a38077907c24cc9834bea40409fda1aac33",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_world_area_names.png",
+      "bytes": 407316,
+      "sha256": "d7c302f17bde742d7ce2933f3587edac33f5db9c1a812231c52c0fbd04768eb1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_world_area_names.png.import",
+      "bytes": 975,
+      "sha256": "cba99e572205133a9523ba57088d5cfe9080000180401ef33afea8c1d5682a84",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_world_province_names.png",
+      "bytes": 595488,
+      "sha256": "f4598f0244f63ea1be5a6fd4569c10a84300e9c30c5bcccd3207e16d38ecc7c7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_world_province_names.png.import",
+      "bytes": 987,
+      "sha256": "3d4736cd8011b5b8e68343b54469e9d5e32abf8f8794cc14e7dd59d4c381b084",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v243_world_society.png",
+      "bytes": 409736,
+      "sha256": "7c46757d62474183b1748230b1c09ec65afa75c0a1747116bbf23d08985e4e24",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v243_world_society.png.import",
+      "bytes": 966,
+      "sha256": "c70c5163cd0919e4c46aa8dd75b1d912b1c90f2dcef06c42df36346b32adc964",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_japan_estates.png",
+      "bytes": 545018,
+      "sha256": "0712e62c6d3438bcfdb322096b60eb3d88f8a437e04a4da12091287f51bd9aa3",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_japan_estates.png.import",
+      "bytes": 966,
+      "sha256": "f29018d7dc7913aa69e251a5b42982e35208b85db4511c6aad48cc98108fc8f2",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_japan_hud_society.png",
+      "bytes": 710500,
+      "sha256": "16f173e9ca1f245fe7fe8cb2c2d1df304433aac4c6486d25a7f66b8b3611b10c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_japan_hud_society.png.import",
+      "bytes": 977,
+      "sha256": "cddbfbd4fa4d0b4dd979661492d75c1c69f0662bde950b660aee5ee394f7cfaa",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_japan_nation_picker.png",
+      "bytes": 263571,
+      "sha256": "527c06bc4ff06166996f401e19b032c62411e0a5f1cc87758f04913b3c0bb115",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_japan_nation_picker.png.import",
+      "bytes": 983,
+      "sha256": "77d472adfdfd666ad12fb3920b0cb354eb31201560a7a24c86409654d573f5b3",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_japan_religion.png",
+      "bytes": 632590,
+      "sha256": "9f2a9f31643ec42fe6dc42f7340aa3e2dde17d608efaf334c60956420cdb39e1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_japan_religion.png.import",
+      "bytes": 969,
+      "sha256": "d09f4236fc2ee4401337239fd20e3f65450c689f49d620b80494fd1fddd7d6e6",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_world_estates.png",
+      "bytes": 531870,
+      "sha256": "2a515d45ab404310e6e0c91e609c91a122e334b6052f407d88f8e72021ad239a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_world_estates.png.import",
+      "bytes": 966,
+      "sha256": "066e5f2cca70c9574730482a602694bca6581974582f337d48745441c2ed3683",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_world_hud_society.png",
+      "bytes": 771367,
+      "sha256": "f65d006e77b5f59c6b0669fa90a636d9036c509b9eb3b74d7992830a51d50dad",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_world_hud_society.png.import",
+      "bytes": 978,
+      "sha256": "459272c9e821e74aa67e5d6792e331f96df21ad9448d61e0577901143cf44972",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_world_nation_picker.png",
+      "bytes": 435887,
+      "sha256": "05a574b8190f3c3318702d997a62ac076edf5757eb1ab21ad2c5d58681a195dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_world_nation_picker.png.import",
+      "bytes": 983,
+      "sha256": "5e430e592baa8dfba57dd72fea05c01a33afd42e4ccf9f14e1dc238e200ddb78",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v244_world_religion.png",
+      "bytes": 618788,
+      "sha256": "3cd5d299077ee5ecbb1b2b48ec6f3e613c99839a6e16221715ed34c6be347762",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v244_world_religion.png.import",
+      "bytes": 969,
+      "sha256": "0c104acdea7d196802f34a1a4a6b13f5bf677dcd79e14386067730997faa86be",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_battle.png",
+      "bytes": 467727,
+      "sha256": "2179a374c14fc9721281a2f0465298f99494ee365ba107b5d0db3b125d3be476",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_battle.png.import",
+      "bytes": 963,
+      "sha256": "7b5ba6b1b5871912ffa2784de87aa3f5d8b1c7d791ed01f1c97556b865f39938",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_battle_marker.png",
+      "bytes": 668523,
+      "sha256": "22a1b6572dd78a383510362ad756843725c85bd274af222384f80b52260b43df",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_battle_marker.png.import",
+      "bytes": 984,
+      "sha256": "3ade312d4ec9ef61ebf8b31ee5479aa2b62c630da014e7b6b4d8bc72879d0784",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_cultures.png",
+      "bytes": 512051,
+      "sha256": "3036d673003cdde0fac917d9a974a4dba0fb2f164d5b9980af46bca71f14783b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_cultures.png.import",
+      "bytes": 967,
+      "sha256": "05bc313a8bc587b1a4458572d9541aff14c2b3ef674ddedc64b9a4c8e5ba8eab",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_laws.png",
+      "bytes": 546159,
+      "sha256": "039e555d73623ac28bffaacb76a7d17d9d8acc03b1eb3baaf84d44001d9e934d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_laws.png.import",
+      "bytes": 957,
+      "sha256": "7ace78cd4c89bcd3ae2f2d6dcd55a41e9e9ca74df6857bf8d10412cb4e3ffcae",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_picker_zoom.png",
+      "bytes": 331515,
+      "sha256": "18c7ad1452b3804796da27bc34c46e9e7da5fe3968f8e92841334e2b8deff8d9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_picker_zoom.png.import",
+      "bytes": 978,
+      "sha256": "63d330e9b999a675885de05db3b7fd2afff31506517d592827829a1ed5592034",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_recommendations.png",
+      "bytes": 328699,
+      "sha256": "e9c190f39dd6842e4e0ca7362d740ccca84c92cd0c96fb7c27608c01139f6593",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_recommendations.png.import",
+      "bytes": 990,
+      "sha256": "53a3cd07ec991727d33b07f46caca05bfd65720d1fd6777b3ba92903364ec166",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_society.png",
+      "bytes": 536903,
+      "sha256": "86a6bea275b70a5332741d3aa47e5521929fae1205b022164d0bd1b87ee71020",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_society.png.import",
+      "bytes": 966,
+      "sha256": "2479532690de60bf62f4e7f40feadedaa7bf0c2b75e7c5178c802d44faa8129e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_japan_values.png",
+      "bytes": 531991,
+      "sha256": "54af563ae792c2a8619b811deb576d9cee274ca965bc89dc8a798879f8957737",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_japan_values.png.import",
+      "bytes": 963,
+      "sha256": "e91cf9cd1b57a09e8f618ebb3be964326cbc3cea757f28d9a6bc967b363fa04a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_battle.png",
+      "bytes": 445774,
+      "sha256": "93e9209bc215f22699e02108d8ecf2b3f795600a0422f125d0a78ab0d913bb1b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_battle.png.import",
+      "bytes": 962,
+      "sha256": "88bd637f5746cf0f4fa683a4cea906d3fe1ae5087ae551e0579833e301a39ec8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_battle_marker.png",
+      "bytes": 687359,
+      "sha256": "b867dee48ea4f796e0f2676242ec219f329125b373f99d245e64eaf7dfebc747",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_battle_marker.png.import",
+      "bytes": 984,
+      "sha256": "5d7a16da18adccc26d3a1a82be18d2612bf4450a14c3b4686ca83e8b0b43620c",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_cultures.png",
+      "bytes": 463825,
+      "sha256": "8ed5ef721082476feec172c9c9523a9b58fa48786c552549cca3c3d6fee269da",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_cultures.png.import",
+      "bytes": 969,
+      "sha256": "6838ccf7839b906455eedd9068de1e7ccaaf6e6e7b6f73385721526c1b101adb",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_laws.png",
+      "bytes": 493775,
+      "sha256": "7440e999b8f502aead9117586b019f394ffa0e93a1c0a5872493bd2d32e30128",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_laws.png.import",
+      "bytes": 957,
+      "sha256": "5d413abf1a94557079c31cc96f1ca48bcbba55393b94e81a386a6bf0910ffb12",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_picker_zoom.png",
+      "bytes": 471175,
+      "sha256": "85165e3d3926eabaa2435a2b5a1148b189933f5e3a414fba5dbb4f5bce7e402a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_picker_zoom.png.import",
+      "bytes": 978,
+      "sha256": "6457ac6c5144c8e715f738ea742fef2a25f25fed6b7dd1a4f7682193a80b1717",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_recommendations.png",
+      "bytes": 321747,
+      "sha256": "6485bf1eba232d7e0fabd23107725caa873b31fbb7ba959c78396cf666e6d1ec",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_recommendations.png.import",
+      "bytes": 990,
+      "sha256": "cbf3f0b647389bb48b9bf52b8588cd7609968e6f7d32b4d10101ef25168ab8b9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_society.png",
+      "bytes": 509176,
+      "sha256": "97062d7e10f00ed45a86ce0062289ecbb205ae0c3313a4c4380180a14a004925",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_society.png.import",
+      "bytes": 966,
+      "sha256": "173493f823308261dbff9856d1a0c4739f254feae95c70bcab3e8412e0b6358f",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v245_world_values.png",
+      "bytes": 479673,
+      "sha256": "a1e1f8b6de7e8cdf542fa01c1f384b769bd6fbfc9f8d1335654dcb1244af0d97",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v245_world_values.png.import",
+      "bytes": 963,
+      "sha256": "8307cc74c75856e695de6a20dcd00a6343ab0b1f8efed489ee06cbd8d7879b5d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_army_box.png",
+      "bytes": 677080,
+      "sha256": "af38631771ac03579041433541022bf3c57fe67b6e6aa5f265fd03de5c9b76d6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_army_box.png.import",
+      "bytes": 968,
+      "sha256": "6874ff3b055ef02765881da9e66c62c44a602426c47940a8c18f25e45d3ed8ed",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_battle.png",
+      "bytes": 462936,
+      "sha256": "1d3b8524520689ab5aeb6a76687775df500f8aba70caca6f7f5fc9b02678f2b3",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_battle.png.import",
+      "bytes": 963,
+      "sha256": "994a88f48820851c8180bdb605c4b35903fb0d33b3af86627d1c5b0850e1eb1d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_battle_marker.png",
+      "bytes": 677080,
+      "sha256": "af38631771ac03579041433541022bf3c57fe67b6e6aa5f265fd03de5c9b76d6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_battle_marker.png.import",
+      "bytes": 984,
+      "sha256": "9caa3ce4ab3a431b994a01b7b07575f855a1e5cd669fe54d10ba54a33cfaebf9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_cultures.png",
+      "bytes": 517035,
+      "sha256": "2b46cbccab337c54581612e0ba488654b30285698adffb74961f095db3d31a28",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_cultures.png.import",
+      "bytes": 969,
+      "sha256": "9c5e7e8644aca2d1d981b86cb25986e49e14e0dd99fa82cba567fddb306300e9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_estates.png",
+      "bytes": 462147,
+      "sha256": "e0abdb872f2ae22d2577d3ba7da4edd5f6c3d30feaefe7ec80f2bd57959b4c9f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_estates.png.import",
+      "bytes": 966,
+      "sha256": "e37ea0370590cb996a498ae7b408ba2639ccf2852f54a547b0a5b0d4f4aea997",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_finance.png",
+      "bytes": 650556,
+      "sha256": "1d05c3b5937f3d0c1ebe4fdcb8d233f6128ee78d8556a503a884f255426759b0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_finance.png.import",
+      "bytes": 966,
+      "sha256": "4fcedeb72058e58d1f1afc3ad6ae8d0f73dce14cad1e056aaa58500436a0068f",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_laws.png",
+      "bytes": 550677,
+      "sha256": "d3879fd409a0f25d3ba9580c362fc60e2a0a6e4cbfbb38435a37b666019b3407",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_laws.png.import",
+      "bytes": 955,
+      "sha256": "d54e9a5ceeeb50e7e4970188ceb764bf0ad16b76df471a77f55808ff20a9dcd2",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_picker_zoom.png",
+      "bytes": 333628,
+      "sha256": "51e1a1761d580d80a7562785e9c02ac596a3e6ee1032a38f4ef3c6ee1ef3a8be",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_picker_zoom.png.import",
+      "bytes": 978,
+      "sha256": "410257cf88086ae3e36df420d81e59d8cf054bc9b23b6f1dc8ae397ca45a9d59",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_recommendations.png",
+      "bytes": 330971,
+      "sha256": "0a73ab49ff3cc2cf35c4e6da9442b2d7bd1309ab66b940830d1440ef66c94e21",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_recommendations.png.import",
+      "bytes": 989,
+      "sha256": "c6524b5d6d21399345b11ce4fb913b7e5bafab290eeed7d5cb43a5f7cb260d11",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_society.png",
+      "bytes": 544678,
+      "sha256": "5f26355ae518767d2775e53623b44832f211e989ac40be1ee3b510d26e6b44be",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_society.png.import",
+      "bytes": 966,
+      "sha256": "f0dec4b688ad7280120688f31c234e01bd10c234761ffc3f261a1a1f9f8fa553",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_japan_values.png",
+      "bytes": 536640,
+      "sha256": "2e2a3e39b55d7df199e2e8b1dcca60096664072665db8d1cb9879d8299238880",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_japan_values.png.import",
+      "bytes": 963,
+      "sha256": "1c21bab1f0e702da6edff447d56b6be69685c9e4491741bbb704326e6892af5e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_army_box.png",
+      "bytes": 692374,
+      "sha256": "7335c627ff94dc44f4542c9975ce1f84dcb6bc180cd06219054c99fc0e6c82fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_army_box.png.import",
+      "bytes": 969,
+      "sha256": "37805882cedd5cabfde94136bac904cb737aac125cef99faeea13af6581285c9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_battle.png",
+      "bytes": 457905,
+      "sha256": "4d4f79af72fbdeb7d3b59f43709b16b6c391a279bcb5f1892fea18b4f7dfc007",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_battle.png.import",
+      "bytes": 963,
+      "sha256": "ef97385e1909d626a0b58fea69a9d20bde76e4c5e178007570e274fd82fd987d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_battle_marker.png",
+      "bytes": 692374,
+      "sha256": "7335c627ff94dc44f4542c9975ce1f84dcb6bc180cd06219054c99fc0e6c82fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_battle_marker.png.import",
+      "bytes": 984,
+      "sha256": "d32ea2e2a579a2aef1de1d3d4bd219e24216e561577cfe5907f59480e55ad903",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_cultures.png",
+      "bytes": 469882,
+      "sha256": "56eddf27be47f171e0bdab30b88e009786ee0594d88e70819f77da98733929ef",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_cultures.png.import",
+      "bytes": 969,
+      "sha256": "1d7d4a4f48a549af2570fe386277badf8528533a6f1f8b6ea3fa524cf21958b8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_estates.png",
+      "bytes": 411644,
+      "sha256": "992b9ef82c52bfe7bb5b0d406a68153aeda05e6b3133a4d30e38b6cfbadcf13a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_estates.png.import",
+      "bytes": 965,
+      "sha256": "c77db1cc3ac7988e86a1befe16a76a4f776adf9f7a7a5171df15de4c4cdd737d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_finance.png",
+      "bytes": 628858,
+      "sha256": "d6f2a9d3319b0e8f82796ad95224a064ab8f40caa1af2ab6d522db26fbac33a1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_finance.png.import",
+      "bytes": 966,
+      "sha256": "60a2a5b76d3de1fbffa29995bec62e98ed2dda39f73ff399d9ebfef72cf3ce40",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_laws.png",
+      "bytes": 499927,
+      "sha256": "a5ba217da9ff32eb493f103ad0a9ff7fcd769f51b7139354a725c5699eec3995",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_laws.png.import",
+      "bytes": 957,
+      "sha256": "fd76f89e8ed8e8b5c2975c79a4fa5bd557632e7f4ab9932990dbde9eeb64ef18",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_picker_zoom.png",
+      "bytes": 472650,
+      "sha256": "25c5c7ae8c79e89844c25dd746241ee1ba98349ca8fb7fb5b1ad4704d865f3dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_picker_zoom.png.import",
+      "bytes": 978,
+      "sha256": "eefa3337814e946991770c0b8925ca25acbb4c9b7813835c6c55a6f0cb4d56f3",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_recommendations.png",
+      "bytes": 323364,
+      "sha256": "9af791f66bcac7775f09d922713f306492a25a5b42942d910e9b996db8dacb3d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_recommendations.png.import",
+      "bytes": 989,
+      "sha256": "bbc880225c7f835a11aa59b8717514a054a3045ff8429dfad4afe7b6725ac988",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_society.png",
+      "bytes": 515115,
+      "sha256": "ba70ce898dd3df46a2d03b73496e58fdf2434132ead7b5ffecf2bb0a972fbd81",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_society.png.import",
+      "bytes": 966,
+      "sha256": "a97b7b194a5a0200bd97b112a3fd589f3943332057d1304c61fa3f4d33614fe4",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v246_world_values.png",
+      "bytes": 486010,
+      "sha256": "683d9e196546051708f7ed0a53c8eb22b8100d557fcaa5c82ba97511a8ae86dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v246_world_values.png.import",
+      "bytes": 963,
+      "sha256": "ab802cad053b89f6fd4b6a784a39097d23411ed2a79359cb365e62d7090c343a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v247_japan_court.png",
+      "bytes": 572601,
+      "sha256": "31f63243c4050a521203fb0ff18a00d7fa4478c00f4cccb8910408c6b28ad71f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v247_japan_court.png.import",
+      "bytes": 960,
+      "sha256": "b22ab98f29f2c7ecc556123455bd031b2c77fa20e430356928c954c9390deace",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v247_lancaster_family.png",
+      "bytes": 369882,
+      "sha256": "db519740d0d14639bdd7778969eec11e30fac7decbf421adfb10b155f8f21e2b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v247_lancaster_family.png.import",
+      "bytes": 975,
+      "sha256": "56fc4954a067202aa2f00b8c7a38f4927538c8e6aea2c409c5a11f9e1181d860",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v248_army_sidebar.png",
+      "bytes": 491804,
+      "sha256": "23b63baa4928b53312e99243e2f8c2f3b8a09be936364faf31210186e1973c2e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v248_army_sidebar.png.import",
+      "bytes": 962,
+      "sha256": "155e5fc371b69121d49d12185d0ae2b4a11f27c034f1b420416fec4d44385491",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v248_government_reforms.png",
+      "bytes": 660909,
+      "sha256": "1f2dc2b588cacb3fe2404593277a1c588d1c705ec3fe1bffb4bc0a2b09d69bd6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v248_government_reforms.png.import",
+      "bytes": 981,
+      "sha256": "ffde85664c8dd298db13f7884a048710e402a2ba620c2d64420738bb2a00c308",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v248_royal_marriage.png",
+      "bytes": 480299,
+      "sha256": "5248a89c12a85a609769164ddb47aed02a518596f9863be8a17e1a740d31bf35",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v248_royal_marriage.png.import",
+      "bytes": 969,
+      "sha256": "2b4f4da37e27c589b59f2cb701dadccc18fe85fc7d3f474db53955b2d03f147e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v248_vegetation_province.png",
+      "bytes": 570413,
+      "sha256": "95b1749a80b1e618410033211b055925793ff24c562d661d512ada23dd8e4dc8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v248_vegetation_province.png.import",
+      "bytes": 984,
+      "sha256": "618a8875eb2301f26b9be09af1067401ecc9d6137c8f3b9090fe03d0d9f27363",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_agent_tasks.png",
+      "bytes": 581676,
+      "sha256": "0a09bf06299d867d498b476334b3a92c65ab9831bb968f870702cb0b336ced0e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_agent_tasks.png.import",
+      "bytes": 960,
+      "sha256": "2e95ddefb6b9208aac22361d15c17602f1a96a8be7b1c29a023e5ec8fcda5246",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_army_sidebar.png",
+      "bytes": 418115,
+      "sha256": "017b9d813b51e6b91bc57315299fbc12fc78be4091b4dd8fc8a6dbeb1368f0d0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_army_sidebar.png.import",
+      "bytes": 962,
+      "sha256": "d169be5a0c35ee6d2c297162012cf20e0e25a3154f49feb08d94075601c75100",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_authority_details.png",
+      "bytes": 566629,
+      "sha256": "7833617981d9903e5c3b870706f9a1af29406bbe6102eed5771f2b8d4951df64",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_authority_details.png.import",
+      "bytes": 978,
+      "sha256": "911d23c3763be597a7ae9626a296b5eea62e0c89621eeb8640aa822d27876346",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_council.png",
+      "bytes": 498726,
+      "sha256": "8686363fb71178397039e683deac10766000a743c429bb56cf650abb0ebfeba1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_council.png.import",
+      "bytes": 947,
+      "sha256": "e4c439e24cdd695fdb2657b7696c45d01e91a1290f9eae13a8fd2569cf31a18c",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_decisions.png",
+      "bytes": 474494,
+      "sha256": "2aa76be996033679ae7f22977b766b75bc02e8ad0423776e4a53eab62abf610d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_decisions.png.import",
+      "bytes": 953,
+      "sha256": "a81ec613b540838e4eb212afaee7d2f14483611bbd15856c3c40799d2a0f1520",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v249_technology.png",
+      "bytes": 453125,
+      "sha256": "45a6ef6dda4e76f7db8a8da6838ddbe9188796e93c4c202269e26d908ef889d1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v249_technology.png.import",
+      "bytes": 957,
+      "sha256": "560b7457e6858f4c4bef3b5c328df8a53f901b9375a4f4fd825b7ccc9cfff5ac",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v250_estates.png",
+      "bytes": 472455,
+      "sha256": "c2deb4c65da49532bd53e4b994d296c2c4a6a2c4cb8871cf3d98604ab6fb214f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v250_estates.png.import",
+      "bytes": 948,
+      "sha256": "80eb5a04d1f59b0a85e7e00769a19597e09ee06d5394cc61f9556cfb99b0a3c0",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v250_impassable_missing_art.png",
+      "bytes": 627297,
+      "sha256": "b10dbc0a2ed05ee2aaa5625d405ff857ac4cb02983d3c335a5e5ce8eb70bae91",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v250_impassable_missing_art.png.import",
+      "bytes": 993,
+      "sha256": "2b6ecbc7a700022e9c62589e55662fcabffaf545e5ff803e687e4a33a2254387",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v252_native.log",
+      "bytes": 27,
+      "sha256": "249e06d62ab152293e68496ce5ed29a273fa1f16ee7285ae3550f25f19a1db26",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v252_ui.log",
+      "bytes": 567,
+      "sha256": "732bd14a2bcdec23ba3260c31765e00fd35e89ff843c361fe4eb8f5c92257402",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v253_import.log",
+      "bytes": 10776,
+      "sha256": "f518f85ceba6c5dec6c7c74cb4140e9704ddcaf0705553f023bc26b741de5e36",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v253_ui.log",
+      "bytes": 568,
+      "sha256": "86cf1979557c23385e187d5d9ab7fabc2e9c13434c617bb4c126b70ba4849a73",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v254_final_ui.log",
+      "bytes": 904,
+      "sha256": "476049f093dff7ec4380e7e84eb2c3263ec051bafa1c5297e5d2b28f805c9c11",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v254_japan_labels_final.log",
+      "bytes": 607,
+      "sha256": "fa7d1e12a84365ddde2ab54529478e3bf3f6bba9fae9b0adb78c3548151c41d4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v254_native.log",
+      "bytes": 185,
+      "sha256": "13fb73ecc7d45159bd23ab6d82e08c2a9c5d5abf89b0ac51995c5b530b696d81",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v255_native.log",
+      "bytes": 43,
+      "sha256": "7f32ac429905241c1aad293770d0e02e5cec01dee6fadafb1ff0b7d6a8cac3dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v255_ui_final.log",
+      "bytes": 576,
+      "sha256": "e1a5f51b22461ae1a90796cd2b7ee609d62098b21d5a367f4d4362e88b98879c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v256_native_final.log",
+      "bytes": 97,
+      "sha256": "ce75b48308dc08546b52daec7f40ff1832426ad23ce8a1913f67f3f103ebf3b2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v256_service_regression.log",
+      "bytes": 43,
+      "sha256": "7f32ac429905241c1aad293770d0e02e5cec01dee6fadafb1ff0b7d6a8cac3dc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v256_ui_final.log",
+      "bytes": 913,
+      "sha256": "819ffbe172fb9f093e72f47af10c1fef49548f5b64e0c94d0eace63f39602f31",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v257_gui_final.log",
+      "bytes": 754,
+      "sha256": "f0f59056cce4743abddeadbf0e841a937ab299dfab7c33b551680f76fff5b1c4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v257_parse_final.log",
+      "bytes": 289,
+      "sha256": "2fd5229a2e1dd86ea2bbb0649fbb8bb9b76880ebf91f9cdb0a1ae9433157baec",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v258_parse.log",
+      "bytes": 289,
+      "sha256": "844f379bb1f4d57e9fc240ffb1f89194e8cca5870077e8df281311bbf5d3353e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v258_picker_before.log",
+      "bytes": 561,
+      "sha256": "ebd214875012caaf24de8ba197db78c3bbd0cfe82e9de9366074970a3dee5958",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v258_picker_final.log",
+      "bytes": 562,
+      "sha256": "64b4b1e823c1977f85564fc57bef2711d39c069c99e81400e8dd050eb42f754e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v258_preview_tests.log",
+      "bytes": 609,
+      "sha256": "008e0ea090b6eeb07b0fce172719a6b666d6a2d08cfb11c0adefc0f524e8b65f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_command_final.log",
+      "bytes": 36,
+      "sha256": "a6fee10f1cc612c6c431d32c8402b4e399785fc4897c9d6ead82994936bb3c9d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_flags_final.log",
+      "bytes": 574,
+      "sha256": "3f02e1057346e087efafa404f4bd625ff6e1016017be67608f2678e3cd87a812",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_gui_final.log",
+      "bytes": 548,
+      "sha256": "0149948e597197d9e1137fd2f6b65c1494ae5bbe2200c72618f5015a9da258a2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_parse_final.log",
+      "bytes": 289,
+      "sha256": "30f01e5ed61a038dcbd6207f15da8b96e4631c0ef37ca8cd33bd89483ebc05e6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_personnel_gui.log",
+      "bytes": 559,
+      "sha256": "13262c941382898513097d406c6a24da229175d065b2d14ccaac9c0ed3a6ca97",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_regression_ronin_court_v255.log",
+      "bytes": 42,
+      "sha256": "bf16d62780453c69bde720ee35a11c77b74dae8e206c080444b0e37db8c003c9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v259_services_acceptance.log",
+      "bytes": 198,
+      "sha256": "5bdedf979af72f65c04e4079e3507cd9431127344dd09716c883a2d6b0b3e91e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v274_decisions.log",
+      "bytes": 1709,
+      "sha256": "b45abd02ef61d16c42a2925f01db43149a5b7dd342b1dace2fa415ade08dd664",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v274_finance_gui.png",
+      "bytes": 400567,
+      "sha256": "6b30bd23d6bb63d35645077c4b05255199087eaa8b7f5b06db0ae159824618ae",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v274_finance_gui.png.import",
+      "bytes": 960,
+      "sha256": "193b6977af1c3bcb515aa8f3d3cff5c8c8e031310198899583fe17f5aeeefb15",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v274_gui.log",
+      "bytes": 949,
+      "sha256": "a3bf3acdc2e8e4b677ab9654ec2966347d7bb42ed92c72187a1ef827dad46ea6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v274_native.log",
+      "bytes": 64,
+      "sha256": "16f90e2beac9a5886a925a4454f221b6ee43fd5cf91679f189723b9d149c33fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v275_build.log",
+      "bytes": 164,
+      "sha256": "a31ae609ec0395821c6ba7dfc0e824f2a3157a91a3df83c4173795f8702f4428",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v275_gui.log",
+      "bytes": 1645,
+      "sha256": "6641c0b1b2c0ac472f530599944b21a72c69c335e6804f2022c66b5b3a13c24d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v275_mandate_gui.png",
+      "bytes": 1415398,
+      "sha256": "98e9e41b63762bd9cc5bcf392c23333fb4d307a9d6e50715bcb9b93edf3b0a62",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v275_mandate_gui.png.import",
+      "bytes": 960,
+      "sha256": "89b4908791f093c146c47f5c34a289b4a01c311a03b5b719a1b2a8ac39aa736a",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v276_build.log",
+      "bytes": 164,
+      "sha256": "a31ae609ec0395821c6ba7dfc0e824f2a3157a91a3df83c4173795f8702f4428",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v276_gui.log",
+      "bytes": 850,
+      "sha256": "7e92bfa0524c226e95ab3c5f9ea04e741d51eaf7a4eb0d41a4959ad27ec371de",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v276_native.log",
+      "bytes": 64,
+      "sha256": "91556e53dcd03d42b1a3cf3bd80f5b0c8379f4a93d540cab5dd69b87b5cb46c1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v276_peace_gui.png",
+      "bytes": 526563,
+      "sha256": "2608242eb12c3e1d195215b8d7608113aa7f8d92f9580e5c5a186ddcb95a26ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v276_peace_gui.png.import",
+      "bytes": 953,
+      "sha256": "3a0e25b3f872fab2cd65b692f685517765d0a483a830ef3fafc47e94949fa53d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v277_autopause_before.log",
+      "bytes": 1122,
+      "sha256": "a246c28064b25dbb17a39063b20df8b94c77ee6196f4dd0a6696fd90fe1d0c90",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v277_autopause_diagnostic.log",
+      "bytes": 1122,
+      "sha256": "a246c28064b25dbb17a39063b20df8b94c77ee6196f4dd0a6696fd90fe1d0c90",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v277_build.log",
+      "bytes": 164,
+      "sha256": "a31ae609ec0395821c6ba7dfc0e824f2a3157a91a3df83c4173795f8702f4428",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v277_campaign_after.log",
+      "bytes": 600,
+      "sha256": "e99fb5a15c691fd41c9ed53606eac83da749ad223f70d5e909f8bc0e0d261127",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v277_native.log",
+      "bytes": 64,
+      "sha256": "dc9253b0b389a1b68d97d7b5d471c8d8d5c8d3e51ca693f4763cc9c7d9832a2b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_agents_gui.png",
+      "bytes": 1394233,
+      "sha256": "758585738a5662e2424329ef602f0e4a78aaaa2aff729e86a6801616ffb7dd1f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_agents_gui.png.import",
+      "bytes": 957,
+      "sha256": "50cae5a585b0b91be73a5e4e3c048386a9ef9478c4ce7afb5cfe0e59edcf2bb8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v278_build.log",
+      "bytes": 164,
+      "sha256": "a31ae609ec0395821c6ba7dfc0e824f2a3157a91a3df83c4173795f8702f4428",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_campaign.log",
+      "bytes": 600,
+      "sha256": "e99fb5a15c691fd41c9ed53606eac83da749ad223f70d5e909f8bc0e0d261127",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_diplomacy_gui.png",
+      "bytes": 809323,
+      "sha256": "852dc57c8aabc45080ee5ac59e3a8d94e3948e08bc1895b7dc8f2f1f9c7453a4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_diplomacy_gui.png.import",
+      "bytes": 966,
+      "sha256": "b045f6c61a915b23e9cdfede8fd0a5ba09f2532571128a1fbcedd16c14ea462d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v278_gui.log",
+      "bytes": 2442,
+      "sha256": "9df09edd9c5586a30c2742258db3ce0b4183ebf9b1173590009510311ee88b36",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_native.log",
+      "bytes": 64,
+      "sha256": "0a03abd17945b4c0aab507bee1c5eb286829d1a7ba46286dfa16997ad2e09cbd",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_parse.log",
+      "bytes": 73,
+      "sha256": "2d853da735d660669568558a6cae955967b83e5ab764d3da37f8ddc29ef34897",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_setup_gui.png",
+      "bytes": 1974137,
+      "sha256": "2549e6cc73692297aeedd64d05f5355108fb9046efd4908228ec700ec6b9815c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v278_setup_gui.png.import",
+      "bytes": 953,
+      "sha256": "84cd6bbc5fadd069062bb8702cedf75e2eecc147bcc0adead9ae6c72aad056d2",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v278_test_build.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_army_gui.png",
+      "bytes": 1824986,
+      "sha256": "ba05417f4dd81d1350a9ea158ead11db09ad35b983474f7ed5b7f3600be7f267",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_army_gui.png.import",
+      "bytes": 951,
+      "sha256": "f32a81bd83108506497cd3991b32a50ca3f9e8a69a2b3d69d7f49d49e1000c43",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v279_build.log",
+      "bytes": 81,
+      "sha256": "776329e0d4720cb6da0562be2d13206df7884129f8a0c1febe1e7bd5cbc6e55e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_campaign.log",
+      "bytes": 558,
+      "sha256": "0d2438bc48de1de06fac3f34582b6f6a901126093be5ffeaf613832fccba1ad7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_campaign_before_contact_fix.log",
+      "bytes": 548,
+      "sha256": "a9d429de185dcfe01b035de4bddd90fc7535374cb60e1f408b5512015e101007",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_estates_gui.png",
+      "bytes": 658190,
+      "sha256": "78b96c466fd0679d3c09fe564a8edf232e212bb5537543c0fd9b1bb962e78209",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_estates_gui.png.import",
+      "bytes": 959,
+      "sha256": "d8879d43d36d43c6d48c17f13948754ec192e1825c10eb6911085fe2e6b79f45",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v279_gui.log",
+      "bytes": 1506,
+      "sha256": "b9e3334ad5cbb1f3cb3a3bf088f4a608a93dbf7803754ed520b4d694e3d64772",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_import.log",
+      "bytes": 5736,
+      "sha256": "7d76ce6646cca61fc421ad46c576bfead6c78eb37fbbbd9331f87f93bbb8bb8f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_map_after.png",
+      "bytes": 1810543,
+      "sha256": "6cf8a0a09b91a3adebee8295d51262b8a423dfcdc718a6d859574afa95528d94",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_map_after.png.import",
+      "bytes": 954,
+      "sha256": "6b12a938d12be4419d95ce4a7ac19a295c21aafcec2d19a03cab4c7f971ead34",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v279_map_before.png",
+      "bytes": 1822304,
+      "sha256": "c745ffbd287ea679513e6322c3ccde81ce3250fcec0e56aea7401b9f579ff246",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_map_before.png.import",
+      "bytes": 957,
+      "sha256": "5a287ce9ba8e348e032ed616aca80749490d12f5b42f53a7299058718c18a5bf",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v279_native.log",
+      "bytes": 31,
+      "sha256": "925fd7486f37d550c61f8a5f22b0263d9f52b16d8e91af58dd17fd6ce94db740",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v279_parse.log",
+      "bytes": 2247,
+      "sha256": "08442b4fd130280702fd46954a51113a6d590e9f15527f74d48ac9b12b32c777",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_build.log",
+      "bytes": 164,
+      "sha256": "5e6088e5dfc02ba0681a5dee45d72db1f329fac975685432151d61212804c187",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_campaign.log",
+      "bytes": 622,
+      "sha256": "d3a5aa0f1717361b27bbe00f303f175a158f51056a817cebf9cbecff1753a2ff",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_compile_test.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_estate_quests_gui.png",
+      "bytes": 739939,
+      "sha256": "c9d8557a0130da8236beb88c8ad50aafc2c3dee4ab3fe55a334bd07eb31eb7db",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_estate_quests_gui.png.import",
+      "bytes": 978,
+      "sha256": "4346beb2e6d85cfb9bf3be1ee0aea4c304ee4bd879202de542f0de071d2bfcb1",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v280_finance_gui.png",
+      "bytes": 821950,
+      "sha256": "f4691951978e20a8a6d34661874cc4acbbede9bcc49f51c7c415e42952a99dea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_finance_gui.png.import",
+      "bytes": 960,
+      "sha256": "d239d69350441d55aa9b3ce832512232226fe03caa29da35d6857a94ac90ff5b",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v280_gui.log",
+      "bytes": 2207,
+      "sha256": "25ee0e79c28527129cf49234e5931ccb993da5bd69ec3fba085668d638ff663c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_native.log",
+      "bytes": 228,
+      "sha256": "769442ad17dac9933a91ecdd9c55c1a9f5c0c48319d6079f65f355c1001e7455",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_parse.log",
+      "bytes": 1057,
+      "sha256": "b6f99b62f421ebd86a9c5bda58030fb282b204fb8720aff3fea0da1826b38163",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_traits_gui.png",
+      "bytes": 726641,
+      "sha256": "af673aa18eb6c2f9ed62f25b7e13909b29946ebf0c6ad1a8463c945a7f286d7f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v280_traits_gui.png.import",
+      "bytes": 956,
+      "sha256": "ff6a642494f8f41faa98b293811ab892f6dc670c0ce4c0fe8a09737a94db037b",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v281_army_gui.png.import",
+      "bytes": 950,
+      "sha256": "da14d28e46b3afa68c0d01f6ce186d53a7f3034dff381fa540b8b5995ef849ff",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v281_capital_gui.png.import",
+      "bytes": 960,
+      "sha256": "ba6dc1f6e5d904dbe21fb7f64cd2ab15fcbdf1939a9ab5fdf3efedfbf8732c84",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v281_mandate_gui.png.import",
+      "bytes": 960,
+      "sha256": "35a25c8718fd166da625df0556a4cac74200ff511dee936e8ecddcd9ef5d4059",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v281_technology_gui.png.import",
+      "bytes": 969,
+      "sha256": "140aef3f4a56a749a0d06bf10a79e04aa2377a30e104ca4e3e16526f29471837",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v282_battle_parse.err",
+      "bytes": 295,
+      "sha256": "9e5f46854d982f180b54bd31ecdfd1bad0b645652cf7d763696763ce42fed3aa",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_battle_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_campaign_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_campaign_console.out",
+      "bytes": 619,
+      "sha256": "6e84507c40ffaeb0127e5334b36980c10a0e1192149bf7b567a4e99b91c0cef8",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_final_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_final_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_gui_console.out",
+      "bytes": 1478,
+      "sha256": "bc3743a50e1ff18b6a9bf8afdc536f38ab176062e9b782aa3851e5dd75dd62b6",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_main_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_main_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_ui_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v282_ui_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_campaign_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_campaign_console.out",
+      "bytes": 380,
+      "sha256": "9b4a16926952f6978643daee8d7534adc74668a716c70f80d158f92e7413327f",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_campaign_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_campaign_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_gui_console.out",
+      "bytes": 1540,
+      "sha256": "b1b588474532718f5ccd7952e488906cde9757ac27e2800e01cfd3efd47fc4d4",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_main_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_main_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_production_probe.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v283_production_probe.out",
+      "bytes": 179,
+      "sha256": "b4de7ec2f179d19f1cc5911b0b9115f52a78c5cf88ee1de7288a81ce23a735e7",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_gui_console.out",
+      "bytes": 2356,
+      "sha256": "635ac11c3d9659d7f17c604496e51fa7af548f8eb8273607d0b6dcccf446902b",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_parse_console.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_parse_console.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_ui_parse_console.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v284_ui_parse_console.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_atlas_console.err",
+      "bytes": 1912,
+      "sha256": "ede176cd1b56e244a1e0bda8b86eacbba650d1bb07f1032d062232a22e5a2725",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_atlas_console.out",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_gui_console.out",
+      "bytes": 2195,
+      "sha256": "16d82395e71270d4239d584c78d31734cd40cde1a352916ddc56e44cbb64ffc5",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_parse_console.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_parse_console.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_ui_parse_console.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v285_ui_parse_console.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v286_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v286_gui_console.out",
+      "bytes": 1416,
+      "sha256": "c2e2f66be4372e41fbdf778e0cf7c204e5c1ec748be1e49b821c37f0cd9b73be",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v287_final_parse.err",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v287_final_parse.out",
+      "bytes": 75,
+      "sha256": "83cf0b082206af2aa236c83064fbcfa76be1e00a4aa3558574b2f65965d9481c",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v287_gui_console.err",
+      "bytes": 125,
+      "sha256": "354f6b41afac0af85c870c4ddfdbe208e44ad5223ae6d89aba867d4090718998",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/v287_gui_console.out",
+      "bytes": 1830,
+      "sha256": "fdcd9417aafd97f3c26095d2d3727cb2a92758287f44609973a6f486defc3748",
+      "reason": "Disposable previous probe executable/raw console capture; acceptance reports retained"
+    },
+    {
+      "path": "reports/VALIDATION_V236.txt",
+      "bytes": 5203,
+      "sha256": "a7694eaa91e05c1dd0746a0160ef7c612de213d788064d0970c2de84ac6c6702",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V237.txt",
+      "bytes": 5678,
+      "sha256": "dbe1332570dcf8c5d8916273f634b912d10662a4502a83a8f7c36d7bf7143b54",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V238.txt",
+      "bytes": 925,
+      "sha256": "69fe734a79400dc94c506f59a58765431172655d892dc320f49a7d0e9bce8d2b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V239.txt",
+      "bytes": 6576,
+      "sha256": "a1630542c1350701aabe72d1d0999354f0d49b022cf5e1809608fea481c5b4aa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V240.txt",
+      "bytes": 6086,
+      "sha256": "99c00748eccafbc70788ea446425b61c64f06f667bfd3f520ec99d708b1f4868",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V241.txt",
+      "bytes": 9774,
+      "sha256": "99d775a0cd2012b33dda03ba7d7702f03f9aadf2caa54cebfe791338e68a5a34",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V242.txt",
+      "bytes": 7017,
+      "sha256": "3eba28e8dede1c1bcb532cea3cc5d6cff8eabe439c007cc76c8b0719ce6aaece",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V243.txt",
+      "bytes": 8544,
+      "sha256": "da254c4f96c6aa066564e179f86524680afe415a35b1ceeb9340bec3f3e7800e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V244.txt",
+      "bytes": 7545,
+      "sha256": "0c103efe7e826e55da5f3cc00ee173f5d106b7ff46422a7286b7dcbdc923d86c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V245.txt",
+      "bytes": 6705,
+      "sha256": "d48396f0c218f57149ab690bfa7308b142060f95e36cd6d9efc973837a1d59b4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V246.txt",
+      "bytes": 7615,
+      "sha256": "a4195b26495cb063179c6df4082824db9a4d6ef81d02988975a78b2403838385",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V247.txt",
+      "bytes": 4059,
+      "sha256": "b7572d8164068488f6c950f7a68c1d5bf9534d1a8bc8947c0bb64a0ceb1ce634",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V248.txt",
+      "bytes": 4663,
+      "sha256": "e8325331bcf8ac9df65283cab2593c304319e168ef127be8733a85b088b492e4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V249.txt",
+      "bytes": 5317,
+      "sha256": "5ad71ad423bbd69ac20ced88a1243baaba0a5112d09405bc79e38ed8fec6bfbe",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V250.txt",
+      "bytes": 4113,
+      "sha256": "62d054aa1c603c5888ef3e0af0a90b3c4dea0230ea672d384916a6430c097e61",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V252.txt",
+      "bytes": 2719,
+      "sha256": "c8bd8ba64eb37461de52245baa2f4fcda9c9188cd8c36adbf081eebfd3a31414",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V253.txt",
+      "bytes": 2949,
+      "sha256": "ec2e9aac1ec36cc20dd9f33186a4272582fe54e5342347c25010d04632f6d738",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V254.txt",
+      "bytes": 4912,
+      "sha256": "ef35b231ea278571c7b62191e10006bb1ea13b47ca13104fb55e268d5f3df755",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V255.txt",
+      "bytes": 4197,
+      "sha256": "ce88f63647409f37ff66eaaac4889d5d77ddc6e9664d1f415db06d705fd70e41",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V256.txt",
+      "bytes": 3503,
+      "sha256": "df578fe37a9ef345f3f6b5ebc79a0fd26a919f7f4506c4e48fe0cfe2d7c92194",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V257.txt",
+      "bytes": 3410,
+      "sha256": "389eb3ee713a8b29e2d6b65c2abe2c86d307ec198fab20d2afcf1d6b3309e9a3",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V258.txt",
+      "bytes": 2970,
+      "sha256": "c02fff0d585ced57b5285d057b56f505b77864e89c4570dc632901dc4e035851",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V259.txt",
+      "bytes": 2915,
+      "sha256": "234e395a55df0de123d1bddf95792657b4b9354bc76b12f112ee3841f8eae884",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V260.txt",
+      "bytes": 4376,
+      "sha256": "0b08c82e911c7737aa829aed7803005560b06ff9ffcdf4a8c9d8732406c14d76",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V261.txt",
+      "bytes": 2491,
+      "sha256": "fc20e9790ed945654b6c772a4759a4c150252dd2eef45ba5c2ee09da383ebc16",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V264.txt",
+      "bytes": 4578,
+      "sha256": "e9a6a75a7a9a29674339d464aabf849823407b753d3f96566e698040e83b9f84",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V265.txt",
+      "bytes": 3061,
+      "sha256": "b8a84aea96102f6d661bc559fc44f2d341f57063a06bb6fc455728812f7c6b17",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V266.txt",
+      "bytes": 2682,
+      "sha256": "4219ae20e16b01e234c8c59066fa01e2223debb0558504efacbc2a002cf919d3",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V267.txt",
+      "bytes": 3210,
+      "sha256": "4855a89a775cf9633e79873ba745e33703e034736774997608031af5855a3bb8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V268.txt",
+      "bytes": 4540,
+      "sha256": "a74a7ba591d9b04d0b17472729c138684552a06d06ba435d905e39e922b70e43",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V269.txt",
+      "bytes": 3025,
+      "sha256": "bea9b2fa93912911e71e6555ab156a43811e84383cb956511c3bfbe939f81450",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V270.txt",
+      "bytes": 4474,
+      "sha256": "b80e0785c0d3abfe7ae7b7fce89bfc2e27ebb87f37840d44e5e4336bf6b4a056",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V271.txt",
+      "bytes": 6393,
+      "sha256": "9d281c20222fbaa98b32a70071482283349577244a56846e6f0af32d5a15c93f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V272.txt",
+      "bytes": 7158,
+      "sha256": "5727a711898e74ab41e00061de16a3cafcd19bf791d2abd38e1121a58be9bfb4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V273.txt",
+      "bytes": 4403,
+      "sha256": "33f34fdea4547d8549b594a808b7b49bf6968640b27b8c7edcddd6afd40fd2ec",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V274.txt",
+      "bytes": 2269,
+      "sha256": "aa3e4d802e6caf8ac385d087a7d836ad8f4eaa7d1397c149d986b35c5a2b0976",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V275.txt",
+      "bytes": 1834,
+      "sha256": "7eeac22e181b817423f67a9da9404a12ebaf38eacf7a08825da24d1b2a3bd61b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V276.txt",
+      "bytes": 2643,
+      "sha256": "08a982b9f57720e846c6fa527b4a24a628db49c7c590e4c59f704ef264676c16",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V277.txt",
+      "bytes": 3205,
+      "sha256": "5d974cc39616a95630a6814e80dbea785344c0033909696c9941a6204b00ddec",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V278.txt",
+      "bytes": 3345,
+      "sha256": "5176e4b50591ac33b6dc11daffdd744d65dbfb6e214d60cd14532ae8203e48fb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V279.txt",
+      "bytes": 3628,
+      "sha256": "3692a4ee4b93d05ae5c8ca08f1288a326e3a97da022fbeb22a0764aa02f5ed4f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/VALIDATION_V280.txt",
+      "bytes": 2516,
+      "sha256": "eca19d1f7e13c5ced33b5a1883922ceee420f96a08e120cf06233a673252e5d5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_political_after.png",
+      "bytes": 1832380,
+      "sha256": "d7842e01b586ecb3181cfe99dbcd87e709e70df9d1293ee389e864222fb5308a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_political_after.png.import",
+      "bytes": 1003,
+      "sha256": "8e88796567bc8a6d4bdd0994d7e9f1e545a3de17390e2f3acf28d3e83cc03d42",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_political_before.png",
+      "bytes": 1832554,
+      "sha256": "10f97c0257bfa4558abd5940c602ad274c5b49bd3d5a09d4ce632c88d2274bdf",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_political_before.png.import",
+      "bytes": 1005,
+      "sha256": "7208dba969814cd8cdcb737364c7beadc163ab9109e1451e0d20a02e143dcf3b",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_religion_after.png",
+      "bytes": 1444095,
+      "sha256": "e2f7eb908425aec849e085709683590608c37e5d1d0fabe265e3e749362c4c32",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_religion_after.png.import",
+      "bytes": 999,
+      "sha256": "c08b06350af689a24157512a7f5d8fca0853f7423026a1b81c937747496ca8d1",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_religion_before.png",
+      "bytes": 272306,
+      "sha256": "238ebfba840e4f32cf0f772451e01d4fffdbbf1587b7f34e284cc91549f11206",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ambient_v257/japan_1400_religion_before.png.import",
+      "bytes": 1003,
+      "sha256": "7398515592389db4ed8b95b908e6d369e337812f509e688cbea258607fca3e5c",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/army_stars.png",
+      "bytes": 1357849,
+      "sha256": "953e084740f5901596409a6df6394c9e74b23be4f533c0588adfacce00ed44b9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/army_stars.png.import",
+      "bytes": 955,
+      "sha256": "0c32ecb7ef1233326123b784b805b635054b8f65916f16df8238c3c12e3ce483",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/estates.png",
+      "bytes": 513505,
+      "sha256": "42afd5de03a49b13cc58d325e1cf25eb56d88b14f4264e782d6d62920baf3631",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/estates.png.import",
+      "bytes": 946,
+      "sha256": "fadb0af2be14abeacffba901ab4eaf25173681e8578fe869c4cca82d5105b40e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/flags_before_after.png",
+      "bytes": 59152,
+      "sha256": "0983d44921dc9f0d419a924b48387c31f728fc831fa6512b40c954b9097f89ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/flags_before_after.png.import",
+      "bytes": 979,
+      "sha256": "4fa559af79afca6b945fe96973994d514b579196aa8c357dbd51780002be4e26",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/imperial_court.png",
+      "bytes": 1038945,
+      "sha256": "65f131a0f27fb94ac5bccc71dcd7dbf3420cf67a9dcd99ebce1e4c25420b9f81",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/imperial_court.png.import",
+      "bytes": 967,
+      "sha256": "04b384610ce497bbffc54108296351d83005dcd10d6f109f90197f87fa0873ea",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/stars_0.png",
+      "bytes": 387,
+      "sha256": "345e10b6a99ee03eac404b2d5a5940f931399a5e5905b16514921e24b7ed6fd6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/stars_0.png.import",
+      "bytes": 946,
+      "sha256": "725b1768adfa3dd34eff653cccdcfeb82db3d0666b1f256ea2990105daea4f86",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/stars_1.png",
+      "bytes": 728,
+      "sha256": "c32bc171df0649022c44854ada06956f97b38b8bb9721440103c4627cadfebae",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/stars_1.png.import",
+      "bytes": 946,
+      "sha256": "76039b95b3ae6e7546f712077247a3aae24d91f4f273c886ec4363d05b7f3fc9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/stars_2.png",
+      "bytes": 1014,
+      "sha256": "cd046ba57767606474cd66865957ac68c87499bfb935e32a4bf556a68ecbe93c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/stars_2.png.import",
+      "bytes": 946,
+      "sha256": "f5e3812d86283fe93c60c78c9c2e4ff2e69815868740cf13ba4df6d050f98eeb",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/command_v259/stars_3.png",
+      "bytes": 1025,
+      "sha256": "8d968e3319b28992e1b5c448e3bd6944fb404760a3820bb95aa568ccc325a924",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/command_v259/stars_3.png.import",
+      "bytes": 946,
+      "sha256": "aba2f999de417ebf1809c29e4a17857c4e0ffd2b78f9cd8f57a705627c20cfc9",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_baikal_january.png",
+      "bytes": 1843118,
+      "sha256": "f8a965bfb4fab585435a3b39d0f04b507b1be227e39f81a1eca96b04283c63eb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_baikal_july.png",
+      "bytes": 1445854,
+      "sha256": "05d8cd29f74b8a1c6b5cac87a36f97dd754449164dfe3baa23b42aae4852c5a1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_lena_january.png",
+      "bytes": 1855600,
+      "sha256": "086fae5be1b7fd2e156e698935d20ecbe88b5529d31a853309e7ee4b237dfb5b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_lena_july.png",
+      "bytes": 1348677,
+      "sha256": "d797f6fcf346e44bcfb3205c4d21ad617f08dae39b8d0401f7b503018d032784",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_lena_july_repeat.png",
+      "bytes": 1348677,
+      "sha256": "d797f6fcf346e44bcfb3205c4d21ad617f08dae39b8d0401f7b503018d032784",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_steppe_january.png",
+      "bytes": 1661322,
+      "sha256": "6253765ae677da1de9ddc661736e4004c44182ef7fda3943bfd0296fb8f4d032",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_steppe_july.png",
+      "bytes": 1431325,
+      "sha256": "b1203f240cbbfb4a9a8838c7f6f4c7f6d4cc01276ed4ff6cac344c9d85977728",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_vitim_january.png",
+      "bytes": 1849798,
+      "sha256": "866f0b90858a4d9116b29a84966bb3c6bbb50a7acad042d93057681327aae67e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/after_vitim_july.png",
+      "bytes": 1315085,
+      "sha256": "6865a87f6032501f5c22766ccc9b646c651f0135007efb168a451c89d5a013aa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_baikal_january.png",
+      "bytes": 1904586,
+      "sha256": "539fcedf302ea2fdecf0a7160b8d7347e8570b4ba9ffa99a9813256b9754a40a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_baikal_july.png",
+      "bytes": 1450340,
+      "sha256": "9951337ab2504a97649f8462cb0b4e88828a3d2d4c991421c22f7bf58a1657ea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_lena_january.png",
+      "bytes": 1898402,
+      "sha256": "b41620d31760ac6af2f879fdea350fd679e8078c4dbef99ae9da42ad5594b785",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_lena_july.png",
+      "bytes": 1391188,
+      "sha256": "b8d4cfa0f2fec86db14f97d192c2e1498caa943e484ee9d973825f1f2c14fa32",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_steppe_january.png",
+      "bytes": 1739563,
+      "sha256": "62e8ecbcc3ae9329d452f70516ca2f0de26c37103968c286bdf4ec6e2189121a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_vitim_january.png",
+      "bytes": 1909505,
+      "sha256": "63e1e8796f79337b2d2cd1297ae37ec8602afcf3d189e21a6dd73587d36c2885",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/before_vitim_july.png",
+      "bytes": 1334904,
+      "sha256": "40e91201375c8b786af189e6009abe615f9b3d2b3f38bb9e113f7da32a97f3ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/neighbour_meshes.png",
+      "bytes": 1348923,
+      "sha256": "e6db8dfd67bcb897d9c7791c74b143c5b68ed0356cd38dc50844107824aa5bd8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/panned_lena_july.png",
+      "bytes": 1342310,
+      "sha256": "14cf9602196527651e5b21e908b8779783b1e7d89ddb25e75fd1563db90c8500",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/protected_mask.png",
+      "bytes": 16818,
+      "sha256": "27b09fd9893433d61c73da8ace4580ed7d0ce75dd6b69b84dec88f1f635d8f16",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/reserved_after.png",
+      "bytes": 1103457,
+      "sha256": "11c332b18013e36d1372b91998f3efed5431552b1974abf4682aa29d30b09a8a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/reserved_before.png",
+      "bytes": 1103457,
+      "sha256": "11c332b18013e36d1372b91998f3efed5431552b1974abf4682aa29d30b09a8a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/continuous_variation_v271/tests.log",
+      "bytes": 317,
+      "sha256": "cf904be24976e604c5ee73079137dd9e7eaedd1193d5ca49bdd61ee65b117ead",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/east_asia_v260/areas_after.png",
+      "bytes": 173429,
+      "sha256": "fb9bb94696c5a2b9250997906e83a6242df66850c63bb9a73d144dd148682d59",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/east_asia_v260/areas_after.png.import",
+      "bytes": 960,
+      "sha256": "8d6e919ce2897b0f7bbecf6e20361cd9fb9f2bc5bbf25a70a64dae1930e984b5",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/east_asia_v260/areas_before.png",
+      "bytes": 105354,
+      "sha256": "bb63e318c2652ca1578b5eb2dd9d2e13cdadaf34de44c49ba2e80896fe86596b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/east_asia_v260/areas_before.png.import",
+      "bytes": 963,
+      "sha256": "6d3ff0a40622361550ef3e512d299c292945507eec6446e9c2f319f37e79a41e",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/east_asia_v260/cultures_after.png",
+      "bytes": 104089,
+      "sha256": "49e851295613acca853060a606a9bc934c8c09b6a435f72fb29015e3bc64c862",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/east_asia_v260/cultures_after.png.import",
+      "bytes": 969,
+      "sha256": "e6696abb8dba1af5bbf7656379d045821c54b95a77c938f7fdac7db0388917af",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/east_asia_v260/cultures_before.png",
+      "bytes": 91566,
+      "sha256": "04f807b8faf51e583f25aba2d09b1088f05972005838c838842457d711db2cc4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/east_asia_v260/cultures_before.png.import",
+      "bytes": 972,
+      "sha256": "dee3b7d75a700a0076836c956e12b4a3ce1a61be1fb5a3fae156d9294546f092",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/english_v267/content_audit.log",
+      "bytes": 413,
+      "sha256": "55dc0f5d91b1f6cd1994e1363d6b149bbfff50e497e542e9ec3599f1c81b3482",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/english_v267/live_ui.log",
+      "bytes": 513,
+      "sha256": "ee7574f4cdca8a3931522a0014128b7855e5a43f85ab4c0679c72c9a9a98643b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/english_v267/text_regression.log",
+      "bytes": 246,
+      "sha256": "89c5017d26681aac3b57001af8292d8e49b8885fef496e75207f179d70b73cb0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/frontier_demographics_v261/native_regions.log",
+      "bytes": 242,
+      "sha256": "a10b8c67f807730c79e284f385a40300b29731e36c5651d3748b830ad74b4ae1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/frontier_demographics_v261/north_before_after.png",
+      "bytes": 100273,
+      "sha256": "c6e894a1112a249e376e41f15a066fe01c57ef65f162f8e177307808783cd0a4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/frontier_demographics_v261/philippines_before_after.png",
+      "bytes": 61136,
+      "sha256": "7d5be8b77ca82d3f5a84adc6f4d90f0c289b5b17715084879c2e584683478a8b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/frontier_demographics_v261/taiwan_before_after.png",
+      "bytes": 59425,
+      "sha256": "ed1866ec8dd2cb62f6f27fe965be6489ce4ee3f3c56562bef08656da2e620379",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/frontier_demographics_v261/vietnam_before_after.png",
+      "bytes": 61030,
+      "sha256": "9a01386c992b2916ebedc55eda9552fd795ce6e83910fd2bde91ff0cff010c2e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/battle_simulator.png",
+      "bytes": 795352,
+      "sha256": "880aa7d8edae78b5a4467b889debb5c25f9729896d321877b635c706f777d690",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/buildings_resource_shortage.png",
+      "bytes": 785699,
+      "sha256": "01d23bcd05295418c7905b2fe6fc4c24b6fc67c8a243aa157a979bc3f820ffc8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/editor_population.png",
+      "bytes": 941806,
+      "sha256": "ba1f12058d51422803b56d11a2e362e2252d01cf95cb9c6e583677d7dfa2d2f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/nation_management.png",
+      "bytes": 696016,
+      "sha256": "5150b6299a31a849e7c36d4ada1341c6538179063e60611f1587fe339c76a75e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/provinces_after.png",
+      "bytes": 1324012,
+      "sha256": "6d37ead029d34a94fa8be4e81ea3767fcf309d12ffec7b0352267b621056dc56",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/provinces_before.png",
+      "bytes": 1419158,
+      "sha256": "31ad5f56e0fbe43c6686606b22e2e0a62fca80c1eab495ccf075a900c65578e5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v252/roads_sidebar.png",
+      "bytes": 788922,
+      "sha256": "0707e5b7e909a9401057849f552fad1e9e931359eda722c7d2afc6bc1ecd0b4d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/country_council.png",
+      "bytes": 677334,
+      "sha256": "a25508e3ce4e183cfcdb763721d3b0cacd6ecb1470d3b3395827fb313def5d4d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/country_court.png",
+      "bytes": 701726,
+      "sha256": "636ad3f328666f402cd156e12a19be49a8641163b080252e739c797e9f633d80",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/country_dynasties.png",
+      "bytes": 693300,
+      "sha256": "0e121e042c7db1156e377491d137e230632ade7fd51a80eff3fec4d089db0a0d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/country_household.png",
+      "bytes": 628095,
+      "sha256": "18376fde4bb65c142c0e688ecac3b0d9496423dde8abce42ab16a20908c9881a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/estate_icons.png",
+      "bytes": 500457,
+      "sha256": "45d91833cfec9ceae461de1eb2ba03fbddb4949f51a4bbf032f63dfd2dbdf73f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/road_maximum.png",
+      "bytes": 1306985,
+      "sha256": "d3fd01b3ed2f11a4788f8e8ec1f1a4d439584862d07abb6e6c99b63c24c2a705",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/road_shortage.png",
+      "bytes": 1307089,
+      "sha256": "c9b01259fb921c72e70a754cd5d5bb26d8815da406be9f7812142e02e2548537",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/sidebar_buildings.png",
+      "bytes": 1302476,
+      "sha256": "8b7e2dddf748b9f7fe02cdd46fb3e7196e264f8a700de11952891981b88e56d2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/sidebar_recruitment.png",
+      "bytes": 1298313,
+      "sha256": "f93c65ca99e6b7c06279882d0da2573587f12e9dd0ec32156884808161515ad1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/sidebar_society.png",
+      "bytes": 1282717,
+      "sha256": "42c7ad0e8023bd7822b276026123b93d6e315275c14a660ab26d00f316ac5463",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/japan_v253/state_road.png",
+      "bytes": 1296759,
+      "sha256": "333db7aca20f0b45e8f6408faa57bb84634a735f67e9c58aae0f5e0fb8fc1be1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_baikal_january.png",
+      "bytes": 1902987,
+      "sha256": "487890d3b58a789e3b8913459cfd98f620094175a812ba63bf8e6dddba6c7ad5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_baikal_july.png",
+      "bytes": 1453645,
+      "sha256": "0603d516a208c144ff1da73eb8aab64dfd95082be692cf95b276d25a796320e0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_lena_january.png",
+      "bytes": 1893421,
+      "sha256": "20b14abdbce7ab7ee3d72163cc62fa86765671d8a5726dd65a109e3646f0a32d",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_lena_july.png",
+      "bytes": 1399495,
+      "sha256": "a4e2000a31f02510d180c1fd688d62e05d96c87f31868ebd8365e64c7aa1eedc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_lena_july_repeat.png",
+      "bytes": 1399495,
+      "sha256": "a4e2000a31f02510d180c1fd688d62e05d96c87f31868ebd8365e64c7aa1eedc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_steppe_january.png",
+      "bytes": 1739563,
+      "sha256": "62e8ecbcc3ae9329d452f70516ca2f0de26c37103968c286bdf4ec6e2189121a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_vitim_january.png",
+      "bytes": 1901035,
+      "sha256": "0cc3894d5066a31094369a865f77b3f0aeb26fb53d1288005d97888321c103e9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/after_vitim_july.png",
+      "bytes": 1335332,
+      "sha256": "0d6f74b2573a9d392ed099c2b2ac5fda40745b695f777f3f5363b38257aec612",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_baikal_january.png",
+      "bytes": 1904586,
+      "sha256": "539fcedf302ea2fdecf0a7160b8d7347e8570b4ba9ffa99a9813256b9754a40a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_baikal_july.png",
+      "bytes": 1450340,
+      "sha256": "9951337ab2504a97649f8462cb0b4e88828a3d2d4c991421c22f7bf58a1657ea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_lena_january.png",
+      "bytes": 1898402,
+      "sha256": "b41620d31760ac6af2f879fdea350fd679e8078c4dbef99ae9da42ad5594b785",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_lena_july.png",
+      "bytes": 1391188,
+      "sha256": "b8d4cfa0f2fec86db14f97d192c2e1498caa943e484ee9d973825f1f2c14fa32",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_steppe_january.png",
+      "bytes": 1739563,
+      "sha256": "62e8ecbcc3ae9329d452f70516ca2f0de26c37103968c286bdf4ec6e2189121a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_vitim_january.png",
+      "bytes": 1909505,
+      "sha256": "63e1e8796f79337b2d2cd1297ae37ec8602afcf3d189e21a6dd73587d36c2885",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/before_vitim_july.png",
+      "bytes": 1334904,
+      "sha256": "40e91201375c8b786af189e6009abe615f9b3d2b3f38bb9e113f7da32a97f3ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/macro_variation_v270/tests.log",
+      "bytes": 672,
+      "sha256": "e1f489a7a320fb3d3255a3ee35010ac4f33cf4dffc01f673d8091394c259cb37",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/after.png",
+      "bytes": 106901,
+      "sha256": "1eb68f47dff7bcf467155150a0c462bb5d3f0d9a7f1b2447debf75c419bdddb4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/before.png",
+      "bytes": 91952,
+      "sha256": "b70f7ef89e50843e0a7333490778ef5bc9097485a143fa73e3382ef708480a1c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/data.log",
+      "bytes": 225,
+      "sha256": "7c2df96c82078b00a37fcef02480060d41c21174937651dfabc88ec3dba37481",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/menu_version.png",
+      "bytes": 2361323,
+      "sha256": "792f5ae09158f710f0ba568f19da483a764bdda619cd39cb7087623eeffc408a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/native.log",
+      "bytes": 190,
+      "sha256": "03ca120c7402b3d77858e60b8928b36a10241b9434909d226c8cdbf453babe84",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/political_after.png",
+      "bytes": 1891300,
+      "sha256": "02f61aabd6479954a7b59c53220b440658f90aac1aefe0ee811978d96b364ba6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/political_before.png",
+      "bytes": 1992723,
+      "sha256": "91f48361f9ee6323bb1983674e8cb57a4e93551d815de87ddd9329c29450b5f7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/map_restore_v272/ui.log",
+      "bytes": 306,
+      "sha256": "3e9cd7bd07a69d51698741e31d8a8d1c326a6aed408e28e044c953948361e3a1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/nation_picker_v258/japan_after.png",
+      "bytes": 1314135,
+      "sha256": "4aed308844708e276b5a7aca5ba43931555b3ff5ebb15735baec65aa282e7140",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/nation_picker_v258/japan_after.png.import",
+      "bytes": 963,
+      "sha256": "3ff12d036fde6a95be0e0d788566d7287421f6a2404a563fd4ad1a2de4e04ef8",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/nation_picker_v258/japan_before.png",
+      "bytes": 1214226,
+      "sha256": "561ffd900908fa9bfea37d5d22a5f7faab6df621aded3ac78e79ca2a4d8f0c4e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/nation_picker_v258/japan_before.png.import",
+      "bytes": 967,
+      "sha256": "daaa7f9886ebaf3a8fdd54f11a54f03812d7e0e4055d0e270b2db0defcf3e2ce",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/regional_density_v264/china_after.png",
+      "bytes": 86987,
+      "sha256": "cb2c471a337deed9e9f97cc20c2d7fba8d3ce0b2dc8453531f725b291d54e12c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/china_before.png",
+      "bytes": 100540,
+      "sha256": "c309f107041fa0e247024e99bde51c8aa250d1966a117b959485de9b817e7555",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/china_comparison.png",
+      "bytes": 149994,
+      "sha256": "6443e4f32307c0e59af25971ea7dbba7cd80714ae81e354a9d5bdd63e054c7a9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/korea_after.png",
+      "bytes": 31416,
+      "sha256": "266e6dedc1739e927ad177e7c225d7cf62da77c686e0eab8161f093d37582731",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/korea_before.png",
+      "bytes": 32872,
+      "sha256": "023aaa6dee502639c429d1d1452a65ebcb6c0fb9dd7a06ec31ae866122e09a0f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/korea_comparison.png",
+      "bytes": 44989,
+      "sha256": "31f62ac09da11de811f4ef51bbbaa2257a2048256480d47d039e8ce77b733d6b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/philippines_after.png",
+      "bytes": 32018,
+      "sha256": "039963752f2deca10dba3357a052bfdf734eb852513e3d9b63a24e3a5391fec2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/philippines_before.png",
+      "bytes": 32666,
+      "sha256": "3c2af030ec3143fe4295db23d13816424d19a6e7c52b84be363cf07aefaaeaaa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/philippines_comparison.png",
+      "bytes": 43305,
+      "sha256": "01852793da5cd7d84e63f2b6e90976d527d473df5874dd2e774464f6409cf7ff",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/seaways_after.png",
+      "bytes": 32955,
+      "sha256": "0b49fc50c412f61e9c0c42f4bfa3a943ac2fc37de902f948c41f400f2cdc015e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/seaways_before.png",
+      "bytes": 19579,
+      "sha256": "ae4f38e7aaabb39caf4b21f73eed229ad75f98a656b180c77b22655138c01ef7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/seaways_comparison.png",
+      "bytes": 47050,
+      "sha256": "f51134ed01490ebe512e4edcf92145d1b2ca134e05a896c871ca0a50895a46e5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/vietnam_after.png",
+      "bytes": 27325,
+      "sha256": "6b8cab6ef6c9480dc755a5f6b10d886867797e648fcb37d9ebae9365ac070afc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/vietnam_before.png",
+      "bytes": 28964,
+      "sha256": "a7b79c89e01f9f17466871378d86817298b585084186fb7e78f1945e876b6d0e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/regional_density_v264/vietnam_comparison.png",
+      "bytes": 39434,
+      "sha256": "42a51d2904a227a2b28117a506c461b0b0e252771dcc3691cdc514f219be0370",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/campaign_checks.log",
+      "bytes": 246,
+      "sha256": "15c1d75cf1fa69697eee0c16b0aa48a308a3031db06b9c5f2780de908e8f7d62",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/data_checks.log",
+      "bytes": 2436,
+      "sha256": "9050605a4064257df47e361704002f72b1f99b212853422e57b4e4b6711dde60",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/east_asia_after.png",
+      "bytes": 93414,
+      "sha256": "6bdd78735ba7ab2b58952407d6db6b5991189297b6b3da8e23d94e046b0005ad",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/east_asia_before.png",
+      "bytes": 84962,
+      "sha256": "87f1ea3444dd21f74035446c291ffae51b63f703aa86c5847d8e9f3978a5ef93",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/gui_checks.log",
+      "bytes": 1936,
+      "sha256": "a4187ac149388ec844f6651f0482fa9da737ce44fc5d992d568d1eaa0c0a20ad",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/inland_borders_gui.png",
+      "bytes": 1895755,
+      "sha256": "ebe1a43873612a9b950c99f2dacbcaf43c6e276257bae4a37897cf6f8c7d1b36",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/mandate_gui.png",
+      "bytes": 1439722,
+      "sha256": "58c7163a603da40086a8848cd87b9ceb29f4c900c2f2210424ba3d7bdc070dcb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/native_build.log",
+      "bytes": 164,
+      "sha256": "a31ae609ec0395821c6ba7dfc0e824f2a3157a91a3df83c4173795f8702f4428",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/native_checks.log",
+      "bytes": 66,
+      "sha256": "bd7586b10fe0c567103d33ac3c9e4670f1ffae4fe3a52a4f94cf197ff36fc194",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/north_pacific_after.png",
+      "bytes": 38739,
+      "sha256": "45354b8c04432387d798b0da764f09bc63d00b979118dd378ecde167b33df284",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/north_pacific_before.png",
+      "bytes": 30840,
+      "sha256": "4f702dc8b94f9d766c2dd9bc61a56a1cb19edda04335fb79930b3b4c02b124b2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/peace_subjects_gui.png",
+      "bytes": 1461642,
+      "sha256": "bc35129e552c75cc8055da58ec72c184dcbc511d1e63fcb8a4c351f71f36e09f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seaways_v273/values_gui.png",
+      "bytes": 1712591,
+      "sha256": "47e61884693642bc1ad6256d0043a7c80537895f2a54e1471274d38293c5fc96",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/actual_ui_comparison.png",
+      "bytes": 2422900,
+      "sha256": "4fb811a34b9c908f426e987bc421788833b3b3678339c451ec94fc32504b1f46",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/after.log",
+      "bytes": 473,
+      "sha256": "1cdf118de5ae4d692f6bc6c43978cd23c21b3fff9825119cb92b4e7970d015b4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/after_japan.png",
+      "bytes": 1996868,
+      "sha256": "516122bd60166b40aa1d9e8fa9d6a1e8f8984765de570ac244c53e4536857d1b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/before.log",
+      "bytes": 473,
+      "sha256": "1cdf118de5ae4d692f6bc6c43978cd23c21b3fff9825119cb92b4e7970d015b4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/before_japan.png",
+      "bytes": 2009972,
+      "sha256": "de13da7f945057d9accb83fd94edfec0123972b24d58e9aa4bfe988dfbca80f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/data.log",
+      "bytes": 805,
+      "sha256": "a9f1f5b3f5e27715d00456f4e57994ef2b8053ffdd8dead447c1ed588aa66119",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/expanded_coast_after.png",
+      "bytes": 71872,
+      "sha256": "f894b9519252d3082b41afa544b3ef45bbb4b90f9bbe8192d7a1c544451dac1c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/expanded_coast_before.png",
+      "bytes": 85965,
+      "sha256": "eafdd0fae3a51b254a5aa9c80031554eaf179c59e3dadfb4952e8cb40169cb01",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/expanded_coast_comparison.png",
+      "bytes": 117867,
+      "sha256": "82c959d2b22cd70bded2e00d9bb5f0bbea92c3e941dbaef95d09df0830707bca",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/japan_after.png",
+      "bytes": 56430,
+      "sha256": "4cc843df109d8fbd500cd3d1d238c18d3e31b4fb052e5b6db8d24550d403b655",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/japan_before.png",
+      "bytes": 72623,
+      "sha256": "920577e2c0ce8e88a8c390b74534fcd43e3f9078ca8ddecb53974fb858d914ce",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/japan_comparison.png",
+      "bytes": 110363,
+      "sha256": "1c8e54c7f2b5d3e8deef264cdd56e462f7858f0c1f0fb8e28c570b9f865a9421",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/merge.log",
+      "bytes": 1860,
+      "sha256": "9bc4bd21b6d93fac4213942f610f4caef6fd08feceb06d2e040d1b86b1729b78",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/native.log",
+      "bytes": 242,
+      "sha256": "636493561ddfa1777670eaf41473925aa811ec8e6d1dcbb4cc14cf487d68ac77",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/seazones_v265/preview.log",
+      "bytes": 160,
+      "sha256": "a561be6d2f5111e611f06a4b8b0038ec713d194f7c9401263e2de5ae3e35dec1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after.log",
+      "bytes": 347,
+      "sha256": "49257e53ca48daee0880b433e601ccb1238d7bc846874f0aec44118e6df0aac6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_baikal_january.png",
+      "bytes": 1933525,
+      "sha256": "70929cdf68015984d31268550f25b5146bd3f79291bc55b3d0a81e251f2c65fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_baikal_july.png",
+      "bytes": 1463135,
+      "sha256": "688911c08113c2240bc9a91d5dc1b83250c6312a8719cbfd8ca0a8aa27175d2f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_lena_january.png",
+      "bytes": 1920640,
+      "sha256": "8d6bf9372954c1829375d32f6b14dabb9f1366ccaf5c4cf877765bb2b1de3b0a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_lena_july.png",
+      "bytes": 1403756,
+      "sha256": "a1759b8ca43d7bd4529b5f91ce37e2ceecfb1804cc9798c644b9a8961d8f04b1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_steppe_january.png",
+      "bytes": 1739564,
+      "sha256": "527aff2597fd53b231cab2a50bf46e522dfff5865185ecea0b7ac2b4c3e487f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_vitim_january.png",
+      "bytes": 1931901,
+      "sha256": "c6aaf4c6e8da8af40acee48e2d0a1ab42140856ce3a7235e944be312bca467fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/after_vitim_july.png",
+      "bytes": 1345879,
+      "sha256": "fbb348339ae15fdb2101943293cb51eb570ed69bfa1cc10a58f78dc4e30e7e98",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/baikal_january_comparison.png",
+      "bytes": 3619263,
+      "sha256": "9cf6906a91891484d8719e97b1af2e3296beb74ea42dff7a07e72970cef4993a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before.log",
+      "bytes": 348,
+      "sha256": "1a37a15c04699f97751a1a152bf9090a591e9d93ad009d04c12cdee78bdc7a25",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_baikal_january.png",
+      "bytes": 2108570,
+      "sha256": "2aac38098e8db5af848beb8fdd556cb9cf3bc332373b35dbd3af5c140a00718a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_baikal_july.png",
+      "bytes": 1485973,
+      "sha256": "466a9c09e3825327a6ecc00dafcb7885cb4ab53bb3669a5a74824ced34f4cd94",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_lena_january.png",
+      "bytes": 2169840,
+      "sha256": "80e05c44df7b62940a95481157922e008608599a05eafb646ba2e2fe3b1c69cb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_lena_july.png",
+      "bytes": 1464249,
+      "sha256": "a2b51f1e8e4a58c578811d066161d714b69a2b4fff83d693ed60104096096436",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_steppe_january.png",
+      "bytes": 1853009,
+      "sha256": "f4cc942957ea08537a92bbf2f562c569473ff7135d28394fcd103e9b7fb37e7a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_steppe_july.png",
+      "bytes": 1445015,
+      "sha256": "df9da1ae9033e23bfcd8bed46263a845cb8c903e9e372a32411e3614da3092b5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_vitim_january.png",
+      "bytes": 2181063,
+      "sha256": "662020c1766049874fcabc41c329c4e84d2fc412d14ee71ee9272bef47509a84",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/before_vitim_july.png",
+      "bytes": 1404937,
+      "sha256": "ccc4011f7e75fe72eddcec0e2214f8207338510ab3c71192d99ea7145c5275ea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/lena_july_comparison.png",
+      "bytes": 2714304,
+      "sha256": "7cc101a76289951cbf673a617c3e783ea55c1956a201ab393dbcdeea63d74208",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/siberian_terrain_v264/pixel_tests.log",
+      "bytes": 649,
+      "sha256": "713d15cae1260a0c81f0d3cec7554ffc0f5a738f9021ec59a818365820695256",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_baikal_january.png",
+      "bytes": 1902645,
+      "sha256": "4d20fbe246e83e25b43192fe26d9c55a8ceef057532660053d09532b2a974e88",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_baikal_july.png",
+      "bytes": 1450320,
+      "sha256": "1a0feaf21559c1fc8dc224eb5750c19b8e831854190996d0b90a4fbf69239f22",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_lena_january.png",
+      "bytes": 1894891,
+      "sha256": "55d516eecb9bbdf65f03f741a08612356b4ede3d5f7f69b6502da543e8ed2653",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_lena_july.png",
+      "bytes": 1392009,
+      "sha256": "79f0bec9724bc8a16b94d66f0323b471f4cf542da966d796fd8132a6c0996a57",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_lena_july_repeat.png",
+      "bytes": 1392009,
+      "sha256": "79f0bec9724bc8a16b94d66f0323b471f4cf542da966d796fd8132a6c0996a57",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_steppe_january.png",
+      "bytes": 1739564,
+      "sha256": "527aff2597fd53b231cab2a50bf46e522dfff5865185ecea0b7ac2b4c3e487f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_vitim_january.png",
+      "bytes": 1905929,
+      "sha256": "37601fa268a879e3b6b253c45a40e26b7b58744144d5d413f34a09df34ec2fc6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/after_vitim_july.png",
+      "bytes": 1333291,
+      "sha256": "188f578998df46f2c3b44beae15aee1add59c445dae2cb6c8af7c4319050ae73",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_baikal_january.png",
+      "bytes": 1904586,
+      "sha256": "539fcedf302ea2fdecf0a7160b8d7347e8570b4ba9ffa99a9813256b9754a40a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_baikal_july.png",
+      "bytes": 1450340,
+      "sha256": "9951337ab2504a97649f8462cb0b4e88828a3d2d4c991421c22f7bf58a1657ea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_lena_january.png",
+      "bytes": 1898402,
+      "sha256": "b41620d31760ac6af2f879fdea350fd679e8078c4dbef99ae9da42ad5594b785",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_lena_july.png",
+      "bytes": 1391188,
+      "sha256": "b8d4cfa0f2fec86db14f97d192c2e1498caa943e484ee9d973825f1f2c14fa32",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_steppe_january.png",
+      "bytes": 1739564,
+      "sha256": "527aff2597fd53b231cab2a50bf46e522dfff5865185ecea0b7ac2b4c3e487f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_vitim_january.png",
+      "bytes": 1909505,
+      "sha256": "63e1e8796f79337b2d2cd1297ae37ec8602afcf3d189e21a6dd73587d36c2885",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/before_vitim_july.png",
+      "bytes": 1334904,
+      "sha256": "40e91201375c8b786af189e6009abe615f9b3d2b3f38bb9e113f7da32a97f3ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/surface_variation_v269/tests.log",
+      "bytes": 533,
+      "sha256": "14b3d8a73cad5692a5cb4f5798a5fe429546963f012b7712bf0f0fc751da0d43",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/japan_1400_areas_after.png",
+      "bytes": 449771,
+      "sha256": "b2047a02ee0e5b8bdf43aaeb14b8e9aa19b10e896e71e9d3b97df9112b810dcf",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/japan_1400_army_sidebar.png",
+      "bytes": 1356061,
+      "sha256": "3121ae2bc40134bfc6a4cd12f6204e5c6109d64788f63b24500ded25068c4c2a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/japan_1400_labels_after.png",
+      "bytes": 1462250,
+      "sha256": "e60b30d0fd9e1f31832e63e2d34e261ffb292b2f923c39ecc541dd8eb926183a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/japan_1400_labels_before.png",
+      "bytes": 1461765,
+      "sha256": "ebec6846933f1e7a874367187c8e8cba7aa00a1e476e215332f67689860019c6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/north_america_army_sidebar.png",
+      "bytes": 734320,
+      "sha256": "3a4f7f1aba419d3d1ae8ccefec11fe8175336a8f3cd1623a616d81627251cdfb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/selection_identity.png",
+      "bytes": 331679,
+      "sha256": "8259e9bc6fe12d3149683ba82ee2b6427a20be3b921ec038379ad1cfd08b7b09",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/white_labels_after.png",
+      "bytes": 3688,
+      "sha256": "98d8fda8ba08dfe7469cacc0234c005066984d9c0f76d70b3e1ec3964607cfa4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/white_labels_before.png",
+      "bytes": 3475,
+      "sha256": "354202ed00f76311d0605851c14249ecafab917a10fa9a2b23bf2788a8cb0519",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/world_1400_army_sidebar.png",
+      "bytes": 586869,
+      "sha256": "934ef21bbdd595e84c1c1a86b0efa66d541e91a413fb2b9522a5efbd11e0b6c6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/north_america_areas_after.png",
+      "bytes": 406154,
+      "sha256": "0fedd89797a9f4324db402969b2a6293fedd3b421af43470b61fdaf93582c315",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/north_america_labels_after.png",
+      "bytes": 901101,
+      "sha256": "cea332446595b38b394f7d7be27f7ffc64ea20b7ccc0b07501be5a817f45733c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/north_america_labels_before.png",
+      "bytes": 893800,
+      "sha256": "1878ad0e459275421ab43b6cdcbd0436b1ba420cd20805e950d0247577e79bbc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/SOURCE.txt",
+      "bytes": 212,
+      "sha256": "d1090b48f51de8d29e355f0e3030275ca8f628fcecedfe49905e5bf6dca459d4",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/world_1400_areas_after.png",
+      "bytes": 584622,
+      "sha256": "14153032e49e9cf0ed30a0812f5aa67fb444784887bef1fd7457d23fd8d56c27",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/world_1400_labels_after.png",
+      "bytes": 747478,
+      "sha256": "9942a79ac3a317c5c44cd638cdace663114f0307e0020f41e4e524d1cc864b8c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v254/baseline/world_1400_labels_before.png",
+      "bytes": 757201,
+      "sha256": "be28449f8b65c5003ef7b53648a9f8515500035dc9cbb19c0cfc53321375f909",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/character_card.png",
+      "bytes": 760341,
+      "sha256": "a1b338a9460840d1b8656769678459b18fd45352f4c0ab3e3ad87e080cbd3dfd",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/character_card.png.import",
+      "bytes": 961,
+      "sha256": "96cc1dce4c11c946331d723afef279ecb6fc4036ebf39097e45f1896d450aea7",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v255/decisions.png",
+      "bytes": 627744,
+      "sha256": "cf9f51ae131059af90d69c7d09dbf28f4a4ddb8d1d5110d8347c60b98d2a83d9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/decisions.png.import",
+      "bytes": 947,
+      "sha256": "ee1259d18e19ca78b8a6b60618e4bd3eb164f676653e08f5d334484ca21e72db",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v255/imperial_court.png",
+      "bytes": 637117,
+      "sha256": "7ed8654b1f94c46e8ea251823a2e6a87f92bd2cee0f3fe575f9886e691eae4a5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/imperial_court.png.import",
+      "bytes": 961,
+      "sha256": "dfc5cb62550a0bf1eae91fb97f4810a835c868630bb2a5602ef11b36d9bf77eb",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v255/province_modifiers.png",
+      "bytes": 1457722,
+      "sha256": "44c0b78c82efed83a3d10046ae7c64ee558392ad300988702c5a1283c945ea48",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/province_modifiers.png.import",
+      "bytes": 974,
+      "sha256": "4be1d95e34f2a234a15067368ade8f73deb6fcabb5c4d0cafbe392711d805654",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v255/ronin_market.png",
+      "bytes": 588426,
+      "sha256": "13cd4f4cd4dac641fcdfb54426263902150c2f2c61f5816a419a97b7a99ef5fa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v255/ronin_market.png.import",
+      "bytes": 956,
+      "sha256": "05f32569d0d6b8861a948548b74328d4ada2cb271b9d43a7598825f54aed28ec",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v256/hungarian_options.png",
+      "bytes": 769617,
+      "sha256": "3f6d6e4d7d054193e4483ef68cf27ce3351b3d3d5f895f05fff48b4d6174c0d8",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v256/hungarian_options.png.import",
+      "bytes": 971,
+      "sha256": "b2b333722324aa1d65655812aee2483d33a4a506addefebefd4fb84fb85727bd",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_card_en.png",
+      "bytes": 617741,
+      "sha256": "79333e1a110b61da24dee5644c739b3d05f0d60ac4a68438dd2b34a428d83fd5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_card_en.png.import",
+      "bytes": 974,
+      "sha256": "7df0580b60830e47dac626d1a30c6b9f84ac1eb40323ffbca19c5e3e0a28a43c",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_card_hu.png",
+      "bytes": 631204,
+      "sha256": "9a2b923c0183acaf6a097ffcd3ab2de27fa81c79f9d8e282eda640196101dce0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_card_hu.png.import",
+      "bytes": 974,
+      "sha256": "09f2e27a0a0c1d53a4eed2d9b62ee5aad4f2ca0a0859da0dec9dc0af134deb7d",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_province_modifiers.png",
+      "bytes": 1331665,
+      "sha256": "b7e4f34bf28fdac43cb75ce4385a6c492177c8375024fde1ae97d1a4f38b009a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/ui_v256/japan_1400_province_modifiers.png.import",
+      "bytes": 1007,
+      "sha256": "8306336e9ef13a972f0241f5da5a37771b01914ad88743304a57b4ed4f7fe3e4",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v260/army_units.png",
+      "bytes": 1217496,
+      "sha256": "0f9f0a085f90b57713914b491ab42915690c86f46179fb2d162cea9860fdd842",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/gui.log",
+      "bytes": 469,
+      "sha256": "f753521c366d37441ef92a23230e3af49a8ecdacfea3e73f56c215233953790c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/imperial_court.png",
+      "bytes": 1576270,
+      "sha256": "e10df5db39273fef8b0c472ede11f70fe1b95868ec987f45ee6028bfa6a08541",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/menu_tooltip.png",
+      "bytes": 1584588,
+      "sha256": "a7ac857d5f940c56a945d02aa1f7f07ccdb386cc48e5843ee15b5919474bac96",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/native.txt",
+      "bytes": 29,
+      "sha256": "d61ab42e73872f9ae48da516f80ebe13834da6788a3fa0b7f4a46fa89dbd39b2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/regions.log",
+      "bytes": 242,
+      "sha256": "a10b8c67f807730c79e284f385a40300b29731e36c5651d3748b830ad74b4ae1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v260/ticks.log",
+      "bytes": 848,
+      "sha256": "ca43897f9e99be680fa4bd17fb8ddf93b03aa62f2712d0869dac591a99b592c6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/army_actions.png",
+      "bytes": 809352,
+      "sha256": "6e074fd4d56d1db5ffc0dfc75664bfc1e3cdc38781de93cc0bf18e03e008eec1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/build.log",
+      "bytes": 164,
+      "sha256": "402bba780d1169b4468ff320cf1af14711f849e77b303126297e6deb8573325f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/campaign.log",
+      "bytes": 343,
+      "sha256": "d9db1b641904d9e2e88c20bce37caf2dd5f78dd6cb86352ad085cab2570c140f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/data.log",
+      "bytes": 1105,
+      "sha256": "d124516a8daa1508893a83fa0c07fdabf3d08ee709867373fb2716e02d8077ac",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/native.log",
+      "bytes": 60,
+      "sha256": "8fa15367b5a6f9fa169bcad9caf73beff4ebe33281d4a1a8478a28348072e62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/siberia_varied.png",
+      "bytes": 2214645,
+      "sha256": "0b392a87f1916ac2f5e4e77475a74cc7980beb6880303a3e47659726a646a983",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/ui.log",
+      "bytes": 469,
+      "sha256": "5dbeac98302bfbcf086e744cc64552375e0e10877d142078883dd435af68a941",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v264_ui/values.png",
+      "bytes": 555774,
+      "sha256": "abc6ea6be62266660a1f6303c3e4a9657a4e2b4876637204f938490cd6156924",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_checks/data.log",
+      "bytes": 470,
+      "sha256": "dc2ea7f29e50ee2dc161dd534ba4af94a6385f99d679a82638685b152678eae7",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_checks/live_ui.log",
+      "bytes": 528,
+      "sha256": "de90fc778d624d6f21cf835cde3817fbe5703f9b1f1967091ffec2377dbe3364",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_checks/month.log",
+      "bytes": 323,
+      "sha256": "8ca8917c67a6327761d219a40e669e4d17554c2994756ee1ee3cdb633e7500f0",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_checks/native.log",
+      "bytes": 235,
+      "sha256": "22300c92ddf9be6d58231b527e806c4547791451a522eff8a08b5b56a56796c2",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_ui/mandate.png",
+      "bytes": 1638507,
+      "sha256": "fca8bf9434793d30796c467dca7835d1ac9c3a0c6c82a959477b192593060dfa",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_ui/mandate.png.import",
+      "bytes": 941,
+      "sha256": "8c7b121e5fd60c90789746082b6029c439de4d80f4e9ebaee1301b160b4b2063",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v268_ui/ports_after.png",
+      "bytes": 1811333,
+      "sha256": "da331569495079bd2f8363207ba7427f56cc0741e150c459e06361add55e949b",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_ui/ports_after.png.import",
+      "bytes": 953,
+      "sha256": "0c60e61a8a5ecbb947cd9c4a0ae55a7ec573b610704519818b95d3a8b6df5ea3",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/v268_ui/ports_before.png",
+      "bytes": 1810414,
+      "sha256": "4642363711e8ef68dc0999747c3df24ab03db25e1706a47abc0b4c7e5f2601bb",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/v268_ui/ports_before.png.import",
+      "bytes": 956,
+      "sha256": "5fb857af40282534270d3a7ae7259fff01e92b245b73280dea3a679c2f3af267",
+      "reason": "Generated Godot report-image import metadata; reports now excluded from asset import"
+    },
+    {
+      "path": "reports/visuals_v266/lena_july_comparison.png",
+      "bytes": 2660379,
+      "sha256": "1c6c67b5514f690308351eda2f13020c340d59dc75f98a81d9183f29425fcf54",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/mine_and_port.png",
+      "bytes": 1948758,
+      "sha256": "997336341fee92e2f4535790147edd36c712790f68e0308a1288a3e422061e33",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/pixels.log",
+      "bytes": 516,
+      "sha256": "0ce8dd1ea65bf68da2ab4695cc3952e6837717d089ebed0b8d54a22e4938d94e",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/port_sites_comparison.png",
+      "bytes": 34960,
+      "sha256": "0e7df91e01d113c4e5cf64d30e663ad2dbef4c717911c30492ff06105dd39c9a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/ui.log",
+      "bytes": 569,
+      "sha256": "0aad90a59a3effb78ef5315b65d2dbee1169bd13f1689c7d05ca49ec4ec9368c",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/vitim_january_comparison.png",
+      "bytes": 3522857,
+      "sha256": "16afc2e07c7f71ecf52e4588f5d9b16b41a9dab6ffa57b83182a6561b649cfe5",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after.log",
+      "bytes": 347,
+      "sha256": "49257e53ca48daee0880b433e601ccb1238d7bc846874f0aec44118e6df0aac6",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_baikal_january.png",
+      "bytes": 1904586,
+      "sha256": "539fcedf302ea2fdecf0a7160b8d7347e8570b4ba9ffa99a9813256b9754a40a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_baikal_july.png",
+      "bytes": 1450340,
+      "sha256": "9951337ab2504a97649f8462cb0b4e88828a3d2d4c991421c22f7bf58a1657ea",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_lena_january.png",
+      "bytes": 1898402,
+      "sha256": "b41620d31760ac6af2f879fdea350fd679e8078c4dbef99ae9da42ad5594b785",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_lena_july.png",
+      "bytes": 1391188,
+      "sha256": "b8d4cfa0f2fec86db14f97d192c2e1498caa943e484ee9d973825f1f2c14fa32",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_steppe_january.png",
+      "bytes": 1739564,
+      "sha256": "527aff2597fd53b231cab2a50bf46e522dfff5865185ecea0b7ac2b4c3e487f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_vitim_january.png",
+      "bytes": 1909505,
+      "sha256": "63e1e8796f79337b2d2cd1297ae37ec8602afcf3d189e21a6dd73587d36c2885",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/after_vitim_july.png",
+      "bytes": 1334904,
+      "sha256": "40e91201375c8b786af189e6009abe615f9b3d2b3f38bb9e113f7da32a97f3ab",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before.log",
+      "bytes": 348,
+      "sha256": "1a37a15c04699f97751a1a152bf9090a591e9d93ad009d04c12cdee78bdc7a25",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_baikal_january.png",
+      "bytes": 1933525,
+      "sha256": "70929cdf68015984d31268550f25b5146bd3f79291bc55b3d0a81e251f2c65fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_baikal_july.png",
+      "bytes": 1463135,
+      "sha256": "688911c08113c2240bc9a91d5dc1b83250c6312a8719cbfd8ca0a8aa27175d2f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_lena_january.png",
+      "bytes": 1920640,
+      "sha256": "8d6bf9372954c1829375d32f6b14dabb9f1366ccaf5c4cf877765bb2b1de3b0a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_lena_july.png",
+      "bytes": 1403756,
+      "sha256": "a1759b8ca43d7bd4529b5f91ce37e2ceecfb1804cc9798c644b9a8961d8f04b1",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_south_control_january.png",
+      "bytes": 1437189,
+      "sha256": "03748bc177fb3255d20bb42ea97b2749d55b7f12ff0cc96324badd519f9cb22a",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_steppe_january.png",
+      "bytes": 1739564,
+      "sha256": "527aff2597fd53b231cab2a50bf46e522dfff5865185ecea0b7ac2b4c3e487f9",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_steppe_july.png",
+      "bytes": 1434702,
+      "sha256": "cc2d1eacd5f5080ec6b331ee53d77f82b800716483da88173b49ef32e2dbc62f",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_vitim_january.png",
+      "bytes": 1931901,
+      "sha256": "c6aaf4c6e8da8af40acee48e2d0a1ab42140856ce3a7235e944be312bca467fc",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "reports/visuals_v266/terrain/before_vitim_july.png",
+      "bytes": 1345879,
+      "sha256": "fbb348339ae15fdb2101943293cb51eb570ed69bfa1cc10a58f78dc4e30e7e98",
+      "reason": "Superseded pre-v281 diagnostic/report artifact; reproducible from Git history/tools"
+    },
+    {
+      "path": "ui/event_clock.gd",
+      "bytes": 1819,
+      "sha256": "50e80bcd79a401515ca54141da9d3fc729b820d9b20bcf67275ecb7217878689",
+      "reason": "Unused event speed-bar component; no source or scene references remain"
+    },
+    {
+      "path": "ui/event_clock.gd.uid",
+      "bytes": 20,
+      "sha256": "0a8b4ecc7470802536290dbd4fe4cc2fd7421a3abae009a629f9e72bd6464e56",
+      "reason": "Unused event speed-bar component; no source or scene references remain"
+    }
+  ]
+}

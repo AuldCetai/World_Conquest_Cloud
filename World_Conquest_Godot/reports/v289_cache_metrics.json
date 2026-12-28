@@ -1,0 +1,6 @@
+{
+  "files_hashed": 20,
+  "scope": "Headless dependency/editor correctness, no render or turn performance acceptance.",
+  "standalone_preflight_ms": 5584.822,
+  "editor_validation_checkpoint_ms": 5293.163
+}

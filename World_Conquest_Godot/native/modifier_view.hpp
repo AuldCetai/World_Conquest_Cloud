@@ -13,6 +13,7 @@ inline json rows(const json& w,const std::string& scope,const std::string& id){
     };
     for(const auto& [key,item]:obj(entity,"modifiers").items())add(key,item,"modifier");
     if(scope=="country"){
+        if(jp_shogunate::holder(w)==id)add("Shogun",{{"effects",{{"yearly_prestige",10},{"yearly_legitimacy",5},{"army_maintenance_pct",-15},{"yearly_infamy",-5}}},{"description","Applies while this nation holds the shogunate."}},"council");
         if(mandate_effects::fraction(w,id)>=0)add("Mandate of Heaven",{{"effects",mandate_effects::view(w,id)},{"description","Scales continuously with the Emperor's current Mandate."}},"council");
         for(const auto& [key,item]:obj(entity,"religious_modifiers").items())add(key,item,"faith");
         for(const auto& [source,items]:obj(entity,"jp_event_modifiers").items())for(const auto& [kind,item]:items.items()){auto row=item;row["name"]=source+" / "+kind;add(source+"/"+kind,row,"event");}

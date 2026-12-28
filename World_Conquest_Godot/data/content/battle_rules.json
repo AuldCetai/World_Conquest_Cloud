@@ -8,10 +8,20 @@
     "reserve_loss": 0.005,
     "rear_shield": 0.12,
     "rear_stress": 0.35,
-    "flank_shock": 0.10,
+    "flank_shock": 0.1,
     "rout_loss": 0.04,
-    "Fire":  { "infantry": 0.78, "cavalry": 0.42, "artillery": 1.55, "matchlock": 1.52 },
-    "Shock": { "infantry": 1.16, "cavalry": 1.65, "artillery": 0.35, "matchlock": 0.82 }
+    "Fire": {
+      "infantry": 0.78,
+      "cavalry": 0.42,
+      "artillery": 1.55,
+      "matchlock": 1.52
+    },
+    "Shock": {
+      "infantry": 1.16,
+      "cavalry": 1.65,
+      "artillery": 0.35,
+      "matchlock": 0.82
+    }
   },
   "front_widths": [
     2,
@@ -71,5 +81,12 @@
       "defense": 1.0,
       "counters": "hold"
     }
+  },
+  "siege": {
+    "phase_days": 7,
+    "unfortified_days": 3,
+    "minimum_men": 1000,
+    "base_progress": 8,
+    "dice_progress": 1.5
   }
 }

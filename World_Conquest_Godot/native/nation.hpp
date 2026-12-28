@@ -238,6 +238,8 @@ inline json nation_toggle_privilege_ready(json& world,const json& rules,const st
     if(!estate->contains("privileges"))(*estate)["privileges"]=json::array();auto& selected=(*estate)["privileges"];
     for(auto it=selected.begin();it!=selected.end();++it)if(str(*it)==privilege){selected.erase(it);return result(true,"Privilege revoked.");}
     if(foreign&&!active_foreign(c,*estate))return result(false,"Restore foreign culture acceptance before granting privileges.");
+    const int limit=std::max(0,4+static_cast<int>(num(c,"estate_privilege_slots_bonus"))+static_cast<int>(num(*estate,"privilege_slots_bonus")));
+    if(selected.size()>=static_cast<std::size_t>(limit))return result(false,"This estate has reached its privilege limit ("+std::to_string(limit)+"). Revoke a privilege first.");
     selected.push_back(privilege);return result(true,"Privilege granted.");
 }
 inline json nation_toggle_privilege(json& world,const json& rules,const std::string& tag,const std::string& estate_name,const std::string& privilege) { nation_initialize(world,rules);return nation_toggle_privilege_ready(world,rules,tag,estate_name,privilege); }

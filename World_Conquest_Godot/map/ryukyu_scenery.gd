@@ -1,4 +1,5 @@
 extends Node2D
+var motion_enabled := true
 ## Static, independently culled batches for the island chain. No simulation or input.
 const DETAIL = preload("res://map/japan_closeup.gd")
 const FOLDER := "res://data/regions/ryukyu/"
@@ -32,7 +33,7 @@ func set_camera(z: float, shift: Vector2, viewport: Vector2, mode: String) -> vo
 	if not _built:
 		_build()
 	modulate.a = smoothstep(2.5,5.75,z)
-	_wildlife.visible = z > 7.
+	_wildlife.visible = motion_enabled and z > 7.
 	_wildlife.modulate.a = smoothstep(7.,13.,z)
 
 func _texture(file: String) -> Texture2D:
@@ -127,3 +128,7 @@ func _build() -> void:
 			flag.material = silk
 			add_child(flag)
 	_layout = {}
+
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if is_instance_valid(_wildlife) and not enabled: _wildlife.hide()

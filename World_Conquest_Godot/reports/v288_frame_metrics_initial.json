@@ -1,0 +1,14 @@
+{
+  "hardware": "Intel Iris Xe",
+  "before": {
+    "frames": 120,
+    "median_ms": 16.721,
+    "p95_ms": 27.083
+  },
+  "after": {
+    "frames": 120,
+    "median_ms": 16.779,
+    "p95_ms": 33.071
+  },
+  "note": "First live run, before final smoke/fishing and clock/test-harness changes. Tail increase is not whole-game acceptance."
+}

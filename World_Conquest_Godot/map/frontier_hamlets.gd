@@ -424,3 +424,6 @@ func _paint(b: Brush, site: Dictionary, status: Array, id: String="") -> void:
 		b.mark(HORSE,Vector2(-.025,.69),.169,-angle,1.,1.,key)
 	elif trade or capital or col==4:
 		b.mark(WALKER,Vector2(.0,.43),.10,-angle,1.,1.,key)
+
+func set_motion_enabled(enabled: bool) -> void:
+	if _ink != null: _ink.set_shader_parameter("motion_enabled", enabled)

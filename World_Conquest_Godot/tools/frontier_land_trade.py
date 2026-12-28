@@ -209,7 +209,7 @@ def main():
         if hashlib.sha256(source).hexdigest() != module['sha256']:
             raise ValueError(f"Stale geometry for {module['id']}")
         geometry = json.loads(source)
-        paths.update(geometry['march_routes'])
+        paths.update(geometry.get('march_routes', {}))
         ferries.update('|'.join(sorted(edge)) for edge in geometry.get('ferries', []))
     tiles = bake(*corridors(world, paths, ferries))
     index, payload = bytearray(), bytearray()
@@ -222,6 +222,8 @@ def main():
     fingerprint = next(r['sha256'] for r in world['region_modules'] if r['id'] == 'frontier')
     header = struct.pack('<8sIII32s', b'WCLAND01', CELL, len(tiles), pad, bytes.fromhex(fingerprint))
     OUTPUT.write_bytes(header + index + payload)
+    from scenery_cache_manifest import refresh
+    refresh(ROOT, ('overland_markets',))
     print(f'{len(tiles)} tiles, {pad} units overlap, {OUTPUT.stat().st_size} bytes')
 
 

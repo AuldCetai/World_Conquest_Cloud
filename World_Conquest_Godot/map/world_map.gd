@@ -20,6 +20,7 @@ signal province_context_requested(province_id: String)
 signal road_context_requested(province_id: String, road_province: String)
 signal province_diplomacy_requested(province_id: String)
 signal battle_selected(province_id: String)
+signal siege_selected(province_id: String)
 signal army_selected(army_id: String)
 signal armies_box_selected(ids: Array[String], additive: bool)
 signal view_changed(zoom_value: float, offset_value: Vector2)
@@ -43,6 +44,7 @@ signal load_failed(message: String)
 		show_preview = enabled
 		if not enabled and _preview != null: _preview.cancel()
 
+var allow_scenery_warnings := false # Editor repair preview only; play remains strict.
 var data: MapData
 var zoom := 1.0
 var offset := Vector2.ZERO
@@ -83,6 +85,7 @@ var _terra_incognita: MeshInstance2D
 var _weather: WeatherLayer
 var _tabletop: TabletopFrame
 var weather_enabled := true
+var visual_effects_enabled := true
 var _preview: PanelContainer
 var _applied_zoom := -1.0
 var _hover_after_pan: Timer
@@ -238,7 +241,7 @@ func _keyboard_pan_allowed() -> bool:
 
 func load_scenario(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> bool:
 	var candidate := MapData.new()
-	if not candidate.load_files(map_path, polygon_path, true, catalog):
+	if not candidate.load_files(map_path, polygon_path, true, catalog, allow_scenery_warnings):
 		var message := "\n".join(candidate.errors)
 		if message.is_empty():
 			message = "The original scenario contains no usable province geometry."
@@ -407,6 +410,9 @@ func _begin_scenario(candidate: MapData) -> void:
 		world.add_child(_merchant_seas)
 		world.move_child(_merchant_seas,atmosphere_layer.get_index()+1)
 		_merchant_seas.setup(data)
+	# Regional towns carry their own road surfaces. Traffic must be above those
+	# ribbons, while remaining below borders, fog and tactical overlays.
+	world.move_child(carts,border_layer.get_index()-1)
 	var clearings := {}
 	if "ryukyu" in _ambient.get("region_ids",[]):
 		_ryukyu = RyukyuScenery.new()
@@ -457,7 +463,7 @@ func _set_scenery_mode(mode: String) -> void:
 	mines.set_camera(zoom, offset, size, mode)
 	mountains.set_camera(zoom, offset, size, mode)
 	countryside.set_camera(zoom, offset, size, mode)
-	carts.set_view(true, zoom, mode)
+	carts.set_view(visual_effects_enabled, zoom, mode)
 	road_layer.set_map_mode(mode)
 	bridge_layer.set_map_mode(mode)
 	harbor_layer.set_map_mode(mode)
@@ -478,12 +484,14 @@ func _balance_atlas(mode: String) -> void:
 		landscape_layer.self_modulate.a = (.84 if mode == "Terrain" else .72) * (1.0 - ink)
 
 func _set_passage_view(mode: String) -> void:
+	for layer in [_ming_water, _merchant_seas, _ryukyu, _korea, _frontier_trade, _frontier_towns]:
+		if is_instance_valid(layer): layer.set_motion_enabled(visual_effects_enabled)
 	if not _japan and _ambient.is_empty(): return
 	if _weather != null: _weather.set_view(zoom,offset,size,mode)
 	if _ryukyu != null: _ryukyu.set_camera(zoom,offset,size,mode)
 	if _korean_fields != null: _korean_fields.set_camera(zoom,offset,size,mode)
 	if _frontier_towns != null: _frontier_towns.set_camera(zoom,offset,size,mode if show_locations else "")
-	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,mode if show_locations else "")
+	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,mode if show_locations and visual_effects_enabled else "")
 	if _frontier_trade != null: _frontier_trade.set_camera(zoom,offset,size,mode)
 	if _ming_relief != null: _ming_relief.set_camera(zoom,offset,size,mode)
 	if _ming_water != null: _ming_water.set_camera(zoom,offset,size,mode if show_locations else "")
@@ -492,6 +500,14 @@ func _set_passage_view(mode: String) -> void:
 	if _groves != null: _groves.set_camera(zoom,offset,size,mode)
 	if _merchant_seas != null: _merchant_seas.set_view(zoom,mode)
 	if _korea != null: _korea.set_camera(zoom,offset,size,mode if show_locations else "")
+	if not visual_effects_enabled:
+		for layer in [_whales, _passage, _frontier_life]:
+			if is_instance_valid(layer):
+				layer.hide()
+				layer.process_mode = Node.PROCESS_MODE_DISABLED
+		return
+	for layer in [_whales, _passage, _frontier_life]:
+		if is_instance_valid(layer): layer.process_mode = Node.PROCESS_MODE_INHERIT
 	if _whales == null:
 		_whales = WhalePod.new()
 		world.add_child(_whales)
@@ -647,6 +663,7 @@ func set_borders_only(enabled: bool) -> void:
 	if not enabled: _hover_after_pan.start()
 
 func set_map_mode(mode: String, values: Dictionary = {}) -> void:
+	mode = preload("res://map/map_modes.gd").canonical(mode)
 	if borders_only: set_borders_only(false)
 	# A daily thematic palette is independent of the scenery and labels.
 	# Updating colours does not require resubmitting the camera to every layer.
@@ -953,6 +970,15 @@ func set_japan_canopy(enabled: bool) -> void:
 	tree_layer.set_canopy(enabled)
 	countryside.set_canopy(enabled)
 
+func set_visual_effects_enabled(enabled: bool) -> void:
+	visual_effects_enabled = enabled
+	if not is_node_ready(): return
+	harbor_layer.set_motion_enabled(enabled)
+	building_layer.set_motion_enabled(enabled)
+	carts.set_view(enabled, zoom, political_layer.mode)
+	atmosphere_layer.set_wave_preview(enabled)
+	_set_passage_view(political_layer.mode)
+
 func set_weather_enabled(active: bool) -> void:
 	weather_enabled = active
 	if _weather != null: _weather.set_enabled(active)
@@ -989,7 +1015,7 @@ func _apply_camera() -> void:
 		_balance_atlas(landscape_layer.mode)
 		road_layer.set_zoom(zoom)
 		bridge_layer.set_zoom(zoom)
-		carts.set_view(true, zoom, landscape_layer.mode)
+		carts.set_view(visual_effects_enabled, zoom, landscape_layer.mode)
 		harbor_layer.set_zoom(zoom)
 		waterworks.set_zoom(zoom)
 		forts.set_view(zoom,show_locations)
@@ -1041,6 +1067,9 @@ func _gui_input(event: InputEvent) -> void:
 						var battle_id: String = overlay_layer.pick_battle(event.position)
 						if not battle_id.is_empty():
 							battle_selected.emit(battle_id); _drag_button = 0; accept_event(); return
+						var siege_id: String = overlay_layer.pick_siege(event.position)
+						if not siege_id.is_empty():
+							siege_selected.emit(siege_id); _drag_button=0; accept_event(); return
 						var army_id: String = overlay_layer.pick_army(event.position)
 						if not army_id.is_empty():
 							army_selected.emit(army_id)

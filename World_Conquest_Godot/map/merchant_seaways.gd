@@ -1,4 +1,5 @@
 extends Node2D
+var motion_enabled := true
 ## Decorative shipping under the campaign fog. All routes, courses and
 ## sailing times are baked offline. There is no per-frame CPU simulation.
 const ART = preload("res://map/merchant_art.gd")
@@ -182,8 +183,13 @@ func set_view(zoom: float, mode: String) -> void:
 		for layer in [ribbons,fleet]: layer.material.set_shader_parameter("view_zoom",zoom)
 		_mode = mode
 		_zoom = zoom
-	fleet.visible = DETAIL.enabled
+	fleet.visible = DETAIL.enabled and motion_enabled
 	ribbons.visible = DETAIL.enabled or chart
 
 func set_preview_clock(seconds: float) -> void:
 	for layer in [ribbons,fleet]: layer.material.set_shader_parameter("clock_override",seconds)
+
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if fleet != null: fleet.visible = DETAIL.enabled and enabled
+	if ribbons != null: ribbons.material.set_shader_parameter("motion_enabled", enabled)

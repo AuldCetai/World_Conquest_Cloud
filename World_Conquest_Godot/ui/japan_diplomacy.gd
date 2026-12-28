@@ -11,7 +11,8 @@ const ACTIONS := {
 	"alliance": ["Offer Alliance","Grant mutual access and allow calls to war."],
 	"end_alliance": ["Dissolve Alliance","Breaking the alliance adds 3 infamy and damages their opinion."],
 	"non_aggression": ["Non-Aggression Pact","Promise peace for 365 days. Breaking the pact costs additional stability."],
-	"access": ["Military Access","Mutual passage for 90 days without a duty to fight."],
+	"access": ["Request Military Access","Request passage through their territory for 90 days."],
+	"purchase_access": ["Purchase Military Access","Offer 50 gold before inflation for 90 days of passage. Money is transferred only if accepted."],
 }
 var app: Control
 var target: String
@@ -381,11 +382,11 @@ func _why(reason: String) -> String:
 func _treaties(data: Dictionary, previous := {}) -> void:
 	var treaties := _sections[0]
 	var allied: bool = app.state.player_tag in data.allies
-	for action: String in ["alliance","end_alliance","non_aggression","access","improve_relations"]:
+	for action: String in ["alliance","end_alliance","non_aggression","access","purchase_access","improve_relations"]:
 		if (action=="end_alliance" and not allied) or (action=="alliance" and allied): continue
 		var quote: Dictionary = data.treaties[action]
 		if previous.get(action) == quote: continue
-		var attempt := action in ["access","alliance","non_aggression"]
+		var attempt := action in ["access","purchase_access","alliance","non_aggression"]
 		var cost := PackedStringArray()
 		if quote.gold > 0: cost.append(_gold(quote.gold))
 		if quote.prestige > 0: cost.append("%s prestige" % str(quote.prestige))

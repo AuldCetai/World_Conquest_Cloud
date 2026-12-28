@@ -1,0 +1,127 @@
+PROJECT SENGOKU v287 - Imperial contests, military access and sieges
+28 December 2026 | Not-main / Japan branch only
+
+Implemented
+Capital emblems remain in the map plane, below sibling management sidebars.
+The actual GUI fixture temporarily reproduces the former z=50 overlap, restores
+the shipped z=0 fix and compares the capital pixel under the province image.
+No province markers are removed from the underlying visible-map collection.
+
+Mandate membership follows the live holder and current tributary contracts.
+Existing Ming-region eligibility remains; foreign tributaries may view the
+court without receiving Emperor-only reform permissions. A claimant keeps
+access through an active Mandate war. Ming's court report uses the live holder,
+household/ruler and capital instead of hardcoded JMNG. Dual Japanese/Chinese
+institution members receive a court-choice window rather than losing access.
+
+Take the Mandate of Heaven CB targets the current Emperor. A tributary may
+challenge its own overlord; other independent CBs remain blocked for subjects.
+It is removed from the defensive side and its tributary contract ends when
+the declaration succeeds. Defensive allies/subjects use existing call rules.
+The peace term costs 90 war score, requires an active Mandate war, a living
+claimant ruler and direct control of the current Emperor's capital. Validation
+precedes mutation. The existing bilateral acceptance/exhaustion/concession
+budget still applies. Commit uses the existing staged transaction: new holder,
+Mandate 75, reforms 0, imperial tributaries rebound, old/new reform effects
+recalculated. It cannot simultaneously make either party a tributary.
+
+All subjects grant movement/supply access to their overlord. Directed access
+grants are separate from existing mutual alliances/legacy access. Diplomacy
+offers Request Military Access or Purchase Military Access for 90 days. A
+purchase quotes 50 gold before inflation and increases acceptance chance;
+money changes hands only after acceptance. Prestige uses existing diplomatic
+costs. Refusals, cooldowns, expiry and player consent use the shared treaty
+pipeline; AI envoys can buy useful wartime corridors while keeping reserves.
+
+Council effects appear first. One Hire random advisor button creates and
+employs a random named specialist (25 gold before inflation, max 3 employed).
+Existing candidates retain Employ/Fire controls. The view refreshes while
+paused; no specialist-hiring button strip or explanatory block remains above.
+Estates show power/loyalty/embellishment/wealth icons in a column immediately
+beside the name, preserving Crown exceptions. A separate privilege chooser is
+always present. Native cap = 4 + country/estate slot bonuses. Laws/reforms can
+provide the country bonus. Existing excess remains visible and revocable;
+UI and direct/native/AI grants obey the same limit.
+
+AI war reviews retain actual allied coalition estimates and add conservative
+reserves for currently uncalled enemy allies. Configurable Kyoto and Mandate
+desire bonuses affect decisions; front priorities also favor those seats.
+AI peace uses the same validated Mandate demand. Shogun effects resolve from
+the live title holder: annual prestige +10, ruler legitimacy +5, infamy -5;
+army maintenance x0.85 in both settlement and Finance quotes. Country modifier
+rows and budget tooltips show the effect. Annual payouts cannot repeat.
+
+The existing occupations resolver is extended, not duplicated. Unfortified
+capture remains 3 days. Forts require 1,000 besiegers; below that progress
+stalls. Seven active days per fortified phase; D10, artillery, leader siege
+skill, supply/blockade, sabotage and Great Wall strength determine progress.
+Same-day replay is prevented. Fort completion changes control only.
+Click an existing siege icon or the province Siege button for a separate
+updating window with flags, progress, duration, supply, roll, phase countdown,
+minimum-manpower explanation and withdrawal for owned attackers. It closes
+when the siege is no longer available. Reports reject hidden sieges and hide
+enemy numbers/composition; withdrawal uses existing army validation.
+
+Daily food consumption, exposure and weather risk remain daily. Each regiment
+accumulates compound attrition risk after it exists; casualties settle once
+per calendar month at 1.25 times that accumulated probability (cap 90%). Battle
+losses reduce the surviving base. Owned-province immunity is retained. Fractional
+loss carries remain authoritative. Fort starvation also settles monthly;
+artillery shots are siege combat and remain daily. Captured/withdrawn/deleted
+sieges retain existing cleanup/peace-repatriation behavior.
+
+Compatibility and geography
+Save envelope world-conquest-godot-1 retained; administrative revision 286 and
+expansion model 1 retained. No new campaign required when upgrading v286.
+New risk/phase fields are optional and initialize as gameplay proceeds; an old
+mid-month save does not retroactively receive a full month of exposure.
+Existing pre-v286 administrative restrictions remain. War rules and battle
+rules are refreshed by the existing restore path. All 157 recorded scenario,
+region and graphics-budget files remain byte-identical to BASELINE_V286.
+No IDs, province count, population, ownership or polygon changes.
+
+Focused checks
+- Production LLVM/MinGW C++20 -O2 -DNDEBUG DLL build: exit 0; no diagnostics.
+  Native port revision 287; DLL 7,304,192 bytes.
+- tools/regression_v287.cpp: 53 native checks, exit 0. Real initialized campaign
+  state with isolated test mutations exercises Mandate access/declaration/
+  transfer/AI offer, allied estimates, directed passage, paid transfer/expiry/
+  affordability, privilege cap and bonuses, annual rewards and Finance cost,
+  phased sieges, fog-safe reports, control-only capture, monthly risk/losses
+  and no duplicate monthly casualty settlement.
+- Godot 4.7.2 Compatibility / Intel Iris Xe, real Main.tscn at 1400x900:
+  tools/regression_ui_v287.gd: 32 checks / 0 failures / process exit 0.
+  Actual expanded-map imperial tributary start, sidebar overlap pixel check,
+  Mandate access/CB options, Council ordering and paused random hire, estate
+  statistics/chooser availability, siege-window layout and hidden numbers,
+  marker signal wiring, real tributary declaration and bilateral Mandate term.
+  Siege-window screenshot is explicitly a synthetic display fixture; the
+  native siege resolver is exercised separately above. It is not evidence
+  of a full manually played campaign siege.
+- Final isolated-profile GDScript main check-only: exit 0. AI registry:
+  98 commands passed, including read-only siege_report. Registry coverage is
+  not a substitute for the behavioral native fixtures.
+- Changed source diff whitespace check passes. The initial QA harness needed
+  corrected private-state access, synchronized military-day fixture values,
+  and a fresh UI node reference after Nation Management rebuilt itself.
+  These were fixture issues; only the final passing runs are acceptance data.
+
+Evidence
+v287_capital_sidebar_before.png / v287_capital_sidebar_after.png
+v287_council_gui.png / v287_estates_gui.png
+v287_siege_layout_gui.png / v287_mandate_terms_gui.png
+Logs: v287_build.log, v287_native_build.log, v287_native.log,
+v287_gui_checks.log, v287_gui_environment.log, v287_final_parse.log,
+v287_ai_registry.log. All paths are under reports/.
+
+Limits
+No full-game tick/turn, pan/zoom latency or GT510 performance benchmark was
+needed or claimed. No graphics budgets or map asset dimensions increased.
+The siege screen uses existing icons/flags and retained labels/progress controls.
+Known environment-only warning: Windows root certificate store unavailable.
+No GDScript/native runtime errors in the completed GUI run.
+The dual-court chooser was added after the live run and passes final script
+validation; its dual-membership interaction has not been manually exercised.
+
+No GitHub upload requested for v287. Unrelated local license changes, imports,
+historical probes and checkpoints are preserved and excluded from the baseline.

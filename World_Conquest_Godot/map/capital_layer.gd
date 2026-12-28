@@ -7,7 +7,8 @@ var drawn_capitals := PackedStringArray()
 func configure(view: Control, catalog) -> void:
 	map_view = view
 	data = catalog
-	z_index = 50
+	# Topmost within the map overlay, below sibling management sidebars.
+	z_index = 0
 	rebuild()
 func rebuild() -> void:
 	seats.clear()

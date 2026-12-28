@@ -11,6 +11,7 @@ var ready_map: WCWorldMap
 var _map_path := ""
 var _polygon_path := ""
 var _modified_at := 0
+var _scenery_manifest_sha := ""
 var _catalog: Dictionary = {}
 var _reader: Thread
 var _budget := LoadBudget.new()
@@ -20,12 +21,19 @@ func start(map_path: String, polygon_path: String, catalog: Dictionary = {}) -> 
 	_polygon_path = polygon_path
 	_modified_at = FileAccess.get_modified_time(map_path)
 	_catalog = catalog
+	_scenery_manifest_sha = FileAccess.get_sha256(preload("res://map/scenery_cache_validator.gd").MANIFEST)
 	running = true
 	_prepare.call_deferred()
 
 func matches(entry: Dictionary) -> bool:
-	return entry.map == _map_path and entry.polygons == _polygon_path \
-		and FileAccess.get_modified_time(_map_path) == _modified_at
+	if entry.map != _map_path or entry.polygons != _polygon_path or FileAccess.get_modified_time(_map_path) != _modified_at:
+		return false
+	if str(entry.get("id", "")) == "japan_1400":
+		var check = preload("res://map/scenery_cache_validator.gd").new()
+		if FileAccess.get_sha256(check.MANIFEST) != _scenery_manifest_sha: return false
+		if not _catalog.has("configuration"): check.prepared_source = _catalog
+		if not check.validate_files().is_empty(): return false
+	return true
 
 func prioritize() -> void:
 	_budget.paced = false

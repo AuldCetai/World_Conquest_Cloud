@@ -1,0 +1,15 @@
+test_failed_embedded_validation_cannot_bless_stale_files (test_scenery_cache_v289.CacheManifestTests.test_failed_embedded_validation_cannot_bless_stale_files) ... ok
+test_hashes_detect_same_size_source_edits (test_scenery_cache_v289.CacheManifestTests.test_hashes_detect_same_size_source_edits) ... ok
+test_manifest_initialization_cannot_overwrite_existing_evidence (test_scenery_cache_v289.CacheManifestTests.test_manifest_initialization_cannot_overwrite_existing_evidence) ... ok
+test_missing_and_corrupt_outputs_are_reported (test_scenery_cache_v289.CacheManifestTests.test_missing_and_corrupt_outputs_are_reported) ... ok
+test_new_dependency_is_not_silently_ignored (test_scenery_cache_v289.CacheManifestTests.test_new_dependency_is_not_silently_ignored) ... ok
+test_only_successfully_rebuilt_group_is_refreshed (test_scenery_cache_v289.CacheManifestTests.test_only_successfully_rebuilt_group_is_refreshed) ... ok
+test_paths_stay_inside_the_product (test_scenery_cache_v289.CacheManifestTests.test_paths_stay_inside_the_product) ... ok
+test_current_production_cache_dependencies (test_scenery_cache_v289.CurrentSceneryTests.test_current_production_cache_dependencies) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 8.996s
+
+OK
+
+Exit: 0

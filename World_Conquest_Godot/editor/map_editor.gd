@@ -9,6 +9,7 @@ signal configuration_saved(path: String)
 signal province_changed(province_id: String)
 
 const MAP_SCENE = preload("res://map/WorldMap.tscn")
+const SceneryCache = preload("res://map/scenery_cache_validator.gd")
 const Metadata = preload("res://editor/metadata_commands.gd")
 const DEFAULT_MAP := "res://data/scenarios/japan_1400/map.json"
 const DEFAULT_POLYGONS := "res://data/scenarios/japan_1400/polygons.json"
@@ -60,6 +61,10 @@ var province_list: ItemList
 var search: LineEdit
 var selection_label: Label
 var status_label: Label
+var scenery_notice: Label
+var scenery_issues: Array[String] = []
+var _scenery_file_issues: Array[String] = []
+var _scenery_authored: Dictionary = {}
 var config_name: LineEdit
 var apply_button: Button
 var undo_button: Button
@@ -313,7 +318,7 @@ func _build_ui() -> void:
 	map_panel.add_child(map_toolbar)
 	_label(map_toolbar, "Map mode")
 	var modes := OptionButton.new()
-	for mode: String in ["Political", "Provinces", "Terrain", "Vegetation", "Religion", "Trade goods", "Areas", "Regions", "Markets", "Roads"]:
+	for mode: String in preload("res://map/map_modes.gd").EDITOR:
 		modes.add_item(mode)
 	modes.item_selected.connect(func(index: int): map_view.set_map_mode(modes.get_item_text(index)))
 	map_toolbar.add_child(modes)
@@ -329,11 +334,16 @@ func _build_ui() -> void:
 	_button(map_toolbar, "Fit map", func(): map_view.fit_map())
 	map_view = MAP_SCENE.instantiate()
 	map_view.name = "EditorMap"
+	map_view.allow_scenery_warnings = true
 	map_view.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_view.custom_minimum_size = Vector2(400, 300)
 	map_panel.add_child(map_view)
 	map_view.province_selected.connect(select_province)
+	scenery_notice = _label(column, "")
+	scenery_notice.name = "SceneryCacheStatus"
+	scenery_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	scenery_notice.hide()
 	status_label = _label(column, "Open an existing scenario or a private configuration.")
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	open_dialog = FileDialog.new()
@@ -421,6 +431,8 @@ func open_scenario(map_path: String, geometry_path: String = "") -> bool:
 	if not map_view.load_scenario(map_path, polygon_source):
 		return _fail("Could not load the original map geometry.")
 	document = candidate
+	_scenery_file_issues.clear()
+	_scenery_authored = map_view.data.scenery_check.authored_document() if SceneryCache.applies(candidate) else {}
 	_area_graph.clear()
 	var catalogs := _read_dictionary("res://editor/reference_catalogs.json")
 	Metadata.ensure_catalogs(document, catalogs.get("maps", {}).get(str(document.get("id", "")), {}))
@@ -441,6 +453,7 @@ func open_scenario(map_path: String, geometry_path: String = "") -> bool:
 	_refresh_list()
 	_set_dirty(false)
 	status_label.text = "%s • %d provinces • original polygons preserved" % [map_path, document["provinces"].size()]
+	_validate_scenery()
 	_update_actions()
 	return true
 
@@ -694,6 +707,7 @@ func apply_changes(id: String, changes: Dictionary) -> Array[String]:
 	return []
 
 func _sync_province(id: String) -> void:
+	_validate_scenery()
 	map_view.data.provinces[id] = document["provinces"][id].duplicate(true)
 	map_view.refresh_after_metadata_edit()
 	var label := _province_label(id)
@@ -762,6 +776,9 @@ func get_configuration() -> Dictionary:
 	result["configuration"] = {"schema": 1, "name": config_name.text.strip_edges(), "source_map": source_map_path,
 		"polygons_path": polygons_path, "render_triangles_path": triangles_path,
 		"saved_at": Time.get_datetime_string_from_system()}
+	if SceneryCache.applies(document):
+		result.configuration["scenery_cache"] = {"schema": 1, "ready": scenery_issues.is_empty(),
+			"issues": scenery_issues.duplicate(), "manifest_sha256": FileAccess.get_sha256(SceneryCache.MANIFEST)}
 	return result
 
 func save_configuration_to(path: String, name: String = "") -> bool:
@@ -790,6 +807,7 @@ func save_configuration_to(path: String, name: String = "") -> bool:
 	var folder_error := DirAccess.make_dir_recursive_absolute(absolute.get_base_dir())
 	if folder_error != OK:
 		return _fail("Could not create the private configuration folder: " + error_string(folder_error))
+	_validate_scenery(true)
 	var temporary := absolute + ".tmp"
 	var file := FileAccess.open(temporary, FileAccess.WRITE)
 	if file == null:
@@ -812,6 +830,10 @@ func play_saved() -> void:
 		var path := configuration_path if not configuration_path.is_empty() else PRIVATE_ROOT.path_join(_slug(config_name.text)).path_join("map.json")
 		if not save_configuration_to(path, config_name.text):
 			return
+	_validate_scenery(true)
+	if not scenery_issues.is_empty():
+		_fail("Scenery must be rebuilt before playing this configuration.\n" + "\n".join(scenery_issues))
+		return
 	launch_configuration_requested.emit(configuration_path, polygons_path)
 
 func _set_dirty(value: bool) -> void:
@@ -830,7 +852,7 @@ func _update_actions() -> void:
 		return
 	undo_button.disabled = undo_stack.is_empty()
 	redo_button.disabled = redo_stack.is_empty()
-	play_button.disabled = document.is_empty()
+	play_button.disabled = document.is_empty() or not scenery_issues.is_empty()
 	apply_button.disabled = selected_id.is_empty()
 
 func _confirm_discard(action: Callable) -> void:
@@ -908,6 +930,7 @@ func _restore_metadata(snapshot: Dictionary) -> void:
 	_sync_metadata()
 
 func _sync_metadata() -> void:
+	_validate_scenery()
 	_updating = true
 	map_view.data.provinces = document["provinces"].duplicate(true)
 	map_view.data.countries = document["countries"].duplicate(true)
@@ -1063,3 +1086,19 @@ func starting_population(province: Dictionary) -> Dictionary:
 func _update_population_total() -> void:
 	if not is_instance_valid(population_total): return
 	population_total.text = "Population: %d (Urban %d / Rural %d)" % [population_fields.urban.value+population_fields.rural.value,population_fields.urban.value,population_fields.rural.value]
+
+func _validate_scenery(recheck_files: bool = false) -> void:
+	scenery_issues.clear()
+	if not SceneryCache.applies(document):
+		if scenery_notice != null: scenery_notice.hide()
+		return
+	if recheck_files:
+		_scenery_file_issues = map_view.data.scenery_check.validate_files()
+	scenery_issues.append_array(_scenery_file_issues)
+	scenery_issues.append_array(SceneryCache.configuration_issues(document, _scenery_authored))
+	if scenery_notice != null:
+		scenery_notice.show()
+		scenery_notice.text = "Scenery caches: ready" if scenery_issues.is_empty() else "Scenery rebuild required - " + scenery_issues[0]
+		scenery_notice.tooltip_text = "Checks run after edits, undo/redo, save and before play. Gameplay-only edits reuse scenery." if scenery_issues.is_empty() else "\n".join(scenery_issues)
+		scenery_notice.add_theme_color_override("font_color", Color("#365743") if scenery_issues.is_empty() else Color("#8b3027"))
+	if play_button != null: play_button.disabled = not scenery_issues.is_empty()

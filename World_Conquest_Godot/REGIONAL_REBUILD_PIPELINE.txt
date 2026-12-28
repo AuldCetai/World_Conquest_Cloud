@@ -1,64 +1,77 @@
-REGIONAL REBUILD PIPELINE - v264 / 22 December 2026
+REGIONAL REBUILD PIPELINE - v289 / 28 December 2026
+Project Sengoku / Not-main only. Offline authored data; never a live save.
 
-Scope: Project Sengoku, Not-main. Do not copy this setup to Office Universalis
-unless explicitly requested. All mutations are offline; never touch live saves.
+1. Snapshot the CURRENT campaign, scenario index, base polygons, all region packs,
+   source scenery tables and affected binary art caches together. Record hashes,
+   counts, population per owner, capitals/markets and administrative membership.
+   Keep snapshots outside the application. Do not mix setup generations.
+2. Select the requested cells. Preserve standard IDs where possible. Natural/jagged
+   shared edges include national borders; use geographical/historical/modern
+   boundaries where applicable. Merge micro cells and disconnected non-island
+   fragments. Preserve the requested count limits, impassable barriers and coast.
+3. Publish one coherent geometry generation: cells/triangles/shared border ledger,
+   location IDs, owner/control/cores/claims, demographics, markets, links, coast/water
+   contacts, capitals and Areas/Regions. Positional binary reference arrays retain
+   repeated IDs after merges; never deduplicate their slots.
+4. Reapply the current administrative and identity policy, not an archived compiler's
+   generated defaults. Areas contain3-5 adjacent provinces and never cross Regions.
+   Frontier identity source: data/regions/frontier/demographics_1400.json.
+   Administrative source: data/regions/frontier/administrative_regions.json.
+   Preserve zero links on impassable land and land-only army movement rules.
+5. Rebind fleet sight cells with tools/remap_fleet_zones.py when coast/IDs change.
+   Preserve sampled sailing geometry/clocks unless the actual shore changed.
+   New shore/physical roads require their region's survey/art baker first; the
+   finishing stage cannot invent reliable new harbors across ocean or cliffs.
+6. Run the visual finishing stage against the FINAL published source hashes:
+    python tools/rebuild_visual_scenery.py --apply --rebind-sites --snapshot <folder>
+   The snapshot must be outside the application and must not overwrite an existing
+   saved file. A dry run omits --apply. Scenery-only refreshes omit --rebind-sites,
+   preserving all existing placements (the v288 update uses this mode).
 
-1. Save campaign, scenario index, all regional packs and flag sources together.
-   This release's input is C:/Riski/backups/province_setup_before_v264.
-   Record input hashes, regional counts, total/per-owner population and anchors.
-2. Select contiguous neighbours in the requested region and owner, protecting
-   capitals, market centres and impassable boundaries. Prefer compact merges of
-   small cells. Reject new holes or disconnected mainland fragments. Preserve
-   survivor IDs and names. Never deduplicate positional road lookup arrays.
-3. tools/regional_density_rebuild.py --apply publishes the v264 density targets
-   and shared coastal network as one coordinated operation. It refuses to run
-   on an already-v264 campaign. It uses Shapely 2.2, NumPy and Pillow, not SciPy.
-   Use the renderer Python environment. Its local checkpoint defaults to
-   .cache/regional_density_v264.json.z; WC_REBUILD_CHECKPOINT can override it.
-   A checkpoint is accepted only when its input campaign hash matches.
-4. Merge population, development, buildings, identity shares, cores and claims;
-   remap references in roads, service sites, events and regional metadata. Keep
-   positional lookup slots, even where several slots now point to one survivor.
-5. Rebuild sea cells from the physical land footprint, including uncharted land;
-   one Arctic zone, coastal bands and nearest-shore island connectors. Discard
-   precision-sized sea scraps. These links support exploration, not army transit.
-6. Node shared borders globally, resolve cross-pack IDs after all packs load,
-   regenerate water meshes and exact hole-preserving WKB audit data. Preserve
-   background textures and existing road/sailing geometry. Rebind fleet sight
-   cells with tools/remap_fleet_zones.py; keep sailing clocks and samples intact.
-7. tools/finalize_density_references.py repairs travel/Area/market references,
-   population profiles, water contacts, hashes and fleet sight metadata. The
-   rebuild calls it automatically. Standalone repair requires --snapshot and
-   the matching --checkpoint; do not combine unrelated setup generations.
-8. Rebuild the selector with tools/prepare_campaign_previews.py --scenario
-   japan_1400 after the final campaign write. Keep the other maps untouched.
-9. Run tools/test_regional_density_v264.py with unittest, compile changed Python,
-   and run the focused native/UI probes. Inspect before/after geometry figures
-   and actual UI captures. Confirm new save/load and rejection of the old map.
-10. Version the campaign's province_setup_revision and project/native revision;
-    update README, CHANGELOG, MEMORY, baseline and validation evidence. Structural
-    ID/count changes require a new campaign. Never silently migrate old saves.
+   The stage builds a presentation-only data/regions/visual_scenery.json sidecar:
+   - rebind existing settlement/fort sites to containing current cells;
+   - retain the largest service site when multiple old sites merge;
+   - bind harbors by their landward connectors, at most one functional port/cell;
+   - clip existing road strips to new cells, retaining normal/arc lookup fields;
+   - bake Chinese cart routes from the ACTUAL rendered road center curves, not
+     straight march paths;96 equal-distance stations, at most384 routes;
+   - recalculate ALL crossed-province sight memberships and route hashes;
+   - rebuild the frontier overland market chart, including seaway-only modules.
+   It does not create/remove simulation buildings, population or military links.
+   Static decorative villages may remain at old valid lots after a merge. The
+   existing region art bakers remain responsible for NEW physical settlements,
+   coastline, terrain and building styles. Do not rerun an old campaign compiler
+   merely to refresh artwork. Source-hash mismatches stop stale scenery loading.
+7. Run python tools/scenery_cache_manifest.py after final source publication.
+   Every registered group must pass; a stale group lists its file and repair tool.
+   Each successful builder refreshes only its own dependency record. Never use
+   initialization or manual hash edits to conceal an obsolete artifact. The
+   --initialize option is only for first registration of verified assets; it
+   refuses to overwrite an existing manifest. Runtime loads enforce the same
+   content hashes and regional coverage, including warmed maps.
+   Refresh selector assets after the final campaign write:
+    python tools/prepare_campaign_previews.py --scenario japan_1400
+   Do not refresh the separate baseline maps without explicit direction.
+8. Check counts/IDs, owner populations, demographics, markets, capitals, links,
+   disconnected fragments, micro cells, coast overlap and complete shared borders.
+   Run focused unittest modules and native/UI probes relevant to the change.
+   Current visual finishing coverage:
+    python -m unittest discover -s tools -p test_visual_scenery_v288.py -v
+   Inspect actual before/after screenshots. Synthetic/offline checks are not whole-
+   campaign performance or GT510 acceptance. Preserve existing graphics budgets.
+9. Structural ID/count/geography changes require a new campaign/setup revision and
+   explicit load rejection/migration handling. Update README, MEMORY, CHANGELOG,
+   current baseline hashes and validation evidence. Visual-only finishing does not
+   alter save schemas or require a new campaign.
 
-Reproducing v264 requires restoring the complete saved pre-v264 setup into an
-isolated checkout first. Do not restore only its campaign JSON over newer packs.
-The saved input contains original SVG references; use their converted PNG masters
-when reproducing with the current PNG-only loaders. The active current setup is
-data/scenarios/japan_1400/campaign_frontier.json plus polygons_current.json and
-the five region_modules. Original polygons/cache files are retained as sources,
-not used as a fallback for the changed map.
+Historical reconstruction tools
+The v264 density compiler is frozen to its saved pre-v264 source and refuses
+published setup revisions>=264. tools/regional_density_rebuild.py now invokes the
+visual stage after finalize_density_references; WC_REBUILD_VISUAL_SNAPSHOT may
+choose its external backup directory. This does NOT make the historical v264
+merge target a general current-world rebuild command. New regional rebuild tools
+must call the same visual finishing stage before selector generation.
 
-Evidence: reports/regional_density_v264/summary.json, province_id_map.csv,
-current_provinces.csv and *_comparison.png. Geometry figures are offline views;
-reports/v264_ui holds actual Windows/OpenGL UI captures and focused logs.
-
-v265 sea-only follow-up
-tools/merge_coastal_seazones.py --apply --snapshot <saved-input-folder> merges
-the v264 coastal cells to 10% within contiguous named marine basins. It preserves
-the Arctic geometry/ID/name and the complete water footprint. It remaps only sea
-references, fishing sites and fleet visibility, reuses all land meshes and removes
-internal sea edges from the existing global ledger. Marine naming guides live in
-data/content/sea_localization.json. tools/draw_seazone_comparison.py --snapshot
-<saved-input-folder> creates before/after geometry figures. Run the focused
-tools/test_seazone_merge_v265.py and actual UI/save-load probes. The published v265
-setup requires a new campaign. Never rerun the v264 compiler on the current map;
-its guard now refuses every published province_setup_revision >=264.
+The v265 sea merger and v273 shared-border tools likewise need matching complete
+saved inputs. Current base geometry remains polygons_current.json plus the
+campaign's region_modules. Keep Legacy and local checkpoints out of release ZIPs.

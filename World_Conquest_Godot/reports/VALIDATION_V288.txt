@@ -1,0 +1,102 @@
+PROJECT SENGOKU v288 - scenery controls, mapmodes and cleanup
+28 December 2026 | Not-main / Japan branch only
+
+Changes
+A shared map/map_modes.gd catalogue supplies campaign/editor/atlas labels and
+ordering. The campaign retains18 modes; the editor has the authored-data subset
+and the atlas keeps four baked palettes. Old Terrain type/Ownership/Connections/
+Trade display requests normalize at the map entry point; no obsolete mode is
+reintroduced in the selector.
+
+Options > Display > Decorative motion is saved locally, independent of weather.
+It hides carts, bird flights, whales, local wildlife, decorative shipping/fishing
+craft and workshop smoke, freezes frontier decorative motion and sea/surf effects,
+while retaining roads, service buildings, ports, trade connections and military
+markers. Hidden bird/whale callbacks stop; camera/mode changes respect the setting.
+Re-enabling reuses retained batches. The simulation save is unchanged by applying it.
+
+China now joins the shared cart batch with384 offline routes (294,912 sample bytes),
+selected deterministically from9,680 valid road segments. Samples follow centerlines
+of actual rendered road ribbons, not straight military march links.96 equal-distance
+stations per route; crossed-province sight membership must ALL be visible. Existing
+Japanese and Korean route samples are unchanged; their animation method is reused.
+The shared East Asian ox-cart/porter sheet is reused, not new authenticated Chinese
+artwork. Cart order now sits above regional road surfaces and below borders/fog.
+
+The visual finishing stage rebinds retained settlements/forts/harbors/road strips
+against final rebuilt cells, preserves five-component normal/arc lookup records,
+keeps one functional harbor per cell, rebuilds Chinese route/sight data and refreshes
+the frontier overland trade chart. It is called by the historical density pipeline
+and documented for future rebuilds. Current scenery-only publication does NOT
+replace any existing static placement; --rebind-sites is used after a geometry
+rebuild. Physical new coast/roads still require the appropriate survey/art baker.
+The v264 compiler remains guarded against running on current campaign data.
+
+Switching through every mapmode exposed an existing stale frontier overland chart.
+The generator assumed all modules had march_routes, failing on the newer seaways
+pack. Missing movement paths now mean an empty collection for those packs. Rebuilt
+chart:43 corridors,546 distinct land links,61 ferry links omitted,108 tiles,
+222,243bytes. Runtime source-hash validation remains strict.
+
+Cleanup
+Removed698 obsolete files /409.56MiB: superseded pre-v281 diagnostic pictures/text,
+report import metadata, temporary probe binaries/raw console captures and the unused
+event speed-bar source/UID. reports/v288_cleanup.json records each path, hash, byte
+size and reason. Retained runtime assets, shared tools, source/reference JSON/CSV,
+local checkpoints and recent v281-v287 validation evidence. README/MEMORY are now
+current English guides rather than accumulating contradictory release instructions;
+CHANGELOG retains recent entries. Reports are excluded from Godot asset importing.
+Historical baseline manifests reference historical artifacts removed by this cleanup;
+BASELINE_V288.json is the current manifest. Historical tracked files remain in Git.
+
+Validation
+- Seven focused unittest cases PASS (tools/test_visual_scenery_v288.py): site/port
+  rebinding, road continuity/normal records, deterministic routes, land/fog membership,
+  binary hash/size/budget guards, real rendered-road alignment and overland fingerprint.
+- Changed Python builders compile. Editor headless check-only exits0.
+  git diff --check passes for changed source paths.
+- Actual Windows Godot4.7.2 Compatibility GUI:57 checks /0 failures, process exit0.
+  Covers current campaign startup, shared selectors, all18 renderer modes, current
+  Markets cache, persisted option, no simulation mutation, retained static sites,
+  re-enable without reload, fog-hidden carts, draw ordering and changed road pixels.
+- Before/after screenshots use the same camera. Chinese instances are masked for
+  before and restored for after; decorative clocks are fixed. They are a controlled
+  rendering comparison, not separate older executable screenshots.
+- The first probe found the stale Markets cache; it was rebuilt and the final pass
+  is clean. A repeat fixture initially inherited the saved off preference; fixture
+  setup now explicitly enables it before testing. No application workaround added.
+- Only stderr: platform root-certificate-store warning, pre-existing environment issue.
+
+Preservation / compatibility
+157 prior scenario/region/graphics-budget file hashes checked:156 identical; the
+only changed existing file is data/regions/frontier/overland.bin (visual cache).
+8,043locations /7,889land /154water /80,970,640population unchanged. Campaign source,
+province polygons, regional geometry, owner/control, IDs, capitals, demographics,
+Areas/Regions, terrain and administrative data are unchanged.
+Native DLL and37 recorded native source hashes match v287. No native rebuild and
+no unrelated native/turn test suite. Display version288, native revision287.
+Save envelope world-conquest-godot-1, expansion model1, province setup273,
+administrative setup286. Existing v286/v287 saves remain supported; no new campaign.
+
+Performance evidence and limits
+Intel Iris Xe /1400x900 paused close-up,120 frame intervals each, fixed decorative
+clocks. The SAME2628-instance cart batch is alpha-masked/visible, with one cart load.
+Final sample masked median 16.651ms /p95 33.953ms;
+visible median 16.740ms /p95 23.190ms.
+Earlier short samples had higher visible tail latency; the first is retained in
+v288_frame_metrics_initial.json. This variability is NOT evidence of a speedup or
+whole-game non-regression. Alpha masking retains GPU vertex work, so it is not a
+v287-v288 workload benchmark. No GT510 acceptance or long-session/turn claim.
+Route limits remain below the existing4096-row loader cap; graphics budgets unchanged.
+
+Further development options (not implemented)
+1. Incremental scenery dependency manifests and preflight checks, rebuilding only
+   affected regional caches after edits; extend to fleet, road/site and preview data.
+2. Low/medium/high ambient-density presets with region visibility and instance limits,
+   measured on the target GT510 before increasing scenic coverage.
+3. Distinct Chinese caravan art and regional cargo/seasonal variants, still using
+   shared atlases and fixed road samples rather than per-cart simulation actors.
+4. Extend the finishing-stage fixtures to coastline resurvey/new-settlement outputs
+   from each regional art baker, with seam and service-footprint comparisons.
+
+Not committed or uploaded. Preserve the earlier local v287 gameplay changes.

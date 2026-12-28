@@ -200,6 +200,8 @@ def main():
     metadata['road_count']=len(roads['edges'])
     metadata['point_count']=sum(len(e['points']) for e in roads['edges'])
     (SCENARIO/'road_provinces.json').write_text(json.dumps(metadata,indent=2)+'\n')
+    from scenery_cache_manifest import refresh
+    refresh(ROOT, ('japan_roads',))
     print(json.dumps({'bytes':len(binary),'meshes':meshes,'provinces':len(ids)}))
 
 

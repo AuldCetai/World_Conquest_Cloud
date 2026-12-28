@@ -993,7 +993,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     income*=stability<25?.90:stability>=80?1.05:1.;income*=num(country,"law_income_multiplier",1.)*num(country,"advisor_income_multiplier",1.);
     if(military_upkeep<0) military_upkeep=economy_military_upkeep(world,tag);
     military_upkeep*=std::max(0.,1.+num(tech,"army_upkeep_pct")*.01);
-    double cost=num(base,"cost")+military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.);
+    double cost=num(base,"cost")+military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.)*(jp_shogunate::holder(world)==tag?.85:1.);
     int count = owned ? static_cast<int>(owned->size()) : 0;
     if (!owned) for (const auto& p : object(world,"provinces")) if (owner(p)==tag) ++count;
     cost+=(budget("diplomatic",25.)+budget("cultural",25.))*std::max(1,count)/250.;
@@ -1018,9 +1018,9 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     // Only the Finance query requests descriptive line items. Daily/monthly
     // settlement keeps its existing allocation cost and authoritative formulas.
     if(budget_details){
-        const double army=military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.);
+        const double army=military_upkeep*(.25+budget("army_maintenance",75.)/100.)*num(country,"law_army_upkeep_multiplier",1.)*num(country,"advisor_army_upkeep_multiplier",1.)*(jp_shogunate::holder(world)==tag?.85:1.);
         result["budget_lines"]={
-            {"army_maintenance",{{"amount",economy_money(state_finance::price(world,tag,army))},{"regiment_upkeep",military_upkeep},{"funding_multiplier",.25+budget("army_maintenance",75.)/100.},{"law_multiplier",num(country,"law_army_upkeep_multiplier",1.)},{"advisor_multiplier",num(country,"advisor_army_upkeep_multiplier",1.)}}},
+            {"army_maintenance",{{"amount",economy_money(state_finance::price(world,tag,army))},{"regiment_upkeep",military_upkeep},{"funding_multiplier",.25+budget("army_maintenance",75.)/100.},{"law_multiplier",num(country,"law_army_upkeep_multiplier",1.)},{"advisor_multiplier",num(country,"advisor_army_upkeep_multiplier",1.)},{"shogun_multiplier",jp_shogunate::holder(world)==tag?.85:1.}}},
             {"cultural",{{"amount",economy_money(state_finance::price(world,tag,budget("cultural",25.)*std::max(1,count)/250.))}}},
             {"diplomatic",{{"amount",economy_money(state_finance::price(world,tag,budget("diplomatic",25.)*std::max(1,count)/250.))}}},
             {"development",{{"amount",0.}}},

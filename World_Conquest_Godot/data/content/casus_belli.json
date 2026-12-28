@@ -45,6 +45,14 @@
         "battles"
       ],
       "description": "Unjustified aggression, with a larger stability cost."
+    },
+    "take_mandate": {
+      "name": "Take the Mandate of Heaven",
+      "stability_extra": 0,
+      "goals": [
+        "capital"
+      ],
+      "description": "Seize the current Emperor's capital, then demand the Mandate for 90 war score."
     }
   },
   "ai": {
@@ -56,7 +64,10 @@
     "stability_weight": 0.25,
     "exhaustion_weight": 0.4,
     "existing_war_weight": 0.45,
-    "ally_accept_score": 20
+    "ally_accept_score": 20,
+    "kyoto_desire": 0.8,
+    "mandate_desire": 1.0,
+    "uncalled_enemy_ally_risk": 0.35
   },
   "objective_scoring": {
     "monthly_gain": 2.0,

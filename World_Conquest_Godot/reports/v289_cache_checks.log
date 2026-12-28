@@ -1,0 +1,31 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+PASS Fresh dependency fixture passes
+PASS Same-size edit invalidates every dependent group
+PASS Preflight supplies repair instructions
+PASS Map loader rejects stale dependencies
+PASS Rejected load does not allocate province geometry
+PASS Missing output is reported
+PASS Restoring matching bytes clears the warning
+PASS Incomplete dependency coverage is rejected
+PASS New region cannot escape cache dependency coverage
+PASS Current production caches pass
+PASS Changed cache generation invalidates warmed map
+PASS Unchanged cache generation can reuse warmed map
+PASS Ownership/population/naming edits reuse scenery
+PASS Terrain edit requires scenery rebuild
+PASS Market edit invalidates trade scenery
+PASS Editor opens the maintained campaign
+PASS Editor shows ready cache status
+PASS Applying terrain edit immediately updates cache status
+PASS Play is disabled while private scenery is stale
+PASS Undo restores cache readiness
+PASS Redo restores the warning
+PASS Stale private edits can be saved for later repair
+PASS Private save includes honest cache readiness
+PASS Direct load cannot bypass private scenery validation
+PASS Programmatic play cannot bypass the stale-cache guard
+PASS Gameplay-only editor edit remains playable
+PASS Known file failures survive later metadata edits
+PASS Successful file recheck can clear persistent warnings
+v289 cache/editor: 28 checks; 0 failures

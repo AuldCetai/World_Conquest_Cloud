@@ -676,3 +676,10 @@ static func smooth_route(points: PackedVector2Array) -> PackedVector2Array:
 			var t:=step/8.0
 			result.append(before*(1-t)*(1-t)+corner*2*(1-t)*t+after*t*t)
 	result.append(points[-1]);return result
+
+func pick_siege(point: Vector2) -> String:
+	for pin: Dictionary in tactical_records:
+		var id:=str(pin.get("province",""))
+		if pin.get("kind")!="siege" or not data.centers.has(id) or int(data.visibility.get(id,0))<2:continue
+		if point.distance_to(_point(id)+Vector2(14,-12))<=12:return id
+	return ""

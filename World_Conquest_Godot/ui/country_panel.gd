@@ -63,6 +63,7 @@ func configure(host: Control) -> void:
 		var effects:=preload("res://ui/japan_council_effects.gd").new()
 		effects.name="CouncilEffects"
 		effects_page.add_child(effects)
+		effects_page.move_child(effects,0)
 		effects.configure(host)
 		var ledger:=preload("res://ui/japan_clan.gd").new()
 		dynasties.add_child(ledger)

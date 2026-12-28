@@ -1,0 +1,12 @@
+{
+  "shoulders": {
+    "same_rendered_triangles_with_uv_rounding_1e_9": true,
+    "same_positions": true,
+    "max_record_delta": 3.552713678800501e-15
+  },
+  "surface": {
+    "same_rendered_triangles_with_uv_rounding_1e_9": true,
+    "same_positions": true,
+    "max_record_delta": 3.552713678800501e-15
+  }
+}

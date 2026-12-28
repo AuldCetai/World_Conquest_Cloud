@@ -18,7 +18,7 @@ inline json diplomacy_view(const json& world,const std::string& viewer,const std
         if(viewer!=tag){
             out["their_opinion"]=clan_opinion_view(world,tag,viewer);
             out["our_opinion"]=clan_opinion_view(world,viewer,tag);
-            for(const auto action:{"improve_relations","alliance","end_alliance","access","non_aggression"})
+            for(const auto action:{"improve_relations","alliance","end_alliance","access","purchase_access","non_aggression"})
                 out["treaties"][action]=clan_treaty_preview(world,viewer,tag,action);
         }
     }

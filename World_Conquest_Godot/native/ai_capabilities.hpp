@@ -24,7 +24,7 @@ inline json ai_diplomatic_answer(json& w,int option){
         if(war(w,actor,player)||!w["countries"].contains(actor))return result(false,"The proposed agreement is no longer valid.");
         const auto cost=state_finance::power(w,actor,systems::diplomatic_cost(w,action));if(real(w["countries"][actor],"prestige")<cost){pending.erase(pending.begin());return result(true,"The sender can no longer afford this agreement.");}
         systems::reputation(w,actor,-cost,0);auto& rel=w["military"]["relations"][pair(actor,player)];
-        if(action=="alliance")rel["status"]="alliance";else if(action=="non_aggression")rel["non_aggression_until"]=day(w)+4;else if(action=="access")rel["access_until"]=day(w)+30;
+        if(action=="alliance")rel["status"]="alliance";else if(action=="non_aggression")rel["non_aggression_until"]=day(w)+4;else if(action=="access")rel["access_grants"][actor]=day(w)+90;
         else return result(false,"Unknown diplomatic proposal.");
     }
     pending.erase(pending.begin());return result(true,option?"Diplomatic agreement accepted.":"Diplomatic agreement declined.");

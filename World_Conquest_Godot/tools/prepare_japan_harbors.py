@@ -172,6 +172,8 @@ def main():
             raise ValueError(f"Unconnected driveway for {row['province']}")
     data = {"schema":1,"map_id":"japan_1400","harbors":rows}
     (FOLDER / "harbors.json").write_text(json.dumps(data,separators=(",",":"))+"\n", encoding="utf-8")
+    from scenery_cache_manifest import refresh
+    refresh(FOLDER.parents[2], ('japan_harbors',))
     print(len(rows), "harbors,", sum(row["narrow"] for row in rows), "narrow frontages")
 
 

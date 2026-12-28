@@ -50,6 +50,12 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 		maps.text = "Demand Maps - 10 war score"
 		maps.tooltip_text = "The conceding country shares every explored land and water location with the receiving country. Removes Terra Incognita permanently; Fog of War and hidden armies remain. Includes remembered ownership, not ongoing vision."
 		list.add_child(maps); fields.demand_maps = maps
+		var mandate := CheckBox.new()
+		mandate.name="TakeMandate"
+		mandate.text="Take the Mandate of Heaven - 90 war score"
+		mandate.tooltip_text="Requires Mandate access, a Take the Mandate war and control of the current Emperor's capital. Transfers the title to your ruler; imperial reforms reset and Mandate becomes 75."
+		mandate.visible=str(host.state.get("mandate",{}).get("holder",""))==payer
+		list.add_child(mandate);fields.take_mandate=mandate
 		var tributary := CheckBox.new()
 		tributary.name = "BecomeTributary"
 		tributary.text = "Become a tributary — 90 war score"
@@ -118,6 +124,7 @@ func prepare() -> Dictionary:
 		terms.months = int(result.limits[payer].payment_months) if terms.reparations > 0 else 0
 		terms.tributary = fields.tributary.button_pressed
 		terms.demand_maps = fields.demand_maps.button_pressed
+		terms.take_mandate = fields.take_mandate.button_pressed
 		for key: String in ["provinces", "return_cores", "release_subjects"]:
 			for selected: String in fields[key]:
 				if fields[key][selected].button_pressed: terms[key].append(selected)

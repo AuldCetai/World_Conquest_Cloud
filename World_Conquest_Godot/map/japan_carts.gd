@@ -54,7 +54,8 @@ func _caravan(row: int, local: int, bytes: PackedByteArray) -> void:
 	var length := maxf(first.distance_to(second)*95., .1)
 	var ticket := (local*73 + 19) % 97
 	var pair: Array = _route_provinces[row]
-	var source := str(pair[1] if fposmod(float(row)*.3127,1.) < .5 else pair[0])
+	if pair.is_empty(): return
+	var source := str(pair[mini(1,pair.size()-1)] if fposmod(float(row)*.3127,1.) < .5 else pair[0])
 	var good := str(_data.provinces.get(source,{}).get("resource",""))
 	var cargo := ticket % 4
 	match good:
@@ -90,11 +91,13 @@ func _load_paths() -> void:
 	var rows := file.get_32()
 	if columns != 96 or rows < 1 or rows > 4096 or file.get_length() != 8 + rows*columns*8: return
 	var bytes := file.get_buffer(file.get_length()-8)
-	var korea_start := 0
-	var korea_count := 0
+	var caravan_ranges: Array = []
 	for region: Dictionary in _data.modules:
 		if not region.has("land_traffic"): continue
 		var traffic: Dictionary = region.land_traffic
+		if traffic.has("roads_sha256") and FileAccess.get_sha256("res://data/regions/ming/roads.bin") != traffic.roads_sha256:
+			push_error("Stale Ming road traffic. Run tools/rebuild_visual_scenery.py.")
+			continue
 		var extra: int = traffic.provinces.size()
 		if rows + extra > 4096 or not traffic.path.begins_with("res://data/regions/") or traffic.path.contains(".."): continue
 		if FileAccess.get_sha256(traffic.path) != traffic.sha256:
@@ -102,9 +105,8 @@ func _load_paths() -> void:
 			continue
 		var samples := FileAccess.get_file_as_bytes(traffic.path)
 		if samples.size() != extra*columns*8: continue
-		if region.get("id","") == "korea":
-			korea_start = rows
-			korea_count = extra
+		if region.get("id","") in ["korea", "ming"]:
+			caravan_ranges.append([rows, extra])
 		while _route_provinces.size() < rows: _route_provinces.append([])
 		_route_provinces.append_array(traffic.provinces)
 		bytes.append_array(samples)
@@ -116,11 +118,12 @@ func _load_paths() -> void:
 	surface.set_shader_parameter("waypoints", ImageTexture.create_from_image(routes))
 	_members.resize(rows)
 	_members.fill(Color(0.,0.,0.,1.))
-	if korea_count > 0:
+	if not caravan_ranges.is_empty():
 		var atlas := Caravans.texture()
 		if atlas != null:
 			surface.set_shader_parameter("caravan",atlas)
-			for j in korea_count: _caravan(korea_start+j, j, bytes)
+			for span: Array in caravan_ranges:
+				for j in int(span[1]): _caravan(int(span[0])+j, j, bytes)
 	material = surface
 	# Keep the entire batch in one draw. Bounds include all points travelled.
 	var batch := MultiMesh.new()

@@ -34,6 +34,7 @@
 #include "ming.hpp"
 #include "expansion_governance.hpp"
 #include "starting_institution_charts.hpp"
+#include "siege_report.hpp"
 
 namespace wc {
 class Simulation {
@@ -71,8 +72,8 @@ public:
         // An open inspector queries the same campaign after every day. These
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
-           command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 286}, {"native", true},
+           command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 287}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -239,6 +240,7 @@ public:
         }
         if (command == "upgrade_road")return record(japan_roads::purchase(state,player,id,in.value("level",0)),true);
         if (command == "battle_report")return battle_report(state,player,id);
+        if(command=="siege_report")return siege_report(state,player,id);
         if(command=="map_purchase_options")return map_trade::options(state,player,in.value("country",std::string{}));
         if(command=="purchase_maps")return record(map_trade::purchase(state,player,in.value("country",std::string{}),in.value("region",std::string{})));
         if (command == "society") return {{"ok", true}, {"cultures", society_shares(state, player, "cultures")},

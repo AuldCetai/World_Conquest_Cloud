@@ -1,6 +1,7 @@
 #pragma once
 #include <nlohmann/json.hpp>
 #include <string>
+#include "mandate_effects.hpp"
 
 // Ming polities are a region of the shared campaign. JMOG and JMYK are
 // Japanese houses, so membership must never be inferred from a prefix.
@@ -38,20 +39,21 @@ inline Crossing crossing(const json& source, const std::string& destination) {
 // Derive political status from the live household and actual subject contracts.
 // No second government ledger, cached overlords or personal names in saves.
 inline json mandate(const json& world) {
-    if (!realm(world, throne)) return {};
+    const auto current=mandate_effects::holder(world);
+    if(current.empty()||!world.at("countries").contains(current))return {};
     const auto& countries = world.at("countries");
-    const auto& court = countries.at(throne);
+    const auto& court = countries.at(current);
     if (court.value("eliminated", false)) return {};
     auto vassals = json::array();
     for (const auto& [tag, contract] : world.at("nation").at("subjects").items()) {
-        if (contract.at("overlord") == throne && contract.at("kind") == "vassal" &&
+        if (contract.at("overlord") == current && (contract.at("kind") == "vassal" || contract.at("kind") == "tributary") &&
             countries.contains(tag) && !countries.at(tag).value("eliminated", false))
             vassals.push_back(tag);
     }
     const auto& seats = court.at("household_people");
     const auto& records = world.at("people").at("records");
     const auto ruler = seats.value("ruler", std::string{});
-    return {{"title", "Mandate of Heaven"}, {"holder", throne},
+    return {{"title", "Mandate of Heaven"}, {"holder", current},
             {"emperor", records.contains(ruler) ? records.at(ruler).at("name") : json("Vacant")},
             {"person", ruler}, {"dynasty", court.value("dynasty", std::string{})},
             {"capital", court.value("capital", std::string{})}, {"vassals", std::move(vassals)}};

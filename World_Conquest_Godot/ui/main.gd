@@ -26,8 +26,8 @@ const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", 
 const DAY_INTERVALS := [4.0, 2.0, 2.0 / 3.0, 0.08]
 const MAX_SPEED_BATCH_MS := 250.0
 const MAX_SPEED_BATCH_DAYS := 8
-const NATIVE_MAP_MODES := ["Local Culture", "Primary Culture", "Religion", "Development",
-	"Claims", "Authority", "Unrest", "Relations", "Economy", "Roads"]
+const MapModes = preload("res://map/map_modes.gd")
+const NATIVE_MAP_MODES := MapModes.NATIVE
 
 var scenarios: Array = []
 var current_scenario: Dictionary = {}
@@ -119,6 +119,8 @@ var _difficulty := "Normal"
 var _binding_action := ""
 var _binding_button: Button
 var _bindings_dialog: AcceptDialog
+var _siege_dialog: AcceptDialog
+var _province_siege: Button
 var _battle_dialog: AcceptDialog
 var _road_menu: Control
 var _road_builder: Button
@@ -513,9 +515,7 @@ func _build_interface() -> void:
 	toolbar.hide()
 	_game_actions = _action_menu(["New Campaign", "Save Campaign", "Load Campaign", "Map Editor", "Logs", "Advance One Day", "Interface Theme", "Keybindings", "Developer Options", "Options", "Main Menu", "Exit"],
 		[_show_setup, func(): _file_dialog(true), func(): _file_dialog(false), _open_editor, _open_logs, func(): advance(1), _change_theme, _open_keybindings, _open_developer, _open_options, _show_title, _request_exit])
-	var mode_names := ["Political", "Provinces", "Terrain", "Vegetation", "Trade goods", "Areas", "Regions",
-		"Markets", "Local Culture", "Primary Culture", "Religion", "Development", "Claims", "Authority", "Unrest",
-		"Relations", "Economy", "Roads"]
+	var mode_names: Array = MapModes.GAME.duplicate()
 	var mode_actions: Array = []
 	mapmode_menu = OptionButton.new()
 	mapmode_menu.name = "MapmodeSelector"
@@ -651,6 +651,9 @@ func _build_interface() -> void:
 	_province_diplomacy.add_theme_constant_override("icon_max_width",28)
 	_province_diplomacy.clip_text = true
 	_province_diplomacy.hide()
+	_province_siege=_button(province_heading,"Siege",func():_open_siege(selected_province))
+	_province_siege.name="ProvinceSiege"
+	_province_siege.hide()
 	province_heading.move_child(_province_diplomacy,0)
 	province_heading.get_child(1).size_flags_stretch_ratio = 0.1
 	minimap = preload("res://ui/minimap.gd").new()
@@ -887,13 +890,13 @@ func _sync_border_button() -> void:
 func _sync_governing_entity() -> void:
 	if state.is_empty() or not is_instance_valid(_imperial_button): return
 	var country: Dictionary=state.get("countries",{}).get(str(state.get("player_tag","")),{})
-	var stamp:=str([_campaign_generation,state.get("id"),state.get("player_tag"),country.get("primary_culture"),country.get("capital"),country.get("government_type"),country.get("reforms",{}).get("1")])
+	var stamp:=str([_campaign_generation,state.get("id"),state.get("player_tag"),country.get("primary_culture"),country.get("capital"),country.get("government_type"),country.get("reforms",{}).get("1"),state.get("mandate",{}).get("holder"),country.get("overlord"),state.get("mandate",{}).is_empty()])
 	if stamp==_governing_stamp:return
 	_governing_stamp=stamp
 	var member: bool=Native.invoke("imperial_court").get("member",false)
-	var ming: bool=map_catalog.get("countries",{}).get(str(state.get("player_tag","")),{}).get("region_pack","")=="ming"
+	var ming: bool=not state.get("mandate",{}).is_empty()
 	_imperial_button.visible=state.get("id")=="japan_1400" and (ming or member)
-	_imperial_button.tooltip_text="Mandate of Heaven - Emperor and tributaries" if ming and not member else "Approach the Emperor, review court support and petition for the shogunate."
+	_imperial_button.tooltip_text="Imperial Court of Japan / Mandate of Heaven" if ming and member else "Mandate of Heaven - Emperor and tributaries" if ming else "Approach the Emperor, review court support and petition for the shogunate."
 
 
 func _toggle_fog() -> void:
@@ -935,6 +938,7 @@ func _toggle_borders_only() -> void:
 
 
 func _choose_map_mode(mode: String) -> void:
+	mode = MapModes.canonical(mode)
 	mapmode_menu.tooltip_text = "Roads: brown Dirt / cyan Stone / gold Post Road / violet Imperial Highway" if mode=="Roads" else "Map mode"
 	current_map_mode = mode
 	for index in range(mapmode_menu.item_count):
@@ -1412,8 +1416,8 @@ func _open_map(entry: Dictionary, response: Dictionary) -> bool:
 	_borders_only_button.visible = japan
 	_fog_button.visible = japan
 	var court_member: bool=Native.invoke("imperial_court").get("member",false)
-	_imperial_button.visible = japan and (map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","")=="ming" or court_member)
-	var ming: bool = map_catalog.countries.get(response.get("player_tag",""),{}).get("region_pack","") == "ming"
+	_imperial_button.visible = japan and (not response.get("mandate",{}).is_empty() or court_member)
+	var ming: bool = not response.get("mandate",{}).is_empty()
 	_imperial_button.text = ""
 	_imperial_button.tooltip_text = "Mandate of Heaven · Emperor, command seats and sworn vassals" if ming and not court_member else "Approach the Emperor, review court support and petition for the shogunate."
 	_weather_button.visible = japan
@@ -1461,6 +1465,7 @@ func _connect_world_map() -> void:
 	world_map.army_selected.connect(_select_army)
 	world_map.armies_box_selected.connect(_select_army_box)
 	world_map.battle_selected.connect(func(id: String): _after_day(self,_open_battle.bind(id)))
+	world_map.siege_selected.connect(func(id: String): _after_day(self,_open_siege.bind(id)))
 	world_map.province_context_requested.connect(_map_context)
 	world_map.road_context_requested.connect(func(id: String, road_id: String): _map_context(id, false, road_id))
 	world_map.province_diplomacy_requested.connect(func(id: String): _map_context(id, true))
@@ -1982,6 +1987,7 @@ func _render_inspection(province: String) -> void:
 	_sync_sidebar_visibility()
 	if is_instance_valid(_diplomacy_dock): return
 	_update_diplomacy_button(province)
+	_province_siege.visible=state.get("map_markers",[]).any(func(pin: Dictionary):return pin.get("kind")=="siege" and pin.get("province")==province)
 	if _selection_kind=="army" and not selected_army.is_empty():
 		if not _advancing:
 			var selection: Array=[]
@@ -2567,10 +2573,18 @@ func _open_mandate() -> void:
 	panel.present()
 
 
-func _open_imperial_court() -> void:
+func _open_imperial_court(japanese_only: bool = false) -> void:
 	if state.get("id", "") != "japan_1400": return
 	var member: bool=Native.invoke("imperial_court").get("member",false)
-	if not member and map_catalog.countries.get(state.player_tag,{}).get("region_pack","") == "ming":
+	var mandate_access: bool=not Native.invoke("mandate_status").get("mandate",{}).is_empty()
+	if member and mandate_access and not japanese_only:
+		var choice: VBoxContainer=_dialog("Governing entities")
+		var window: AcceptDialog=choice.get_meta("dialog")
+		_button(choice,"Imperial Court of Japan",func():window.queue_free();_open_imperial_court(true))
+		_button(choice,"Mandate of Heaven",func():window.queue_free();_open_mandate())
+		PopupLayout.show_body(choice)
+		return
+	if not member and mandate_access:
 		_open_mandate()
 		return
 	if not member: return
@@ -3158,6 +3172,9 @@ func _at_war_with(target: String) -> bool:
 	return false
 
 func _sync_context_windows() -> void:
+	if is_instance_valid(_siege_dialog) and not _siege_dialog.is_queued_for_deletion():
+		var siege_panel: Node=_siege_dialog.find_child("SiegePanel",true,false)
+		if siege_panel!=null:siege_panel.refresh()
 	if is_instance_valid(_diplomacy_dock): _diplomacy_dock.refresh()
 	if is_instance_valid(_peace_dialog) and not _peace_dialog.is_queued_for_deletion() and not _at_war_with(_peace_target):_close_peace()
 	if is_instance_valid(_battle_dialog) and not _battle_dialog.is_queued_for_deletion():
@@ -3233,3 +3250,13 @@ func _agent_role_name(role: String, country := "") -> String:
 	var capital := str(state.get("countries", {}).get(tag, {}).get("capital", ""))
 	var region := str(map_catalog.get("provinces", {}).get(capital, {}).get("region", ""))
 	return "Ninja" if region in ["Hokkaido", "Tohoku", "Kanto", "Chubu", "Kansai", "Chugoku", "Shikoku", "Kyushu and islands", "Japan"] else "Adventurer"
+
+func _open_siege(id: String) -> void:
+	var response:=Native.invoke("siege_report",{"province":id})
+	if not response.get("ok",false):return
+	if is_instance_valid(_siege_dialog):_siege_dialog.hide();_siege_dialog.queue_free()
+	var body:=_dialog("Siege - "+str(map_catalog.provinces.get(id,{}).get("name",id)))
+	_siege_dialog=body.get_meta("dialog")
+	body.custom_minimum_size.x=520
+	var panel:=preload("res://ui/siege_panel.gd").new();panel.name="SiegePanel";body.add_child(panel)
+	panel.configure(self,id,_siege_dialog,response);PopupLayout.show_body(body)

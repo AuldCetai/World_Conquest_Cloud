@@ -367,6 +367,14 @@ def apply():
     save(REPORT/'summary.json',audit)
     from finalize_density_references import finalize
     finalize(ROOT,world,original,all_map,marine)
+    # Finish visual ownership/sight bindings against the FINAL published cells.
+    # Keep this separate from population/economy and from the legacy survey compiler.
+    from rebuild_visual_scenery import build as finish_scenery
+    from datetime import datetime
+    scenery_snapshot=Path(os.environ.get('WC_REBUILD_VISUAL_SNAPSHOT',
+        str(ROOT.parent.parent/'backups'/('scenery_'+datetime.now().strftime('%Y%m%d_%H%M%S')))))
+    finish_scenery(ROOT,apply=True,snapshot=scenery_snapshot,rebind_sites=True)
+
     print(read(REPORT/'summary.json'),flush=True)
 
 

@@ -26,21 +26,8 @@ def read(name):
 
 
 def axes():
-    # The five across-strip vertices and six indices per quad follow the
-    # format used by ming_road_interaction.gd. Skip bridge decorations.
-    blocks=[]
-    with (ROOT/'roads.bin').open('rb') as f:
-        version,step,halo,n=struct.unpack('<8sIII',f.read(20))
-        assert version==b'MINGR001'
-        for x,y,v,k,count,length in np.frombuffer(f.read(n*24),'<i4').reshape(n,6):
-            raw=zlib.decompress(f.read(length))
-            points=np.frombuffer(raw,'<f4',v*2).reshape(-1,2).astype(float)
-            idx=np.frombuffer(raw,'<i4',k,v*24).reshape(-1,6)
-            rows=idx[:,2]-idx[:,0]
-            starts=idx[rows==5,0][::4]
-            if len(starts):
-                blocks.append(np.stack([.5*(points[starts+j]+points[starts+j+4]) for j in [0,5]],1))
-    return np.vstack(blocks)
+    from road_mesh_axes import rendered_axes
+    return rendered_axes(ROOT/'roads.bin')
 
 
 def survey():

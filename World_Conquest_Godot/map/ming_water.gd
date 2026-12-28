@@ -6,6 +6,7 @@ const LAKE_SHADER := preload("res://map/ming_water_lakes.gdshader")
 const CURRENT_SHADER := preload("res://map/ming_water_current.gdshader")
 const TRAFFIC_SHADER := preload("res://map/ming_water_traffic.gdshader")
 const TRAFFIC := "res://data/regions/ming/water_traffic.bin"
+var motion_enabled := true
 var _boats: MeshInstance2D
 var _limits := Rect2()
 
@@ -91,11 +92,15 @@ func _surface(label: String, arrays: Array, effect: ShaderMaterial) -> void:
 	node.material = effect
 	add_child(node)
 
+func set_motion_enabled(enabled: bool) -> void:
+	motion_enabled = enabled
+	if _boats != null and not enabled: _boats.hide()
+
 func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, map_mode: String) -> void:
 	if _boats == null: return
 	var detail := smoothstep(1.3,3.8,zoom)
 	var inside := detail > 0. and Rect2(-shift / zoom,viewport_size / zoom).intersects(_limits)
-	_boats.visible = inside and map_mode in ["Political","Terrain","Provinces","Ownership (polygons)"]
+	_boats.visible = inside and motion_enabled
 	_boats.modulate.a = detail
 
 func _traffic() -> void:

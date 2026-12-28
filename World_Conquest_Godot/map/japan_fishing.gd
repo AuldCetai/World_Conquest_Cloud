@@ -1,4 +1,5 @@
 extends MeshInstance2D
+var motion_enabled := true
 ## Surveyed routes follow a single visible sea zone. A retained GPU batch draws
 ## the skiffs and their trailing ribbons; no frame-by-frame CPU work.
 const Preview = preload("res://map/japan_closeup.gd")
@@ -158,6 +159,6 @@ func refresh(data, levels: Dictionary) -> void:
 
 func set_zoom(zoom: float) -> void:
 	var opacity := smoothstep(7.,11.,Preview.visual_zoom(zoom)) if Preview.enabled else 0.
-	visible = opacity > .001 and mesh != null
+	visible = motion_enabled and opacity > .001 and mesh != null
 	if visible and texture == null: texture = _atlas()
 	self_modulate = Color(1.,1.,1.,opacity)
