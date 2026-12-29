@@ -800,7 +800,7 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	for tag: String in state.get("countries", {}):
 		var country: Dictionary = state.countries[tag]
-		for field: String in ["name","short_name"]:
+		for field: String in ["name","short_name","formed_color"]:
 			if data.countries.has(tag) and country.has(field) and data.countries[tag].get(field,"")!=country[field]:
 				data.countries[tag][field] = country[field]
 				owners_changed = true
@@ -808,7 +808,9 @@ func apply_state(state: Dictionary) -> void:
 		if data.countries.has(tag) and country.has("capital") and data.countries[tag].get("capital", "") != country.capital:
 			data.countries[tag]["capital"] = country.capital
 			capitals_changed = true
-	if not changed.is_empty():
+	if renamed:
+		political_layer.refresh()
+	elif not changed.is_empty():
 		political_layer.refresh(PackedStringArray(changed.keys()))
 		highlight_layer.queue_redraw()
 	# A transfer in an acknowledged patch never changes map geometry. A

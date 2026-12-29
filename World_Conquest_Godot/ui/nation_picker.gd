@@ -81,6 +81,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	if entry.id=="japan_1400": household_traditions=Native.invoke("clan_origins",{"tags":country_tags}).get("entries",{})
 	prefix = "res://Assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
+	preload("res://ui/campaign_options.gd").add_selectors(host,self)
 	add_theme_constant_override("separation", 8)
 	if _preview_matches(entry):
 		picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))

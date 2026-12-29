@@ -17,6 +17,7 @@ func configure(app: Control) -> void:
 		button.icon=app._texture("res://Assets/ui/laws/administration.png");button.expand_icon=true;button.add_theme_constant_override("icon_max_width",24)
 		button.disabled=not str(spec.reason).is_empty()
 		button.tooltip_text="%s\nRequirements: %d owned provinces; %s base gold; %s base prestige.\n%s\n%s" % [spec.get("description",""),spec.get("min_owned",0),spec.get("gold",0),spec.get("prestige",0),"Own: "+", ".join(spec.get("owned_provinces",[])) if spec.has("owned_provinces") else "",spec.reason]+Gate.describe(spec,country.rules.axes)
+		if spec.has("formed_tag"):button.tooltip_text += "\nFormable category: "+str(spec.get("formation_category","plausible")).capitalize()+". Adopts the new national name and map color."
 		if spec.get("requires_shogun",false):button.tooltip_text += "\nHold the shogunal title and own at least75% of habitable Japanese land provinces. Sea and impassable locations do not count."
 		var label: Label=app._label(row,str(spec.reason) if not str(spec.reason).is_empty() else "Available")
 		label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;label.size_flags_horizontal=Control.SIZE_EXPAND_FILL

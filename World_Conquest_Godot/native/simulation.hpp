@@ -75,7 +75,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 293}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 294}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -513,6 +513,7 @@ private:
         const auto difficulty=in.value("difficulty",std::string{"Normal"});
         if(difficulty!="Easy"&&difficulty!="Normal"&&difficulty!="Hard")return fail("Unknown difficulty.");
         incoming["difficulty"]=difficulty;
+        incoming["campaign_options"]=campaign_options::normalize(in.value("campaign_options",json::object()));
         incoming.erase("developer");
         incoming["economy_mode"] = "trade_type_1";
         incoming["log"] = json::array();
@@ -690,6 +691,9 @@ private:
         auto save = exact_input(in, "save");
         if (save.value("format", std::string{}) != "world-conquest-godot-1") return fail("This save uses a different campaign format.");
         auto restored = std::move(save.at("state"));
+        const bool legacy_options=!restored.contains("campaign_options");
+        restored["campaign_options"]=campaign_options::normalize(restored.value("campaign_options",json::object()));
+        if(legacy_options)restored["log"].push_back("Campaign options initialized: Random World Events; Plausible formables.");
         if(restored.contains("developer")) {
             if(!restored.at("developer").is_object())return fail("Invalid saved developer settings.");
             for(const auto& item:restored.at("developer").items())
@@ -1229,6 +1233,10 @@ private:
         if (compact) {
             auto& labels = types["countries"];
             for (const auto& [tag, country] : countries.items()) labels[tag] = {{"name", country.value("name", tag)}, {"capital", country.value("capital", std::string{})}};
+            for(const auto& [tag,country]:countries.items())if(country.contains("formed_nation")){
+                labels[tag]["short_name"]=country.value("short_name",country.value("name",tag));
+                for(const auto key:{"formed_nation","formed_color","color"})if(country.contains(key))labels[tag][key]=country.at(key);
+            }
             labels[player] = countries.at(player);
         } else {
             types["countries"] = countries;
@@ -1249,6 +1257,7 @@ private:
         types["war_banners"] = war_banners(state,player);
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});
+        types["campaign_options"]=state.value("campaign_options",json::object());
         types["events"] = state.at("events").at("pending");
         for(auto& item:types["events"])if(item.value("type","")=="dutch_offer")
             item=dutch::preview(state,item);

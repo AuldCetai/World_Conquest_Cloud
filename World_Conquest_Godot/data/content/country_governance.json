@@ -2273,7 +2273,11 @@
       "min_land_fraction": 0.75,
       "requires_shogun": true,
       "description": "Unify Japan under the shogunate. Own at least75% of all habitable land provinces on this map and hold the shogunal title. Keeps your clan and person identifiers.",
-      "requires_japanese_capital": true
+      "requires_japanese_capital": true,
+      "formed_tag": "JAPN",
+      "formed_name": "Japan",
+      "formation_category": "plausible",
+      "formed_color": "#b82737"
     },
     "government_tribal_council": {
       "name": "Adopt Tribal Government",
@@ -2337,7 +2341,9 @@
       "formation_region": "Ryukyu Islands",
       "min_region_fraction": 0.75,
       "formed_name": "Ryukyu",
-      "formed_tag": "RYUK"
+      "formed_tag": "RYUK",
+      "formation_category": "historical",
+      "formed_color": "#aa5cbe"
     },
     "form_philippines": {
       "name": "Form Philippines",
@@ -2349,7 +2355,51 @@
       "formation_region": "Philippines",
       "min_region_fraction": 0.75,
       "formed_name": "Philippines",
-      "formed_tag": "PHIL"
+      "formed_tag": "PHIL",
+      "formation_category": "plausible",
+      "formed_color": "#2671c2"
+    },
+    "form_china": {
+      "name": "Form China",
+      "description": "Unify at least 75% of habitable Ming mainland provinces with an independent capital there. Adopt the name China and its map color.",
+      "map": "japan_1400",
+      "gold": 200,
+      "prestige": 40,
+      "min_owned": 1,
+      "formation_pack": "ming",
+      "min_region_fraction": 0.75,
+      "formed_tag": "CHIN",
+      "formed_name": "China",
+      "formation_category": "plausible",
+      "formed_color": "#daa520"
+    },
+    "form_shangri_la": {
+      "name": "Form Shangri La",
+      "description": "Establish a fictional mountain realm. Requires an independent Himalayan capital and 75% of its habitable provinces.",
+      "map": "japan_1400",
+      "gold": 200,
+      "prestige": 40,
+      "min_owned": 3,
+      "formation_region": "Himalayas",
+      "min_region_fraction": 0.75,
+      "formed_tag": "SHLA",
+      "formed_name": "Shangri La",
+      "formation_category": "fantasy",
+      "formed_color": "#59b8ad"
+    },
+    "form_luggnagg": {
+      "name": "Form Luggnagg",
+      "description": "Establish the fictional island kingdom. Requires independence, a capital in the Ryukyu Islands and 75% of their habitable provinces.",
+      "map": "japan_1400",
+      "gold": 200,
+      "prestige": 40,
+      "min_owned": 3,
+      "formation_region": "Ryukyu Islands",
+      "min_region_fraction": 0.75,
+      "formed_tag": "LUGG",
+      "formed_name": "Luggnagg",
+      "formation_category": "fantasy",
+      "formed_color": "#6477bd"
     }
   },
   "ronin_court": {

@@ -9,6 +9,7 @@
 #include <map>
 #include <string>
 #include <nlohmann/json.hpp>
+#include "campaign_options.hpp"
 
 namespace wc {
 using json = nlohmann::json;
@@ -172,7 +173,7 @@ inline void advance(json& world, const json& rules, const json& prices) {
     if (anniversary) {
         events["last_anniversary"] = turn;
         if (elapsed % 5 == 0) {
-            const auto globals = rules.value("global_events", json::array());
+            const auto globals = rules.value(campaign_options::choice(world,"world_events","random")=="random" ? "global_events" : "historical_world_events", json::array());
             json candidates = json::array();
             for (const auto& item : globals) if (eligible(world, player, item.value("requirements", json::object()), &geography)) candidates.push_back(item);
             if (candidates.empty()) candidates = globals;

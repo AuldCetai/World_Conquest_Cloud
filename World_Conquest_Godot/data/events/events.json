@@ -945,5 +945,7 @@
     }
   ],
   "notes_v013": "Event timing: global events occur on turns 1, 4, 7, ...; national/player events occur on turns 1, 3, 5, ... . Events can set image to a shortcut from wc_image_map.json; if omitted, img_event_001 is used.",
-  "manpower_unit": "people"
+  "manpower_unit": "people",
+  "historical_world_events": [],
+  "historical_world_events_todo": "Nation- and region-specific historical World Events will be authored later. global_events remains the Random pool."
 }

@@ -1,4 +1,4 @@
-PROJECT SENGOKU v293
+PROJECT SENGOKU v294
 29 December 2026 | Not-main / Japan branch
 
 Run
@@ -29,10 +29,10 @@ palettes. Retired display names normalize at the map entry point.
 Data and saves
 Current chart: data/scenarios/japan_1400/campaign_frontier.json and
 polygons_current.json plus the region_modules listed in the campaign.
-8,043 locations: 7,889 land and 154 water. Province setup revision 273;
-administrative setup revision 286. Save envelope: world-conquest-godot-1.
-v290 does not change authored geography, population, ownership or the save envelope. v286/v287
-campaigns remain usable. Pre-v286 administrative saves require a new campaign.
+8,059 locations: 7,905 land and 154 water. Province setup revision 291;
+administrative setup revision 291. Save envelope: world-conquest-godot-1.
+v294 keeps authored geography unchanged. Compatible setup291 campaigns remain
+usable with an explicit additive options upgrade. Earlier geography needs a new campaign.
 Do not silently migrate indexed/older setups. Keep WC_WORLD_CONFIGURATION and
 private editor configurations separate from authored campaigns.
 
@@ -46,7 +46,7 @@ tools/: offline builders and focused probes.
 
 Capital emblems stay below sidebars. Current gameplay includes monthly attrition,
 fort sieges with a dedicated view, military-access treaties and Mandate contests.
-Council has one random-advisor hire control. Estates retain a privilege chooser
+Council has one random-candidate search control and separate employment. Estates retain a privilege chooser
 and a four-slot cap plus explicit bonuses. See reports/VALIDATION_V287.txt for
 exact rules, compatibility and focused native/UI evidence.
 
@@ -154,7 +154,8 @@ completed-level counters; capped buildings are green, other blockers red.
 Court openers have distinct chrysanthemum and jade-dragon emblems.
 No additional campaign requirement; native simulation remains revision291.
 GitHub fetched through db1087b9; source comparison is in
-reports/GITHUB_COMPARISON_V292.txt. Upstream is fetched, not merged.
+reports/GITHUB_COMPARISON_V292.txt for the historical comparison. Upstream through
+db1087b9 was merged in v293; see that integration record below.
 
 
 v293 integration (29 December 2026)
@@ -166,3 +167,18 @@ events with the local transparent World Event frame. Local Mandate dashboard,
 remain. Impressment is not exposed in the army sidebar; its native command,
 save data and AI behavior remain available. No geography was changed by v293.
 See reports/VALIDATION_V293.txt and BASELINE_V293.json for acceptance evidence.
+
+
+v294 campaign setup
+Choose World Events (Historical/Random) and Formables (Historical Only/Plausible/
+All) in Choose a Realm or the nation atlas. Both views share pending choices.
+Defaults: Random / Plausible. Choices are saved with the campaign; loading uses
+saved choices. Compatible older campaigns explicitly receive these defaults.
+Historical World Events currently has an empty catalogue for future nation/
+region-specific content. Random retains the current global pool. Local events,
+character events, secret objectives and personal event chains continue in both.
+Historical formables: Ryukyu. Plausible adds unified Japan, China and Philippines.
+All adds fantasy formations, including Luggnagg (Ryukyu Islands); Shangri La is
+region-gated for future Himalayan territory. Costs, title, independence and land
+requirements still apply. Formation changes the display identity and map color,
+not the stable country, army, person or diplomatic IDs. No province setup changes.

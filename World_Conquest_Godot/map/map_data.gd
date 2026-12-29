@@ -443,6 +443,7 @@ func controller(id: String) -> String:
 	return str(provinces.get(id, {}).get("controller", owner(id)))
 
 func country_color(tag: String) -> Color:
+	if countries.get(tag,{}).has("formed_color"): return Color(str(countries[tag].formed_color))
 	if _political_colors.has(tag): return _political_colors[tag]
 	var value: Variant = countries.get(tag, {}).get("color", "#858585")
 	if value is Array and value.size() >= 3:

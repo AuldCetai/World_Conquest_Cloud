@@ -1,3 +1,11 @@
+v294 | 29 December 2026 | Not-main
+-World Events and cumulative Formables dropdowns in realm setup and nation atlas.
+-Random retains global events; Historical catalogue reserved for future content.
+-Native/AI decision gates, persistent options, explicit compatible-save defaults.
+-Formations adopt configured national name and political color; stable IDs remain.
+-Added China, Luggnagg and region-gated Shangri La formation definitions.
+-36 focused native +20 real GUI checks passed; no geography or save-envelope change.
+
 v293 | 29 December 2026 | Not-main integration
 -Merged upstream db1087b9 with the selected local/native/UI behavior.
 -Upstream buildings, army command art and events; local World Event frame,

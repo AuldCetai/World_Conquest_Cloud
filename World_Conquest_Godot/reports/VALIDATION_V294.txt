@@ -1,0 +1,47 @@
+PROJECT SENGOKU v294 - campaign options and formables
+29 December 2026 | Not-main | Parent7fcf9c5a
+
+Implemented
+ World Events: Historical / Random. Random uses unchanged global_events content
+ and existing five-year World Event scheduling. Historical uses the currently
+ empty historical_world_events catalogue (nation/region-specific World Events
+ TODO). Regular player/local events, chains and objectives remain enabled.
+ Formables: Historical Only / Plausible / All, cumulative. Ryukyu Historical;
+ Japan, China and Philippines Plausible; Shangri La and Luggnagg Fantasy.
+ Historical unified Japan is explicitly excluded, as requested. Shangri La's
+ Himalayan region gate is a future-territory definition, unavailable on the
+ current chart. Luggnagg uses the current Ryukyu Islands formation requirements.
+ Existing costs, ownership, independence, title and geographic gates still apply.
+ Formation names/colors come from decision data; original internal IDs persist.
+ UI/native/AI all use the same gate. Colors override baked political palettes;
+ compact day snapshots retain formed identities for foreign nations too.
+ Setup and atlas share synchronized choices. Defaults Random/Plausible preserve
+ existing behavior. Saved choices override current menu selections. Older saves
+ receive explicit additive defaults and a log message. Save envelope unchanged;
+ no new campaign required relative to v293/setup291.
+
+Focused validation
+ LLVM-MinGW C++20/O2/static native DLL rebuilt; revision294.
+ tools/regression_options_v294.cpp:36 checks passed, exit0. Covers cumulative
+ category gates, non-formable decisions, invalid input, unchanged Random world
+ effects, empty Historical world pool, direct Japan rejection without mutation,
+ actual Japan formation/name/color, repeat refusal, saved options vs menu and
+ additive old-save handling.
+ tools/regression_options_v294.gd:20 checks passed, exit0, actual Compatibility
+ renderer. Covers both menu selectors, labels, defaults, synchronization, actual
+ campaign start/persisted choices, decision visibility, raw-save round-trip,
+ immediate name/color refresh including baked palette override, compact snapshots
+ and retained formed identity. UI fixture relaxes only Japan's land percentage
+ in a disposable rule payload; native test exercises real title/territory rules.
+ Headless editor import exit0, no script parse/compile failures.
+ Scenery dependency preflight:ok, no issues. Authored province setup, geometry,
+ population, roads, caches and paintings unchanged. No broad unrelated tests run.
+ Screenshots inspected:reports/v294_setup.png and v294_formed_japan.png.
+ Additional evidence:reports/v294_nation_selector.png.
+
+Scope/limits
+ 56 focused checks. No whole-game performance or GT510 benchmark; no graphics
+ budgets were increased. Tested on Intel Iris Xe/OpenGL Compatibility with isolated
+ user-data folders. Known environment root-certificate-store warning unchanged.
+ Baseline records current hashes and preserves setup/admin291 and8059 locations.
+ Unrelated license/UID edits, Legacy and old release archives excluded.

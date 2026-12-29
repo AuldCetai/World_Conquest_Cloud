@@ -1,5 +1,6 @@
 #pragma once
 #include "people.hpp"
+#include "campaign_options.hpp"
 #include "frontier.hpp"
 #include "trade_merchants.hpp"
 #include "country_actions.hpp"
@@ -229,9 +230,11 @@ inline void daily(json& w){
  }refresh(w,"",true);
 }
 inline std::string decision_geography(const json& w,const std::string& tag,const json& spec){
+ if(!campaign_options::allows(w,spec))return "Disabled by the campaign Formables setting.";
  if(spec.contains("map")&&text(spec,"map")!=text(w,"id"))return "Not available in this setting.";
  const auto& c=obj(obj(w,"countries"),tag);
  if(spec.value("requires_japanese_capital",false)&&!jp_shogunate::japanese_capital(w,tag))return "Requires a capital in a Japanese Region.";
+ if(spec.contains("formation_pack")&&text(obj(obj(w,"provinces"),text(c,"capital")),"region_pack")!=text(spec,"formation_pack"))return "Capital must be in the formation territory.";
  if(spec.contains("formation_region")&&text(obj(obj(w,"provinces"),text(c,"capital")),"region")!=text(spec,"formation_region"))return "Capital must be in "+text(spec,"formation_region")+".";
  return "";
 }
@@ -243,6 +246,13 @@ inline std::string decision_block(const json& w,const std::string& tag,const std
     if(id=="form_japan" && (frontier::external(p)||text(p,"region_pack")=="korea"))continue;
     ++total;if(text(p,"owner")==tag)++owned;}
   if(!total||owned+1e-9<total*num(spec,"min_land_fraction"))return "Requires 75% of Japanese habitable land provinces ("+std::to_string(owned)+" / "+std::to_string(total)+" owned).";
+ }
+ if(spec.contains("formation_pack")){
+  const auto pack=text(spec,"formation_pack");
+  if(text(obj(obj(w,"provinces"),text(c,"capital")),"region_pack")!=pack)return "Capital must be in the formation territory.";
+  if(obj(obj(w,"nation"),"subjects").contains(tag))return "Must be independent.";
+  int total=0,owned=0;for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)&&text(p,"region_pack")==pack){++total;if(text(p,"owner")==tag)++owned;}
+  if(!total||owned+1e-9<total*num(spec,"min_region_fraction",.75))return "Requires at least 75% of the formation territory.";
  }
  if(spec.contains("formation_region")){
   const auto region=text(spec,"formation_region");
@@ -262,7 +272,7 @@ inline json decision(json& w,const json& content,const std::string& tag,const st
  c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,num(spec,"gold")));c["prestige"]=num(c,"prestige")-state_finance::power(w,tag,num(spec,"prestige"));people::add(c["completed_decisions"],id);
  if(id=="expand_agent_corps")for(auto& value:c["agent_capacity"])value=value.get<int>()+1;
  if(spec.contains("formed_tag")){c["formed_nation"]=spec["formed_tag"];c["name"]=spec["formed_name"];c["short_name"]=spec["formed_name"];}
- if(id=="form_japan"){c["formed_nation"]="JAPN";c["name"]="Japan";c["short_name"]="Japan";}
+ if(spec.contains("formed_color")){c["color"]=spec["formed_color"];c["formed_color"]=spec["formed_color"];}
  if(id=="form_russia"){c["formed_nation"]="RUSS";c["name"]="Russia";c["short_name"]="Russia";}
  refresh(w,tag);return systems::result(true,text(spec,"name")+" enacted.");}
 inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();for(auto& opt:options.items())opt.value()["reason"]=block(w,tag,opt.key(),target);for(auto& item:decisions.items()){item.value()["visible"]=decision_geography(w,tag,item.value()).empty();item.value()["reason"]=decision_block(w,tag,item.key());}return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"advisor_candidates",people::advisor_candidates(w,tag)},{"advisor_pool_limit",3},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions},{"spy_network",num(obj(c,"spy_networks"),target)}};}

@@ -2,6 +2,7 @@ extends Control
 
 signal day_advanced
 
+const SetupOptions = preload("res://ui/campaign_options.gd")
 const Native = preload("res://ui/native_campaign.gd")
 const WorldMap = preload("res://map/WorldMap.tscn")
 const WorldMapPreload = preload("res://map/world_map_preload.gd")
@@ -29,6 +30,7 @@ const MAX_SPEED_BATCH_DAYS := 8
 const MapModes = preload("res://map/map_modes.gd")
 const NATIVE_MAP_MODES := MapModes.NATIVE
 
+var campaign_options: Dictionary = {"world_events":"random","formables":"plausible"}
 var scenarios: Array = []
 var current_scenario: Dictionary = {}
 var map_catalog: Dictionary = {}
@@ -1182,6 +1184,7 @@ func _show_setup(preferred_map: String = "") -> void:
 	difficulty.select(["Easy", "Normal", "Hard"].find(_difficulty))
 	difficulty.item_selected.connect(func(index: int): _difficulty = ["Easy","Normal","Hard"][index])
 	body.add_child(difficulty)
+	SetupOptions.add_selectors(self,body)
 	# Keep internal setup metadata, without offering another playable map.
 	scenario_menu = OptionButton.new()
 	body.add_child(scenario_menu)
@@ -1453,6 +1456,7 @@ func start_campaign(entry: Dictionary, country: String) -> bool:
 	payload.map_path = ProjectSettings.localize_path(str(entry.map))
 	payload.country = country
 	payload.difficulty = _difficulty
+	payload.campaign_options = campaign_options.duplicate()
 	payload.seed = 235 if "--smoke" in OS.get_cmdline_user_args() else int(randi())
 	if entry.id == "japan_1400":
 		payload.japan_events_json = FileAccess.get_file_as_string(JP_EVENTS_PATH)

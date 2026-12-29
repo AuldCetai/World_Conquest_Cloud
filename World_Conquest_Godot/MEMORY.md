@@ -163,3 +163,23 @@ v293: explicit upstream/local integration
 -Merged upstream db1087b9. This supersedes v292's not-yet-merged comparison.
 -Do not omit frontier_life_sites.bin, native/mobilization.hpp or
  tools/frontier_bridges.py from source/baseline preservation records.
+
+
+v294 campaign options and formable identities
+-ui/campaign_options.gd is shared by setup and atlas; selectors synchronize.
+ Native campaign_options.hpp validates/stores world_events and formables;
+ legacy saves explicitly default random/plausible. Menu choices never override
+ a loaded campaign. Keep save format and administrative setup291 unchanged.
+-Only global World Events are switched: events.json global_events=Random;
+ historical_world_events=[] TODO nation/region history. Do not disable regular
+ local/player catalogues, chains, objectives or diplomacy in Historical mode.
+-Formables require formed_tag, formed_name, formed_color, formation_category.
+ Categories: historical <= plausible <= fantasy (All). Gate UI, direct native
+ action and AI through the same actors::decision_geography/decision_block path.
+ Japan explicitly Plausible; Ryukyu Historical; China/Philippines Plausible.
+ Luggnagg and future-region-gated Shangri La Fantasy. Existing requirements stay.
+-Formation preserves internal owner/country IDs; formed_nation is the identity.
+ formed_color overrides baked political palette. Include identity/color in
+ compact foreign-country snapshots and repaint on rename/color changes only.
+-Tests must pass native raw save_json when round-tripping full saves in Godot;
+ decoding then JSON.stringify converts strict integer fields into doubles.
