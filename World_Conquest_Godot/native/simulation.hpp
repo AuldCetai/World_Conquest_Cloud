@@ -35,6 +35,7 @@
 #include "expansion_governance.hpp"
 #include "starting_institution_charts.hpp"
 #include "siege_report.hpp"
+#include "japan_timeline.hpp"
 
 namespace wc {
 class Simulation {
@@ -75,7 +76,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 294}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 295}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -94,6 +95,7 @@ public:
         if (command == "battle_simulate") return battle_simulator::run(in);
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
+        if(command=="historical_timeline")return historical_timeline.view(state);
         if (state.empty()) return fail("Start or load a campaign first.");
         const auto player = state.at("player_tag").get<std::string>();
         const auto id = in.value("province", std::string{});
@@ -381,6 +383,7 @@ private:
     }
     japan_tech::Catalog japanese_research;
     jp_events::Catalog japanese_events;
+    japan_timeline::Catalog historical_timeline;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
@@ -425,6 +428,7 @@ private:
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
+        historical_timeline.configure(in.contains("japan_history_json")?exact_input(in,"japan_history"):in.value("japan_history",json::object()));
         japanese_events.configure(japan && in.contains("japan_events_json") ? exact_input(in,"japan_events") : json(),
                                   japan && in.contains("frontier_events_json") ? exact_input(in,"frontier_events") : json());
         if(japanese_events.enabled())event_rules["japan_catalog_active"]=true;
@@ -607,6 +611,8 @@ private:
         systems::weather_month(state,month_index(),1,true);
         systems::refresh_religion(state);
         campaign_events::initialize(state, event_rules, in.value("seed", 235u));
+        japan_timeline::initialize(state,true);
+        historical_timeline.advance(state);
         hud_monthly::initialize(state, "campaign");
         japanese_research.initialize(state);
         monthly_maintenance();
@@ -691,6 +697,7 @@ private:
         auto save = exact_input(in, "save");
         if (save.value("format", std::string{}) != "world-conquest-godot-1") return fail("This save uses a different campaign format.");
         auto restored = std::move(save.at("state"));
+        japan_timeline::initialize(restored,false);
         const bool legacy_options=!restored.contains("campaign_options");
         restored["campaign_options"]=campaign_options::normalize(restored.value("campaign_options",json::object()));
         if(legacy_options)restored["log"].push_back("Campaign options initialized: Random World Events; Plausible formables.");
@@ -1010,6 +1017,7 @@ private:
         }
         jp_service::daily(state);
         mobilization::daily(state);
+        historical_timeline.advance(state);
         campaign_events::advance(state, event_rules, prices);
         estate_quests::advance(state);
         japanese_events.monthly(state,month_index());
@@ -1065,13 +1073,14 @@ private:
         std::string heading, description;
         if (!alive.count(player)) { heading = "Game Over"; description = "You have been defeated!"; }
         else if (alive.size() == 1) { heading = "Victory!"; description = "You conquered the entire world!"; }
-        else if (date.at("year") >= 1603 && date.at("month") == 12 && date.at("day") == 31) {
+        else if (japan_timeline::stamp(state)>="1603-03-24") {
             heading = "Campaign Complete"; description = "The historical campaign concludes.";
         }
         if (heading.empty()) return;
         state["game_over"] = true;
         log(description);
         state["events"]["pending"].push_back({{"type", "notice"}, {"heading", heading}, {"title", heading}, {"description", description}});
+        if(heading=="Campaign Complete"){state["events"]["pending"].back()["timeline_art"]="res://Assets/backgrounds/japan_timeline/end_1603.png";state["events"]["pending"].back()["description"]="24 March1603. "+japan_timeline::ruler(state,player)+" of "+japan_timeline::name(state,player)+" closes this chronicle.";}
     }
 
     json inspect(const std::string& id,bool include_buildings=false) const {
@@ -1233,9 +1242,9 @@ private:
         if (compact) {
             auto& labels = types["countries"];
             for (const auto& [tag, country] : countries.items()) labels[tag] = {{"name", country.value("name", tag)}, {"capital", country.value("capital", std::string{})}};
-            for(const auto& [tag,country]:countries.items())if(country.contains("formed_nation")){
+            for(const auto& [tag,country]:countries.items())if(country.contains("formed_color")){
                 labels[tag]["short_name"]=country.value("short_name",country.value("name",tag));
-                for(const auto key:{"formed_nation","formed_color","color"})if(country.contains(key))labels[tag][key]=country.at(key);
+                for(const auto key:{"formed_nation","formed_color","color","flag_texture","government_type"})if(country.contains(key))labels[tag][key]=country.at(key);
             }
             labels[player] = countries.at(player);
         } else {

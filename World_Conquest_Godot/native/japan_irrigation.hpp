@@ -8,6 +8,9 @@ namespace wc::jp_irrigation {
 inline constexpr int yield=4;
 inline constexpr int residents_per_food=620;
 
+inline double history_food(const nlohmann::json& p) {
+ return p.value("owner",std::string{})==p.value("history_owner",std::string{})?p.value("history_food_multiplier",1.):1.;
+}
 inline double food(const nlohmann::json& p) {
     auto site=p.find("jp_irrigation_limit");
     if(site==p.end() || !site->is_number() || site->get<int>()<=0)return 0.;

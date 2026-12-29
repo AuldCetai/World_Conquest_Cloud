@@ -1,3 +1,11 @@
+v295 | 29 December 2026 | Not-main
+-Japan historical sequence: 21 dated/conditional entries, live nations/rulers and places.
+-21 original event paintings; Settings > Timeline with current date and event status.
+-Historical mode only; Random retains its existing pool. Japan-capital recipients only.
+-Existing-cell Yamashiro Republic and Kaga Ikki revolts; shared war/court mechanics.
+-End date 24 March 1603. Additive saved history receipts; older saves skip past events.
+-No authored province, population, ownership or administrative setup changes.
+
 v294 | 29 December 2026 | Not-main
 -World Events and cumulative Formables dropdowns in realm setup and nation atlas.
 -Random retains global events; Historical catalogue reserved for future content.

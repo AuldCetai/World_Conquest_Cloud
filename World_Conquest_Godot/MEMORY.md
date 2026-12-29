@@ -1,3 +1,11 @@
+Current update: v295, 29 December 2026
+- Historical Japan catalogue: data/events/japan_timeline.json; native/japan_timeline.hpp.
+- Use live actor names/roles, never force historical clan/ruler names into prose.
+- 21 original paintings in Assets/backgrounds/japan_timeline; provenance report v295.
+- Settings Timeline, Historical-only; Random pool unchanged. End 1603-03-24.
+- Save envelope unchanged; optional japan_history v1, legacy baseline skips past.
+- Setup/admin remain 291; no authored map changes. Rebellions reuse existing cells.
+
 PROJECT SENGOKU - CURRENT WORKING MEMORY v290
 28 December 2026
 

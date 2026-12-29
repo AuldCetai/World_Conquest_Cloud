@@ -259,7 +259,16 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 	page.add_child(top)
 	page.move_child(top,0)
 	var offer_art := "res://Assets/backgrounds/japan_dutch_%d.png" % clampi(int(item.get("offer_art",0)),0,2)
-	if item.has("offer_art") and ResourceLoader.exists(offer_art):
+	if item.has("timeline_art") and ResourceLoader.exists(str(item.timeline_art)):
+		var scene := TextureRect.new()
+		scene.name = "TimelineEventArt"
+		scene.texture = load(str(item.timeline_art))
+		scene.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		scene.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		scene.custom_minimum_size = Vector2(0,190 if narrow else 240)
+		scene.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		top.add_child(scene)
+	elif item.has("offer_art") and ResourceLoader.exists(offer_art):
 		var scene := TextureRect.new()
 		scene.name = "TradeEventArt"
 		scene.texture = load(offer_art)

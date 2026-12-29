@@ -102,6 +102,7 @@ static func rules() -> Dictionary:
 		"construction_rules_json": FileAccess.get_file_as_string("res://data/content/construction.json"),
 		"nation_rules_json": FileAccess.get_file_as_string("res://data/content/nation_systems.json"),
 		"war_rules_json": FileAccess.get_file_as_string("res://data/content/casus_belli.json"),
+		"japan_history_json": FileAccess.get_file_as_string("res://data/events/japan_timeline.json"),
 		"event_rules_json": FileAccess.get_file_as_string("res://data/events/events.json"),
 		"goods_rules_json": FileAccess.get_file_as_string("res://data/content/trade_goods.json"),
 		"content_rules_json": FileAccess.get_file_as_string("res://data/content/wc_content.json"),

@@ -81,7 +81,7 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const int terrain=str(p,"terrain")=="Plains" ? 3500 : str(p,"terrain")=="Mountains" ? -2200 : 0;
     const double rice=s.occupied ? 0. : jp_irrigation::food(p);
     const double food=((std::min(40,farms)+rice)*jp_irrigation::residents_per_food+std::min(8,fisheries)*1150+agriculture*2350)*
-        jp_irrigation::agriculture_factor(real(tech,"agriculture_output_pct"));
+        jp_irrigation::agriculture_factor(real(tech,"agriculture_output_pct"))*jp_irrigation::history_food(p);
     s.capacity=std::max(5000,int(std::round(15800+terrain+food+infra*1200+commerce*1000+port*650+market*900)));
     if(dutch::founded(p))s.capacity+=dutch::settlers(p);
     const double density=double(s.total)/s.capacity;
@@ -94,7 +94,8 @@ inline Settlement inspect(const json& w,const json& p,const std::set<string>& at
     const auto saved=p.find("jp_population");
     const json* prior=saved==p.end()?&md::empty_object():&*saved;
     if(prior->is_binary()){unpacked=json::from_msgpack(prior->get_binary());prior=&unpacked;}
-    const auto exact=s.total*s.rate/1200.+real(*prior,"carry");
+    const auto growth=s.rate>0&&str(p,"owner")==str(p,"history_owner")?real(p,"history_growth_multiplier",1.):1.;
+    const auto exact=s.total*s.rate*growth/1200.+real(*prior,"carry");
     s.natural=std::max(std::min(100,s.total)-s.total,int(std::trunc(exact)));
     s.carry=exact-std::trunc(exact);
     s.total+=s.natural;

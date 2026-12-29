@@ -1,0 +1,44 @@
+V295 JAPAN HISTORICAL TIMELINE | 29 December 2026 | Not-main
+
+Implemented
+21 chronological world/local/conditional entries with individual original paintings.
+Historical setup mode only. Existing Random world-event pool remains unchanged.
+Current in-game nations, rulers, rivals, site owners and discovered European
+visitors fill event prose/roles; historical titles and geographical anchors remain.
+Settings > Timeline lists years/dates, current date, receipts and conditions.
+End date enforced as 24 March 1603.
+
+Focused evidence
+50 native checks passed, exit 0: live names, Japan eligibility, mode gates,
+conditions/deadlines, one-time effects, production/food modifiers, existing-cell
+rebel regimes, ruler identity, all dated receipts, expiry, old-save handling,
+exact final date, runtime rebel-country save/load and actor identity integrity.
+19 native-Godot GUI checks passed, exit 0: all 21 textures, Timeline in settings,
+pre-game/in-game timeline, viewport bounds, opening painting/World Event frame,
+white tooltips and saved receipts. Screenshots: v295_timeline.png and
+v295_opening_event.png. Headless editor import exit 0, no script parse failures.
+Scenery-cache manifest check: ok, no issues. Native optimized DLL rebuilt.
+Intel Iris Xe Compatibility environment; known Windows root-certificate-store
+warning remains. No tick-speed, whole-game, GT510 or 203-year playthrough claim.
+
+Compatibility and limits
+Province/admin setup revision remains 291. Authored 8059 locations, IDs,
+geometry, ownership, 80970640 population, Areas/Regions and scenery untouched.
+Save envelope world-conquest-godot-1 retained; optional japan_history model 1.
+Legacy saves log their baseline and skip already-past entries; no retroactive
+historical replay. Existing event receipts prevent repetition after loading.
+Yamashiro Republic and Kaga Ikki use existing cells, tracked generated rulers,
+generic flag placeholders and ordinary AI. No bespoke uprising army or new
+amphibious transport AI. Conflict events use shared legal war declaration;
+illegal wars remain political crises, rather than bypassing diplomatic rules.
+Art loaded per event at existing popup dimensions; graphics budgets unchanged.
+
+Historical/design notes
+1428 is an epidemic, not verified cholera (Japan's first cholera epidemic was
+1822). Waning shogunal legitimacy uses an editable 1435 design anchor. Year-only
+entries use Jan 1 scheduling, displayed as years rather than asserted exact days.
+Kansho entry uses requested 1459 onset, with 1460-61 note. European contact 1543;
+Christian foothold no earlier than 1549. San Felipe 1597 covers 1596 aftermath.
+Catalog contains source links and notes. Effects/thresholds are initial framework
+balance, not claims about measured historical percentages. Images/provenance:
+reports/v295_art_provenance.json, Assets/backgrounds/japan_timeline/ (21 PNGs).

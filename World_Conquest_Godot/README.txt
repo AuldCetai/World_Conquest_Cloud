@@ -1,4 +1,4 @@
-PROJECT SENGOKU v294
+PROJECT SENGOKU v295
 29 December 2026 | Not-main / Japan branch
 
 Run
@@ -182,3 +182,11 @@ All adds fantasy formations, including Luggnagg (Ryukyu Islands); Shangri La is
 region-gated for future Himalayan territory. Costs, title, independence and land
 requirements still apply. Formation changes the display identity and map color,
 not the stable country, army, person or diplomatic IDs. No province setup changes.
+
+Historical Japan timeline (v295)
+Choose Historical World Events in realm setup. Settings > Timeline shows the
+21-entry sequence, current date, conditions, status and historical/design notes.
+Actors resolve from current in-game nations, rulers and site owners when an event
+fires. Historical place/event titles remain. Random mode retains the old pool.
+Existing campaigns receive optional history model 1 and skip already-past entries.
+The final date is 24 March 1603. See reports/VALIDATION_V295.txt for scope/limits.

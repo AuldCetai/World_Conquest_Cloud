@@ -1,0 +1,217 @@
+{
+  "version": 295,
+  "provider": "Built-in image_gen",
+  "style": "Original Japanese historical event paintings; Renaissance oil craftsmanship / Momoyama gold-screen atmosphere. Each image generated separately, no text or borders. Exact prompts are recorded in the tool conversation.",
+  "paintings": [
+    {
+      "id": "nanboku_aftermath",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-0a916c7a-b903-42bd-9e74-cb7d01ccac03.png",
+      "destination": "Assets/backgrounds/japan_timeline/nanboku_aftermath.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "92404aba1db8897d33c4e7f33a0efa3a44dd4085abab78191b193cf51ce88c1b"
+    },
+    {
+      "id": "epidemic_1428",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-7a6efe80-1a53-4666-92dc-8ee19c3137b1.png",
+      "destination": "Assets/backgrounds/japan_timeline/epidemic_1428.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "ca877b0e3f4a432926fbc15641180f3ec9b4650f321f812b53806e1076488f59"
+    },
+    {
+      "id": "waning_authority",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-ced676ee-4d35-455f-a9b5-903a3c815d4d.png",
+      "destination": "Assets/backgrounds/japan_timeline/waning_authority.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "a93f0fe9775aac06c26817b4bfc4de4823d49dbb91ef94d294e31a2e0922bf77"
+    },
+    {
+      "id": "kamakura_1439",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-ec445a8b-7a26-4331-921b-6299ff04ed2f.png",
+      "destination": "Assets/backgrounds/japan_timeline/kamakura_1439.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "c0ac8caa405782e1dba2d7b70ad1e641dfac2b2580fa0097cbbbca6ab94d5072"
+    },
+    {
+      "id": "kyotoku_1454",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-fd45ff6d-818e-49c6-b8ec-35f8a1ebab1c.png",
+      "destination": "Assets/backgrounds/japan_timeline/kyotoku_1454.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "2038348973122b5730238e02f56f82a7d014031a80a0966dc7909b3468b7c2ae"
+    },
+    {
+      "id": "edo_1457",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-80673a0e-e4da-4a48-aacb-d420550ae2ba.png",
+      "destination": "Assets/backgrounds/japan_timeline/edo_1457.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "ad31fe34fd800621cbc0282e11cfcfb1fc5d3b7da2caff2d2e4fbeba8d505c2a"
+    },
+    {
+      "id": "kansho_famine",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-8352f079-c805-41ab-9f5e-7ef5519d9426.png",
+      "destination": "Assets/backgrounds/japan_timeline/kansho_famine.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "392f60492fa36666aac085b56ae8232bd6e12168841f010057f1b6554ce0d448"
+    },
+    {
+      "id": "onin_1467",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-523f1746-f5d2-422b-92fb-675c062d5ea8.png",
+      "destination": "Assets/backgrounds/japan_timeline/onin_1467.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "1304a99c719c34d991b164a8ba529a42afb1fa5786f2ef857f26cda1782b3c17"
+    },
+    {
+      "id": "yamashiro_1485",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-1ddbd6c3-d1e4-48da-ad9f-fcc8aa922ca5.png",
+      "destination": "Assets/backgrounds/japan_timeline/yamashiro_1485.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "05db15a35581ddaf8b9b2ac6c2065072c21b94b0011a75f1f0f20ac1bba59225"
+    },
+    {
+      "id": "kaga_1488",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-e7f832ed-cc51-450f-a39d-1e35e0e78b4d.png",
+      "destination": "Assets/backgrounds/japan_timeline/kaga_1488.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "367528792e6565514eee8d07416c8872622d60ab3e2b1fa2b1a6ae8a9fcdda54"
+    },
+    {
+      "id": "meio_1493",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-7ce8c18b-108d-4a96-9c51-e80c72030a18.png",
+      "destination": "Assets/backgrounds/japan_timeline/meio_1493.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "ef3d6e8b5f1580502336bacfdbfd75d2622bd0a15c59f4707cc4c95e34c3cd80"
+    },
+    {
+      "id": "nankai_1498",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-af6b794c-630e-4a72-875d-46dad82b31f2.png",
+      "destination": "Assets/backgrounds/japan_timeline/nankai_1498.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "36edbd1a869b5abcad7c91a10a4a807e5cb6eef2a5a56d3fa440b65175374b4c"
+    },
+    {
+      "id": "ningbo_1523",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-a17d42b9-0472-4c68-8124-ff97d390888f.png",
+      "destination": "Assets/backgrounds/japan_timeline/ningbo_1523.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "3362230392f0f6c89f9b12a92474e700fcac9124524fa959f45fada95ec447ef"
+    },
+    {
+      "id": "famine_1540",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-00c0ee44-62f5-425c-bda8-5b37b5c80ecc.png",
+      "destination": "Assets/backgrounds/japan_timeline/famine_1540.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "f5e188be99c9d8c56b29d8c22778bca29f915d513069c684558859d83a9e1c60"
+    },
+    {
+      "id": "european_arrival_1543",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-17a1f4f7-c6c4-4902-9cc4-c61f116e56a7.png",
+      "destination": "Assets/backgrounds/japan_timeline/european_arrival_1543.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "d9aed6f0cef6d7170cef70f559a25890f194bcb1fa80aee9693d3cc1efa3be63"
+    },
+    {
+      "id": "azuchi_1579",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-d2ca3756-ca04-41ed-a0bd-ea3503b4afce.png",
+      "destination": "Assets/backgrounds/japan_timeline/azuchi_1579.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "39e26abe36f76faa75f6f927665c17f2aeb7d24d4f046e6daa2ea7fdaac93473"
+    },
+    {
+      "id": "himeji_1581",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-48aa42f5-feb1-4cf9-8810-24f54268ee62.png",
+      "destination": "Assets/backgrounds/japan_timeline/himeji_1581.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "2c828249b2ab3116e642e55ffe9d9c1400a0eb98165b1dee39ef8923169f662a"
+    },
+    {
+      "id": "tensho_1586",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-22f6dcb7-15ae-4315-946f-d7f3d0843cd3.png",
+      "destination": "Assets/backgrounds/japan_timeline/tensho_1586.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "de6fdde03f28ecb5ca9fd0c11c76518bffda93941b4a174eb63c3f725a533354"
+    },
+    {
+      "id": "imjin_1592",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-1152865f-04de-46a2-957a-8a5eebc47f15.png",
+      "destination": "Assets/backgrounds/japan_timeline/imjin_1592.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "b5942f672dc0719e6fed39eb4104bf530d6074c78d363317e9efb08cdc740796"
+    },
+    {
+      "id": "san_felipe_1597",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-6061ab91-3974-4698-bbc0-9e1d7c45f0b5.png",
+      "destination": "Assets/backgrounds/japan_timeline/san_felipe_1597.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "ecc09563e15c7c46f15b89dde51a2c689a0e2bf902dcd09c2bed0d40a02ff076"
+    },
+    {
+      "id": "end_1603",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-e37e746b-d90e-4796-adc0-bbd61d6d393c.png",
+      "destination": "Assets/backgrounds/japan_timeline/end_1603.png",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "sha256": "6fe96da3102d118d82f8f06ea2f5418911faaf91b213e2741932976acc7f596f"
+    }
+  ]
+}

@@ -330,7 +330,7 @@ public:
                     auto owner=rates->find(row.tag);
                     row.reserve=manpower::population_capacity_at_rate(p,owner==rates->end()?.02:owner->second.rate);
                 }
-                row.food=level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.);
+                row.food=(level(p,"Farm")+(japan ? jp_irrigation::food(p) : 0.))*jp_irrigation::history_food(p);
             }
         });
         for(const auto& row:rows) {
@@ -733,7 +733,7 @@ inline void attrition(json& w) {
     }
     for(const auto& g:groups) {
         if(!w["provinces"].contains(g.first))continue;const auto& p=w["provinces"][g.first];int total=0;for(const auto& key:g.second)total+=men(as[key]);
-        const double food=level(p,"Farm")+(jp_provisions ? jp_irrigation::food(p) : 0.);
+        const double food=(level(p,"Farm")+(jp_provisions ? jp_irrigation::food(p) : 0.))*jp_irrigation::history_food(p);
         const int base_capacity=std::max(100,static_cast<int>(std::max(200.,food*200.)*systems::effect(p,"supply")*real(p,"religious_supply",1.)*(1.+real(p,"agent_supply_bonus"))));
         for(const auto& key:g.second) {
             auto& a=as[key];const auto tag=str(a,"owner");

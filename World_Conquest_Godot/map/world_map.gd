@@ -800,6 +800,10 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.queue_redraw()
 	for tag: String in state.get("countries", {}):
 		var country: Dictionary = state.countries[tag]
+		if not data.countries.has(tag):
+			data.countries[tag] = country.duplicate(true)
+			owners_changed = true
+			renamed = true
 		for field: String in ["name","short_name","formed_color"]:
 			if data.countries.has(tag) and country.has(field) and data.countries[tag].get(field,"")!=country[field]:
 				data.countries[tag][field] = country[field]

@@ -1,0 +1,374 @@
+{
+  "schema": 1,
+  "mode": "historical",
+  "capital_regions": [
+    "Hokkaido",
+    "Tohoku",
+    "Kanto",
+    "Chubu",
+    "Kansai",
+    "Chugoku",
+    "Shikoku",
+    "Kyushu and islands",
+    "Japan"
+  ],
+  "end_date": "1603-03-24",
+  "events": [
+    {
+      "id": "nanboku_aftermath",
+      "date": "1400-01-01",
+      "title": "Aftermath of the Nanboku-cho",
+      "description": "The rival courts have reunited. {shogun_ruler} of {shogun} presides over a fragile peace as the people of {nation} return to their fields.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/nanboku_aftermath.png",
+      "effects": {
+        "growth_pct": 10,
+        "production_pct": 10
+      },
+      "date_precision": "year",
+      "duration_months": 120
+    },
+    {
+      "id": "epidemic_1428",
+      "date": "1428-01-01",
+      "title": "The Great Epidemic",
+      "description": "Sickness spreads along the roads of {nation}. {ruler} must organize relief while villages struggle to maintain their harvests.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/epidemic_1428.png",
+      "effects": {
+        "growth_pct": -20,
+        "production_pct": -10,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 24,
+      "history_note": "An epidemic scenario, not a confirmed medieval cholera diagnosis. Documented cholera in Japan begins in1822."
+    },
+    {
+      "id": "waning_authority",
+      "date": "1435-01-01",
+      "title": "The Shogunate Loses Authority",
+      "description": "The succession around {shogun_ruler} weakens the authority of {shogun}. Powerful samurai retain more of the harvest, while {ruler} struggles to enforce orders.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/waning_authority.png",
+      "effects": {
+        "shogun_legitimacy": -15,
+        "embellishment": 20,
+        "food_pct": -20
+      },
+      "date_precision": "design",
+      "duration_months": 120,
+      "history_note": "The proposal has no fixed date;1435 is an editable design anchor. Embellishment is a one-time +20 percentage-point change, other listed modifiers are timed."
+    },
+    {
+      "id": "kamakura_1439",
+      "date": "1439-01-01",
+      "title": "The Burning of Kamakura",
+      "description": "Authority in the east has fractured under {shogun_ruler}. Conflict reaches {kamakura_place}; {rival} contests the orders of {shogun}.",
+      "kind": "conditional",
+      "art": "res://Assets/backgrounds/japan_timeline/kamakura_1439.png",
+      "effects": {
+        "stability": -10,
+        "production_pct": -10
+      },
+      "date_precision": "year",
+      "duration_months": 36,
+      "past_date": "1443-12-31",
+      "condition": "weak_shogun",
+      "condition_text": "A living Japanese-capital shogun has legitimacy below60; a distinct Kanto rival exists."
+    },
+    {
+      "id": "kyotoku_1454",
+      "date": "1454-01-01",
+      "title": "The Kyotoku Incident",
+      "description": "The eastern power {rival}, led by {rival_ruler}, challenges {shogun} and {shogun_ruler}. Rival claims to authority divide the Kanto.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/kyotoku_1454.png",
+      "effects": {
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "roles": "kanto_rival",
+      "conflict": "shogun_rival"
+    },
+    {
+      "id": "edo_1457",
+      "date": "1457-01-01",
+      "title": "Castle Works at {edo_place}",
+      "description": "The ruler of {site_owner}, {site_ruler}, orders new defenses at {edo_place}. Engineers and carpenters reshape the strategic hill above the bay.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/edo_1457.png",
+      "effects": {
+        "fort": 1
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "site": "edo"
+    },
+    {
+      "id": "kansho_famine",
+      "date": "1459-01-01",
+      "title": "The Kansho Famine",
+      "description": "Failed harvests threaten {nation}. {ruler} opens negotiations for grain while displaced families seek shelter.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/kansho_famine.png",
+      "effects": {
+        "food_pct": -25,
+        "growth_pct": -20,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 36,
+      "history_note": "1459 follows the requested onset; the major Kansho famine is commonly dated1460-1461."
+    },
+    {
+      "id": "onin_1467",
+      "date": "1467-01-01",
+      "title": "The Onin War",
+      "description": "The coalitions of {southern_a}, led by {southern_a_ruler}, and {southern_b}, led by {southern_b_ruler}, confront each other. {shogun_ruler} cannot contain the struggle. The Sengoku age begins.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/onin_1467.png",
+      "effects": {
+        "stability": -10,
+        "production_pct": -10
+      },
+      "date_precision": "year",
+      "duration_months": 120,
+      "roles": "southern_rivals",
+      "conflict": "southern"
+    },
+    {
+      "id": "yamashiro_1485",
+      "date": "1485-01-01",
+      "title": "The Yamashiro Assembly",
+      "description": "The people around {site} reject the competing armies of {site_owner}. Local warriors and farmers establish their own council.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/yamashiro_1485.png",
+      "effects": {},
+      "date_precision": "year",
+      "duration_months": 60,
+      "site": "yamashiro",
+      "new_realm": {
+        "tag": "YMSR",
+        "name": "Yamashiro Republic",
+        "government_type": "republic",
+        "governance": "council_republic",
+        "color": "#6e9950"
+      }
+    },
+    {
+      "id": "kaga_1488",
+      "date": "1488-01-01",
+      "title": "The Kaga Uprising",
+      "description": "Temple leagues and villagers at {site} challenge {site_owner}. Their new religious community demands a voice in rule.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/kaga_1488.png",
+      "effects": {},
+      "date_precision": "year",
+      "duration_months": 60,
+      "site": "kaga",
+      "new_realm": {
+        "tag": "KAGI",
+        "name": "Kaga Ikki",
+        "government_type": "theocracy",
+        "governance": "theocracy",
+        "color": "#bf9744"
+      }
+    },
+    {
+      "id": "meio_1493",
+      "date": "1493-01-01",
+      "title": "The Meio Incident",
+      "description": "{southern_a_ruler} of {southern_a} undermines {shogun_ruler}. The title held by {shogun} becomes the prize of a new political settlement.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/meio_1493.png",
+      "effects": {
+        "shogun_legitimacy": -25,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "roles": "coup",
+      "hook": "shogunal_coup"
+    },
+    {
+      "id": "nankai_1498",
+      "date": "1498-01-01",
+      "title": "The Nankai Earthquake",
+      "description": "A great earthquake and waves devastate the coast. {ruler} sends relief from {capital} to the damaged communities of {nation}.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/nankai_1498.png",
+      "effects": {
+        "production_pct": -15,
+        "food_pct": -10,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 36
+    },
+    {
+      "id": "ningbo_1523",
+      "date": "1523-01-01",
+      "title": "The Ningbo Incident",
+      "description": "Rival trading parties from {nation} dispute access to the ports of {china}. {china_ruler} tightens restrictions while coastal raiders exploit the confusion.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/ningbo_1523.png",
+      "effects": {
+        "trade_pp": -10
+      },
+      "date_precision": "year",
+      "duration_months": 60
+    },
+    {
+      "id": "famine_1540",
+      "date": "1540-01-01",
+      "title": "A Year of Hunger",
+      "description": "Scarcity returns to {nation}. {ruler} must balance the needs of the armies against the survival of the villages.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/famine_1540.png",
+      "effects": {
+        "food_pct": -20,
+        "growth_pct": -15,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 24
+    },
+    {
+      "id": "european_arrival_1543",
+      "date": "1543-01-01",
+      "title": "Arrival of {european}",
+      "description": "Ships belonging to {european} reach Japan. {ruler} considers new overseas trade and unfamiliar weapons. Missionary activity may follow in the coming years.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/european_arrival_1543.png",
+      "effects": {
+        "trade_pp": 10
+      },
+      "date_precision": "year",
+      "duration_months": 240,
+      "hook": "nanban",
+      "history_note": "1543 trade/contact; a Christian foothold is scheduled no earlier than1549. A discovered European nation is preferred; otherwise an unassigned overseas merchant party, not an invented active country."
+    },
+    {
+      "id": "azuchi_1579",
+      "date": "1579-01-01",
+      "title": "The Azuchi Religious Debate",
+      "description": "Religious communities in {nation} ask {ruler} to arbitrate their dispute. The spread of Christianity gives the debate new urgency.",
+      "kind": "conditional",
+      "art": "res://Assets/backgrounds/japan_timeline/azuchi_1579.png",
+      "effects": {
+        "stability": 5
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "past_date": "1583-12-31",
+      "condition": "christian_share",
+      "condition_text": "Christians constitute at least5% of the population owned by Japanese-capital nations."
+    },
+    {
+      "id": "himeji_1581",
+      "date": "1581-01-01",
+      "title": "Expansion at {himeji_place}",
+      "description": "{site_ruler} of {site_owner} commissions a stronger fortress at {himeji_place}, drawing skilled builders from the surrounding countryside.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/himeji_1581.png",
+      "effects": {
+        "fort": 1
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "site": "himeji"
+    },
+    {
+      "id": "tensho_1586",
+      "date": "1586-01-01",
+      "title": "The Tensho Earthquake",
+      "description": "The earth shakes across central Japan. {ruler} receives reports of collapsed houses and damaged roads in {nation}.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/tensho_1586.png",
+      "effects": {
+        "production_pct": -15,
+        "food_pct": -10,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 36
+    },
+    {
+      "id": "imjin_1592",
+      "date": "1592-01-01",
+      "title": "An Expedition to Korea",
+      "description": "{shogun_ruler} of {shogun} prepares an expedition against {korea}, ruled by {korea_ruler}. The campaign depends on unity at home and a viable diplomatic target.",
+      "kind": "conditional",
+      "art": "res://Assets/backgrounds/japan_timeline/imjin_1592.png",
+      "effects": {
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "past_date": "1598-12-31",
+      "condition": "korea_invasion",
+      "condition_text": "An independent Japanese-capital shogun owns at least50% of Japanese habitable land and can legally declare war on a Korean-capital nation.",
+      "conflict": "korea"
+    },
+    {
+      "id": "san_felipe_1597",
+      "date": "1597-01-01",
+      "title": "The San Felipe Crisis",
+      "description": "A foreign shipwreck sharpens fears of outside influence. {ruler} weighs the wealth of {european} against the religious divisions spreading through {nation}.",
+      "kind": "event",
+      "art": "res://Assets/backgrounds/japan_timeline/san_felipe_1597.png",
+      "effects": {
+        "trade_pp": -5,
+        "stability": -5
+      },
+      "date_precision": "year",
+      "duration_months": 60,
+      "condition": "nanban_started",
+      "history_note": "The shipwreck occurred in1596; this1597 entry covers the ensuing crisis and persecution."
+    },
+    {
+      "id": "end_1603",
+      "date": "1603-03-24",
+      "title": "The End of an Age",
+      "description": "On24 March1603, {ruler} of {nation} surveys the world shaped by two centuries of conflict. The chronicle closes.",
+      "kind": "world",
+      "art": "res://Assets/backgrounds/japan_timeline/end_1603.png",
+      "effects": {},
+      "date_precision": "day",
+      "duration_months": 60,
+      "hook": "campaign_end"
+    }
+  ],
+  "sources": [
+    {
+      "title": "Onin War research project, Princeton",
+      "url": "https://commons.princeton.edu/onin/"
+    },
+    {
+      "title": "Japan1400-1600, Metropolitan Museum",
+      "url": "https://artistproject.metmuseum.org/toah/ht/08/eaj.html"
+    },
+    {
+      "title": "European encounter, Victoria and Albert Museum",
+      "url": "https://www.vam.ac.uk/articles/japans-encounter-with-europe-1573-1853"
+    },
+    {
+      "title": "Kaga Ikko Ikki timeline, Hakusan City",
+      "url": "https://www.city.hakusan.lg.jp/1018131/ikko/004.html"
+    },
+    {
+      "title": "Himeji Castle history, Himeji City",
+      "url": "https://www.city.himeji.lg.jp/castle/0000007750.html?hl=ja-JP"
+    },
+    {
+      "title": "Cholera history, Tokyo Metropolitan Library",
+      "url": "https://www.library.metro.tokyo.lg.jp/portals/0/edo/tokyo_library/english/modal/index.html?d=6363"
+    },
+    {
+      "title": "Christianity chronology, Catholic Bishops Conference of Japan",
+      "url": "https://www.cbcj.catholic.jp/english/japan/history/1543-1944/"
+    }
+  ]
+}

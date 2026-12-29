@@ -245,6 +245,13 @@ func _exit_from_title() -> void:
 	prompt.popup_centered()
 
 
+func _open_historical_timeline() -> void:
+	var previous := get_node_or_null("HistoricalTimelineWindow")
+	if previous != null:
+		previous.grab_focus()
+		return
+	preload("res://ui/historical_timeline.gd").open(self)
+
 func _open_options() -> void:
 	if is_instance_valid(_options) or _quitting: return
 	_options_running = _clock_running()

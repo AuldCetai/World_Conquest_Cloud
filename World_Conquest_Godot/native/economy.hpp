@@ -91,7 +91,7 @@ inline constexpr int japan_trade_cap_pct=50;
 inline double trade_rate(const json& model,const std::string& tag) {
     if(str(model,"map_id","")!="japan_1400") return 0.;
     const auto& nation=object(object(model,"nations"),tag);
-    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+num(nation,"jp_court_trade_pp")+
+    return .01*(num(object(nation,"jp_tech_effects"),"trade_income_pct")+num(nation,"jp_event_trade_pp")+num(nation,"history_trade_pp")+num(nation,"jp_court_trade_pp")+
         std::clamp(num(nation,"maritime_trade_pp"),0.,double(jp_maritime::trade_limit))+
         std::clamp(num(nation,"building_trade_pct"),0.,double(japan_trade_cap_pct)));
 }
@@ -684,6 +684,7 @@ inline json economy_model(const json& world,const json& config,const std::string
             data["nations"][it.key()]["jp_tech_effects"]=object(it.value(),"jp_tech_effects");
         if(japan && it->contains("jp_court_trade_pp"))
             data["nations"][it.key()]["jp_court_trade_pp"]=num(*it,"jp_court_trade_pp");
+        if(japan && it->contains("history_trade_pp"))data["nations"][it.key()]["history_trade_pp"]=num(*it,"history_trade_pp");
         if(japan && it->contains("jp_event_trade_pp"))
             data["nations"][it.key()]["jp_event_trade_pp"]=num(*it,"jp_event_trade_pp");
         if(japan && it->contains("jp_maritime")){
@@ -1503,7 +1504,7 @@ inline double economy_food_allowance(const json& world,const std::string& tag) {
     const bool japan=str(world,"id","")=="japan_1400";
     double supply=0.;
     for(const auto& p:object(world,"provinces")) if(owner(p)==tag&&controlled(p)&&habitable(p))
-        supply+=std::max(0.,num(levels(p),"Farm"))+(japan ? jp_irrigation::food(p) : 0.);
+        supply+=(std::max(0.,num(levels(p),"Farm"))+(japan ? jp_irrigation::food(p) : 0.))*jp_irrigation::history_food(p);
     return supply;
 }
 inline json economy_estate_availability(const json& world,const std::string& tag) {

@@ -262,6 +262,9 @@ func _build() -> void:
 	_pick(play,"difficulty","New campaign difficulty",Prefs.CHOICES.difficulty,Prefs.CHOICES.difficulty)
 	_pick(play,"autosave","Autosave interval",Prefs.CHOICES.autosave,["Off","Every month","Every 3 months","Every 6 months","Every year"])
 	Ink.label(play,"Autosave rotates three files in your campaigns folder.",16,Ink.MUTED)
+	var timeline := _button(play,"Timeline",host._open_historical_timeline)
+	timeline.name="HistoricalTimelineButton"
+	timeline.tooltip_text="Open the Japan event chronicle and current-date marker. Historical dates, conditions and occurrence status."
 	var choices := GridContainer.new()
 	choices.columns=2
 	choices.add_theme_constant_override("h_separation",40)
