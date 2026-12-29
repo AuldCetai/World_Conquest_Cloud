@@ -138,8 +138,7 @@ func _clear_draft() -> void:
 	_refresh_recruitment()
 
 func _fit_portrait() -> void:
-	var height: float = app._army_sidebar.size.y
-	image.custom_minimum_size.y = clampf(height - (410 if _recruit_panel != null and _recruit_panel.visible else 365), 78, Province.PREVIEW_HEIGHT)
+	image.custom_minimum_size.y = Province.PREVIEW_HEIGHT
 
 func _make_header() -> void:
 	var ribbon := PanelContainer.new()
@@ -327,6 +326,7 @@ func _refresh_recruitment() -> void:
 			if not locked: _recruit_commit.tooltip_text = limit_hint
 		var reason := "All open slots selected." if total > 0 and total == available else limit_hint
 		_roster.refresh(military, reason if total >= available else "", _recruit_draft, _recruit_submitting)
+		_roster._block.hide() # Capacity feedback belongs to the disabled controls.
 		if total > 0:
 			_recruit_commit.text = "Queue %d  ·  %.2f g  ·  %d men" % [total, cost, total * 200]
 			_recruit_commit.tooltip_text += "\nNearest free provinces train the requested units. Payment uses the price at completion."

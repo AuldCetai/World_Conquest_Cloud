@@ -477,10 +477,8 @@ func _refresh_modifiers() -> void:
 	_modifiers.configure(host,"province",str(_last_view.province.get("id","")))
 
 func _fit_preview() -> void:
-	# Leave more space for the building grid and recruitment controls on short windows.
-	if _tabs == null or size.y <= 0: return
-	var busy := _tabs.current_tab in [1,4]
-	_image.custom_minimum_size.y = clampf(size.y - (396 if busy else 345), 54 if busy else 76, PREVIEW_HEIGHT)
+	# Tab contents scroll below a stable portrait; never resize it per tab.
+	if _image != null: _image.custom_minimum_size.y = PREVIEW_HEIGHT
 
 func _shortcut(section: String, symbol: String) -> Button:
 	var jump := Button.new()

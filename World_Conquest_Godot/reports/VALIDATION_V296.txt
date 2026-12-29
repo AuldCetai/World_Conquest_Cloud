@@ -1,0 +1,40 @@
+V296 | 29 December 2026 | Not-main
+Integration: fetched origin/Not-main, fast-forwarded 3b1bd7b7 to 98673e2b.
+No divergent source commits or source conflicts. Existing local license edit
+preserved. Eight untracked UID files that obstructed checkout were backed up to
+C:/Riski/.tools/pre_merge_v295_uids; upstream tracked UIDs are used. Existing
+local checkpoints and historical untracked reports remain excluded from changes.
+
+Pending fixes reapplied after upstream comparison
+Portrait height is independent of active province/army recruitment tab.
+Full queue/capacity feedback stays in disabled controls and tooltips; no new
+blocking status row, popup or tab switch. Unit availability remains enforced.
+Specific-army recruitment uses the friendly starting province while marching
+into hostile territory. The receiving army ID is unchanged; delivery still waits
+for legal access. Fresh stationary recruitment already passed the initial probe.
+Historical capital regions come from the installed timeline catalogue. Without
+coverage, the existing Random pool is used. Saved choice is retained; moving a
+capital changes region coverage at the next scheduling opportunity.
+Content markers in setup, atlas and flag tooltips distinguish installed regional
+World Events, event chains, special reforms/institutions, household traditions
+and authored national idea/event/reform metadata. TODO placeholders are excluded.
+No new art generated, no additional authored geography changes, no change to
+save envelope or upstream compatibility policies. Native/UI revision 296.
+
+Evidence
+14 focused native checks: mode fallback and actual scheduled event, covered
+region suppression, explicit Random, army-bound recruitment while advancing
+from safe land into hostile territory, target identity, safe training site,
+completed unit delivery, full-queue rejection and existing-order integrity.
+24 real Godot UI checks: setup content marker/tooltips; no false unique-content
+claim; merged campaign start; all five province tabs retain exact image height;
+army recruitment retains portrait, actual controls enqueue to selected army,
+view remains open, full-queue controls disabled without added status row, and
+province roster stable. Full-capacity UI snapshot is an isolated fixture.
+reports/v296_sidebar.png is UI evidence. Headless editor import exit 0 with no
+script parse/compile errors. Scenery cache preflight reports ok with no issues.
+Known Windows root-certificate-store warning remains; unrelated to these fixes.
+No whole-game/tick/frame/GT510 performance benchmark is claimed.
+
+36 existing options/formation checks passed after updating their covered-region
+fixture to reflect the new fallback policy. Total: 74 focused checks, 0 failures.

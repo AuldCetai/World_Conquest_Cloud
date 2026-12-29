@@ -1,4 +1,4 @@
-PROJECT SENGOKU v295
+PROJECT SENGOKU v296
 29 December 2026 | Not-main / Japan branch
 
 Run
@@ -190,3 +190,11 @@ Actors resolve from current in-game nations, rulers and site owners when an even
 fires. Historical place/event titles remain. Random mode retains the old pool.
 Existing campaigns receive optional history model 1 and skip already-past entries.
 The final date is 24 March 1603. See reports/VALIDATION_V295.txt for scope/limits.
+
+V296 follows upstream 98673e2b (East Asia & Pacific expansion). Selected-nation
+content markers list regional events, special reforms/institutions and authored
+household traditions; shared content is identified separately from nation-only
+content. Historical World Events automatically fall back to Random where the
+current capital region has no installed historical sequence. Province and army
+portraits stay the same height while controls scroll below them. Recruitment
+queues retain their view at capacity and grey out further recruitment controls.

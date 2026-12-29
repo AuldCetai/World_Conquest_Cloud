@@ -343,7 +343,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 	if is_instance_valid(_comparison): _comparison.refresh(_entries)
 	_block.add_theme_color_override("font_color", GREEN if reason=="All open slots selected." else RED)
 	_block.text = reason
-	_block.visible = not reason.is_empty()
+	_block.visible = not reason.is_empty() and not reason.begins_with("National queue full") and not reason.begins_with("All army slots reserved") and not reason.begins_with("Army at capacity") and reason != "All open slots selected."
 	var totals := {}
 	var available := {}
 	var selected := {}

@@ -22,7 +22,7 @@ static func add_selectors(host: Control, parent: Control) -> void:
   var labels: Array = ["Historical","Random"] if key=="world_events" else ["Historical Only","Plausible","All"]
   for caption: String in labels:selector.add_item(caption)
   selector.select(values.find(host.campaign_options[key]))
-  selector.tooltip_text = "Historical: dated Japan events1400-1603 for nations with a capital in Japan. Random: use the existing World Event pool. Local events and personal chains continue in both modes." if key=="world_events" else "Historical Only: formables from 1400-1603, including Ryukyu; excludes unified Japan. Plausible: also earlier/later states, including unified Japan and China. All: also fictional nations, including Shangri La and Luggnagg."
+  selector.tooltip_text = "Historical: dated regional events where available; regions without a dedicated sequence use Random events. Random: use the existing World Event pool. Local events and personal chains continue in both modes." if key=="world_events" else "Historical Only: formables from 1400-1603, including Ryukyu; excludes unified Japan. Plausible: also earlier/later states, including unified Japan and China. All: also fictional nations, including Shangri La and Luggnagg."
   box.add_child(selector)
   selector.set_meta("option_key",key)
   selector.add_to_group("campaign_option_selectors")

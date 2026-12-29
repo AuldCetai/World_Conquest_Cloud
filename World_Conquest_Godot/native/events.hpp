@@ -173,7 +173,7 @@ inline void advance(json& world, const json& rules, const json& prices) {
     if (anniversary) {
         events["last_anniversary"] = turn;
         if (elapsed % 5 == 0) {
-            const auto globals = rules.value(campaign_options::choice(world,"world_events","random")=="random" ? "global_events" : "historical_world_events", json::array());
+            const auto globals = rules.value(campaign_options::random_world_events(world,rules,player) ? "global_events" : "historical_world_events", json::array());
             json candidates = json::array();
             for (const auto& item : globals) if (eligible(world, player, item.value("requirements", json::object()), &geography)) candidates.push_back(item);
             if (candidates.empty()) candidates = globals;

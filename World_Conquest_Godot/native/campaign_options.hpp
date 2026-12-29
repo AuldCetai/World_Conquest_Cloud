@@ -17,6 +17,19 @@ inline std::string choice(const json& world,const char* key,const char* fallback
  const auto found=world.find("campaign_options");
  return found!=world.end()&&found->is_object()?found->value(key,std::string{fallback}):fallback;
 }
+// Region coverage is authored in the installed historical catalogue, not in saves.
+inline bool regional_history(const json& world,const json& rules,const std::string& tag) {
+ const auto& countries=world.at("countries");const auto country=countries.find(tag);
+ if(country==countries.end())return false;
+ const auto& provinces=world.at("provinces");const auto capital=provinces.find(country->value("capital",std::string{}));
+ if(capital==provinces.end())return false;
+ const auto region=capital->value("region",std::string{});
+ for(const auto& item:rules.value("historical_regions",json::array()))if(item==region)return true;
+ return false;
+}
+inline bool random_world_events(const json& world,const json& rules,const std::string& tag) {
+ return choice(world,"world_events","random")=="random" || !regional_history(world,rules,tag);
+}
 inline int rank(const std::string& category) {
  return category=="historical"?0:category=="plausible"?1:category=="fantasy"||category=="all"?2:99;
 }

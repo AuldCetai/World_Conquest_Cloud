@@ -1448,6 +1448,8 @@ func _setup_country_selected(index: int) -> void:
 	var country: Dictionary = country_menu.get_item_metadata(index)
 	setup_flag.texture = _texture(country.get("flag_texture", ""))
 	_setup_identity.text = "%s\nRuler: %s" % [country.get("short_name",country.get("name","")),str(country.get("starting_ruler","Not recorded")).split(" (")[0]]
+	_setup_identity.text += "\n" + preload("res://ui/nation_content.gd").marker(_setup_catalog,country)
+	_setup_identity.tooltip_text = preload("res://ui/nation_content.gd").tooltip(_setup_catalog,country)
 	for button: Button in recommended_flags.get_children(): button.set_pressed_no_signal(button.nation.tag == country.tag)
 	# Retain the complete country record so the flag and current tag stay in sync.
 

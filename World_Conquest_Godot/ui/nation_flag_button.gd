@@ -54,6 +54,11 @@ func _make_custom_tooltip(_text: String) -> Object:
 	else:
 		feature.text=str(data.get("unique_content", "Unique content (TODO)"))
 	space.add_child(feature)
+	var content := Label.new()
+	content.custom_minimum_size.x = 340
+	content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	content.text = preload("res://ui/nation_content.gd").tooltip(catalog,nation)
+	box.add_child(content)
 	preload("res://ui/campaign_style.gd").white_tooltip(box)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

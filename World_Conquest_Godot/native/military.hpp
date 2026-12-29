@@ -1309,7 +1309,9 @@ inline json military_queue_army_recruits(json& w,const std::string& tag,const st
     for(const auto& [id,province]:provinces.items())
         for(const auto& neighbour:travel_neighbors(province))
             if(neighbour.is_string())incoming[neighbour.get_ref<const std::string&>()].push_back(id);
-    const auto destination=reinforcement_destination(*army);
+    auto destination=reinforcement_destination(*army);
+    if(!reinforcement_transit(w,destination,tag) && str(*army,"status")=="moving")
+        destination=physical(*army);
     json planned=json::array();
     const bool japan=str(w,"id")=="japan_1400";
     std::vector<std::string> sites;

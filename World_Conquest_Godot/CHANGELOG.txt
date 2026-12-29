@@ -1,3 +1,12 @@
+v296 | 29 December 2026 | Not-main
+-Fetched/fast-forwarded upstream 98673e2b; v295 retained in its ancestry.
+-Stable province/army portrait heights across inspector tabs and recruitment.
+-Army-specific recruitment plans from a friendly source while marching toward
+ hostile territory; completed recruits retain their receiving army.
+-Full recruitment queues disable controls without inserting status rows.
+-Uncovered Historical-event regions use the Random World Event pool.
+-Selected-nation content markers/tooltips reflect installed regional/special content.
+
 v295 | 29 December 2026 | Not-main
 -Japan historical sequence: 21 dated/conditional entries, live nations/rulers and places.
 -21 original event paintings; Settings > Timeline with current date and event status.

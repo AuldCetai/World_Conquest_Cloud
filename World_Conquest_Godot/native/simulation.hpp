@@ -78,7 +78,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 295}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 296}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -430,7 +430,9 @@ private:
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
         event_rules = exact_input(in, "event_rules");
-        historical_timeline.configure(in.contains("japan_history_json")?exact_input(in,"japan_history"):in.value("japan_history",json::object()));
+        const auto history_book=in.contains("japan_history_json")?exact_input(in,"japan_history"):in.value("japan_history",json::object());
+        historical_timeline.configure(history_book);
+        event_rules["historical_regions"]=history_book.value("events",json::array()).empty()?json::array():history_book.value("capital_regions",json::array());
         japanese_events.configure(japan && in.contains("japan_events_json") ? exact_input(in,"japan_events") : json(),
                                   japan && in.contains("frontier_events_json") ? exact_input(in,"frontier_events") : json());
         if(japanese_events.enabled())event_rules["japan_catalog_active"]=true;

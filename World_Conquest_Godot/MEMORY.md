@@ -1,3 +1,14 @@
+Current update: v296, 29 December 2026
+- Upstream 98673e2b fast-forwarded, including southern/bluewater map additions.
+- Stable sidebar portraits; capacity feedback stays on disabled recruit controls.
+- Specific-army recruits can train from a friendly source while the army marches
+ toward hostile territory. Target army ID and legal delivery access are retained.
+- Historical event coverage is installed catalogue capital_regions; unsupported
+ capital regions use Random. No new persisted campaign option or save schema.
+- Main setup/atlas/flag tooltips derive distinctive content from installed rules.
+- End each task with token usage: input, cached input, output, reasoning; mark
+ counts unavailable when telemetry is inaccessible. List image generation separately.
+
 Current update: v295, 29 December 2026
 - Historical Japan catalogue: data/events/japan_timeline.json; native/japan_timeline.hpp.
 - Use live actor names/roles, never force historical clan/ruler names into prose.

@@ -280,6 +280,8 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 		_clamp_center()
 	caption.text = "%s (%s)" % [catalog.countries[tag].get("name", tag), tag]
 	_show_tradition(tag)
+	caption.text += "\n" + preload("res://ui/nation_content.gd").marker(catalog,catalog.countries[tag])
+	caption.tooltip_text = preload("res://ui/nation_content.gd").tooltip(catalog,catalog.countries[tag])
 	play.text = "Play as " + str(catalog.countries[tag].get("short_name", tag))
 	play.disabled = false
 	var listed := false

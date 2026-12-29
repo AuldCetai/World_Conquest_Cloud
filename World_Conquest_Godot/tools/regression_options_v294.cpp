@@ -13,9 +13,10 @@ int main()try{
   check(wc::campaign_options::allows(w,decisions["expand_agent_corps"]),"Non-formation decisions unaffected");
  }
  auto bad=wc::json{{"world_events","maybe"}};bool rejected=false;try{wc::campaign_options::normalize(bad);}catch(const std::exception&){rejected=true;}check(rejected,"Invalid menu option rejected");
- // Historical is a deliberate empty World Event catalogue; local/personal
- // catalogues are not gated. Random retains the exact previous pool.
+ // Covered Historical regions suppress the random pool; uncovered regions now
+ // fall back (v296). Random retains the exact previous pool.
  auto events=wc::json{{"secret_objectives",wc::json::array()},{"player_events",wc::json::array()},{"global_events",wc::json::array({{{"id","random_test"},{"title","Harvest"},{"effect",{{"treasury",5}}}}})},{"historical_world_events",wc::json::array()}};
+ events["historical_regions"]=wc::json::array({w["provinces"][w["countries"]["JASH"]["capital"].get<std::string>()]["region"]});
  w["day"]=1801;w["date"]={{"year",1405},{"month",1},{"day",1}};
  w["campaign_options"]["world_events"]="historical";wc::campaign_events::initialize(w,events,235);const auto treasury=w["countries"]["JASH"]["treasury"];
  wc::campaign_events::advance(w,events,input["goods_rules"]["prices"]);check(w["events"]["pending"].empty(),"Historical produces no random World Event");check(w["countries"]["JASH"]["treasury"]==treasury,"Historical applies no random world effects");
