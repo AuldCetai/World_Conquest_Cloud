@@ -1,3 +1,18 @@
+v292 | 29 December 2026 | Not-main local UI
+-Common event/world-event sizing and transparent compact frame edges.
+-Clear command-symbol atlas and distinct imperial chrysanthemum/jade-dragon icons.
+-Completed building/road level badges: capped green, other blockers red.
+-40 focused GUI checks pass. Map/native data unchanged fromv291.
+-GitHub fetched throughdb1087b9 and compared; not merged.
+
+v291 |28 December2026|Not-main
+-80northern Region army paintings/3eras;12small painted army command pictures.
+-Advisor pool:3candidates +3employed, independent caps; random search adds only
+ a candidate; release candidate; paid employment and immediate Council refresh.
+-Three Guards regional rebuild52->68;16new standard IDs, exact population and
+ economic totals, shared national borders, domestic roads and visual finishing.
+-New campaign/setup291; explicit older geography refusal; source checkpoint kept.
+
 v289 | 28 December 2026 | Not-main
 - Automatic scenery dependency preflight on map loading and warmed-map reuse.
 - Editor cache readiness after edits/undo/redo/save, plus pre-play validation.
@@ -283,3 +298,14 @@ before mipmaps. Old unused research sources remain in Assets for provenance;
 only the two new sheets are used by the current research screen. No graphics
 budget was raised and no full-game speed improvement is claimed.
 Validation: reports/VALIDATION_V281.txt; BASELINE_V281.json.
+
+v290 - Mandate court and Area impressment
+- Recreated Mandate court as a jade/gold imperial dashboard with new painted
+  backdrop/portrait, live threshold/forecast, compact linked reforms and searchable
+  Liberty Desire-sorted tributaries; removed Vassal commands from their list.
+- Separate painted World Event border with protected content margins.
+- Retired Call core peasants. Wartime Impress refills all own colocated Peasant
+  regiments from Area population; no new regiments/free manpower. Area-wide
+  -10% production/five-year cooldown and directional third-party opinion losses.
+- Shared AI validation, source conservation and legacy temporary-levy compatibility.
+- Native revision290; save envelope/geography unchanged. See VALIDATION_V290.txt.

@@ -828,10 +828,11 @@ func _build_interface() -> void:
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
 	status_row.move_child(_imperial_button, mapmode_menu.get_index()+1)
-	_imperial_button.icon = _texture("res://Assets/ui/army_actions/governing.png")
+	_imperial_button.icon = preload("res://ui/governing_art.gd").icon("imperial")
 	_imperial_button.expand_icon = true
-	_imperial_button.add_theme_constant_override("icon_max_width",28)
+	_imperial_button.add_theme_constant_override("icon_max_width",34)
 	_imperial_button.custom_minimum_size = Vector2(42,36)
+	preload("res://ui/army_action_art.gd").compact_button(_imperial_button)
 	_imperial_button.accessibility_name = "Governing institutions"
 	_imperial_button.tooltip_text = "Approach the Emperor, review court support and petition for the shogunate."
 	_imperial_button.hide()
@@ -894,7 +895,8 @@ func _sync_governing_entity() -> void:
 	if stamp==_governing_stamp:return
 	_governing_stamp=stamp
 	var member: bool=Native.invoke("imperial_court").get("member",false)
-	var ming: bool=not state.get("mandate",{}).is_empty()
+	var ming: bool=not Native.invoke("mandate_status").get("mandate",{}).is_empty()
+	_imperial_button.icon=preload("res://ui/governing_art.gd").icon("imperial" if member else "mandate")
 	_imperial_button.visible=state.get("id")=="japan_1400" and (ming or member)
 	_imperial_button.tooltip_text="Imperial Court of Japan / Mandate of Heaven" if ming and member else "Mandate of Heaven - Emperor and tributaries" if ming else "Approach the Emperor, review court support and petition for the shogunate."
 
@@ -2580,8 +2582,11 @@ func _open_imperial_court(japanese_only: bool = false) -> void:
 	if member and mandate_access and not japanese_only:
 		var choice: VBoxContainer=_dialog("Governing entities")
 		var window: AcceptDialog=choice.get_meta("dialog")
-		_button(choice,"Imperial Court of Japan",func():window.queue_free();_open_imperial_court(true))
-		_button(choice,"Mandate of Heaven",func():window.queue_free();_open_mandate())
+		var imperial: Button=_button(choice,"Imperial Court of Japan",func():window.queue_free();_open_imperial_court(true))
+		var mandate: Button=_button(choice,"Mandate of Heaven",func():window.queue_free();_open_mandate())
+		for button: Button in [imperial,mandate]:
+			button.icon=preload("res://ui/governing_art.gd").icon("imperial" if button==imperial else "mandate")
+			button.expand_icon=true;button.add_theme_constant_override("icon_max_width",34)
 		PopupLayout.show_body(choice)
 		return
 	if not member and mandate_access:

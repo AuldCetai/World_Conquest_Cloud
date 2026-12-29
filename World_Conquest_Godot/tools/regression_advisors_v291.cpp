@@ -1,0 +1,19 @@
+﻿#include "native_test_support.hpp"
+int main()try{
+ auto in=rules();in["command"]="start";wc::Simulation sim;check(sim.request(in).value("ok",false),"Start real court fixture");auto w=sim.request({{"command","save"}})["state"];const std::string tag="JASH";auto& c=w["countries"][tag];c["treasury"]=10000.;
+ auto pool=wc::people::advisor_candidates(w,tag);check(pool.size()==3&&c["employed_advisors"].empty(),"Starts with three candidates and no employees");auto before=w;
+ check(!wc::actors::advisor(w,tag,"hire","")["ok"]&&w==before,"Full pool refuses random candidate without money/RNG changes");
+ const auto released=pool[0].get<std::string>();check(wc::actors::advisor(w,tag,"release",released)["ok"],"Release unemployed candidate");check(wc::people::advisor_candidates(w,tag).size()==2,"Released candidate frees pool slot");check(w["people"]["records"].contains(released)&&wc::people::alive(w["people"]["records"][released]),"Release retains living character history");
+ auto response=wc::actors::advisor(w,tag,"hire","");check(response["ok"],"Random candidate search succeeds with vacancy");const auto person=response["person"].get<std::string>();check(c["employed_advisors"].empty(),"Random candidate is never auto-employed");check(wc::people::advisor_candidates(w,tag).size()==3,"Random candidate fills only the pool");check(c["treasury"]<10000.,"Existing search fee retained");check(!wc::systems::text(w["people"]["records"][person],"advisor_trait").empty(),"Candidate has random specialty");
+ const auto funds=c["treasury"];check(wc::actors::advisor(w,tag,"employ",person)["ok"],"Employment is a separate action");check(c["employed_advisors"].size()==1&&wc::people::advisor_candidates(w,tag).size()==2,"Employed advisor does not occupy candidate slot");check(c["treasury"]<funds,"Employment fee charged only by employment action");
+ before=w;check(!wc::actors::advisor(w,tag,"release",person)["ok"]&&w==before,"Cannot release active advisor directly from pool");
+ check(wc::actors::advisor(w,tag,"hire","")["ok"],"Can refill candidates with employed advisor present");before=w;check(!wc::actors::advisor(w,tag,"fire",person)["ok"]&&w==before,"Full pool cannot be overfilled by firing");
+ const auto spare=wc::people::advisor_candidates(w,tag)[0].get<std::string>();check(wc::actors::advisor(w,tag,"release",spare)["ok"],"Release another candidate");check(wc::actors::advisor(w,tag,"fire",person)["ok"]&&c["employed_advisors"].empty(),"Firing returns employee to pool when room exists");
+ while(c["employed_advisors"].size()<3){const auto candidate=wc::people::advisor_candidates(w,tag)[0].get<std::string>();check(wc::actors::advisor(w,tag,"employ",candidate)["ok"],"Employ Council slot");}
+ for(int i=0;i<3;++i)check(wc::actors::advisor(w,tag,"hire","")["ok"],"Council and candidate capacities separate");check(c["employed_advisors"].size()==3&&wc::people::advisor_candidates(w,tag).size()==3,"Three employed plus three candidates coexist");
+ before=w;check(!wc::actors::advisor(w,tag,"employ",wc::people::advisor_candidates(w,tag)[0])["ok"]&&w==before,"Fourth employee refused atomically");
+ auto view=wc::actors::view(w,tag,"");check(view["advisor_candidates"].size()==3&&view["advisor_pool_limit"]==3,"Public Council view exposes candidate pool and limit");
+ auto saved=sim.request({{"command","save"}});saved["state"]=w;auto input=in;input["command"]="load";input["save"]=saved;wc::Simulation loaded;auto result=loaded.request(input);check(result.value("ok",false),"Actual save/load accepts released person and separate pools");
+ auto state=loaded.request({{"command","save"}})["state"];check(wc::people::advisor_candidates(state,tag).size()==3&&state["countries"][tag]["employed_advisors"].size()==3,"Save/load preserves both pool capacities");
+ std::cout<<"v291: "<<checks<<" focused advisor checks passed\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<": "<<e.what()<<"\n";return 1;}

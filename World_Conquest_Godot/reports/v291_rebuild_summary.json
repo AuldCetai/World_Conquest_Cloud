@@ -1,0 +1,174 @@
+{
+  "geometry": {
+    "tag": "XURI",
+    "before": 52,
+    "target": 68,
+    "regions": {
+      "Greater Khingan": {
+        "before": 30,
+        "after": 39,
+        "river_barriers": []
+      },
+      "Songhua Bend": {
+        "before": 6,
+        "after": 8,
+        "river_barriers": []
+      },
+      "Southern Greater Khingan": {
+        "before": 16,
+        "after": 21,
+        "river_barriers": []
+      }
+    },
+    "march_routes": 3498,
+    "after": 68,
+    "new_ids": [
+      "JPN-009658",
+      "JPN-009659",
+      "JPN-009660",
+      "JPN-009661",
+      "JPN-009662",
+      "JPN-009663",
+      "JPN-009664",
+      "JPN-009665",
+      "JPN-009666",
+      "JPN-009667",
+      "JPN-009668",
+      "JPN-009669",
+      "JPN-009670",
+      "JPN-009671",
+      "JPN-009672",
+      "JPN-009673"
+    ],
+    "changed_geometry": 164,
+    "changed_other_owner_cells": 96,
+    "old_population": 185630,
+    "new_population": 185630,
+    "min_area": 12016.721251324996,
+    "max_area": 26370.443399524996,
+    "new_campaign_required": true,
+    "province_setup_revision": 291,
+    "administrative_setup_revision": 291
+  },
+  "visual": {
+    "scenery": {
+      "ryukyu": {
+        "towns": 22,
+        "fort_sites": 0,
+        "harbors": 22,
+        "road_paths": 22
+      },
+      "korea": {
+        "towns": 295,
+        "fort_sites": 295,
+        "harbors": 107,
+        "road_paths": 295
+      },
+      "ming": {
+        "towns": 5071,
+        "fort_sites": 5071,
+        "harbors": 291,
+        "road_paths": 0
+      },
+      "frontier": {
+        "towns": 2021,
+        "fort_sites": 1140,
+        "harbors": 465,
+        "road_paths": 1946
+      },
+      "traffic": {
+        "routes": 384,
+        "candidates": 9680,
+        "bytes": 294912,
+        "limit": 384
+      },
+      "overland_chart": {
+        "bytes": 225662
+      }
+    },
+    "shipping": {
+      "routes": 75,
+      "sea_cells_used": 59,
+      "status_texture_bytes": 512,
+      "sailing_samples_unchanged": true
+    },
+    "bridges": 911,
+    "updated_trade_routes": 0,
+    "generated_missing_settlements": [],
+    "cache_ready": true
+  },
+  "live_count_audit": {
+    "locations": 8059,
+    "land": 7905,
+    "water": 154,
+    "target_provinces": 68,
+    "new_ids": [
+      "JPN-009658",
+      "JPN-009659",
+      "JPN-009660",
+      "JPN-009661",
+      "JPN-009662",
+      "JPN-009663",
+      "JPN-009664",
+      "JPN-009665",
+      "JPN-009666",
+      "JPN-009667",
+      "JPN-009668",
+      "JPN-009669",
+      "JPN-009670",
+      "JPN-009671",
+      "JPN-009672",
+      "JPN-009673"
+    ],
+    "population": 80970640,
+    "target_population": 185630,
+    "changed_geometry": 164,
+    "audited_shared_borders": 426,
+    "areas": 24,
+    "workload": {
+      "ryukyu": {
+        "before_vertices": 3137,
+        "after_vertices": 3137,
+        "before_triangle_vertices": 9045,
+        "after_triangle_vertices": 9045
+      },
+      "korea": {
+        "before_vertices": 13688,
+        "after_vertices": 13688,
+        "before_triangle_vertices": 38970,
+        "after_triangle_vertices": 38970
+      },
+      "ming": {
+        "before_vertices": 163059,
+        "after_vertices": 163340,
+        "before_triangle_vertices": 457329,
+        "after_triangle_vertices": 458172
+      },
+      "frontier": {
+        "before_vertices": 116608,
+        "after_vertices": 122656,
+        "before_triangle_vertices": 335586,
+        "after_triangle_vertices": 353634
+      },
+      "seaways": {
+        "before_vertices": 221160,
+        "after_vertices": 221160,
+        "before_triangle_vertices": 897492,
+        "after_triangle_vertices": 897492
+      }
+    }
+  },
+  "source_snapshot": "C:\\Riski\\backups\\regional_v291\\before",
+  "increase_percent": 30.76923076923077,
+  "workload_summary": {
+    "before_vertices": 517652,
+    "after_vertices": 523981,
+    "vertices_change_percent": 1.2226360566558236,
+    "before_triangle_vertices": 1738422,
+    "after_triangle_vertices": 1757313,
+    "triangle_vertices_change_percent": 1.0866751571252609,
+    "new_northern_era_rgba_bytes": 6290064,
+    "command_sheet_rgba_bytes": 6290112,
+    "scope": "Offline workload deltas only; not a frame-time or GT510 benchmark. Existing graphic limits retained."
+  }
+}

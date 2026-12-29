@@ -1,4 +1,4 @@
-REGIONAL REBUILD PIPELINE - v289 / 28 December 2026
+REGIONAL REBUILD PIPELINE - v291 / 28 December 2026
 Project Sengoku / Not-main only. Offline authored data; never a live save.
 
 1. Snapshot the CURRENT campaign, scenario index, base polygons, all region packs,
@@ -64,7 +64,35 @@ Project Sengoku / Not-main only. Offline authored data; never a live save.
    current baseline hashes and validation evidence. Visual-only finishing does not
    alter save schemas or require a new campaign.
 
-Historical reconstruction tools
+Current frontier-land pilot (v291)
+Use tools/regional_rebuild.py for a connected country's current frontier land.
+It is a constrained full regional tessellation, NOT recursive province splitting.
+It retains authored Region footprints and critical seats, balances whole cells,
+nodes shared edges including national borders, and preserves owner population,
+buildings, development and survey totals. Old IDs remain; new IDs append above
+the highest standard identifier. River cuts are used only when they leave viable
+catchments; the report lists the actual accepted cuts, not an assumed river fit.
+Impassable/coastal/island reconstruction needs an explicitly extended policy;
+this pilot refuses unsupported inputs rather than applying archived defaults.
+
+Run against an external complete stage and keep an unchanged source snapshot:
+ python tools/regional_rebuild.py --root <stage> --tag XURI --increase .30 --revision 291 --report <geometry.json>
+ python tools/finish_regional_rebuild.py --root <stage> --tag XURI --snapshot <fresh-external-folder> --report <visual.json>
+ python tools/test_regional_rebuild_v291.py --before <snapshot> --after <stage> --report <audit.json>
+ python tools/publish_regional_rebuild.py --staged <stage> --before <snapshot> --report <publication.json>
+
+Never rerun the density step on an already increased stage: reset a fresh stage
+from the source snapshot first. Each visual snapshot directory must be new.
+Finishing rebinds settlements, regenerates bridges with independent road/river
+audit, life props, fleet visibility, scenery, overland carts and selector atlas.
+Retained road endpoints reconnect inside the new cell; domestic connectivity
+must not depend on foreign passage. Recalculate the existing market route ledger
+from the updated movement graph before validating road art. Do not mask stale
+routes by stamping fresh hashes. Publication refuses source drift, writes an
+explicit file manifest and rolls back on failure. Review actual before/after
+captures and record workload changes without claiming a speed improvement.
+
+Historical reconstruction tools (continued)
 The v264 density compiler is frozen to its saved pre-v264 source and refuses
 published setup revisions>=264. tools/regional_density_rebuild.py now invokes the
 visual stage after finalize_density_references; WC_REBUILD_VISUAL_SNAPSHOT may

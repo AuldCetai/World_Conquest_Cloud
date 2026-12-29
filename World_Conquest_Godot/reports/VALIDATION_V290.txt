@@ -1,0 +1,83 @@
+﻿PROJECT SENGOKU v290 - Mandate dashboard / Area impressment
+28 December2026 | Not-main / Japan branch only
+
+Mandate screen
+New jade/gold imperial frame and representative emperor painting with live controls,
+matching the supplied three-column reference. No data or labels baked into images.
+Left: holder flag/short name, current ruler/dynasty/capital and retained Great Wall,
+Landmarks/Imperial Works controls. Right-click ruler retains character-card access.
+Centre: exact two-decimal Mandate, monthly-gain tooltip,75-point threshold marker,
+required balance/estimated months, linked reform cards with completed/locked states.
+All seven fit the normal design. Native reform costs/effects and authority remain
+unchanged; no invented effects were copied from illustration text. Reform readiness
+refreshes with the day. Right: searchable tributaries sorted by Liberty Desire,
+flags, percentages and bars. No Vassal commands are included.
+Whole design canvas scales to the viewport; columns can scroll independently.
+Tooltips remain white. Current state/current country links remain interactive.
+
+World Event artwork
+Separate Assets/backgrounds/world_event_frame_v290.png painted Renaissance frame.
+Nine-slice, undrawn center, ignores mouse input, reserved content margins. Only the
+World Event heading selects this artwork; normal event trim remains independent.
+Short events dynamically allocate enough room for both text and options; long
+content can scroll. New assets also include mandate_court_v290.png and representative
+mandate_emperor_v290.png. The latter is decorative, not a claimed historical likeness.
+
+Impressment rules
+Core-peasant call icon removed. Native old core-call request explicitly refuses.
+During war, Impress replenishes every surviving understrength Peasant regiment in
+all own armies physically at the clicked location to its initial capacity (legacy
+100-person temporary regiments remain100; standard regiments200). No new regiments,
+no free-manpower spending/creation. Non-Peasant/distant/routed armies are unchanged.
+Habitable land can be own,enemy,neutral or third-party; control is not required.
+Exact missing strength is removed from rural inhabitants throughout the same Area
+using proportional whole-person largest-remainder allocation. No rural inhabitants
+means no recruits; insufficient total population rejects without partial mutation.
+Each land province in the Area receives -10% production for1825days. Same Area
+cooldown prevents repeated impressment until expiry; no new Authority penalty.
+Owners not involved in the user's active war lose25 opinion per affected province.
+Own/opposing/allied same-declaration participants are exempt. Opinion is directional
+and persistent (no unrequested decay); foreign source provinces also lose population.
+AI uses the same validated action during manpower shortage. Existing ordinary
+reinforcement from free manpower remains available under its original rules.
+
+Compatibility
+Save envelope world-conquest-godot-1 unchanged. New optional production timers,
+source provenance and directional opinion records validate and survive actual
+native save/load. Old levy records/cooldowns remain supported. Old temporary
+regiments return surviving original/replacement people to their proper sources at
+peace; new regular-regiment replacements remain regular. Current campaigns need
+no restart. Province setup273 /administrative setup286 /expansion model1 unchanged.
+No authored geography,province IDs,population,owners,borders or scenery changed.
+See v290_preservation.json: all recorded data files except AI capability wording
+remain byte-identical to v289. Native DLL rebuilt with revision290.
+
+Focused evidence
+-44 native behavior checks PASS,exit0 (regression_v290.cpp): real initialized fixture,
+ exact refill/population conservation,all colocated armies,non-Peasant/distant guards,
+ no regiment/reserve creation,third-party directional losses,coalition exemption,
+ Area cooldown/expiry,peace/shortage rejection,third-party source,shared AI path,
+ actual production formula,100-person legacy capacity,peace return conservation,
+ new-field validation and actual Simulation load/save preservation.
+-25 native-GUI checks PASS,exit0 (regression_ui_v290.gd), current expanded campaign
+ and production DLL290: live Mandate,threshold,all7reforms,permission guard,white
+ tooltips,compact percentages,search/clear,viewport fit at1024x768 and1920x1080,
+ distinct world-frame/mouse safety,event choices and sole Impress icon/tooltips.
+-Script import initially found type inference warnings; explicit types corrected.
+ Final live probe parses/runs current scripts without script errors. Fractional
+ meter/search restoration and frame overlap issues found in early probes fixed.
+-Native release build C++20/O2/DNDEBUG/static shared DLL succeeds,exit0.
+-AI capability registry PASS:98commands. This is coverage registration, not98
+ independent behavior tests.
+-GUI stderr only the pre-existing Windows root-certificate-store warning.
+ No TLS/security behavior changed.
+-No unrelated regression suite,whole-game speed/turn benchmark or GT510 acceptance.
+ Isolated native/GUI correctness and layout evidence only; no rendering speed claim.
+
+Images
+v290_mandate_before.png:actual pre-v290 court using sources from commit a15d4f9f.
+v290_mandate_after.png:final live court (sort toggled ascending in probe).
+v290_world_event_after.png:final separate World Event frame and working choice.
+Temporary copies of pre-v290 scripts used for capture were removed afterwards.
+GitHub upload was not requested for this new change; existing unrelated local work
+and baseline checkout are preserved.

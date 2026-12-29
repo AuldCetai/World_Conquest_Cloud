@@ -1,10 +1,11 @@
 extends Button
 ## One State building tile; quotes and purchases stay in the shared native API.
 const Native = preload("res://ui/native_campaign.gd")
+const Status = preload("res://ui/building_status_badge.gd")
 var app: Control
 var offer: Dictionary = {}
 var category_visible := true
-var _resource_shortage := false
+var _status: Status
 var _icon_token := ""
 
 func setup(host: Control) -> void:
@@ -21,6 +22,7 @@ func setup(host: Control) -> void:
 	add_theme_constant_override("icon_max_width",34)
 	add_theme_constant_override("h_separation",1)
 	add_theme_color_override("icon_disabled_color",Color.WHITE)
+	_status=Status.new();add_child(_status)
 	pressed.connect(_purchase)
 
 func sync() -> void:
@@ -38,10 +40,7 @@ func sync() -> void:
 		_icon_token = token
 		icon = app._texture("res://Assets/ui/roads/"+token+".png")
 	disabled = not offer.get("can_upgrade",false)
-	var shortage: bool = disabled and str(offer.get("reason","")).begins_with("Insufficient gold")
-	if shortage != _resource_shortage:
-		_resource_shortage = shortage
-		queue_redraw()
+	_status.set_state(current,disabled,current>=2)
 	tooltip_text = "Current: %s\n%s\nRoads cannot be removed. Base roads become stone automatically at 6 development." % [entry.name,_effects(entry)]
 	if current<2:
 		var next: Dictionary = offer.tiers[int(offer.next_level)]
@@ -53,13 +52,6 @@ func sync() -> void:
 
 func _effects(entry: Dictionary) -> String:
 	return "Upkeep %.2f gold/month\nMarch speed +%d%% | Supply %d%% | Trade +%d%%" % [entry.upkeep,entry.speed_percent,entry.supply_percent,entry.trade_percent]
-
-func _draw() -> void:
-	if _resource_shortage:
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(1,.26,.25,.20)
-		box.set_corner_radius_all(4)
-		draw_style_box(box,Rect2(Vector2.ZERO,size))
 
 func _purchase() -> void:
 	var province: String = app.selected_province

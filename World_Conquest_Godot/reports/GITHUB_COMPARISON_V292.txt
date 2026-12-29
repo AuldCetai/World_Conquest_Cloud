@@ -1,0 +1,83 @@
+PROJECT SENGOKU | GitHub comparison | 29 December 2026
+
+Fetched origin/Not-main successfully; working files were not checked out/replaced.
+Local HEAD: a15d4f9f (v287-v289 publication).
+Remote tip: db1087b9 (quality of life stuff and more fps fixes).
+New commits:
+ c61e080e | 29 Dec 2026 00:21 CET | few fix / graphics
+ db1087b9 | 29 Dec 2026 01:06 CET | quality of life stuff and more fps fixes
+Two commits ahead of local HEAD; 91 changed paths, 5,004 additions/629 deletions.
+Remote release metadata still says 289. Local working presentation is 292;
+native DLL is 291 with the local v290/v291 mechanics. Version numbers alone
+therefore do not describe the actual divergence.
+
+Upstream additions absent from the current working tree
+- Revised political fill/border batching and shaders, fog/weather updates,
+  capital-marker arrangement, label fitting and overlay collision avoidance.
+- Expanded harbor/quay people and maritime animation work, shore/fleet changes.
+- Native AI/war planning prefilters and indexes, diplomatic-knowledge checks,
+  per-owner summaries/upkeep, and cheaper peace/subject calculations.
+- Army sidebar overview/gauges, focus-selected control, recruitment draft clear,
+  field-orders UI, order completion/blockage watch and keyboard conveniences.
+- Revised Society charts/details, siege/war summaries, nation picker and logs.
+- Event pause/resumption/speed keyboard handling and status over event artwork.
+- Scenery dependency/preflight refinements and focused regression tools.
+These are source differences, NOT verified performance improvements. The fetched
+upstream implementation was not run or merged in this comparison.
+
+Overlap with the recent local requests
+1. Building levels: PARTIAL upstream overlap. Upstream counts completed levels
+   and adds construction days. Its level count is top LEFT; days are top RIGHT.
+   It only tints resource shortages red. Local v292 puts completed levels in a
+   square at the icon's upper right and uses green for a reached cap, red for
+   other blockers. Keep the queue exclusion in both; do not double-draw badges.
+2. Events: upstream adds clock shortcuts/status, while its ordinary/world events
+   use the common older layout. It does NOT include the local transparent v292
+   painted frame or the local v290 World Event embellishments. Preserve the local
+   common sizing, transparent viewport/outer corners and compact frame when
+   combining the new event controls.
+3. Army command art: upstream sidebar has substantial new controls/layout but
+   none of the local v291/v292 generated icon sheets. Preserve clear symbols and
+   tooltips; add an appropriate icon for any genuinely new upstream action.
+4. Mandate/court UI: upstream introduces three scrollable court columns and live
+   subject/reform presentation, but not the local v290 generated dashboard or
+   the distinct v292 chrysanthemum/jade-dragon opener emblems. This is a real
+   design overlap requiring a deliberate combined layout, not a file replacement.
+5. Advisors: upstream people::hire still auto-employs advisors, with no separate
+   advisor_candidates helper/candidate cap. Local 3 candidates + 3 employed,
+   Release controls and paid separate employment are NOT upstream yet.
+6. Impressment: upstream peasant_service still offers Call core peasants and
+   the earlier temporary-levy workflow. Local all-own-colocated Peasant refills,
+   Area population cost/production penalty and third-party opinion rules must
+   survive integration. Keep the upstream event-driven refresh optimization,
+   without restoring the retired action or replacing the local native rules.
+7. Maps/army paintings: neither fetched commit changes authored campaign geometry,
+   population, IDs or PNG assets. The local 52->68 Three Guards rebuild and the
+   80-Region northern paintings remain local-only; no upstream geography needs
+   to replace that coordinated setup or its dependency fingerprints.
+
+13 overlapping tracked files
+ bin/world_conquest.dll
+ native/actors.hpp
+ native/economy.hpp
+ native/japan_diplomacy.inc.hpp
+ native/military.hpp
+ native/simulation.hpp
+ ui/army_inspector.gd
+ ui/building_button.gd
+ ui/japan_event_panel.gd
+ ui/main.gd
+ ui/mandate_court.gd
+ ui/mandate_reforms.gd
+ ui/peasant_service.gd
+Paths above are relative to World_Conquest_Godot/. Other upstream paths are new
+or change files not currently edited locally. Untracked local assets/scripts and
+earlier v290/v291 reports remain present. Unrelated license/UID files preserved.
+
+Integration boundary
+Fetch and comparison completed; NO merge, checkout/reset, stash or push performed.
+The running working tree remains the tested local v290-v292 implementation.
+Integration must reconcile these 13 files against a15d4f9f, retain the authored
+map generation, update the combined cache tooling, and rebuild the native DLL
+from merged sources. Replacing it with the fetched binary would discard local
+advisor/impressment behavior. Then run focused combined native/UI/cache checks.

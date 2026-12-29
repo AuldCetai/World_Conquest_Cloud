@@ -1,5 +1,5 @@
-PROJECT SENGOKU v289
-28 December 2026 | Not-main / Japan branch
+PROJECT SENGOKU v292
+29 December 2026 | Not-main / Japan branch
 
 Run
 Use Play_Project_Sengoku.cmd in the checkout root, or
@@ -31,7 +31,7 @@ Current chart: data/scenarios/japan_1400/campaign_frontier.json and
 polygons_current.json plus the region_modules listed in the campaign.
 8,043 locations: 7,889 land and 154 water. Province setup revision 273;
 administrative setup revision 286. Save envelope: world-conquest-godot-1.
-v289 does not change geography, population, ownership or save schema. v286/v287
+v290 does not change authored geography, population, ownership or the save envelope. v286/v287
 campaigns remain usable. Pre-v286 administrative saves require a new campaign.
 Do not silently migrate indexed/older setups. Keep WC_WORLD_CONFIGURATION and
 private editor configurations separate from authored campaigns.
@@ -93,7 +93,7 @@ Close the running engine before replacing its DLL. Run GUI probes with the
 bundled engine, e.g. engine/Godot.exe --path . --script res://tools/regression_ui_v288.gd.
 Use an isolated writable APPDATA/LOCALAPPDATA for automated desktop probes.
 
-Current evidence: BASELINE_V289.json and reports/VALIDATION_V289.txt.
+Current evidence: BASELINE_V290.json and reports/VALIDATION_V290.txt.
 Recent v281-v287 reports remain for comparison. Superseded pre-v281 diagnostic
 pictures/text, report import metadata, temporary binaries/raw captures and the
 unused event clock component were removed; reports/v288_cleanup.json records
@@ -105,3 +105,53 @@ Use tools/package_windows.ps1 for releases. Exclude Legacy, old ZIPs, local
 checkpoints and generated editor caches. Stage an explicit current file list.
 No Linux build, full-campaign balance or GT510 performance acceptance is implied
 by the current focused Windows/Intel Iris Xe evidence.
+
+Mandate and Area impressment (v290)
+The Mandate court uses a dark jade/gold painted imperial frame and portrait,
+three independent scroll columns, live 75-Mandate threshold/forecast, linked
+reform cards, and searchable Liberty Desire-sorted tributaries. Vassal commands
+are no longer mixed into the tributary list. Real ruler/nation/capital links and
+native reform requirements remain authoritative. World Events use a separate
+painted, nine-slice Renaissance border; ordinary events keep their existing trim.
+
+The army sidebar has one Impress peasants icon; Call core peasants is retired.
+During war, it replenishes all surviving understrength Peasant regiments in ALL
+own armies at the selected location to their original capacity. It never creates
+regiments and does not spend free manpower. A habitable wartime location may be
+owned, enemy, neutral or third-party; occupation/control is not required.
+Exact rural recruits are apportioned across the Area. Insufficient people reject
+the entire action. All land provinces in the Area get -10% production for1825days,
+and the Area cannot supply again until then. Every third-party owner loses25
+opinion of the user per affected province; actual participants in the same war
+are exempt. Other owners' provinces also supply population. Opinion is directional.
+AI uses the same validated action. Normal reserve reinforcement is unchanged.
+Legacy temporary regiments remain temporary; their survivors return to their
+source provinces when peace ends service. New ordinary replacements stay in their
+existing regiments. New optional source/timer/opinion fields survive save/load;
+current campaigns remain supported. Native DLL revision290.
+
+
+v291: northern artwork, advisor pool and Three Guards pilot
+- 80 northern Regions use nine local army painting traditions in three eras.
+ Army command buttons use one retained sheet of small square paintings.
+- Council has three unemployed candidates PLUS three employed advisors. Find
+ random advisor adds a candidate only; Release removes a candidate from court
+ while preserving their character record. Employment is a separate paid action.
+- Three Guards rebuilt from 52 to 68 habitable provinces (+30.77%,nearest whole province),
+ retaining every old ID and adding JPN-009658 through JPN-009673. 185,630 inhabitants
+ retained, with buildings/development/survey totals. Both sides of national
+ borders rebuilt, with roads/bridges/settlements/caches and selector refreshed.
+- NEW CAMPAIGN REQUIRED for geography/Areas revision291. Existing campaigns are
+ not migrated or rewritten. Pre-v291 saves receive explicit setup refusal.
+- External source checkpoint: C:/Riski/backups/regional_v291/before.
+ See REGIONAL_REBUILD_PIPELINE.txt and reports/VALIDATION_V291.txt.
+
+
+v292 presentation
+World Events share ordinary event sizing and have transparent outer frame edges.
+Army commands use clear gilt/silver symbols. Buildings and road upgrades show
+completed-level counters; capped buildings are green, other blockers red.
+Court openers have distinct chrysanthemum and jade-dragon emblems.
+No additional campaign requirement; native simulation remains revision291.
+GitHub fetched through db1087b9; source comparison is in
+reports/GITHUB_COMPARISON_V292.txt. Upstream is fetched, not merged.

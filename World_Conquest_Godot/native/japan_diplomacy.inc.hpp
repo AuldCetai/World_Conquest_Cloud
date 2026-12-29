@@ -18,6 +18,7 @@ inline int clan_opinion(const json& w,const std::string& observer,const std::str
     const auto& date=object(w,"date");
     const int month=(number(date,"year",1400)-1400)*12+number(date,"month",1);
     add("Diplomatic ties",number(r,"opinion"));
+    add("Impressed our peasants",number(object(r,"impress_opinions"),observer));
     auto shared=[&](const char* k){
         const auto s=str(ours,k);
         return !s.empty()&&s!="Unknown"&&s==str(theirs,k);

@@ -73,7 +73,7 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 287}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 291}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -217,8 +217,8 @@ public:
         if(command=="mandate_reform")return record(expansion::reform(state,player,in.value("tier",0)),true);
         if(command=="imperial_court")return jp_service::court_view(state,player);
         if(command=="imperial_order")return record(jp_service::court_order(state,player,in.value("action",std::string{})),true);
-        if(command=="peasant_levy")return record(mobilization::raise(state,player,in.at("province"),in.value("impress",false)));
-        if(command=="levy_options"){const auto province=in.value("province",std::string{});return {{"ok",true},{"levy",mobilization::block(state,player,province,false)},{"impress",mobilization::block(state,player,province,true)}};}
+        if(command=="peasant_levy")return record(mobilization::raise(state,player,in.at("province"),in.value("impress",false),economy_rules));
+        if(command=="levy_options"){const auto province=in.value("province",std::string{});auto quote=mobilization::impress_plan(state,player,province);return {{"ok",true},{"levy",mobilization::block(state,player,province,false)},{"impress",quote["reason"]},{"details",quote}};}
         if(command=="army_contracts")return jp_service::army_contracts(state,player,in.value("army",std::string{}));
         if(command=="ronin_targets")return jp_service::restoration_targets(state,player,in.value("army",std::string{}),in.value("company",std::string{}));
         if(command=="ronins")return jp_service::view(state,player);
@@ -691,7 +691,7 @@ private:
         }
         const auto map = exact_input(in, "map");
         if (restored.value("administrative_setup_revision", 0) != map.value("administrative_setup_revision", 0))
-            return fail("This save uses a different Regions/Areas setup. Start a new campaign for the v286 geography; the saved campaign has not been modified.");
+            return fail("This save uses a different Regions/Areas setup. Start a new campaign for the installed geography; the saved campaign has not been modified.");
         if (restored.at("id") != map.at("id") || restored.at("provinces").size() != map.at("provinces").size() ||
             !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
         for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {
@@ -882,7 +882,7 @@ private:
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
             {
                 jp_service::court_ai(state,tag);jp_service::ai(state,tag);expansion::ai(state,tag);
-                ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
+                ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag),economy_rules);
             }
         if(!settled.empty()){
             if(!japan)systems::refresh_religion(state);

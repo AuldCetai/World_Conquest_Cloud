@@ -38,6 +38,27 @@ def crossing_groups(roads, rivers):
         spans.MIN_DRY_GAP = gap
 
 
+def shared_deck_groups(groups):
+    """Treat adjoining bridge approaches as one continuous multi-arm crossing.
+
+    This retains each real road/river hit and every deck on its surveyed road.
+    The independent audit still forbids overlap between the resulting sites.
+    """
+    if not groups:return groups
+    decks=[geo.union_all([member['deck'] for member in group]) for group in groups]
+    parent=list(range(len(groups)))
+    def find(i):
+        while parent[i]!=i:parent[i]=parent[parent[i]];i=parent[i]
+        return i
+    tree=geo.STRtree(decks)
+    for i,j in tree.query(decks,predicate='dwithin',distance=CLEARANCE*2+.0001).T:
+        a,b=find(int(i)),find(int(j))
+        if a!=b:parent[max(a,b)]=min(a,b)
+    combined={}
+    for i,group in enumerate(groups):combined.setdefault(find(i),[]).extend(group)
+    return [combined[i] for i in sorted(combined)]
+
+
 def channels(water):
     result = []
     for index, river in enumerate(water['rivers']):
@@ -70,7 +91,7 @@ def bake(module, water, provinces):
               for pid in districts]
     tree = geo.STRtree(shapes)
     bridges = []
-    for group in crossing_groups(roads, rivers):
+    for group in shared_deck_groups(crossing_groups(roads, rivers)):
         hits = sorted({rounded(p) for member in group for p in member['hits']})
         point = geo.Point(hits[len(hits)//2])
         local = tree.query(point, predicate='intersects')
@@ -84,7 +105,9 @@ def bake(module, water, provinces):
                 raise ValueError(f'No district for crossing at {point}')
         # A province boundary divides a route into two strips. Merge them
         # before assigning abutments. Only real junctions need multiple arms.
-        merged = geo.line_merge(geo.MultiLineString([r['deck'] for r in group]))
+        # Node junctions and dissolve shared approach lengths before tracing arms.
+        # A plain MultiLineString can otherwise merge a loop into a non-simple deck.
+        merged = geo.line_merge(geo.union_all([r['deck'] for r in group]))
         lines = spans.line_parts(merged)
         longest = max(lines, key=lambda line: line.length)
         x,y = longest.coords[0]

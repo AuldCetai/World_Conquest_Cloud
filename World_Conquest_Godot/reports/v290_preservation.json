@@ -1,0 +1,11 @@
+{
+  "previous_baseline": 289,
+  "authored_data_files_checked": 173,
+  "changed_data": [
+    "data/content/ai_capabilities.json"
+  ],
+  "missing": [],
+  "map_changes": false,
+  "native_revision": 290,
+  "native_sha256": "484fe1456865020c2dd368e168117d325052d8fd786776c57cd6aca2ba24537f"
+}

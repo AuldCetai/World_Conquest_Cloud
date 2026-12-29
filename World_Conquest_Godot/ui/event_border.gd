@@ -2,18 +2,30 @@ extends CanvasLayer
 ## Resolution-independent gilt trim: no extra texture or map-layer uploads.
 var surface:=Control.new()
 var frame: Window
-func configure(dialog: Window) -> void:
+func configure(dialog: Window, world_event: bool = false) -> void:
  name="EventOrnament"
  layer=100
  frame=dialog
  surface.name="GiltEventBorder"
  surface.mouse_filter=Control.MOUSE_FILTER_IGNORE
  add_child(surface)
- surface.draw.connect(_paint)
+ if world_event:
+  var painting:=NinePatchRect.new()
+  painting.name="WorldEventPainting"
+  painting.texture=load("res://Assets/backgrounds/world_event_frame_v292.png")
+  painting.draw_center=false
+  painting.patch_margin_left=180;painting.patch_margin_right=180
+  painting.patch_margin_top=130;painting.patch_margin_bottom=130
+  painting.scale=Vector2.ONE*.2
+  painting.mouse_filter=Control.MOUSE_FILTER_IGNORE
+  surface.add_child(painting)
+ else:surface.draw.connect(_paint)
  frame.size_changed.connect(_fit)
  _fit()
 func _fit() -> void:
  surface.size=Vector2(frame.size)
+ var painting:=surface.get_node_or_null("WorldEventPainting") as NinePatchRect
+ if painting!=null:painting.size=surface.size/.2
  surface.queue_redraw()
 func _paint() -> void:
  var size:=surface.size

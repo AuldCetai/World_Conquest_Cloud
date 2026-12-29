@@ -279,7 +279,7 @@
     },
     "hire_person": {
       "kind": "planner",
-      "implementation": "people::ai replaces absent advisors with reserve funds; admirals are tracked for future navy mechanics"
+      "implementation": "people::ai replaces absent advisor candidates with reserve funds without automatic employment; actors::ai employs through the validated Council action; admirals are tracked for future navy mechanics"
     },
     "reform": {
       "kind": "planner",
@@ -303,7 +303,7 @@
     },
     "advisor": {
       "kind": "planner",
-      "implementation": "people::ai employs up to3, actors refresh releases deceased assignments"
+      "implementation": "actors::ai employs available candidates through the shared paid advisor action; people::ai searches when no living advisor remains. Candidate release and employee changes use shared pool/capacity validation."
     },
     "agent_task": {
       "kind": "planner",
@@ -339,7 +339,7 @@
     },
     "peasant_levy": {
       "kind": "planner",
-      "implementation": "mobilization::ai: shared wartime core levy/occupied Area impressment command when manpower is below 400; same population and five-year cooldown guards."
+      "implementation": "mobilization::ai: shared wartime Area replenishment of existing Peasant regiments when manpower is below 400; exact population withdrawals, third-party opinion losses and five-year Area cooldown."
     },
     "levy_options": {
       "kind": "interface",

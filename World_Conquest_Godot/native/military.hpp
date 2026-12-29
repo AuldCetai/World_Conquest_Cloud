@@ -866,7 +866,7 @@ inline bool title(const json& w,const json& p,const std::string& role,const std:
 #include "japan_diplomacy.inc.hpp"
 inline int opinion(const json& w,const std::string& a,const std::string& b) {
     if(str(w,"id")=="japan_1400")return clan_opinion(w,a,b);
-    return a==b?200:std::clamp(number(relation(w,a,b),"opinion")-static_cast<int>(systems::num(systems::obj(systems::obj(w,"countries"),b),"infamy")*.6),-200,200);
+    return a==b?200:std::clamp(number(relation(w,a,b),"opinion")+number(object(relation(w,a,b),"impress_opinions"),a)-static_cast<int>(systems::num(systems::obj(systems::obj(w,"countries"),b),"infamy")*.6),-200,200);
 }
 
 // AI changes orders and merges formations, but creates or removes no army

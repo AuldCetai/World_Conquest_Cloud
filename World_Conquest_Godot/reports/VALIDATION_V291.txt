@@ -1,0 +1,103 @@
+PROJECT SENGOKU v291 | 28 December 2026 | Not-main
+
+Implemented
+- Northern army artwork: 80 Regions, nine regional traditions, three eras.
+  Four new PNG sheets total, including the 12 small army command paintings.
+  Direct period_region_army.png overrides and missing-art markers retained.
+  Cached AtlasTextures reference shared sheets; no per-province image copies.
+- Advisor pool: three unemployed candidates PLUS three employed advisors.
+  Random search creates a candidate only. Release removes a court candidate,
+  retaining the tracked person/history. Employment remains a separate paid action.
+  Firing requires pool space; grandfathered larger pools can be reduced normally.
+  Council refreshes immediately after release/search/employ/fire.
+- Three Guards: 52 -> 68 habitable provinces (+30.77%, rounded from +30%).
+  Original 52 IDs retained; new IDs JPN-009658 through JPN-009673.
+  Current-format full-cell rebuild; shared national borders included.
+  Greater Khingan 30 -> 39; Southern Greater Khingan 16 -> 21;
+  Songhua Bend 6 -> 8. No river cut passed the viable-catchment threshold;
+  do not characterize this pilot as a precise river-boundary reconstruction.
+  New cells range from 12,016.72 to 26,370.44 map units squared.
+
+Map preservation and coordinated publication
+- 8,059 locations: 7,905 land and 154 water (previously 8,043 / 7,889 / 154).
+- Three Guards population remains 185,630: 176,430 rural + 9,200 urban.
+  Whole campaign population remains 80,970,640. Per-owner urban/rural totals,
+  Three Guards buildings/development/survey totals and old ownership unchanged.
+- Countries, capitals and market centres unchanged. All new names unique/ASCII.
+  All old identifiers retained. Water data and water polygons unchanged.
+- 164 changed cells include both sides of national borders; 426 shared border
+  contacts checked against the render ledger. Raw rings valid, no disconnected
+  pieces/holes, no local fill overlaps/gaps, triangle coverage checked.
+- Target realm has one domestic movement component. No new missing/asymmetric
+  exploration/travel/ferry references. Preserve implicit base-province adjacency
+  and unrelated impassable data instead of injecting empty travel arrays.
+- All 24 Areas in the three affected Regions have 3-5 adjacent provinces,
+  correct reciprocal membership and no Region crossings.
+- Settlement/service sites rebound; 2,021 frontier settlements available.
+  Roads reconnect to new seats inside their provinces. Market ledger recalculated
+  with the same route-source ordering as the independent scenery validator.
+- Independent bridge audit passes: 976 real road/river crossings, 911 bridge
+  sites, no missing/duplicate crossings, off-road decks, deck conflicts or lakes.
+  Adjacent bridge approaches share a noded, continuous multi-arm crossing.
+- 43 market corridors, 550 distinct land links, 61 ferry legs omitted from land
+  road art. 92 continuous trails; 109 overland cache tiles, 225,662 bytes.
+- Chinese cart atlas remains bounded to 384 routes / 294,912 sample bytes.
+  Fleet 75 routes; sailing samples and clocks unchanged; visibility rebound.
+  Life props regenerated and selector raster/picks/labels refreshed.
+- All five scenery cache groups pass. 17 map/art-data files published together
+  with original-snapshot drift checking and rollback on failure.
+  reports/v291_map_publication.json contains exact before/after hashes.
+  External source checkpoint: C:/Riski/backups/regional_v291/before.
+
+Compatibility
+- Geography/province and administrative setup revision 291: NEW CAMPAIGN REQUIRED.
+  Existing campaigns are not rewritten/migrated. Native loader explicitly refuses
+  previous administrative setups and preserves the active campaign on refusal.
+  Save envelope remains world-conquest-godot-1. Advisor fields use existing court
+  and employee IDs; optional release-day history is preserved on save/load.
+
+Focused validation
+- Native C++20/O2/DNDEBUG/static shared build: exit 0; production DLL revision 291.
+- regression_advisors_v291.cpp: 30 focused native checks PASS, exit 0.
+  Pool/employee independence, atomic capacity refusal, released identity/history,
+  creation without employment, separate search/employment fees, fire guards,
+  public candidate view and actual save/load of 3 candidates + 3 employees.
+- test_regional_rebuild_v291.py: 7 unittest cases PASS; published-map audit PASS.
+  Deterministic constrained cells/anchors, integer population allocation,
+  hole rejection, domestic roads despite foreign shortcuts, concave settlement
+  approaches, adjoining bridge grouping and regional artwork coverage.
+- regression_ui_v291.gd: 22 native GUI checks PASS, exit 0.
+  All 80 Regions x 3 eras resolve artwork; cache reuse/era boundaries/unknown-art
+  behavior; all 12 command pictures; real new campaign and army sidebar; new IDs;
+  Council capacity/release/search/employment and immediate counts; explicit old
+  setup refusal without replacing the active test campaign.
+- Final Godot asset import: exit 0. No script errors. Python compile checks PASS.
+  GUI log contains only the pre-existing Windows root certificate store error;
+  no certificate/TLS handling changed. No unrelated full suite was run.
+- Final actual camera-matched before/after capture inspected, both exit 0.
+  Probe-only reveal-map/zoom framing affects a disposable paused campaign,
+  not user preferences, authored rules or live saved campaigns.
+
+Workload / limits
+- Regional polygon vertices 517,652 -> 523,981 (+1.22%).
+  Triangle vertices 1,738,422 -> 1,757,313 (+1.09%).
+- New northern current-era sheet 6,290,064 uncompressed RGBA bytes; command sheet
+  6,290,112 bytes. Additional eras load on demand; shared tiles avoid copies.
+- Existing graphics budgets and cart cap unchanged. These are offline workload
+  deltas and isolated GUI correctness checks, NOT a turn-speed, frame-time or
+  GT510 benchmark. No performance improvement is claimed.
+
+Evidence
+v291_three_guards_before.png / v291_three_guards_after.png: actual application,
+same 1400x900 viewport, camera centre and probe zoom, Province mode.
+v291_army_sidebar.png: new northern painting and command pictures in real sidebar.
+v291_council.png: live paid employment after releasing/searching a candidate.
+ The decorative separator was subsequently changed from ? to ASCII | only.
+v291_art_provenance.json: built-in image_gen prompts and saved PNG paths.
+v291_map_audit.json / v291_rebuild_summary.json: detailed counts/workload/finishing.
+Native and GUI logs remain local ignored diagnostic output.
+
+Scope
+Project Sengoku / Japan branch only. Earlier local v290 work preserved.
+Office Universalis, live user campaigns, old ZIPs and unrelated local files
+were not updated. GitHub upload was not requested for this new task.

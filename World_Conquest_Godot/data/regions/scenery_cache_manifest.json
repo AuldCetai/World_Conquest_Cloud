@@ -5,33 +5,33 @@
   "groups": {
     "regional_scenery": {
       "inputs": {
-        "data/scenarios/japan_1400/campaign_frontier.json": "42736e1d3e8213e19a04dfa0ab20928de3171f5476dab2b87cbf037453b792c4",
+        "data/scenarios/japan_1400/campaign_frontier.json": "ad0e390538ee75688036713748193479f072e1fc607d10259f37c08206d42d33",
         "data/scenarios/japan_1400/polygons_current.json": "578f1cd27897298e4addbbf6b3b7f3ff11306598f1060ba0591fca487122aa0e",
         "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
         "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
-        "data/regions/ming/geometry.json": "a6840ddae93f623402b9ec8b3cca94107b15f41d14549331e224cafc99e022dc",
-        "data/regions/frontier/geometry.json": "504c8b9aef28cb49b3b0fa04c96fb422877457b9a7f65f241b0d42850741b8ab",
-        "data/regions/seaways/geometry.json": "f698d4717604281c9a85b74c9fd64d7d38756d25ae12e09bb2f2759c9617ad2c",
+        "data/regions/ming/geometry.json": "c3fc129c04f7926c4729eb5cfdb1e3c68b8c066e4192ccec9379f7ce7d34da13",
+        "data/regions/frontier/geometry.json": "da115d8b038fb7e470e337751830535e15e60c3eef52b23d2d7b37c830c94582",
+        "data/regions/seaways/geometry.json": "ab5b74e69c52b01ccbb89b7c9010a5a80e4554494232dd90f8e41ba4d6db3968",
         "data/regions/ming/roads.bin": "8a341dd21566e73fbd0c30444ab8fba7da36d6f30853cbb1f990a885d7c44d0b",
         "data/regions/ryukyu/scenery.json": "ad8be0473f494be6efe56c7b86c5da23b5e522819d8fb4b3316c66cbce4ba020"
       },
       "outputs": {
-        "data/regions/visual_scenery.json": "8a6a24f486d6aff27526f0070051c45cd64d4bf0f67da1024081d2442c212534",
+        "data/regions/visual_scenery.json": "4dfa46652026c1ebf3b5cabb83b48bfe6ed8b57b81858be670d090a559a74935",
         "data/regions/ming/carts.bin": "f92180c1a9c527f691f2ae2307ffd37962b897de0e697df649dd78da95d9310d"
       },
       "repair": "Run tools/rebuild_visual_scenery.py --apply --snapshot <outside-folder> after final map edits."
     },
     "overland_markets": {
       "inputs": {
-        "data/scenarios/japan_1400/campaign_frontier.json": "42736e1d3e8213e19a04dfa0ab20928de3171f5476dab2b87cbf037453b792c4",
+        "data/scenarios/japan_1400/campaign_frontier.json": "ad0e390538ee75688036713748193479f072e1fc607d10259f37c08206d42d33",
         "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
         "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
-        "data/regions/ming/geometry.json": "a6840ddae93f623402b9ec8b3cca94107b15f41d14549331e224cafc99e022dc",
-        "data/regions/frontier/geometry.json": "504c8b9aef28cb49b3b0fa04c96fb422877457b9a7f65f241b0d42850741b8ab",
-        "data/regions/seaways/geometry.json": "f698d4717604281c9a85b74c9fd64d7d38756d25ae12e09bb2f2759c9617ad2c"
+        "data/regions/ming/geometry.json": "c3fc129c04f7926c4729eb5cfdb1e3c68b8c066e4192ccec9379f7ce7d34da13",
+        "data/regions/frontier/geometry.json": "da115d8b038fb7e470e337751830535e15e60c3eef52b23d2d7b37c830c94582",
+        "data/regions/seaways/geometry.json": "ab5b74e69c52b01ccbb89b7c9010a5a80e4554494232dd90f8e41ba4d6db3968"
       },
       "outputs": {
-        "data/regions/frontier/overland.bin": "ab790560f94184bbccf10d48a3de0b528b2c621fbab0608c0ec196392b311b5a"
+        "data/regions/frontier/overland.bin": "3acd57406f95ef37b00de05cb5ef76920e295ff73c8fd294f9e31d53d6e1db94"
       },
       "repair": "Run tools/frontier_land_trade.py after final map edits."
     },
@@ -39,12 +39,12 @@
       "inputs": {
         "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
         "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
-        "data/regions/ming/geometry.json": "a6840ddae93f623402b9ec8b3cca94107b15f41d14549331e224cafc99e022dc",
-        "data/regions/frontier/geometry.json": "504c8b9aef28cb49b3b0fa04c96fb422877457b9a7f65f241b0d42850741b8ab",
-        "data/regions/seaways/geometry.json": "f698d4717604281c9a85b74c9fd64d7d38756d25ae12e09bb2f2759c9617ad2c"
+        "data/regions/ming/geometry.json": "c3fc129c04f7926c4729eb5cfdb1e3c68b8c066e4192ccec9379f7ce7d34da13",
+        "data/regions/frontier/geometry.json": "da115d8b038fb7e470e337751830535e15e60c3eef52b23d2d7b37c830c94582",
+        "data/regions/seaways/geometry.json": "ab5b74e69c52b01ccbb89b7c9010a5a80e4554494232dd90f8e41ba4d6db3968"
       },
       "outputs": {
-        "data/regions/frontier/merchant_fleet.bin": "48ebb3ddd31b108efcb292e542a6eddfe0141e9f5e2c413efb5dea24b3f09991"
+        "data/regions/frontier/merchant_fleet.bin": "67a79aefdc5925f51daafc542b94113f4417fe54b08847258467cd9c0ce9adcf"
       },
       "repair": "Rebind fleet sight cells with tools/remap_fleet_zones.py as part of the regional rebuild."
     },

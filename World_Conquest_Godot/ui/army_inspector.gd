@@ -76,7 +76,7 @@ func configure(host: Control) -> void:
 		_recruit_rows[kind] = {"minus": minus, "plus": plus, "quantity": quantity}
 	_recruit_commit = app._button(_recruit_panel, "Queue Reinforcements", _queue_reinforcements, false)
 	_recruit_commit.name = "QueueReinforcements"
-	_recruit_commit.icon=app._texture("res://Assets/ui/army_actions/recruit.png")
+	_recruit_commit.icon=preload("res://ui/army_action_art.gd").painting("queue")
 	_recruit_commit.expand_icon=true
 	_recruit_commit.add_theme_constant_override("icon_max_width",26)
 	_recruit_status = app._label(_recruit_panel)
@@ -89,10 +89,10 @@ func configure(host: Control) -> void:
 	for all_here in [false,true]:
 		var merge: Button=app._button(actions,"",func():app._merge_sidebar_armies(all_here),false)
 		merge.name="MergeAllArmies" if all_here else "MergeSelectedArmies"
-		merge.icon=app._texture("res://Assets/ui/army_actions/merge_all.png" if all_here else "res://Assets/ui/army_actions/merge.png")
+		preload("res://ui/army_action_art.gd").apply(merge,"merge_all" if all_here else "merge")
 		merge.tooltip_text="Merge all own armies at this location" if all_here else "Merge selected armies"
 		merge.accessibility_name=merge.tooltip_text
-		merge.expand_icon=true;merge.add_theme_constant_override("icon_max_width",30)
+		merge.expand_icon=true;merge.add_theme_constant_override("icon_max_width",36)
 		merge.custom_minimum_size=Vector2(44,44)
 		app._army_order_buttons.append(merge)
 	cards=VBoxContainer.new();cards.name="SelectedArmyCards";add_child(cards)
@@ -233,6 +233,7 @@ func show_selection(selected: Array) -> void:
 	_selection=selected
 	_view_button.accessibility_name="Army details" if show_units else "Current units"
 	_view_button.tooltip_text=_view_button.accessibility_name
+	_view_button.icon=preload("res://ui/army_action_art.gd").painting("details" if show_units else "units")
 	var active: Dictionary={}
 	if selected.is_empty():return
 	var first: Dictionary=selected[0]
@@ -381,8 +382,8 @@ func _style_actions(actions: Control) -> void:
 	for button: Button in actions.get_children():
 		if button.has_meta("peasant_action"):continue
 		var key: String=keys[mini(index,keys.size()-1)]
-		button.icon=app._texture("res://Assets/ui/army_actions/"+key+".png")
-		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
+		preload("res://ui/army_action_art.gd").apply(button,key)
+		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",36)
 		button.accessibility_name=button.text
 		button.tooltip_text=button.text
 		button.text=""

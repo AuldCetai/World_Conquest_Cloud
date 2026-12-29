@@ -176,6 +176,8 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 	preferred_height += 180 # Wide artwork now precedes the objective and choices.
 	var height := mini(preferred_height,maxi(180,int(available.y)-58))
 	dialog.borderless = true
+	dialog.transparent = true
+	dialog.transparent_bg = true
 	dialog.wrap_controls = false
 	dialog.dialog_hide_on_ok = false
 	dialog.dialog_close_on_escape = true
@@ -183,7 +185,13 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 	dialog.title = str(item.get("title",""))
 	dialog.theme = Ink.make()
 	dialog.theme.set_color("font_color","TooltipLabel",Color.WHITE)
-	dialog.theme.set_stylebox("panel","AcceptDialog",Ink.plate("#0d1d19","#ca9e55",2,18))
+	# Common geometry for ordinary and world events. Inset the opaque reading
+	# surface so the painted outer edge can actually fade into the map below.
+	var panel:=Ink.plate("#0d1d19","#00000000",0,40)
+	panel.set_expand_margin_all(-12)
+	panel.set_corner_radius_all(8)
+	panel.shadow_color=Color(0,0,0,.24);panel.shadow_size=7
+	dialog.theme.set_stylebox("panel","AcceptDialog",panel)
 	dialog.theme.set_constant("buttons_separation","AcceptDialog",0)
 	dialog.theme.set_stylebox("scroll","VScrollBar",Ink.plate("#112720","#313e33",1,5))
 	for state in ["grabber","grabber_highlight","grabber_pressed"]:
@@ -277,7 +285,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 		for index in choices.size(): _choice(host,cards,choices[index],index)
 	var ornament=preload("res://ui/event_border.gd").new()
 	dialog.add_child(ornament)
-	ornament.configure(dialog)
+	ornament.configure(dialog,str(item.get("heading", "")).to_lower()=="world event")
 	dialog.min_size = Vector2i(width,height)
 	dialog.popup_centered(dialog.min_size)
 	# Opening an event while the clock is running must never select a default

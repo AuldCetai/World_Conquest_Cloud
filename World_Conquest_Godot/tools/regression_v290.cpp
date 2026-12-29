@@ -1,0 +1,42 @@
+﻿#include "native_test_support.hpp"
+#include <cmath>
+int main()try{
+ using namespace wc::military_detail;
+ auto in=rules();in["command"]="start";wc::Simulation sim;check(sim.request(in).value("ok",false),"Initialize real fixture");
+ auto w=sim.request({{"command","save"}}).at("state");const std::string tag="JASH",enemy="JUES";const auto home=capital(w,tag);
+ std::string third;for(const auto& [id,c]:w["countries"].items())if(id!=tag&&id!=enemy&&!neutral(id)&&!capital(w,id).empty()){third=id;break;}
+ std::vector<std::string> ids{home};for(const auto& [id,p]:w["provinces"].items())if(id!=home&&national_land(p)&&ids.size()<5)ids.push_back(id);
+ check(ids.size()==5&&!third.empty(),"Real provinces and third-party owner");
+ w["day"]=20;w["military"]["armies"]=json::object();w["military"]["wars"]=json::object();w["military"]["relations"]=json::object();w["military"]["declarations"]=json::object();w["nation"]["subjects"]=json::object();w["military"]["subjects"]=json::object();
+ w["peasant_service_tags"]=json::object();w["peasant_service_provinces"]=json::array();w["impress_area_until"]=json::object();
+ w["military"]["wars"][pair(tag,enemy)]={{"a",tag},{"b",enemy},{"active",true}};w["military"]["relations"][pair(tag,enemy)]["status"]="war";
+ for(int i=0;i<4;++i){auto& p=w["provinces"][ids[i]];p["area"]="TEST_290";p["owner"]=i==0?tag:i==1?enemy:third;p["controller"]=i==0?tag:i==1?enemy:third;p["rural"]=(i+1)*1000;p["urban"]=100;p["impassable"]=false;p["water"]=false;}
+ w["provinces"][ids[4]]["area"]="ELSEWHERE_290";
+ const auto a=create(w,tag,home,"infantry",2),b=create(w,tag,home,"infantry",1),away=create(w,tag,ids[4],"infantry",1),gun=create(w,tag,home,"artillery",1);
+ auto& armies=w["military"]["armies"];armies[a]["regiments"][0]["men"]=50;armies[a]["regiments"][1]["men"]=150;armies[b]["regiments"][0]["men"]=100;armies[away]["regiments"][0]["men"]=70;armies[gun]["regiments"][0]["men"]=70;
+ for(auto& army:armies)update(army);
+ auto before=w;auto quote=wc::mobilization::impress_plan(w,tag,home);check(quote["ok"]&&quote["missing"]==300,"All colocated Peasant regiments quoted");check(w==before,"Quote is read only");
+ check(!wc::mobilization::raise(w,tag,home,false)["ok"]&&w==before,"Retired core levy rejects without changes");
+ const int free=number(w["countries"][tag],"manpower"),opinion=wc::military_detail::opinion(w,third,tag),reverse=wc::military_detail::opinion(w,tag,third);
+ const auto result=wc::mobilization::raise(w,tag,home,true,in["economy_rules"]);check(result["ok"]&&result["recruits"]==300,"Exact refill executes");
+ check(men(armies[a])==400&&men(armies[b])==200,"Peasant regiments regain original strength");check(men(armies[away])==70&&men(armies[gun])==70,"Distant and non-Peasant troops unchanged");check(armies.size()==before["military"]["armies"].size(),"No new armies or regiments spawned");check(number(w["countries"][tag],"manpower")==free,"Reserve manpower not spent or created");
+ int taken=0;for(int i=0;i<4;++i){auto& p=w["provinces"][ids[i]];const int n=number(before["provinces"][ids[i]],"rural")-number(p,"rural");taken+=n;check(n>0,"Each populated source contributes people");check(p["impress_production_multiplier"]==.9&&p["impress_production_until"]==1845,"Every Area province has exact five-year ten-percent penalty");check(p["demographics"].contains("social_counts")||wc::province_ram::packed(p),"Immediate census refresh");}
+ check(taken==300,"Population removed equals soldiers gained");check(result["opinion_penalties"][third]==-50,"Third-party owner loses25 per province");check(!result["opinion_penalties"].contains(tag)&&!result["opinion_penalties"].contains(enemy),"Own and opposing participants exempt");check(wc::military_detail::opinion(w,third,tag)==std::max(-200,opinion-50),"Directional opinion applies");check(wc::military_detail::opinion(w,tag,third)==reverse,"Reverse opinion unchanged");
+ auto settled=w;check(!wc::mobilization::raise(w,tag,ids[2],true)["ok"]&&w==settled,"Area-wide reuse blocked atomically");wc::mobilization::validate(w);check(true,"New optional save fields valid");
+ auto serialized=json::parse(json({{"format","world-conquest-godot-1"},{"state",w}}).dump());wc::mobilization::validate(serialized["state"]);check(serialized["state"]["provinces"][home]["impress_production_until"]==1845&&serialized["state"]["impress_area_until"]["TEST_290"]==1845,"Save JSON retains exact Area and production timers");
+ auto loader=in;loader["command"]="load";loader["save"]=serialized;wc::Simulation restored;auto loaded=restored.request(loader);if(!loaded.value("ok",false))std::cerr<<loaded.dump()<<"\n";check(loaded.value("ok",false),"Actual simulation restores new impressment save");auto loaded_state=restored.request({{"command","save"}})["state"];check(loaded_state["military"]["relations"][pair(third,tag)]["impress_opinions"][third]==-50&&loaded_state["provinces"][home]["impress_production_multiplier"]==.9,"Loaded opinion and production effects persist");
+ auto bad=w;bad["provinces"][home]["impress_production_until"]=-1;bool rejected=false;try{wc::mobilization::validate(bad);}catch(...){rejected=true;}check(rejected,"Invalid saved expiry rejected");
+ auto poor=before;for(int i=0;i<4;++i)poor["provinces"][ids[i]]["rural"]=1;auto untouched=poor;check(!wc::mobilization::raise(poor,tag,home,true)["ok"]&&poor==untouched,"Insufficient Area population rejects without partial refill");
+ auto peaceful=before;peaceful["military"]["wars"]=json::object();untouched=peaceful;check(!wc::mobilization::raise(peaceful,tag,home,true)["ok"]&&peaceful==untouched,"Peace rejects without changes");
+ auto foreign=before;foreign["military"]["armies"][a]["province"]=ids[2];foreign["military"]["armies"].erase(b);check(wc::mobilization::raise(foreign,tag,ids[2],true,in["economy_rules"])["ok"],"Any inhabited wartime province, including third-party land");
+ auto npc=before;npc["player_tag"]=enemy;npc["countries"][tag]["manpower"]=0;npc["military"]["armies"][away]["regiments"][0]["men"]=200;update(npc["military"]["armies"][away]);wc::mobilization::ai(npc,tag,nullptr,in["economy_rules"]);check(men(npc["military"]["armies"][a])==400,"AI uses shared refill action");
+ auto coalition=before;coalition["military"]["wars"][pair(tag,enemy)]["declaration_id"]="W290";coalition["military"]["wars"][pair(third,enemy)]={{"a",third},{"b",enemy},{"active",true},{"declaration_id","W290"}};
+ auto joined=wc::mobilization::raise(coalition,tag,home,true,in["economy_rules"]);check(joined["ok"]&&!joined["opinion_penalties"].contains(third),"Allied participants in same declaration exempt from third-party penalty");
+ const auto production_before=wc::systems::effect(before["provinces"][home],"production");check(std::abs(wc::systems::effect(w["provinces"][home],"production")-production_before*.9)<1e-8,"Actual production formula applies ten-percent penalty");
+ auto legacy=before;auto& levy=legacy["military"]["armies"][a]["regiments"][0];levy["levy_home"]=home;levy["levy_capacity"]=100;levy["peasant"]=true;levy["levy_employer"]=tag;levy["impressed"]=true;
+ legacy["peasant_service_tags"][tag]=true;wc::mobilization::rural_service(legacy["provinces"][home],50);legacy["provinces"][home]["levy_cooldown_until"]=1845;
+ auto total_people=[&](const json& state){long long n=0;for(const auto& p:state["provinces"])n+=number(p,"rural")+number(p,"urban");for(const auto& army:state["military"]["armies"])n+=men(army);return n;};
+ const auto population=total_people(legacy);check(wc::mobilization::raise(legacy,tag,home,true,in["economy_rules"])["ok"],"Legacy100-person temporary levy refills to100, not200");check(total_people(legacy)==population,"Legacy refill conserves residents plus soldiers");wc::mobilization::validate(legacy);legacy["military"]["wars"]=json::object();wc::mobilization::daily(legacy);check(total_people(legacy)==population,"Peace demobilization preserves recruit origins and total people");check(legacy["military"]["armies"][a]["regiments"].size()==1,"Only old temporary regiment returns home; regular units stay");
+ auto expired=w;expired["day"]=1845;wc::mobilization::daily(expired);check(!expired["provinces"][home].contains("impress_production_multiplier")&&!expired["provinces"][home]["modifiers"].contains("area_impressment"),"Production penalty expires at exact deadline");
+ std::cout<<"v290: "<<checks<<" focused native checks passed\n";return 0;
+}catch(const std::exception& e){std::cerr<<"FAIL after "<<checks<<": "<<e.what()<<"\n";return 1;}

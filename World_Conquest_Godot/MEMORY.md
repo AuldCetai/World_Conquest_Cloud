@@ -1,4 +1,4 @@
-PROJECT SENGOKU - CURRENT WORKING MEMORY v289
+PROJECT SENGOKU - CURRENT WORKING MEMORY v290
 28 December 2026
 
 Scope and workflow
@@ -13,7 +13,7 @@ Scope and workflow
 - No Legacy/old release ZIPs, checkpoints, caches or unrelated license edits in uploads.
 
 Current compatibility
-- v289 scenery preflight; v288 presentation/cleanup; native DLL revision 287. Do not rebuild native code
+- v289 scenery preflight; v288 presentation/cleanup; native DLL revision290. Do not rebuild native code
   merely to change a display version. Save envelope world-conquest-godot-1.
 - 8,043 locations / 7,889 land / 154 water / population 80,970,640.
 - province_setup_revision 273, administrative_setup_revision 286, expansion model1.
@@ -89,3 +89,61 @@ Scenery dependency validation (v289)
   A fresh bake proved equivalent geometry/fields (UV difference <4e-15); shipped
   mesh bytes were retained and metadata corrected. No geographic/visual change.
 - Keep all exact-hash dependency JSON paths marked -text in .gitattributes.
+
+Mandate/impressment (v290)
+- ui/mandate_court.gd + mandate_style.gd + mandate_reforms.gd render live controls
+  over Assets/backgrounds/mandate_*_v290.png. No baked UI text/data. Scale the whole
+  design canvas to viewport; retain all seven reforms and white tooltips.
+- Tributaries only, search and Liberty Desire sort; no Vassal commands section.
+- World Event heading selects separate world_event_frame_v290.png nine-slice
+  painting. Keep the center undrawn and reserve margins for the frame.
+- Call core peasants is retired at both UI and native command. Impress refills
+  ALL own colocated surviving Peasant regiments to their original capacity during
+  war, from the entire Area rural pool; no controller/ownership restriction.
+- Exact population loss=troop gain. All Area provinces get -10% production/1825days
+  and Area cooldown. Third-party owners lose25 opinion per province; same-war
+  participants exempt; penalty directional. AI shares this action.
+- Optional impress_production_until/multiplier and impress_opinions persist.
+  Preserve old levy timers/provenance; legacy temporary survivors demobilize to
+  their correct sources. Do not strip compatibility code for old service saves.
+- No authored map/population/ID changes. New campaign not required.
+
+
+v291: candidate pools, northern paintings, current-format rebuild pilot
+-Advisor candidates are derived from living unemployed advisor court IDs, cap3;
+ employees have separate cap3. Do not auto-employ when creating a candidate.
+ Release preserves person/history. Fire returns to candidate pool and requires
+ room; old larger pools remain visible and releasable rather than being purged.
+-Assets/ui/armies/*_northern_armies_v291.png and army_art.json map80Regions to9
+ traditions/3eras. Existing per-region filenames still override atlas tiles.
+ ui/army_action_art.gd uses one cached4x3painted command sheet.
+-tools/regional_rebuild.py is the current frontier-land pilot. It never invokes
+ the archived v264 compiler. Constrained full cells, shared national-border nodes,
+ domestic road connectivity, exact owner populations, 3-5province Areas.
+ Finish with finish_regional_rebuild.py; publish with snapshot drift checks using
+ publish_regional_rebuild.py. Do not silently overwrite staged/source checkpoints.
+-Three Guards52->68;campaign8059locations/7905land/154water;newIDs9658..9673.
+ Setup and administrative revision291: NEW campaign, no silent save migration.
+ Roads/market route ledger must agree; normalize retained road endpoints to new
+ settlement seats before baking bridges, life props, trade motion and previews.
+-Maintain implicit neighbors for base provinces without travel_neighbors; never
+ inject empty arrays while refreshing unrelated movement. Preserve unrelated
+ impassable data. New mainland links remain land-only. Frozen area defaults and
+ old campaign compilers must not replace the authored setup.
+
+
+v292 presentation and upstream comparison (29 December2026)
+-Common event geometry, transparent Window/viewport and inset reading surface;
+ compact alpha world_event_frame_v292.png. Do not re-add the extra110px height
+ or old80/90px World Event margins. Keep all choices accessible via scrolling.
+-ui/army_action_art.gd uses clear transparent command_symbols_v292.png, not the
+ crowded v291 mini-paintings. Compact style padding gives symbols actual room.
+-ui/building_status_badge.gd is presentation only, retained/no mouse capture.
+ Counts completed levels = explicit built or quote.level-1-queued. Cap green,
+ other blockers red. Road builder shares it; actual native quotes rule actions.
+-ui/governing_art.gd caches chrysanthemum and jade-dragon emblems; opener uses
+ actual native access. Both icons present in the dual-access institution chooser.
+-GitHub fetched origin/Not-main throughdb1087b9 (2commits/91paths/13local overlaps).
+ NOT merged. Read reports/GITHUB_COMPARISON_V292.txt before integration: preserve
+ local3+3advisor pools, all-army Area impressment and52->68Three Guards setup;
+ upstream binary lacks these local native changes. Rebuild combined sources.

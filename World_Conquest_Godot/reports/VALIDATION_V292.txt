@@ -1,0 +1,54 @@
+PROJECT SENGOKU v292 | 29 December 2026 | Not-main local working tree
+
+Presentation changes
+- World and ordinary events now share width/height rules, padding and bounded
+  scrolling. Removed the local extra World Event height. Windows have transparent
+  viewports, an inset opaque reading surface and softly transparent frame edges.
+  World event painting is a compact transparent nine-slice; centre remains clear.
+- Replaced crowded v291 command paintings with 12 distinct gilt/silver military
+  symbols. Cached atlas tiles and compact frame padding improve small-size
+  readability; hit targets, actions and white tooltips remain.
+- All building tiles show completed levels in a small gold-bordered square at the
+  icon's upper right. Queued work is excluded. Green tint for actual reached
+  level caps, red for other construction blockers. Upgradable/available tiles
+  have no blocking tint. Fort/Academy single-level rules accounted for.
+- Road upgrade tile shares the retained badge/tint component. Level 2 is green;
+  blocked lower levels are red. No construction rules or prices changed.
+- Governing button and dual-access chooser use distinct imperial chrysanthemum
+  and jade-dragon emblems. Opener follows actual native court/Mandate access,
+  rather than showing the generic emblem based on a global Mandate record alone.
+
+Assets (built-in image_gen, alpha preserved)
+ Assets/ui/army_actions/command_symbols_v292.png | 1448x1086 RGBA, 4x3 cells
+ Assets/ui/army_actions/governing_emblems_v292.png | 1774x887 RGBA, 2 square cells
+ Assets/backgrounds/world_event_frame_v292.png | 1536x1024 RGBA, transparent trim
+ reports/v292_art_provenance.json records final prompts and saved paths.
+ Replaced old runtime references; earlier version assets/evidence retained.
+
+Focused acceptance
+- Godot asset import exit 0. No script parse errors.
+- tools/regression_ui_v292.gd: 40 checks PASS, exit 0, production native DLL 291.
+  Real Ashikaga campaign/sidebar: all command assets, action/tooltips, corrected
+  frame padding, court emblem, live building badges matching native quotes,
+  and road badge. Fixtures: empty, available upgrade, resource/technology blockers,
+  cap reached, queued-only and existing+queued, retained controls, input passthrough.
+  Actual ordinary/world windows at 1400x900 and 800x600: matching size, viewport
+  fit, choices retained, white tooltips and pixel alpha at outer corners = 0.
+  Real Chinese tributary campaign: correct Mandate opener emblem.
+- Actual screenshots inspected: v292_army_sidebar.png, v292_buildings.png,
+  v292_event.png, v292_world_event.png and v292_world_event_small.png.
+  v292_building_states_fixture.png is a synthetic widget-state gallery, not
+  an authored campaign/economy state. Do not present it as native gameplay.
+- reports/v292_preservation.json: 253 map/data/native/binary files match v291.
+  No map, demographics, simulation or saved-campaign changes. No additional new
+  campaign requirement beyond v291 geography. Save envelope/native revision unchanged.
+- Existing root-certificate-store warning remains in native Godot logs. No TLS
+  or certificate code changed. No unrelated native/full-game regression run.
+- Command sheet uses the same dimensions as v291. Emblems add one retained RGBA
+  sheet (~6.29MB uncompressed); frame replaces the previous same-size frame.
+  No whole-game frame/turn or GT510 performance claim. Graphics budgets unchanged.
+
+GitHub comparison
+origin/Not-main fetched through db1087b9 on 29 December. Two upstream commits and
+91 paths, including 13 tracked-file overlaps with local v290-v292. Not merged.
+See GITHUB_COMPARISON_V292.txt before combining upstream UI/performance work.
