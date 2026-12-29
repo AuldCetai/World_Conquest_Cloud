@@ -19,7 +19,16 @@ var _observer := ""
 var _buildings := {}
 var _data
 var _plans := {}
+# Keep drawing local. One newly built jetty used to re-upload every
+# coastline, including all the waypoints and signs in distant regions.
+const PAGE := 448.
+var _pages := {}
+var _surfaces := {}
+var _coverage: ShaderMaterial
+var _root: Node2D
+var _life: Node2D
 var _batch: MeshInstance2D
+var page_builds := 0
 var _fishing: MeshInstance2D
 var _letters: Node2D
 var _type: SystemFont
@@ -32,10 +41,15 @@ var _tier := 0
 
 func configure(data) -> void:
 	_data = data
-	if is_instance_valid(_batch):
-		remove_child(_batch)
-		_batch.queue_free()
+	if is_instance_valid(_root):
+		remove_child(_root)
+		_root.queue_free()
+	_root = null
 	_batch = null
+	_life = null
+	_pages.clear()
+	_surfaces.clear()
+	page_builds = 0
 	_fishing = null
 	_letters = null
 	records.clear()
@@ -64,6 +78,10 @@ func configure(data) -> void:
 	# Merged districts can inherit several surveys. Match the last-record
 	# selection used by regional architecture, and emit the port only once.
 	records.assign(by_province.values())
+	for row: Dictionary in records:
+		var page := Vector2i((Vector2(row.point[0], row.point[1]) / PAGE).floor())
+		if not _pages.has(page): _pages[page] = []
+		_pages[page].append(row)
 	active = not records.is_empty()
 	_update_visibility()
 
@@ -115,54 +133,79 @@ func _update_visibility() -> void:
 	visible = active and (not levels.is_empty() or not islands.is_empty()) and opacity > .001
 	modulate = Color(1,1,1,opacity)
 	if is_instance_valid(_fishing): _fishing.set_zoom(_zoom)
+	if is_instance_valid(_life): _life.set_view(_zoom, _mode, motion_enabled)
+
+func _create_root() -> void:
+	_root = Node2D.new()
+	_root.name = "CoastalHarbors"
+	add_child(_root)
+	_coverage = ShaderMaterial.new()
+	_coverage.shader = preload("res://map/japan_plan_coverage.gdshader")
+	_letters = Node2D.new()
+	_letters.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_letters.draw.connect(_draw_signs)
+	_root.add_child(_letters)
+	_fishing = preload("res://map/japan_fishing.gd").new()
+	_fishing.motion_enabled = motion_enabled
+	_root.add_child(_fishing)
+	_life = preload("res://map/quay_life.gd").new()
+	_root.add_child(_life)
 
 func _rebuild() -> void:
+	if not is_instance_valid(_root): _create_root()
+	for page: Vector2i in _pages:
+		var dirty := false
+		for row: Dictionary in _pages[page]:
+			var pid: String = row.province
+			var level := int(levels.get(pid,0))
+			var island := islands.has(pid)
+			var stage := int(settlements.get(pid,0))
+			if level == 0 and not island:
+				if _plans.erase(pid): dirty = true
+				continue
+			var plan: Dictionary = _plans.get(pid,{})
+			if plan.get("level") != level or plan.get("island") != island or plan.get("stage") != stage:
+				_plans[pid] = _plan(row,level,island,stage)
+				dirty = true
+		if dirty: _upload_page(page)
+	_batch = _surfaces.values()[0] if not _surfaces.is_empty() else null
+	_letters.queue_redraw()
+	mesh_builds += 1
+
+func _upload_page(page: Vector2i) -> void:
 	var vertices := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	for row: Dictionary in records:
-		var pid: String = row.province
-		var level := int(levels.get(pid,0))
-		var island := islands.has(pid)
-		var stage := int(settlements.get(pid,0))
-		if level == 0 and not island:
-			_plans.erase(pid)
-			continue
-		var plan: Dictionary = _plans.get(pid,{})
-		if plan.get("level") != level or plan.get("island") != island or plan.get("stage") != stage:
-			plan = _plan(row,level,island,stage)
-			_plans[pid] = plan
-		# Most retained plans keep their offsets after another port changes.
+	var active_docks: Array[Dictionary] = []
+	for row: Dictionary in _pages[page]:
+		var plan: Dictionary = _plans.get(row.province,{})
+		if plan.is_empty(): continue
+		# The artificial island occupies the same footprint and has no long pier.
+		if not plan.island and plan.level > 0: active_docks.append(row)
 		var offset: int = vertices.size() - plan.base
 		if offset != 0:
 			var shifted: PackedInt32Array = plan.indices
-			for j in shifted.size():
-				shifted[j] += offset
+			for j in shifted.size(): shifted[j] += offset
 			plan.indices = shifted
 			plan.base = vertices.size()
 		indices.append_array(plan.indices)
 		vertices.append_array(plan.vertices)
 		uvs.append_array(plan.uv)
 		colors.append_array(plan.colors)
-	if not is_instance_valid(_batch):
-		_batch = MeshInstance2D.new()
-		_batch.name = "CoastalHarbors"
-		var coverage := ShaderMaterial.new()
-		coverage.shader = preload("res://map/japan_plan_coverage.gdshader")
-		_batch.material = coverage
-		add_child(_batch)
-		_letters = Node2D.new()
-		_letters.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_letters.draw.connect(_draw_signs)
-		_batch.add_child(_letters)
-		_fishing = preload("res://map/japan_fishing.gd").new()
-		_fishing.motion_enabled = motion_enabled
-		_batch.add_child(_fishing)
-	_letters.queue_redraw()
+	var batch: MeshInstance2D = _surfaces.get(page)
 	if vertices.is_empty():
-		_batch.mesh = null
+		if batch != null:
+			_surfaces.erase(page)
+			_root.remove_child(batch)
+			batch.queue_free()
 	else:
+		if batch == null:
+			batch = MeshInstance2D.new()
+			batch.material = _coverage
+			_surfaces[page] = batch
+			_root.add_child(batch)
+			_root.move_child(batch, 0)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -171,8 +214,9 @@ func _rebuild() -> void:
 		arrays[Mesh.ARRAY_INDEX] = indices
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-		_batch.mesh = mesh
-	mesh_builds += 1
+		batch.mesh = mesh
+	_life.refresh_page(page, active_docks, levels)
+	page_builds += 1
 
 # Small convex pieces use one fan. Colors are baked into the retained mesh.
 func _face(points: PackedVector2Array, tint: Color, mask := PackedVector2Array()) -> void:
@@ -652,6 +696,7 @@ func _letter(board: Transform2D, line: String, width: float, y: float, ink: Colo
 
 func set_motion_enabled(enabled: bool) -> void:
 	motion_enabled = enabled
+	if is_instance_valid(_life): _life.set_view(_zoom, _mode, enabled)
 	if is_instance_valid(_fishing):
 		_fishing.motion_enabled = enabled
 		_fishing.set_zoom(_zoom)

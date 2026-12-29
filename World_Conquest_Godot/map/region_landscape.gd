@@ -4,6 +4,7 @@ extends Node2D
 const Detail = preload("res://map/japan_closeup.gd")
 const Ground = preload("res://map/region_ground.gdshader")
 var _ocean: ShaderMaterial
+var _wave_motion := true
 var _terrain: ShaderMaterial
 var _materials: Array[ShaderMaterial] = []
 var _margins: Array[Rect2] = []
@@ -68,12 +69,19 @@ func configure(data) -> void:
 			tile_count += 1
 	queue_redraw()
 
+func set_motion_enabled(enabled: bool) -> void:
+	if _wave_motion == enabled: return
+	_wave_motion = enabled
+	for shader: ShaderMaterial in _materials:
+		shader.set_shader_parameter("wave_motion",enabled)
+		shader.set_shader_parameter("wave_detail",Detail.enabled and enabled)
+
 func set_view(zoom: float, mode: String) -> void:
 	var detailed := Detail.enabled and mode in ["Political","Terrain","Provinces"]
 	for shader: ShaderMaterial in _materials:
 		shader.set_shader_parameter("view_zoom",Detail.visual_zoom(zoom))
 		shader.set_shader_parameter("camera_zoom",zoom)
-		shader.set_shader_parameter("wave_detail",Detail.enabled)
+		shader.set_shader_parameter("wave_detail",Detail.enabled and _wave_motion)
 		shader.set_shader_parameter("detailed",detailed)
 
 func _draw() -> void:

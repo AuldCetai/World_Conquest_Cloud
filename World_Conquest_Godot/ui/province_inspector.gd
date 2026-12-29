@@ -5,6 +5,7 @@ signal nation_diplomacy(tag: String)
 ## The image stays bounded; only the text scrolls when the sidebar is short.
 
 const Art = preload("res://ui/economy_style.gd")
+const Controls = preload("res://ui/imperial_controls.gd")
 const INK := Color("#292316")
 const MUTED := Color("#685b41")
 const PREVIEW_HEIGHT := 136
@@ -27,6 +28,12 @@ var _preview: PanelContainer
 var _missing_image: Label
 var _image: TextureRect
 var _title: Label
+var _title_row: HBoxContainer
+var _population_jump: Button
+var _net_jump: Button
+var _construction_jump: Button
+var _show_levels: Button
+var _levels_caption: Label
 var _empty: Label
 var _scroll: ScrollContainer
 var _body: VBoxContainer
@@ -97,20 +104,27 @@ func show_province(view: Dictionary) -> void:
 	if not view.get("ok", true) or province.is_empty():
 		clear_details(str(view.get("message", "Select a location on the map.")))
 		return
-	if host!=null:
-		if _modifiers==null:
-			_modifiers=preload("res://ui/modifier_strip.gd").new();_pages.Details.add_child(_modifiers)
-		_modifiers.configure(host,"province",str(province.get("id","")))
 	var prior: Dictionary = _last_view.get("province", {})
 	var prior_jobs: Dictionary = _last_view.get("jobs", {})
 	var same_location := str(prior.get("id", prior.get("name", ""))) == str(province.get("id", province.get("name", "")))
 	var position := _scroll.scroll_vertical if same_location else 0
 	_last_view = view.duplicate(true)
+	if _tabs.current_tab==0: _refresh_modifiers()
+	var help: Label = _pages.Buildings.get_node_or_null("BuildHelp")
+	if help!=null and host!=null:
+		var owner := str(province.get("owner",""))
+		var player := str(host.state.get("player_tag",""))
+		if owner!=player:
+			help.text = "View only · Build in a province you own."
+		elif province.get("controller",owner)!=player:
+			help.text = "Occupied · Regain control to build."
+		else:
+			help.text = "Click to build · Right-click to remove."
 	_last_message = ""
 	_revision += 1
 	_render_count += 1
 	_empty.hide()
-	_title.show()
+	_title_row.show()
 	_tabs.show()
 	if not same_location:
 		for page: ScrollContainer in _page_scrolls.values(): page.scroll_vertical = 0
@@ -158,6 +172,7 @@ func show_province(view: Dictionary) -> void:
 	_colonize.disabled=not view.get("colonize",{}).get("available",false) or not str(view.get("colonize",{}).get("reason","")).is_empty()
 	_colonize.tooltip_text="Assign one Adventurer. Settlers leave your provinces and compete for control; the leading country needs twice the original native population. Free Subjects, Modernization and Free Market increase colonizing power.\n"+str(view.get("colonize",{}).get("reason",""))
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
+	_sync_shortcuts(view, inhabited and not details_only)
 	for row: Control in _inhabited_rows: row.visible = inhabited
 	# Daily authority, weather and construction timers can change while
 	# census data, demographics and completed buildings stay identical.
@@ -231,7 +246,7 @@ func clear_details(message: String = "Select a location on the map.") -> void:
 	_last_message = message
 	_revision += 1
 	_preview.hide()
-	_title.hide()
+	_title_row.hide()
 	_tabs.hide()
 	_empty.text = message
 	_empty.show()
@@ -288,8 +303,15 @@ func _ensure_ui() -> void:
 	_capital_icon.hide()
 	_title = _label("", 22, true)
 	_title.name = "ProvinceName"
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_title)
+	_title_row = HBoxContainer.new()
+	add_child(_title_row)
+	_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_title.mouse_filter = MOUSE_FILTER_PASS
+	_title_row.add_child(_title)
+	_population_jump = _shortcut("Society", "population")
+	_net_jump = _shortcut("Goods", "income")
+	_construction_jump = _shortcut("Buildings", "development")
 	_empty = _label("Select a location on the map.", 17)
 	_empty.name = "EmptySelection"
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -315,6 +337,10 @@ func _ensure_ui() -> void:
 		_pages[section] = content
 		_page_scrolls[section] = scroll
 	compact_tabs()
+	resized.connect(_fit_preview)
+	_tabs.tab_changed.connect(func(tab: int):
+		_fit_preview()
+		if tab == 0 and host != null: host._after_day(self,_refresh_modifiers))
 	_scroll = _page_scrolls.Details
 	_body = _pages.Details
 	_army_details = RichTextLabel.new()
@@ -382,6 +408,21 @@ func _ensure_ui() -> void:
 	_building_grid.add_theme_constant_override("h_separation", 12)
 	_building_grid.add_theme_constant_override("v_separation", 1)
 	_buildings.add_child(_building_grid)
+	_show_levels = Button.new()
+	_show_levels.name = "ToggleBuiltLevels"
+	_show_levels.custom_minimum_size = Vector2(70,23)
+	_show_levels.add_theme_font_size_override("font_size",13)
+	_show_levels.toggle_mode = true
+	_show_levels.text = "Show  ▾"
+	_show_levels.tooltip_text = "Show the complete list of built levels. The numbers on the tiles also show completed levels."
+	_show_levels.toggled.connect(func(open: bool):
+		_building_grid.visible = open
+		_show_levels.text = "Hide  ▴" if open else "Show  ▾")
+	var heading: HBoxContainer = _buildings.get_child(0)
+	_levels_caption = heading.get_child(-1)
+	_levels_caption.size_flags_horizontal = SIZE_EXPAND_FILL
+	heading.add_child(_show_levels)
+	_building_grid.hide()
 	_jobs = _group("Construction", "development", "Buildings")
 	_cultures = _group("Cultures", "culture", "Society")
 	_religions = _group("Religions", "", "Society")
@@ -404,7 +445,7 @@ func _ensure_ui() -> void:
 		entry[1].set_meta("text_column", text_column)
 		_charts[entry[0]] = chart
 	_preview.hide()
-	_title.hide()
+	_title_row.hide()
 	_tabs.hide()
 
 
@@ -418,8 +459,72 @@ func buildings_selected() -> bool:
 
 
 func building_preview(building: String) -> Dictionary:
-	return _last_view.get("building_previews", {}).get(building, {})
+	var preview: Dictionary = _last_view.get("building_previews", {}).get(building, {})
+	# Only some special structures carry their own timer. Standard quotes
+	# describe the next level, whose duration can differ from work underway.
+	var job: Dictionary = _last_view.get("jobs",{}).get(building,{})
+	if preview.get("queued",0)>0 and job.has("days"):
+		preview = preview.duplicate()
+		preview.days_left = maxi(0,int(job.days)-int(job.get("progress",0)))
+	return preview
 
+
+func _refresh_modifiers() -> void:
+	if host==null or _tabs.current_tab!=0 or _last_view.is_empty(): return
+	if _modifiers==null:
+		_modifiers=preload("res://ui/modifier_strip.gd").new()
+		_pages.Details.add_child(_modifiers)
+	_modifiers.configure(host,"province",str(_last_view.province.get("id","")))
+
+func _fit_preview() -> void:
+	# Leave more space for the building grid and recruitment controls on short windows.
+	if _tabs == null or size.y <= 0: return
+	var busy := _tabs.current_tab in [1,4]
+	_image.custom_minimum_size.y = clampf(size.y - (396 if busy else 345), 54 if busy else 76, PREVIEW_HEIGHT)
+
+func _shortcut(section: String, symbol: String) -> Button:
+	var jump := Button.new()
+	jump.name = "GoTo" + section
+	if symbol == "population":
+		jump.icon = Controls._icon("people18",18,18,'<g fill="url(#brass)"><circle cx="9" cy="5" r="3"/><circle cx="3" cy="7" r="2"/><circle cx="15" cy="7" r="2"/><path d="M5 16v-3q0-4 4-4t4 4v3H5M0 15v-3q0-2 2-2h2v5H0M14 15v-5h2q2 0 2 2v3Z"/></g>')
+	else:
+		jump.icon = Art._icon_texture(symbol,18)
+	jump.add_theme_font_size_override("font_size",14)
+	jump.add_theme_constant_override("h_separation",3)
+	jump.pressed.connect(func():
+		var tab: ScrollContainer = _page_scrolls[section]
+		if not _tabs.is_tab_hidden(tab.get_index()):
+			_tabs.current_tab = tab.get_index()
+			tab.scroll_vertical = 0)
+	_title_row.add_child(jump)
+	return jump
+
+func _sync_shortcuts(view: Dictionary, enabled: bool) -> void:
+	_title.tooltip_text = _title.text
+	if _fields.has("net") and view.get("economy",{}).has("net"):
+		var value_ink := Color("#335823") if view.economy.net >= 0 else Color("#8d291b")
+		if _fields.net.get_theme_color("font_color") != value_ink: _fields.net.add_theme_color_override("font_color",value_ink)
+	var p: Dictionary = view.province
+	var money: Dictionary = view.get("economy",{})
+	var jobs: Dictionary = view.get("jobs",{})
+	_population_jump.visible = enabled and _numeric(p.get("urban")) and _numeric(p.get("rural"))
+	_net_jump.visible = enabled and _numeric(money.get("net"))
+	_construction_jump.visible = enabled and not jobs.is_empty()
+	if _population_jump.visible:
+		var count := int(p.urban) + int(p.rural)
+		_population_jump.text = _number(count)
+		_population_jump.tooltip_text = "%s inhabitants · %s urban · %s rural\nOpen Society to see growth and migration." % [_number(count),_number(p.urban),_number(p.rural)]
+	if _net_jump.visible:
+		_net_jump.text = "%+.2f" % float(money.net)
+		_tint_income(float(money.net))
+		_net_jump.tooltip_text = "Monthly production %.2f gold · Upkeep %.2f\nLocal net %+.2f gold before national modifiers. Open Goods." % [money.get("gross",0),money.get("upkeep",0),money.net]
+	if _construction_jump.visible:
+		_construction_jump.text = str(jobs.size())
+		var lines := PackedStringArray(["Open construction"])
+		for kind: String in jobs:
+			var job: Dictionary = jobs[kind]
+			lines.append("%s · %d days left" % [kind,maxi(0, int(job.get("days",job.get("required_days",0)))-int(job.get("progress",0)))])
+		_construction_jump.tooltip_text = "\n".join(lines)
 
 func compact_tabs() -> void:
 	if not is_instance_valid(_tabs): return
@@ -616,6 +721,7 @@ func _sync_buildings(levels: Dictionary) -> void:
 		if not levels.has(name) or not _numeric(levels[name]) or float(levels[name]) <= 0.0:
 			(_building_rows[name].node as Control).hide()
 	_buildings.visible = visible_count > 0
+	_levels_caption.text = "Built levels  ·  %d type%s" % [visible_count, "" if visible_count==1 else "s"]
 
 
 func _sync_jobs(jobs: Dictionary) -> void:
@@ -628,9 +734,26 @@ func _sync_jobs(jobs: Dictionary) -> void:
 		var job: Dictionary = jobs[kind]
 		if not _job_rows.has(kind):
 			_job_rows[kind] = _named_row(_jobs, kind)
+			var line: HBoxContainer = _job_rows[kind].node
+			var bar := ProgressBar.new()
+			bar.name = "BuildProgress"
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.custom_minimum_size = Vector2(92,10)
+			bar.show_percentage = false
+			bar.add_theme_stylebox_override("background", Controls.plate("d1c3a3","948057",0,3))
+			bar.add_theme_stylebox_override("fill", Controls.plate("647c43","56602a",0,3))
+			line.add_child(bar)
+			line.move_child(bar, 1)
+			_job_rows[kind].bar = bar
 		var entry: Dictionary = _job_rows[kind]
 		(entry.node as Control).show()
-		(entry.value as Label).text = "%s/%s days" % [_number(job.get("progress")), _number(job.get("days", job.get("required_days")))]
+		var done := int(job.get("progress",0))
+		var goal := maxi(1, int(job.get("days", job.get("required_days",1))))
+		var remaining := maxi(0,goal-done)
+		(entry.value as Label).text = "%d day%s left" % [remaining, "" if remaining==1 else "s"]
+		(entry.bar as ProgressBar).max_value = goal
+		(entry.bar as ProgressBar).value = done
+		(entry.bar as ProgressBar).tooltip_text = "%s · %d / %d construction days" % [kind,done,goal]
 		_jobs.move_child(entry.node, index + 1)
 	for kind: String in _job_rows:
 		if not jobs.has(kind):
@@ -736,7 +859,10 @@ func _sync_titles(province: Dictionary) -> void:
 			button.add_theme_constant_override("icon_max_width", 28)
 			if button.icon == null: button.text = tag
 			var dated: Variant = entries[tag]
-			button.tooltip_text = tag
+			var nation: Dictionary = host.state.get("countries",{}).get(tag,{}) if host!=null else {}
+			var caption := str(nation.get("short_name",nation.get("name",tag)))
+			button.tooltip_text = caption if caption==tag else caption+"  ("+tag+")"
+			if tag!="Neutral": button.tooltip_text += "\nClick to focus. Shift + right-click for diplomacy."
 			if dated is Dictionary:
 				if dated.has("occupation_since"): button.tooltip_text += "\nOccupied since day " + str(dated.occupation_since)
 				if dated.has("since_day"): button.tooltip_text += "\nSince day " + str(dated.since_day)
@@ -768,11 +894,19 @@ static func _terrain_art(terrain: String, vegetation: String) -> String:
 	_art_cache[key] = path
 	return path
 
+func _tint_income(net: float) -> void:
+	var ink := Color("#c8ec95") if net >= 0 else Color("#ffb198")
+	if not _image_dark: ink = Color("#264518") if net >= 0 else Color("#82201a")
+	if _net_jump.get_theme_color("font_color") != ink:
+		_net_jump.add_theme_color_override("font_color",ink)
+
 func set_image_theme(dark: bool) -> void:
 	_image_dark = dark
 	if _image_frame == null: return
-	_image_frame.border_color = Color("#d9ad62") if _image_dark else Color("#78634c") if dark else Color("#78634c")
-	_image_frame.bg_color = Color("#b9a98a") if _image_dark else Color("#cec5b6") if dark else Color("#cec5b6")
+	_image_frame.border_color = Color("#d9ad62") if dark else Color("#78634c")
+	_image_frame.bg_color = Color("#b9a98a") if dark else Color("#cec5b6")
+	if _net_jump!=null and _net_jump.visible:
+		_tint_income(float(_last_view.get("economy",{}).get("net",0)))
 
 
 static func _asset(path: String) -> Texture2D:

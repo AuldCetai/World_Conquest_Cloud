@@ -2,7 +2,30 @@
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <string>
+#include "province_index.hpp"
 namespace wc {
+// Only borrow complete indexes while ownership is stable. Chart discovery,
+// alliances and other changes are read live. Nested campaigns and worker
+// threads cannot see a different world's province list.
+class ContactScope {
+    const nlohmann::json& world_;
+    const Holdings& owners_;
+    const ContactScope* previous_;
+    static inline thread_local const ContactScope* current_=nullptr;
+public:
+    ContactScope(const nlohmann::json& w,const Holdings& owners)
+        :world_(w),owners_(owners),previous_(current_){current_=this;}
+    ContactScope(const ContactScope&)=delete;
+    ContactScope& operator=(const ContactScope&)=delete;
+    ~ContactScope(){current_=previous_;}
+    static const ProvinceIds* owned(const nlohmann::json& w,const std::string& tag){
+        if(!current_ || &current_->world_!=&w)return nullptr;
+        static const ProvinceIds empty;
+        const auto& groups=current_->owners_;
+        const auto it=groups.find(tag);
+        return it==groups.end()?&empty:&it->second;
+    }
+};
 // Below military/intelligence in the include graph: shared by AI and commands.
 // A missing AI observer is not omniscience. Initial charts plus present borders
 // suffice until that observer has a persisted exploration record.
@@ -20,19 +43,25 @@ inline bool diplomatic_knows(const nlohmann::json& w,const std::string& a,const 
  const bool initialized=chart.value("initialized",false);
  std::string home;const auto cap=ps.find(text(countries.at(a),"capital"));if(cap!=ps.end())home=text(*cap,"region");
  const auto& links=obj(w,"initial_visibility");
- for(auto it=ps.begin();it!=ps.end();++it)if(text(it.value(),"owner")==b){
-  if(known!=chart.end()&&includes(*known,it.key()))return true;
+ auto contact=[&](const std::string& province_id,const J& province){
+  if(known!=chart.end()&&includes(*known,province_id))return true;
   if(!initialized){
    if(!w.value("terra_incognita",false))return true;
-   if(starting&&includes(*starting,it.key()))return true;
-   const auto region=text(it.value(),"region");if(!home.empty()&&region==home)return true;
+   if(starting&&includes(*starting,province_id))return true;
+   const auto region=text(province,"region");if(!home.empty()&&region==home)return true;
    const auto l=links.find(home);if(l!=links.end()&&l->is_array()&&std::find(l->begin(),l->end(),J(region))!=l->end())return true;
   }
   // New territorial contact must work for AI too, without a full observer
   // refresh for every candidate. These are one-hop neighbours, not flood fill.
-  const auto ns=it->find("neighbors");if(ns!=it->end()&&ns->is_array())for(const auto& id:*ns)if(id.is_string()){
+  const auto ns=province.find("neighbors");if(ns!=province.end()&&ns->is_array())for(const auto& id:*ns)if(id.is_string()){
    const auto p=ps.find(id.get<std::string>());if(p!=ps.end()&&text(*p,"owner")==a)return true;
   }
+  return false;
+ };
+ if(const auto ids=ContactScope::owned(w,b)){
+  for(const auto& id:*ids)if(contact(id,ps.at(id)))return true;
+ }else{
+  for(const auto& [id,p]:ps.items())if(province_owner(p)==b && contact(id,p))return true;
  }
  return false;
 }

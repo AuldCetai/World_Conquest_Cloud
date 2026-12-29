@@ -493,7 +493,8 @@ func _balance_atlas(mode: String) -> void:
 		landscape_layer.self_modulate.a = (.84 if mode == "Terrain" else .72) * (1.0 - ink)
 
 func _set_passage_view(mode: String) -> void:
-	for layer in [_ming_water, _merchant_seas, _ryukyu, _korea, _frontier_trade, _frontier_towns]:
+	for layer in [_ming_water, _merchant_seas, _ryukyu, _korea, _frontier_trade, _frontier_towns,
+			background_layer._regions, _ming_relief, _frontier_relief]:
 		if is_instance_valid(layer): layer.set_motion_enabled(visual_effects_enabled)
 	if not _japan and _ambient.is_empty(): return
 	if _weather != null: _weather.set_view(zoom,offset,size,mode)

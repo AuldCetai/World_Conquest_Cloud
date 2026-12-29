@@ -106,7 +106,14 @@ func run() -> void:
 			await settle()
 			await snap("compact")
 			var d=app._nation_dialog
-			check(d.position.x>=0 and d.position.y>=26 and d.position.x+d.size.x<=1050 and d.position.y+d.size.y<=740,"Dialog fits on shrink")
+			# Embedded window positions use canvas units. Test the title and
+			# content in actual screen pixels, including the stretch transform.
+			var logical := Rect2(Vector2(d.position)-Vector2(0,26),Vector2(d.size)+Vector2(0,26))
+			var pixels := root.get_stretch_transform()*logical
+			var screen := Rect2(Vector2.ZERO,Vector2(root.size))
+			print("Compact dialog ",pixels," screen ",screen)
+			check(root.size==Vector2i(1050,740) and screen.encloses(pixels),"Dialog fits on shrink")
+			check(absf(pixels.get_center().x-screen.get_center().x)<=2.0 and absf(pixels.get_center().y-screen.get_center().y)<=16.0,"Dialog stays centred on shrink")
 			var details
 			for b in d.find_children("*","Button",true,false):
 				if b.text.begins_with("Inspect Shogunal"):details=b

@@ -10,6 +10,45 @@ const POSITIVE := Color("#a7dca4")
 const NEGATIVE := Color("#ffaea0")
 const RULE := Color("#726342")
 
+# This dialog owns a separate viewport. Speed keys change the pending clock
+# only. Consume presses, repeats and releases before Godot can accept a choice.
+class EventPlayback extends Label:
+	const Keys = preload("res://ui/keybindings.gd")
+	var host: Control
+	var compact := false
+
+	func install(controller: Control, narrow: bool) -> void:
+		host = controller
+		compact = narrow
+		name = "AfterEventStatus"
+		mouse_filter = Control.MOUSE_FILTER_PASS
+		add_theme_color_override("font_color",Color("#f9e3ad"))
+		add_theme_font_size_override("font_size",14)
+		add_theme_stylebox_override("normal",preload("res://ui/title_style.gd").plate("#0a1b19ec","#a17d41",1,5))
+		_refresh()
+
+	func _refresh() -> void:
+		var action := "Resume" if host._resume_after_event else "Stay paused"
+		var key := Keys.caption("pause")
+		text = "%s  ·  Speed %d" % [action,host._clock_level]
+		if not compact: text = "After events   ·   "+text+"     ["+key+"]   [1–5]"
+		tooltip_text = "After all pending decisions, %s at speed %d.\n%s toggles automatic resumption. Free number keys 1–5 set the speed.\nThe campaign stays paused while deciding." % [action.to_lower(),host._clock_level,key]
+
+	func _input(event: InputEvent) -> void:
+		if not event is InputEventKey or not is_visible_in_tree() or host.event_dialog != get_window(): return
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused is LineEdit or focused is TextEdit: return
+		var pause := Keys.code_for(event)==Keys.code("pause")
+		var level := Keys.speed_level(event)
+		if not pause and level==0: return
+		get_viewport().set_input_as_handled()
+		if not event.pressed or event.echo: return
+		if pause:
+			host._resume_after_event = not host._resume_after_event
+		else:
+			host._set_clock_level(level)
+		_refresh()
+
 static func _copy(parent: Control, content: String, px: int, color: Color, heading: bool = false) -> Label:
 	var label := Ink.label(parent,content,px,color,heading)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -245,6 +284,18 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 	if not place.is_empty(): category += ("   ·   " if not category.is_empty() else "") + place
 	var heading := _copy(meta,category,15,Ink.GOLD)
 	heading.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	if host.has_method("_set_clock_level") and host.get("event_dialog")==dialog:
+		var playback := EventPlayback.new()
+		playback.install(host,narrow)
+		var art := top.find_children("*","TextureRect",true,false)
+		if not art.is_empty():
+			art.front().add_child(playback)
+			playback.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+			playback.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			playback.offset_left = 10
+			playback.offset_bottom = -10
+		else:
+			meta.add_child(playback)
 	var title := _copy(body,dialog.title,26 if dialog.title.length() > 30 else 29,Ink.IVORY,true)
 	title.name = "EventTitle"
 	_rule(body)

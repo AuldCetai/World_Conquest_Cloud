@@ -35,6 +35,10 @@ static func fit(dialog: AcceptDialog) -> void:
 	if not is_instance_valid(dialog): return
 	dialog.set_meta("fit_queued", false)
 	var available := dialog.get_parent().get_window().get_visible_rect().size
+	# Embedded windows and the HUD share a scaled canvas. When it changes
+	# size, centre once, then leave user-dragged windows where they are.
+	var resized := Vector2(dialog.get_meta("fit_view",available)) != available
+	dialog.set_meta("fit_view", available)
 	var body: VBoxContainer = dialog.get_meta("content")
 	var content := body.get_combined_minimum_size()
 	var dimensions := Vector2i(minf(maxf(560, content.x + 44), available.x - 40),
@@ -50,7 +54,7 @@ static func fit(dialog: AcceptDialog) -> void:
 		# Keep auto-sized content centred until it has its real size.
 		var refit := not dialog.has_meta("fixed_content_size") and dialog.size != dimensions
 		dialog.size = dimensions
-		if refit: dialog.position = (Vector2i(available) - dimensions) / 2
+		if resized or refit: dialog.position = (Vector2i(available) - dimensions) / 2
 		# The embedded title (including the close button) extends above the content.
 		var low := Vector2i(4,32)
 		dialog.position = dialog.position.clamp(low,(Vector2i(available)-dimensions-Vector2i(4,4)).max(low))

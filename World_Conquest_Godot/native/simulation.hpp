@@ -73,6 +73,8 @@ public:
         // read-only requests cannot change borders or vision sources.
         if(command!="advance" && command!="inspect" && command!="map_layer" &&
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
+        if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
+            player_land_.reset();
         if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 287}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
@@ -301,6 +303,8 @@ public:
         if (command == "war_preview") return military_war_preview(state,player,in.at("country"),in.value("casus_belli",std::string{}),in.value("goal",json()),in.value("allies",json::array()));
         if (command == "diplomacy") {
             const auto target = in.at("country").get<std::string>();
+            const ProvinceOwners realms(state.at("provinces"));
+            const ContactScope contacts(state,realms.entries());
             auto view = diplomacy_view(state,player,target);
             if(view.value("ok",false))view["liberty_desire"]=nation_liberty_desire(state,target);
             if (in.value("with_actions",false) && view.contains("clans") && player != target)
@@ -369,6 +373,9 @@ private:
     json state = json::object();
     CountyAccounts accounts_;
     intelligence_detail::SightInputs sight_inputs_;
+    // Reuse the end-of-day finance pass for the next player views only.
+    // Contains IDs, never pointers into a replaceable save.
+    std::optional<ProvinceIds> player_land_;
     CountyAccounts* live_accounts() {
         return state.at("id")=="japan_1400"?&accounts_:nullptr;
     }
@@ -849,7 +856,10 @@ private:
             }
             if(due.empty())return;
         }
-        const ProvinceOwners ownership(provinces,japan?&due:nullptr,&active);
+        const bool review=japan && std::any_of(due.begin(),due.end(),[&](const auto& t){
+            return t!=player && ai_review_day(t)==calendar_day;
+        });
+        ProvinceOwners ownership(provinces,japan?&due:nullptr,&active,review);
         if(active.empty())return;
         // All clan paydays in a single pass. Payroll does not change troops.
         const auto upkeep=japan && payday ? military_detail::upkeep_by_owner(state) : std::map<std::string,double>{};
@@ -881,7 +891,18 @@ private:
         }
         for(const auto& tag:active)if(tag!=player&&tag!="Neutral"&&ai_review_day(tag)==calendar_day)
             {
-                jp_service::court_ai(state,tag);jp_service::ai(state,tag);expansion::ai(state,tag);
+                {
+                    const ContactScope before_reform(state,ownership.entries());
+                    jp_service::court_ai(state,tag);
+                    jp_service::ai(state,tag);
+                }
+                const auto reforms=economy_detail::object(state,"mandate_state").value("reforms",0);
+                expansion::ai(state,tag);
+                // The last imperial reform absorbs subject lands here.
+                if(reforms==6 && economy_detail::object(state,"mandate_state").value("reforms",0)==7)
+                    ownership=ProvinceOwners(provinces);
+                if(ownership.owned(tag).empty())continue;
+                const ContactScope contacts(state,ownership.entries());
                 ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag));
             }
         if(!settled.empty()){
@@ -962,6 +983,7 @@ private:
             military_tick(state, next, state.at("date").at("day") == 1,state.at("id")=="japan_1400"?&observed:nullptr);
             military_ai_step(state, state.at("player_tag"), true);
             if(observed){
+                const ContactScope contacts(state,observed->view().owned);
                 ai_field_reviews(state,nation_rules,observed->view());
                 active_realms=observed->view().active;
             }
@@ -990,7 +1012,7 @@ private:
         systems::refresh_if_needed(state);
         // The finance census already visits every habitable territory after peace.
         std::set<std::string> alive;
-        state_finance::daily_and_refresh(state,&alive);
+        state_finance::daily_and_refresh(state,&alive,&player_land_.emplace());
         if(japanese_research.enabled() && japan_tech::last_day(state.at("date")))japanese_research.end_month(state);
         check_victory(alive);
         const bool market_changed=market_refresh_due(jobs);
@@ -1102,7 +1124,7 @@ private:
                 result["harbor_net"]=economy_money(spec["output"].get<double>()*factor-spec["upkeep"].get<double>()*harbor);
             }
         }
-        if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules);
+        if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules,player_land_?&*player_land_:nullptr);
         return result;
     }
 
@@ -1211,7 +1233,7 @@ private:
         } else {
             types["countries"] = countries;
         }
-        types["military"] = military_summary(state, player);
+        types["military"] = military_summary(state, player,player_land_?&*player_land_:nullptr);
         if(state.at("id")=="japan_1400"){
             const auto seat=jp_shogunate::holder(state);
             auto mandate=expansion::mandate_view(state,player);

@@ -6,6 +6,26 @@ var font: Font
 var geometry: Dictionary = {}
 var bounds: Dictionary = {}
 var advances: Dictionary = {}
+var _lakes := {}
+
+# Lake surfaces are independent artwork inside land provinces, not holes
+# in the clickable polygons. Exclude only the surveyed lake triangles from
+# name placement. The small index is shared by country and province text.
+func index_lakes(data) -> void:
+	_lakes.clear()
+	if data.scenario.get("id","") != "japan_1400": return
+	var sheet: Dictionary = data._read_json("res://data/scenarios/japan_1400/lake_beds.json")
+	var tris: Array = sheet.get("triangles", [])
+	var affected: Dictionary = sheet.get("minimap_paths", {})
+	for i in range(0, tris.size() - 2, 3):
+		var face := PackedVector2Array()
+		for j in 3:
+			face.append(Vector2(tris[i+j][0], tris[i+j][1]))
+		var box := Rect2(face[0], Vector2.ZERO).expand(face[1]).expand(face[2])
+		for id: String in affected:
+			if not data.bounds.has(id) or not box.intersects(data.bounds[id], true): continue
+			if not _lakes.has(id): _lakes[id] = []
+			_lakes[id].append([box, face])
 
 func advance(character: String) -> float:
 	if not advances.has(character):
@@ -25,6 +45,10 @@ func covered(quad: PackedVector2Array, ids: Array) -> bool:
 	for point: Vector2 in quad: box = box.expand(point)
 	for id: String in ids:
 		if not box.intersects(bounds[id], true): continue
+		if _lakes.has(id):
+			for lake: Array in _lakes[id]:
+				if box.intersects(lake[0]) and not Geometry2D.intersect_polygons(quad, lake[1]).is_empty():
+					return false
 		for ring: PackedVector2Array in geometry[id]:
 			var remaining: Array = []
 			for fragment: PackedVector2Array in fragments:

@@ -76,6 +76,7 @@ var _mine_sites := preload("res://ui/japan_mine_sites.gd").new()
 var recruitment_text: Label
 var _recruit_buttons := {}
 var _province_roster: JapanUnitRoster
+var _order_watch := preload("res://ui/order_watch.gd").new()
 var _quick_bar := preload("res://ui/japan_quick_bar.gd").new()
 var _cancel_recruit: Button
 var agent_buttons: Dictionary = {}
@@ -172,6 +173,7 @@ func _ready() -> void:
 	_preferences.restore()
 	_preferences.apply(self,_preferences.values)
 	resized.connect(_resize_economy_window)
+	resized.connect(_fit_campaign_canvas,CONNECT_DEFERRED)
 	rule_data = Native.rules()
 	# Only applies to Japan campaigns without an explicit saved visibility setting.
 	rule_data["default_reveal_map"] = false
@@ -652,6 +654,8 @@ func _build_interface() -> void:
 	war_banner_bar.visibility_changed.connect(func(): banner_area.visible = war_banner_bar.visible)
 	war_banner_bar.hide()
 	_connect_world_map()
+	map_stage.add_child(_order_watch)
+	_order_watch.setup(self)
 	sidebar = ScrollContainer.new()
 	world_map.set_meta("inspector", sidebar)
 	sidebar.name = "SelectionSidebar"
@@ -713,6 +717,7 @@ func _build_interface() -> void:
 	for kind in ["Agriculture", "Commerce", "Infrastructure"]:
 		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind}), false).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var build_help := _label(building_page, "Click to build · Right-click to remove")
+	build_help.name = "BuildHelp"
 	build_help.add_theme_font_size_override("font_size",14)
 	building_page.add_child(_irrigation)
 	_irrigation.setup(self)
@@ -847,7 +852,7 @@ func _build_interface() -> void:
 	_frontier_panel.add_actions(status_row)
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
-	status_row.move_child(_imperial_button, mapmode_menu.get_index()+1)
+	status_row.move_child(_imperial_button, _borders_only_button.get_index()+1)
 	_imperial_button.icon = _texture("res://Assets/ui/army_actions/governing.png")
 	_imperial_button.expand_icon = true
 	_imperial_button.add_theme_constant_override("icon_max_width",28)
@@ -901,6 +906,7 @@ func _toggle_labels(key: String) -> void:
 
 func _sync_border_button() -> void:
 	var active: bool = world_map.borders_only
+	_order_watch.visible = not active and current_scenario.get("id","")=="japan_1400"
 	mapmode_menu.allow_reselect = active
 	_borders_only_button.set_pressed_no_signal(active)
 	_borders_only_button.text = "Restore map" if active else "Borders only"
@@ -1024,8 +1030,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		elif Keybindings.matches(event, "fit"): world_fit()
 		elif Keybindings.matches(event, "stop"):
 			_stop_selected_armies()
+		elif Keybindings.matches(event, "orders") and _order_watch.is_visible_in_tree() and _quick_bar._available():
+			_order_watch.toggle()
 		elif Keybindings.matches(event, "deselect"):
-			if is_instance_valid(_diplomacy_dock): _close_diplomacy_dock()
+			if _order_watch.is_visible_in_tree() and _order_watch.body.visible: _order_watch.toggle()
+			elif is_instance_valid(_diplomacy_dock): _close_diplomacy_dock()
 			else: _clear_selection()
 		elif not _quick_bar.handle_key(event): return
 		get_viewport().set_input_as_handled()
@@ -1496,6 +1505,7 @@ func _open_map(entry: Dictionary, response: Dictionary, candidate: WCWorldMap.Ma
 	_close_economy_window()
 	_selected_market = ""
 	current_scenario = entry
+	_fit_campaign_canvas.call_deferred()
 	map_catalog = world_map.data.scenario
 	_layout_map_overlays()
 	_realm_text.configure(response.get("countries",map_catalog.get("countries",{})))
@@ -1597,6 +1607,8 @@ func _discard_world_preload() -> void:
 
 func _message(message: String) -> void:
 	notice.text = message
+	notice.mouse_filter = Control.MOUSE_FILTER_IGNORE if message.is_empty() else Control.MOUSE_FILTER_PASS
+	notice.tooltip_text = message
 	_notice_icon.visible = not message.is_empty()
 	if _title_visible(): _title.status(message)
 
@@ -1803,7 +1815,7 @@ func _advance_at_capacity() -> void:
 	if not _max_speed_running or _advancing or state.is_empty() or state.get("game_over", false) or not state.get("events", []).is_empty():
 		return
 	var days := 1
-	if _max_speed_day_ms > 0.0:
+	if _max_speed_day_ms > 0.0 and not _order_watch.watch.button_pressed:
 		days = clampi(roundi(MAX_SPEED_BATCH_MS / _max_speed_day_ms), 1, MAX_SPEED_BATCH_DAYS)
 	var generation := _campaign_generation
 	var before := int(state.day)
@@ -1889,6 +1901,7 @@ func _render_state(next: Dictionary) -> void:
 	_update_army_selection(false)
 	world_map.overlay_layer.sync_march_clock(timer, int(state.day), state.armies)
 	world_map.apply_state(state)
+	_order_watch.refresh(state,_campaign_generation)
 	if is_instance_valid(_road_menu): _road_menu.refresh()
 	if not world_map.borders_only and current_map_mode in NATIVE_MAP_MODES:
 		var layer: Dictionary = state.get("map_overlay", {})
@@ -2150,6 +2163,7 @@ func _select_local_armies() -> void:
 		if army.owner == state.player_tag and army.province == selected_province:
 			selected_armies.append(str(army.id))
 	selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
+	_selection_kind = "army" if not selected_army.is_empty() else "province"
 	_update_army_selection()
 	_render_inspection(selected_province)
 	_message("Selected %d local armies. Ctrl-click own markers to change the group." % selected_armies.size())
@@ -2166,6 +2180,7 @@ func _update_army_selection(update_map := true) -> void:
 	if state.is_empty():
 		return
 	var group := {}
+	var track_lead := not selected_army.is_empty()
 	if not selected_armies.is_empty():
 		var owned := {}
 		for army: Dictionary in state.armies:
@@ -2175,10 +2190,29 @@ func _update_army_selection(update_map := true) -> void:
 		if not group.has(selected_army):
 			selected_army = selected_armies.front() if not selected_armies.is_empty() else ""
 	var can_order := false
+	var found := false
 	for army: Dictionary in state.armies:
 		var id := str(army.id)
 		army.selected = id == selected_army or group.has(id)
-		if id == selected_army: can_order = army.owner == state.player_tag
+		if id == selected_army:
+			can_order = army.owner == state.player_tag
+			found = true
+			# Keep the highlight and province shortcuts on the lead army's current
+			# province without moving the camera or reopening the inspector.
+			var location := str(army.get("province", ""))
+			if _selection_kind == "army" and not location.is_empty() and location != selected_province:
+				selected_province = location
+				world_map.set_selected_province(location)
+	# A foreign army is never in the player's multi-selection. Drop its last
+	# visible details as soon as the observed snapshot omits the formation.
+	if track_lead and not found:
+		selected_army = ""
+		if _selection_kind == "army":
+			_selection_kind = ""
+			selected_province = ""
+			world_map.set_selected_province("")
+			_army_inspector.show_selection([])
+			_sync_sidebar_visibility()
 	for button: Button in _army_order_buttons: button.disabled = not can_order
 	if update_map: world_map.set_armies(state.armies)
 
@@ -3187,6 +3221,18 @@ func _load_saved(path: String) -> void:
 		return
 	_message("Campaign map is unavailable.")
 
+
+# The project normally uses a 1400-wide expandable canvas. An embedded
+# window may override it with physical pixels and clip both sides of the HUD.
+# Keep the real window size and let Godot scale input and text together.
+func _fit_campaign_canvas() -> void:
+	if not is_inside_tree() or state.is_empty() or not campaign_interface.visible: return
+	if size.x >= 1400 and size.y >= 790: return
+	var win := get_window()
+	if win.content_scale_mode != Window.CONTENT_SCALE_MODE_CANVAS_ITEMS: return
+	var minimum := Vector2i(1400,820)
+	if win.content_scale_size.x < 1400 or win.content_scale_size.y < 790:
+		win.content_scale_size = minimum
 
 func _layout_map_overlays() -> void:
 	if not is_instance_valid(minimap) or not is_instance_valid(sidebar): return

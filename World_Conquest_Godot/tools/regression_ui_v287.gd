@@ -55,7 +55,9 @@ func run()->void:
 	emblem.z_index=0;emblem.queue_redraw();await frames()
 	var after:=await shot("v287_capital_sidebar_after.png")
 	check(cap in emblem.drawn_capitals,"Own capital remains a valid visible map marker")
-	check(before.get_pixelv(Vector2i(target))!=after.get_pixelv(Vector2i(target)),"Sidebar covers marker pixels that previously showed through")
+	# The panel lives in canvas coordinates, the capture in physical pixels.
+	var sample := Vector2i(root.get_stretch_transform()*target)
+	check(before.get_pixelv(sample)!=after.get_pixelv(sample),"Sidebar covers marker pixels that previously showed through")
 	check(app._imperial_button.visible,"Emperor's tributary has governing-entity button")
 	var mandate: Dictionary=Native.invoke("mandate_status").get("mandate",{})
 	check(mandate.get("holder")=="JMNG" and not mandate.get("can_reform",true),"Tributary can view Mandate without Emperor-only reform permission")

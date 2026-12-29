@@ -90,6 +90,7 @@ func setup(data) -> void:
 	var chart := Image.create_from_data(width,height,false,Image.FORMAT_RGBAF,raw.slice(start))
 	var paint := ShaderMaterial.new()
 	paint.shader = SAILS
+	paint.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 	paint.set_shader_parameter("tracks",ImageTexture.create_from_image(chart))
 	paint.set_shader_parameter("available",_available)
 	fleet = MultiMeshInstance2D.new()
@@ -128,13 +129,13 @@ func _convoys(bounds: AABB) -> MultiMesh:
 
 func _rig() -> ArrayMesh:
 	# Sails and hull sample tightly cropped rectangles from the atlas.
-	# The eight wake sections follow old positions around the last bend.
+	# The wake follows the last bend. The final six strips carry a silk streamer.
 	var v := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var triangles := PackedInt32Array()
-	for part in 8:
-		var steps := 8 if part==0 else 1
-		var cut := .0 if part==0 else (.065 if part==1 else .32)
+	for part in 9:
+		var steps := 8 if part==0 else (6 if part==8 else 1)
+		var cut := .0 if part==0 or part==8 else (.065 if part==1 else .32)
 		var first := v.size()
 		for j in steps+1:
 			var y := lerpf(cut,1.-cut,float(j)/steps)
@@ -190,6 +191,7 @@ func set_preview_clock(seconds: float) -> void:
 	for layer in [ribbons,fleet]: layer.material.set_shader_parameter("clock_override",seconds)
 
 func set_motion_enabled(enabled: bool) -> void:
+	if motion_enabled == enabled: return
 	motion_enabled = enabled
 	if fleet != null: fleet.visible = DETAIL.enabled and enabled
 	if ribbons != null: ribbons.material.set_shader_parameter("motion_enabled", enabled)

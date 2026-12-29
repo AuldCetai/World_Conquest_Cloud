@@ -8,6 +8,7 @@ var builds := 0
 var build_usec := 0
 var drawn_records: Array[Dictionary] = []
 var font: Font
+var _max_zoom := 16.0
 const BASE_PIXELS := 16
 const MAX_SCREEN_PIXELS := 18.0
 const MIN_SCREEN_PIXELS := 12.0
@@ -19,6 +20,7 @@ var _area_cells: Dictionary = {}
 func build(overlay: Control, budget = null) -> void:
 	var started := Time.get_ticks_usec()
 	builds += 1
+	_max_zoom = preload("res://map/map_data.gd").max_zoom_for(str(overlay.data.scenario.get("id","")))
 	provinces.clear(); areas.clear()
 	_province_cells.clear()
 	_area_cells.clear()
@@ -73,7 +75,7 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float, heigh
 		painted = bounds if painted.size==Vector2.ZERO else painted.merge(bounds)
 	var fitting_size := Vector2(maxf(metric.x,painted.size.x),maxf(height,painted.size.y))
 	var fit := minf(box.size.x * .8 / maxf(fitting_size.x, 1), box.size.y * .6 / maxf(fitting_size.y, 1))
-	if maxf(threshold, MIN_SCREEN_PIXELS / maxf(BASE_PIXELS * fit, .001)) > 16:
+	if maxf(threshold, MIN_SCREEN_PIXELS / maxf(BASE_PIXELS * fit, .001)) > _max_zoom:
 		return {}
 	overlay._label_geometry(anchor)
 	var support := [anchor]
@@ -91,7 +93,7 @@ func _record(overlay: Control, text: String, ids: Array, threshold: float, heigh
 		fit = initial
 		for attempt in range(10):
 			var minimum := maxf(threshold, MIN_SCREEN_PIXELS / maxf(BASE_PIXELS * fit, .001))
-			if minimum > 16 or fit <= float(best.get("scale", 0)): break
+			if minimum > _max_zoom or fit <= float(best.get("scale", 0)): break
 			var extent := (fitting_size+Vector2.ONE*4) * fit
 			var rect := Rect2(point - extent / 2, extent)
 			var quad := PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
@@ -166,6 +168,11 @@ func visible_records(overlay: Control, records: Array) -> Array:
 				if known: visible.append(record)
 	return visible
 
+func _intersects(box: Rect2, obstacles: Array[Rect2]) -> bool:
+	for other: Rect2 in obstacles:
+		if other.intersects(box): return true
+	return false
+
 func draw(overlay: Control, records: Array, opacity := 1.0, blockers: Array[Rect2] = [], subtle := false) -> void:
 	drawn_records.clear()
 	if opacity <= .001: return
@@ -173,9 +180,9 @@ func draw(overlay: Control, records: Array, opacity := 1.0, blockers: Array[Rect
 	for record: Dictionary in visible_records(overlay, records):
 		var point: Vector2 = overlay.map_view.world_to_screen(record.point)
 		var factor: float = minf(MAX_SCREEN_PIXELS / BASE_PIXELS, record.scale * overlay.map_view.zoom)
-		var extent: Vector2 = Vector2(record.size.x, record.height) * factor
+		var extent: Vector2 = record.size * factor
 		var box := Rect2(point - extent / 2, extent).grow(factor)
-		if blockers.any(func(other: Rect2): return other.intersects(box)) or placed.any(func(other: Rect2): return other.intersects(box)): continue
+		if _intersects(box, blockers) or _intersects(box, placed): continue
 		placed.append(box)
 		drawn_records.append({"text": record.text, "ids": record.ids, "rect": box, "opacity": opacity, "pixel_size": BASE_PIXELS * factor})
 		var outline := Color("#14232a")

@@ -9,6 +9,7 @@
 namespace wc {
 
 using ProvinceIds = std::vector<std::string>;
+using Holdings = std::map<std::string, ProvinceIds>;
 
 inline const std::string& province_owner(const nlohmann::json& province) {
     static const std::string neutral = "Neutral";
@@ -25,17 +26,20 @@ inline ProvinceIds owned_province_ids(const nlohmann::json& provinces, const std
 }
 
 class ProvinceOwners {
-    std::map<std::string, ProvinceIds> by_owner_;
+    Holdings by_owner_;
 public:
     explicit ProvinceOwners(const nlohmann::json& provinces,const std::set<std::string>* due=nullptr,
-                            std::set<std::string>* active=nullptr) {
+                            std::set<std::string>* active=nullptr,bool gather_all=false) {
         for (const auto& entry : provinces.items()) {
             const auto& owner=province_owner(entry.value());
-            if(due&&!due->count(owner))continue;
-            by_owner_[owner].push_back(entry.key());
-            if(active && entry.value().at("habitable").get<bool>()) active->insert(owner);
+            const bool scheduled=!due || due->count(owner);
+            if(scheduled || gather_all) by_owner_[owner].push_back(entry.key());
+            if(scheduled && active && entry.value().at("habitable").get<bool>()) active->insert(owner);
         }
     }
+
+    // A partially collected index must never be used to disprove contact.
+    const Holdings& entries() const { return by_owner_; }
 
     const ProvinceIds& owned(const std::string& tag) const {
         static const ProvinceIds empty;

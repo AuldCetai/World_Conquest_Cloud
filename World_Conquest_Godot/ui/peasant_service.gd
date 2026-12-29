@@ -6,7 +6,7 @@ var buttons: Dictionary={}
 func configure(host: Control, actions: Control) -> void:
 	app=host;name="TemporaryPeasantService"
 	for impress in [false,true]:
-		var button: Button=app._button(actions,"",func():await app._act("peasant_levy",{"province":_province(),"impress":impress});stamp.clear())
+		var button: Button=app._button(actions,"",_call.bind(impress))
 		buttons[impress]=button
 		button.name="ImpressPeasants" if impress else "CallCorePeasants"
 		button.set_meta("peasant_action",true)
@@ -14,12 +14,25 @@ func configure(host: Control, actions: Control) -> void:
 		button.accessibility_name="Impress 100 peasants (Area)" if impress else "Call 200 core peasants"
 		button.icon=app._texture("res://Assets/ui/army_actions/"+("impress" if impress else "levy")+".png")
 		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",30)
-func _process(_delta: float) -> void:
-	if not is_visible_in_tree() or app.state.is_empty():return
-	var key: Array=[app.state.get("day",0),_province(),app.state.get("revision",0),app.state.military.get("wars",[]),app.state.get("territory_owner",{}).get(_province()),app.state.get("territory_controller",{}).get(_province())]
-	if key==stamp:return
+func _call(impress: bool) -> void:
+	var province := _province()
+	if province.is_empty(): return
+	stamp.clear()
+	await app._act("peasant_levy", {"province": province, "impress": impress})
+
+# The army inspector publishes a new selection after each command or day.
+# No frame callback, world scan, or native calls during background advancement.
+func refresh(province: String) -> void:
+	var key := [app._campaign_generation, app.state.get("day",0), province,
+		app.state.get("revision",0), app.state.military.get("wars",[]),
+		app.state.get("territory_owner",{}).get(province), app.state.get("territory_controller",{}).get(province)]
+	if key==stamp: return
 	stamp=key
-	var options:=Native.invoke("levy_options",{"province":_province()})
+	var options := {}
+	if not province.is_empty():
+		options = Native.invoke("levy_options", {"province": province})
+	else:
+		options = {"impress":"Select one of your armies.", "levy":"Select one of your armies."}
 	for impress: bool in buttons:
 		var reason:=str(options.get("impress" if impress else "levy",""))
 		buttons[impress].disabled=not reason.is_empty()

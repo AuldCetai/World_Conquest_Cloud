@@ -107,6 +107,7 @@ func configure(view: Control, value: MapData, budget: LoadBudget = null) -> void
 		var texture := data.load_texture(path)
 		if texture != null:
 			sprite_cache[kind] = texture
+	country_layout.index_lakes(data)
 	build_economic_markers()
 	await rebuild_country_centers(budget)
 	if budget != null and budget.cancelled:
@@ -454,11 +455,24 @@ func _draw_cached_label(record: Dictionary, opacity := 1.0) -> void:
 	var point: Vector2 = map_view.world_to_screen(record.position)
 	var zoom: float = map_view.zoom
 	var regional: bool = record.get("regional",false)
+	if data.scenario.get("id","") == "japan_1400":
+		# Clip the complete name, not individual glyphs. Assess cached ink
+		# bounds in screen space without rebuilding any geographic layout.
+		var rect := Rect2(map_view.world_to_screen(record.bounds.position), record.bounds.size * zoom)
+		var clip := rect.intersection(Rect2(Vector2.ZERO, size))
+		if not clip.has_area(): return
+		opacity *= smoothstep(0.55, 0.96, clip.get_area() / maxf(rect.get_area(), 0.01))
+		var pixels := float(record.font_scale) * 48.0 * zoom
+		opacity *= smoothstep(7.0, 10.0, pixels)
+		# Very large territorial labels fade out before a single letter can
+		# cover an entire settlement, retaining the relative country sizes.
+		if regional: opacity *= 1.0 - smoothstep(68.0, 126.0, pixels)
+		if opacity < 0.01: return
 	if regional:
 		# The layout already fits actual holdings. Do not flatten large nations
 		# to a fixed screen font size; retain their territorial scale.
 		opacity *= 1. - smoothstep(2.2,4.2,map_view.zoom)
-		if opacity<.01 or not _on_screen(point,220.): return
+		if opacity < .01: return
 		for glyph: Dictionary in record.glyphs:
 			if glyph.support.is_empty() or glyph.support.any(func(id): return int(data.visibility.get(id, 0)) == 0): return
 	var scale_factor: float = zoom * float(record.font_scale)
@@ -544,6 +558,9 @@ func _draw_tactical() -> void:
 				"flags":record.get("flags",[]),"resolved":record.get("resolved",false)})
 		else:
 			_sprite(str(record.kind), point + offset, 16.0, Color.WHITE)
+	if data.scenario.get("id","") == "japan_1400" and label_mode in ["Trade goods","Markets"]:
+		_draw_regional_economy()
+		return
 	if label_mode == "Trade goods":
 		for record: Dictionary in _visible_goods():
 			if int(data.visibility.get(record.province, 0)) < 1: continue
@@ -556,6 +573,76 @@ func _draw_tactical() -> void:
 			if not _on_screen(point): continue
 			draw_colored_polygon(PackedVector2Array([point + Vector2(0, -9), point + Vector2(9, 0), point + Vector2(0, 9), point + Vector2(-9, 0)]), Color("#e9c473"))
 			draw_polyline(PackedVector2Array([point + Vector2(0, -9), point + Vector2(9, 0), point + Vector2(0, 9), point + Vector2(-9, 0), point + Vector2(0, -9)]), Color("#242b31"), 2.0, true)
+
+# At atlas scale the province colours communicate the goods. Drawing up to
+# 7,889 fixed-size icons there hid the entire geography. Keep the centres
+# of trade on the chart; fade individual goods in at the regional scale.
+func _draw_regional_economy() -> void:
+	var goods := label_mode == "Trade goods"
+	var detail := smoothstep(0.58, 1.38, map_view.zoom)
+	if goods and detail < 0.01: return
+	var alpha := detail if goods else 1.0
+	var radius := lerpf(6.5, 9.0, detail)
+	var protected := _name_blockers()
+	var capitals := {}
+	if show_capitals:
+		for id: String in capital_emblems.active_seats():
+			if int(data.visibility.get(id, 0)) < 2: continue
+			var seat := _point(id)
+			if not _on_screen(seat): continue
+			capitals[id] = true
+			protected.append(Rect2(seat - Vector2.ONE * 8, Vector2.ONE * 16))
+	for card: Dictionary in recruitment.records: protected.append(card.rect.grow(3))
+	for card: Dictionary in construction.records: protected.append(card.rect.grow(3))
+	var used := {}
+	var diameter := radius * 2.0
+	var modulate_icon := Color(1.0, 1.0, 1.0, alpha)
+	for record: Dictionary in _visible_goods() if goods else market_records:
+		var id: String = record.province
+		if int(data.visibility.get(id, 0)) < 1: continue
+		var point := _point(id)
+		if not _on_screen(point): continue
+		var box := Rect2(point - Vector2.ONE * radius, Vector2.ONE * diameter)
+		if capitals.has(id):
+			# The city star and the local economy share an anchor. Prefer a
+			# short offset with a leader, never stack a coin on the star.
+			var found := false
+			for axis: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+				var alternate := Rect2(box.position + axis * (radius + 12.0), box.size)
+				if _symbol_fits(alternate, protected, used):
+					box = alternate
+					found = true
+					break
+			if not found: continue
+			var direction := (box.get_center() - point).normalized()
+			draw_line(point + direction * 7.0, box.get_center(), Color(0.97, 0.8, 0.43, alpha), 1.1, true)
+		elif not _symbol_fits(box, protected, used):
+			continue
+		var pixel := box.get_center()
+		var cell := Vector2i((pixel / 24.0).floor())
+		if not used.has(cell): used[cell] = []
+		used[cell].append(box)
+		if goods:
+			draw_texture_rect(goods_textures[record.good], box, false, modulate_icon)
+		else:
+			draw_circle(pixel, radius + 1.5, Color("#1b2326"), true, -1, true)
+			draw_circle(pixel, radius, Color("#f6d990"), true, -1, true)
+			draw_circle(pixel, radius - 1.8, Color("#b17c34"), true, -1, true)
+			draw_rect(Rect2(pixel - Vector2.ONE * 3, Vector2.ONE * 6), Color("#fbe6ad"))
+			draw_rect(Rect2(pixel - Vector2.ONE * 2, Vector2.ONE * 4), Color("#262423"))
+
+func _symbol_fits(box: Rect2, obstacles: Array[Rect2], used: Dictionary) -> bool:
+	for other: Rect2 in obstacles:
+		if other.intersects(box): return false
+	var cell := Vector2i((box.get_center() / 24.0).floor())
+	var padded := box.grow(3.0)
+	for x in range(cell.x - 1, cell.x + 2):
+		for y in range(cell.y - 1, cell.y + 2):
+			var key := Vector2i(x, y)
+			if not used.has(key): continue
+			for other: Rect2 in used[key]:
+				if padded.intersects(other): return false
+	return true
 
 func _on_screen(point: Vector2, margin: float = 25.0) -> bool:
 	return Rect2(Vector2.ZERO, size).grow(margin).has_point(point)
@@ -581,13 +668,21 @@ func _draw() -> void:
 		_flush_country_names()
 		for records: Array in country_centers.values():
 			for record: Dictionary in records: _draw_cached_label(record, names.x)
-	var site_boxes: Array[Rect2] = []
-	for card: Dictionary in recruitment.records: site_boxes.append(card.rect.grow(4))
-	for card: Dictionary in construction.records: site_boxes.append(card.rect.grow(4))
-	if names.y > .001:
-		static_labels.draw(self, static_labels.provinces, names.y, _name_blockers() + site_boxes, true)
-	if label_mode == "Provinces" and map_view.zoom >= 4.0: static_labels.draw(self, static_labels.provinces, 1.0, site_boxes)
-	elif label_mode == "Areas" and map_view.zoom >= 2.0: static_labels.draw(self, static_labels.areas, 1.0, site_boxes)
+	var province_text: bool = label_mode == "Provinces" and map_view.zoom >= 4.0
+	var area_text: bool = label_mode == "Areas" and map_view.zoom >= 2.0
+	if names.y > .001 or province_text or area_text:
+		var obstacles := _name_blockers()
+		for card: Dictionary in recruitment.records: obstacles.append(card.rect.grow(4))
+		for card: Dictionary in construction.records: obstacles.append(card.rect.grow(4))
+		if show_capitals:
+			for id: String in capital_emblems.seats:
+				if int(data.visibility.get(id, 0)) < 2: continue
+				var point := _point(id)
+				if _on_screen(point): obstacles.append(Rect2(point - Vector2.ONE * 8, Vector2.ONE * 16))
+		if names.y > .001:
+			static_labels.draw(self, static_labels.provinces, names.y, obstacles, true)
+		elif province_text: static_labels.draw(self, static_labels.provinces, 1.0, obstacles)
+		else: static_labels.draw(self, static_labels.areas, 1.0, obstacles)
 	recruitment.draw_leaders(self)
 	construction.draw_leaders(self)
 	_draw_tactical()
@@ -603,8 +698,11 @@ func _draw() -> void:
 
 func name_opacities() -> Vector2:
 	if not show_country_names or label_mode not in NAME_MODES or map_view == null: return Vector2.ZERO
-	var blend := smoothstep(NAME_FADE_START, NAME_FADE_END, map_view.zoom)
-	return Vector2(1.0 - blend, .64 * blend)
+	# Stagger the two inks. A province and its parent realm can legitimately
+	# use the same dry ground; never print them on top of each other.
+	var middle := lerpf(NAME_FADE_START, NAME_FADE_END, 0.32)
+	return Vector2(1.0 - smoothstep(NAME_FADE_START, middle, map_view.zoom),
+			.64 * smoothstep(middle, NAME_FADE_END, map_view.zoom))
 
 func _name_blockers() -> Array[Rect2]:
 	var blockers: Array[Rect2] = []

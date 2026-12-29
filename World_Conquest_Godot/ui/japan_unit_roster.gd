@@ -1,6 +1,7 @@
 extends VBoxContainer
 ## Shared by the province and army inspectors. Native snapshots own all rules,
 ## eligibility and quotes. Keep controls alive to retain focus and scroll.
+const Controls = preload("res://ui/imperial_controls.gd")
 const S = preload("res://ui/economy_style.gd")
 const Training = preload("res://ui/japan_training.gd")
 const Comparison = preload("res://ui/japan_unit_comparison.gd")
@@ -16,6 +17,10 @@ var _tabs := {}
 var rows := {}
 var _entries: Array = []
 var _block: Label
+var _activity: Button
+var _activity_bar: ProgressBar
+var _activity_sites: Array[String] = []
+var _site_cursor := 0
 var _orders: Button
 var _queue: VBoxContainer
 var _summary: Label
@@ -105,6 +110,27 @@ func _paper(parent: Control, text := "", pixel_size := 15) -> Label:
 	parent.add_child(label)
 	return label
 
+static func insignia(unit: Dictionary) -> Texture2D:
+	var shield := Comparison.badge(unit)
+	if shield: return shield
+	var group := str(unit.get("group","infantry"))
+	var symbol := ""
+	var color := ""
+	match group:
+		"ranged":
+			color="365b46"
+			symbol='<path d="M5 5Q15 6 16 16L5 5M5 16L15 6M11 6h4v4"/>'
+		"artillery":
+			color="4f475f"
+			symbol='<circle cx="8" cy="14" r="3"/><path d="M4 10l11-4 1 4-6 2m1 1 5 3"/>'
+		"cavalry":
+			color="773622"
+			symbol='<path fill="url(#brass)" d="M6 17q5-4 4-7l-4 2-1-2 4-5V3l3 2q4 2 4 12Z"/><circle fill="#261c16" stroke="none" cx="10" cy="7" r="1"/>'
+		_:
+			color="223e53"
+			symbol='<path d="M5 17 14 6M5 13l4 4m7-13-5 2 3 3Z"/>'
+	return Controls._icon("field-"+group,21,23,'<path fill="#'+color+'" stroke="#8f6938" d="M1 3L10.5 1L20 3V11Q20 18 10.5 22Q1 18 1 11Z"/><g stroke="url(#brass)" stroke-width="1.5" stroke-linecap="round" fill="none">'+symbol+'</g>')
+
 func setup(host: Control, adjust: Callable = Callable()) -> void:
 	app = host
 	_adjust = adjust
@@ -113,11 +139,29 @@ func setup(host: Control, adjust: Callable = Callable()) -> void:
 	hide()
 	add_theme_constant_override("separation", 3)
 	toolbar = HBoxContainer.new()
+	toolbar.add_theme_constant_override("separation",3)
 	add_child(toolbar)
 	_compare = _small_button(toolbar, "Compare units", _open_comparison)
 	_compare.name = "CompareUnits"
 	_compare.size_flags_horizontal = SIZE_EXPAND_FILL
 	_compare.tooltip_text = "Compare base stats of any two regiments, including locked ones."
+	_activity = _small_button(self, "", _focus_order)
+	_activity.name = "CurrentTraining"
+	_activity.hide()
+	_activity.clip_text = true
+	_activity.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_activity_bar = ProgressBar.new()
+	_activity_bar.mouse_filter = MOUSE_FILTER_IGNORE
+	_activity_bar.show_percentage = false
+	_activity_bar.step = 0.1
+	_activity_bar.add_theme_stylebox_override("background",Controls.plate("413620","2b261c",0,1))
+	_activity_bar.add_theme_stylebox_override("fill",Controls.plate("a8dc87","7fba69",0,1))
+	_activity.add_child(_activity_bar)
+	_activity_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_activity_bar.offset_left = 9
+	_activity_bar.offset_right = -9
+	_activity_bar.offset_top = -6
+	_activity_bar.offset_bottom = -3
 	if not _army:
 		_orders = _small_button(toolbar, "National queue", func(): _queue.visible = _orders.button_pressed)
 		_orders.toggle_mode = true
@@ -158,7 +202,7 @@ func _make_row(unit: Dictionary) -> void:
 	row.add_theme_constant_override("separation", 3)
 	add_child(row)
 	row.visible = unit.group == _group
-	var emblem := Comparison.badge(unit)
+	var emblem := insignia(unit)
 	if emblem:
 		var badge := TextureRect.new()
 		badge.name = "Badge"
@@ -200,9 +244,47 @@ func _open_comparison() -> void:
 	_comparison = Comparison.new()
 	_comparison.open(app, _entries)
 
+func _focus_order() -> void:
+	if _activity_sites.is_empty(): return
+	if _army:
+		app.world_map.focus_province(_activity_sites[_site_cursor])
+		_site_cursor=(_site_cursor+1)%_activity_sites.size()
+	else:
+		_orders.button_pressed = not _orders.button_pressed
+		_queue.visible = _orders.button_pressed
+
+# Follow the first active order, keeping the complete queue available in one click.
+func show_training(orders: Array, army_id := "") -> void:
+	var local_sites: Array[String] = []
+	var lines := PackedStringArray()
+	var first := {}
+	for order: Dictionary in orders:
+		var site := str(order.province)
+		if _army:
+			if str(order.get("reinforce_army","")) != army_id: continue
+		elif site != _province_id: continue
+		if not site in local_sites: local_sites.append(site)
+		if first.is_empty() or (first.eta == 0 and order.eta > 0): first = order
+		var place := str(app.map_catalog.provinces.get(site,{}).get("name",site))
+		var status := "Waiting" if order.waiting else "%d days left"%order.eta if order.eta>0 else str(order.reason)
+		lines.append("%s · %s · %s\n%d / %d training days · %.2f gold on completion" % [order.name,place,status,order.get("training_days",0),order.days,order.gold])
+	if local_sites != _activity_sites:
+		_site_cursor = 0
+		_activity_sites = local_sites
+	_activity.visible = not first.is_empty()
+	if first.is_empty(): return
+	var place := str(app.map_catalog.provinces.get(first.province,{}).get("name",first.province))
+	var status := "Waiting" if first.waiting else "%dd left"%first.eta if first.eta>0 else "Paused"
+	_activity.text = "%s  ·  %s  ·  %s" % [status, first.name, place]
+	if lines.size()>1: _activity.text += "  +%d"%(lines.size()-1)
+	_activity.tooltip_text = "\n".join(lines)+"\n"+("Click to centre on a training site. Marching takes additional time." if _army else "Click to review the national queue.")
+	_activity_bar.value = first.progress*100.
+	_activity_bar.visible = not first.waiting
+
 func _update_queue(military: Dictionary) -> void:
 	var lines := PackedStringArray()
 	var orders := Training.orders(military)
+	show_training(orders)
 	var sites := {}
 	var active := 0
 	for order: Dictionary in orders:
@@ -259,6 +341,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 	_render_key = key
 	_entries = military.unit_roster
 	if is_instance_valid(_comparison): _comparison.refresh(_entries)
+	_block.add_theme_color_override("font_color", GREEN if reason=="All open slots selected." else RED)
 	_block.text = reason
 	_block.visible = not reason.is_empty()
 	var totals := {}
@@ -273,6 +356,8 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 		selected[unit.group] = selected.get(unit.group, 0) + quantity
 		if not rows.has(unit.id): _make_row(unit)
 		var r: Dictionary = rows[unit.id]
+		var badge: TextureRect = r.row.get_node("Badge")
+		badge.modulate = Color.WHITE if unlocked else Color(1,1,1,.52)
 		var quote := quoted(unit, military)
 		var lock_label := "No site" if unit.available else "Locked"
 		var tip := UnitTip.new()
@@ -302,7 +387,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 		if not reason.is_empty(): tip.add(reason, S.NEGATIVE)
 		var hint := "\n".join(tip.lines)
 		r.title.add_theme_color_override("font_color", GREEN if unlocked else MUTED)
-		r.price.text = "%s g   %dd " % [String.num(quote.gold, 2).trim_suffix(".0"), quote.days]
+		r.price.text = "%s g  ·  %dd  " % [String.num(quote.gold, 2).trim_suffix(".0"), quote.days]
 		for control: Control in [r.title, r.price, r.plus]:
 			control.tooltip_text = hint
 			control.tip = tip
