@@ -149,8 +149,9 @@ func layout(rect: Rect2, size: Vector2, preview: Dictionary, catalog: Dictionary
 			break
 		if radius < 0: continue
 		anchors[tag] = anchor
-		var capital: Array = preview.country_points[tag]
-		anchors[tag + "/capital"] = rect.position + Vector2(capital[0], capital[1]) * rect.size
+		# A preview can have an interior label site without a capital marker.
+		var capital: Array = preview.get("country_points",{}).get(tag,[])
+		anchors[tag + "/capital"] = rect.position + Vector2(capital[0],capital[1])*rect.size if capital.size()==2 else anchor
 		var title := preload("res://ui/localization.gd").text(str(catalog.countries[tag].get("short_name", catalog.countries[tag].name)))
 		var width := ceilf(_font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, _font_size).x)
 		pending.append({"tag":tag, "title":title, "anchor":anchor, "radius":radius,

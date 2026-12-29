@@ -4,6 +4,7 @@ render_mode unshaded;
 // The shore mesh and all moving boats share one draw. Lookup rows contain
 // surveyed XY plus a unit tangent at equal distances down the channel.
 uniform sampler2D tracks : filter_nearest, repeat_disable;
+uniform bool motion_enabled = true;
 uniform float closeup = 0.0;
 uniform float atlas_width = 0.0;
 varying vec2 local;
@@ -16,7 +17,11 @@ void vertex() {
 	style = -1.;
 	local = vec2(0.);
 	speed = 0.;
-	if (UV.x >= 0.) {
+	// Only animated boats use non-negative UVs. Collapse their quads when
+	// motion is disabled and keep the static landing geometry in this draw.
+	if (UV.x >= 0. && !motion_enabled) {
+		VERTEX = vec2(0.);
+	} else if (UV.x >= 0.) {
 		int row = int(floor(UV.y*.5));
 		vec4 trip = texelFetch(tracks,ivec2(0,row),0);
 		style = trip.x;

@@ -178,6 +178,8 @@ def prepare(scenario):
     japan = scenario['id'] == 'japan_1400'
     if japan:
         scale = min(scale * 2, (5120 if width > 12000 else 4096) / width)
+    if world.get('southern_expansion_version'):
+        scale = min(scale, 4800 / max(width, height))
     palette = japan_palette(world) if japan else {}
     size = (round(width * scale), round(height * scale))
     def project(x, y):
@@ -232,6 +234,7 @@ def prepare(scenario):
                 'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'polygons_sha256': hashlib.sha256(polygons.read_bytes()).hexdigest(), 'locations': rows}
     if japan:
+        manifest['world_rect'] = world_rect(world)
         # The live renderer reads the same small table without loading this
         # preview's labels or raster, and without overwriting country records.
         colors = {tag: '#%02x%02x%02x' % rgb for tag, rgb in palette.items()}

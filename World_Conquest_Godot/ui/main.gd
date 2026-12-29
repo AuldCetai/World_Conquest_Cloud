@@ -1041,6 +1041,10 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		elif Keybindings.matches(event, "fit"): world_fit()
 		elif Keybindings.matches(event, "stop"):
 			_stop_selected_armies()
+		elif Keybindings.matches(event, "sea_chart") and minimap.compass.is_visible_in_tree() and _quick_bar._available():
+			var focused := get_viewport().gui_get_focus_owner()
+			if focused is LineEdit or focused is TextEdit: return
+			minimap.compass.toggle()
 		elif Keybindings.matches(event, "orders") and _order_watch.is_visible_in_tree() and _quick_bar._available():
 			_order_watch.toggle()
 		elif Keybindings.matches(event, "deselect"):
@@ -1125,6 +1129,7 @@ func _open_keybindings() -> void:
 
 func _refresh_binding_hints() -> void:
 	_quick_bar.refresh_hints()
+	if is_instance_valid(minimap): minimap.compass.refresh_hint()
 	(find_child("GameMenuButton", true, false) as Button).tooltip_text = "Game menu (" + Keybindings.caption("menu") + ")"
 	(find_child("StopMovement", true, false) as Button).tooltip_text = "Stop movement (" + Keybindings.caption("stop") + ")"
 
@@ -2246,7 +2251,7 @@ func _map_context(id: String, diplomatic: bool = false, road_id: String = "") ->
 		else:
 			_act("move", {"army": selected_army, "province": id})
 		return
-	if not diplomatic and not road_id.is_empty() and map_catalog.provinces.get(road_id,{}).get("region_pack","") in ["ming","frontier"]:
+	if not diplomatic and not road_id.is_empty() and map_catalog.provinces.get(road_id,{}).get("region_pack","") in ["ming","frontier","southern"]:
 		_after_day(self, _open_road_menu.bind(road_id, _campaign_generation))
 		return
 	var tag: String = state.territory_owner.get(id, "Neutral")
@@ -2432,6 +2437,7 @@ func _close_diplomacy_dock(restore := true) -> void:
 	_diplomacy_dock.queue_free()
 	_diplomacy_dock = null
 	world_map.remove_meta("diplomacy_inspector")
+	minimap.queue_redraw()
 	_quick_bar.get_node("diplomacy").set_pressed_no_signal(false)
 	_quick_bar.refresh_hints()
 	if restore: _render_inspection(selected_province)
@@ -3270,6 +3276,7 @@ func _layout_map_overlays() -> void:
 		_diplomacy_dock.size = Vector2(panel_width,sidebar.size.y)
 
 func _sync_sidebar_visibility() -> void:
+	if is_instance_valid(minimap): minimap.queue_redraw()
 	if is_instance_valid(_diplomacy_dock):
 		sidebar.hide()
 		_army_sidebar.hide()

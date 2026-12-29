@@ -157,6 +157,14 @@ def build(root=ROOT, apply=False, snapshot=None, rebind_sites=False):
         if rebind_sites:
             generated['packs'][key].update(bindings)
         report[key] = {field: len(rows) for field, rows in bindings.items()}
+    if 'frontier' in packs and 'ryukyu' in packs:
+        from prepare_island_links import bake, NEW_FERRIES, key
+        p = campaign['provinces']
+        if all(key(b) in p[key(a)].get('ferry_neighbors', {}) for a, b in NEW_FERRIES):
+            geometry_packs = {k: dict(item[1], **generated['packs'][k]) for k, item in packs.items()}
+            additions, _ = bake(root, campaign, geometry_packs)
+            generated['packs']['frontier'].update(additions)
+            report['island_marches'] = len(additions['island_marches'])
     # Road strips are world-space and remain valid across ownership changes.
     from road_mesh_axes import rendered_axes
     samples, members, candidates = sample_traffic(rendered_axes(root/'data/regions/ming/roads.bin'), geometry(packs['ming'][1]))

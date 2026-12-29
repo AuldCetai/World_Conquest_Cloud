@@ -219,14 +219,29 @@ inline void daily(json& w){
   else if(foreign){auto& rel=w["military"]["relations"][military_detail::pair(tag,target)];rel["opinion"]=std::clamp(num(rel,"opinion")+20.,-200.,200.);}
   else{auto& p=w["provinces"][target];if(type=="improve_claim"){auto& claim=p["claims"][tag];const int quality=std::min(3,static_cast<int>(num(claim,"quality",2))+1);claim["quality"]=quality;claim["expires_day"]=quality==3?json(nullptr):json(static_cast<int>(num(w,"day"))+1825);}
    if(type=="undermine_fort")p["agent_fort_weakened_until"]=static_cast<int>(num(w,"day"))+180;
-   if(type=="explore"){auto& known=w["intelligence"]["observers"][tag]["known"];if(!has(known,target))known.push_back(target);std::sort(known.begin(),known.end());}
+   if(type=="explore"){
+    // Chart a single destination. The fixed-topology sight pass may legitimately
+    // skip this day when no armies moved. Remember the discovery now, without
+    // granting permanent live vision or revealing its neighbours.
+    auto& observer=w["intelligence"]["observers"][tag];
+    auto& known=observer["known"];
+    if(!has(known,target)){
+     known.push_back(target);
+     std::sort(known.begin(),known.end());
+     observer["seen_owners"][target]=p.at("owner");
+     observer["seen_controllers"][target]=text(p,"controller",text(p,"owner"));
+     observer["revision"]=static_cast<int>(num(observer,"revision"))+1;
+    }
+   }
 
    if(type=="market_attraction")p["market_attraction_bonus"]=std::min(1.,num(p,"market_attraction_bonus")+.1);
    if(type=="local_supply")p["agent_supply_bonus"]=std::min(1.,num(p,"agent_supply_bonus")+.15);
    if(type=="lower_unrest")p["unrest"]=std::max(0.,num(p,"unrest")-15.);
    if(type=="infrastructure")p["development"]["Infrastructure"]=std::min(20,static_cast<int>(num(obj(p,"development"),"Infrastructure"))+1);
    if(type=="convert"){auto& shares=p["demographics"]["religions"];const auto faith=text(c,"primary_religion");double old=num(shares,faith);double fresh=std::min(100.,old+20.);for(auto& part:shares.items())if(part.key()!=faith)part.value()=part.value().get<double>()*(100-fresh)/std::max(.0001,100-old);shares[faith]=fresh;c["religious_dirty"]=true;}
-  }state_finance::log(w,tag,"Completed: "+text(rules(w)["tasks"][type],"name")+" at "+target+".");it=tasks.erase(it);
+  }
+  const auto place=type=="explore"?text(w["provinces"][target],"name",target):target;
+  state_finance::log(w,tag,"Completed: "+text(rules(w)["tasks"][type],"name")+" at "+place+".");it=tasks.erase(it);
  }refresh(w,"",true);
 }
 inline std::string decision_geography(const json& w,const std::string& tag,const json& spec){

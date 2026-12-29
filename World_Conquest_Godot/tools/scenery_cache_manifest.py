@@ -64,11 +64,20 @@ def matches_hash(root, relative, expected, hashes):
 def definitions(root):
     campaign = read(root/CAMPAIGN)
     geometry = [p['geometry'].removeprefix('res://') for p in campaign['region_modules']]
+    offshore = []
+    if campaign.get('ocean_expansion_version') == 1:
+        offshore = ['data/regions/frontier/unknown_lands.json'] + [
+            'data/regions/bluewater/' + file for file in (
+                'unknown_lands.json', 'continental_shelf.bin', 'island_silhouette.bin',
+                'island_relief.bin', 'island_hydro.bin', 'island_shores.bin', 'ocean_life.bin')]
+    if campaign.get('southern_expansion_version'):
+        offshore.extend(['data/regions/frontier/road_joins.json','data/regions/frontier/border_soil.bin',
+                         'data/regions/ming/road_alignment.bin'])
     roads = read(root/BASE/'road_provinces.json')
     road_sources = [(BASE/name).as_posix() for name in roads['source_sha256']]
     return {
         'regional_scenery': {'inputs': [CAMPAIGN.as_posix(), (BASE/'polygons_current.json').as_posix(),
-                                      *geometry, 'data/regions/ming/roads.bin', 'data/regions/ryukyu/scenery.json'],
+                                      *geometry, *offshore, 'data/regions/ming/roads.bin', 'data/regions/ryukyu/scenery.json'],
                              'outputs': ['data/regions/visual_scenery.json', 'data/regions/ming/carts.bin'],
                              'repair': 'Run tools/rebuild_visual_scenery.py --apply --snapshot <outside-folder> after final map edits.'},
         'overland_markets': {'inputs': [CAMPAIGN.as_posix(), *geometry],
@@ -90,6 +99,24 @@ def verify_embedded(root, name):
     campaign = read(root/CAMPAIGN)
     packs = {p['id']: sha(local(root, p['geometry'])) for p in campaign['region_modules']}
     if name == 'regional_scenery':
+        if campaign.get('ocean_expansion_version') == 1:
+            masked = [(root / 'data/regions' / r / 'unknown_lands.json').read_bytes()
+                      for r in ('frontier', 'bluewater')]
+            normalized = b''.join(hashlib.sha256(b.strip()).digest() for b in masked)
+            original = b''.join(hashlib.sha256(b).digest() for b in masked)
+            folder = root / 'data/regions/bluewater'
+            relief = hashlib.sha256((folder / 'island_relief.bin').read_bytes()).digest()
+            for asset, magic, offset, expected in (
+                ('continental_shelf.bin', b'SHF2', 36, normalized),
+                ('island_relief.bin', b'ISL1', 32, normalized),
+                ('island_hydro.bin', b'HYD1', 24, normalized),
+                ('island_silhouette.bin', b'ISG2', 32, original),
+                ('island_shores.bin', b'PAL1', 12, relief),
+                ('ocean_life.bin', b'WCLIFE01', 8, b'')):
+                with (folder / asset).open('rb') as f:
+                    header = f.read(offset + len(expected))
+                if not header.startswith(magic) or header[offset:] != expected:
+                    raise ValueError(f'Stale {asset}. See data/regions/bluewater/README.md')
         document = read(root/'data/regions/visual_scenery.json')
         if document.get('campaign_sha256') != sha(root/CAMPAIGN):
             raise ValueError('Scenery sidecar was not built from the current campaign')

@@ -9,7 +9,11 @@ inline void seed(json& w,const json& config){
  w["expansion_model_version"]=1;
  for(auto& [id,p]:w["provinces"].items()){
   p["coastal"]=(!config.value("_physical_coasts",false)&&coastal(w,p))||obj(config,"_harbor_sites").contains(id);
-  if(p["coastal"]==true){p["buildings"]["Harbor"]=std::max(1,int(num(obj(p,"buildings"),"Harbor")));people::add(p["building_order"],"Harbor");}
+  // A surveyed southern landing is a building lot. Only the authored
+  // trading ports have a working harbor at the campaign start.
+  // An unclaimed shoreline is a construction site, not a free port.
+  const bool neutral_start=w.contains("southern_expansion_version") && text(p,"owner")=="Neutral";
+  if(!neutral_start&&p["coastal"]==true&&text(p,"region_pack")!="southern"){p["buildings"]["Harbor"]=std::max(1,int(num(obj(p,"buildings"),"Harbor")));people::add(p["building_order"],"Harbor");}
  }
  if(ming::realm(w,ming::throne))w["mandate_state"]={{"holder",ming::throne},{"value",50.},{"reforms",0},{"last_month",-1},{"tributary_provinces",json::object()}};
 }

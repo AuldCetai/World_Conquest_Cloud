@@ -94,13 +94,15 @@ func _surface(label: String, arrays: Array, effect: ShaderMaterial) -> void:
 
 func set_motion_enabled(enabled: bool) -> void:
 	motion_enabled = enabled
-	if _boats != null and not enabled: _boats.hide()
+	# The batch also holds permanent ramps, decks and approach roads.
+	if _boats != null:
+		(_boats.material as ShaderMaterial).set_shader_parameter("motion_enabled", enabled)
 
 func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, map_mode: String) -> void:
 	if _boats == null: return
 	var detail := smoothstep(1.3,3.8,zoom)
 	var inside := detail > 0. and Rect2(-shift / zoom,viewport_size / zoom).intersects(_limits)
-	_boats.visible = inside and motion_enabled
+	_boats.visible = inside
 	_boats.modulate.a = detail
 
 func _traffic() -> void:
@@ -129,6 +131,7 @@ func _traffic() -> void:
 	arrays[Mesh.ARRAY_INDEX] = raw.slice(n*32,offset).to_int32_array()
 	var fleet := ShaderMaterial.new()
 	fleet.shader = TRAFFIC_SHADER
+	fleet.set_shader_parameter("motion_enabled", motion_enabled)
 	var records := Image.create_from_data(columns,rows,false,Image.FORMAT_RGBAF,raw.slice(offset))
 	fleet.set_shader_parameter("tracks",ImageTexture.create_from_image(records))
 	_surface("MingFerries",arrays,fleet)

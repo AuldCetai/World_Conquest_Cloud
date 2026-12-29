@@ -8,7 +8,7 @@ namespace wc::frontier {
 using json = nlohmann::json;
 inline bool member(const json& row) {
     auto it = row.find("region_pack");
-    return it != row.end() && *it == "frontier";
+    return it != row.end() && (*it == "frontier" || *it == "southern");
 }
 inline bool realm(const json& world, const std::string& tag) {
     const auto countries = world.find("countries");
@@ -16,7 +16,7 @@ inline bool realm(const json& world, const std::string& tag) {
 }
 inline bool external(const json& row) {
     auto it = row.find("region_pack");
-    return it != row.end() && (*it == "ming" || *it == "frontier");
+    return it != row.end() && (*it == "ming" || *it == "frontier" || *it == "southern");
 }
 inline bool external_realm(const json& world, const std::string& tag) {
     const auto countries = world.find("countries");

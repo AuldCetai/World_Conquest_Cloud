@@ -1,5 +1,6 @@
 #pragma once
 #include "province_ram.hpp"
+#include "bluewater.hpp"
 #include "sim_jobs.hpp"
 #include <set>
 #include <nlohmann/json.hpp>
@@ -48,7 +49,7 @@ inline std::string climate(const json& w,const json& p){
     if(lat<23||veg=="Jungle")return "Tropical";
     return lat>=45?"Continental":"Temperate";
 }
-inline void weather_month(json& w,int month_index,int month,bool initial=false){
+inline void weather_month(json& w,int month_index,int month,bool initial=false,bool offshore_only=false,bool southern_only=false){
     auto& state=w["world_systems"];if(!initial&&num(state,"weather_month",-1)>=month_index)return;
     const auto& config=rules(w);const auto& names=config.at("weather_names");
     // Consume the campaign random stream in its historical order before
@@ -57,9 +58,19 @@ inline void weather_month(json& w,int month_index,int month,bool initial=false){
     std::vector<Weather> updates;
     updates.reserve(w.at("provinces").size());
     const double extreme_rate=num(config,"extreme_jump_probability",.001);
+    // Offshore weather follows the same transitions, without consuming
+    // extra campaign draws that would reshuffle existing land and AI rolls.
+    json offshore;
+    const bool expanded=w.contains(bluewater::version);
+    if(expanded && !initial)
+        offshore["world_systems"]["rng"]=state.value("rng",std::uint64_t(244))^0x9e3779b97f4a7c15ULL;
     for(auto& p:w.at("provinces")){
-        const bool extreme=!initial && random(w)<extreme_rate;
-        updates.push_back({&p,extreme,initial||extreme?0.:random(w)});
+        const bool sea=expanded && bluewater::member(p);
+        if((offshore_only||southern_only) && !(offshore_only&&sea)
+            && !(southern_only&&p.value("region_pack","")=="southern"))continue;
+        auto& stream=sea?offshore:w;
+        const bool extreme=!initial && random(stream)<extreme_rate;
+        updates.push_back({&p,extreme,initial||extreme?0.:random(stream)});
     }
     sim_jobs::parallel_for(updates.size(),64,[&](size_t first,size_t end){
       for(size_t i=first;i<end;++i){
@@ -82,7 +93,7 @@ inline void weather_month(json& w,int month_index,int month,bool initial=false){
         if(province_ram::packed(p))province_ram::pack_numbers(p["weather_effects"],province_ram::weather_keys);
       }
     });
-    state["weather_month"]=month_index;
+    if(!offshore_only&&!southern_only)state["weather_month"]=month_index;
 }
 inline double population(const json& p){return std::max(0.,num(p,"urban")+num(p,"rural"));}
 inline double share(const json& p,const std::string& faith){const auto& parts=obj(obj(p,"demographics"),"religions");double sum=0;for(const auto& v:parts)if(v.is_number())sum+=std::max(0.,v.get<double>());return sum>0?std::max(0.,num(parts,faith))/sum:0.;}

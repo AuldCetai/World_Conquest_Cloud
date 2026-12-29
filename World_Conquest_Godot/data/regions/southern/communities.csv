@@ -1,0 +1,113 @@
+tag,name,seat,lon,lat,culture,religion,style,region,kind,ruler,context
+SBEN,Bengal Sultanate,Pandua,88.165,25.137,Bengali,Sunni Islam,bengal,Bengal,sultanate,Ghiyasuddin Azam Shah,The court at Pandua draws on delta rice and textiles carried down the Ganges.
+SODI,Eastern Ganga Realm,Cuttack,85.884,20.477,Odia,Hinduism,bengal,Odisha,kingdom,Narasimha Deva IV,Temple patronage and the Mahanadi delta sustain the coastal court.
+SMIT,Oiniwar Mithila,Sugauna,86.08,26.35,Maithil,Hinduism,bengal,Mithila,kingdom,Oiniwar Raja,Grain markets and learned households link the plains below the Himalayan foothills.
+SKAM,Kamata,Kamatapur,89.368,26.165,Kamata,Hinduism,bengal,Lower Brahmaputra,kingdom,Kamata Raja,River ferries link the western Brahmaputra valley to the Duars passes.
+SAHO,Ahom Realm,Charaideo,94.878,27.031,Tai Ahom,Ahom traditions,bengal,Upper Assam,kingdom,Ahom Swargadeo,Wet rice settlements gather around the royal burial hills south of the Brahmaputra.
+SCHU,Chutia Kingdom,Sadiya,95.748,27.829,Chutia,Chutia traditions,bengal,Upper Assam,kingdom,Chutia Raja,The upper river crossings connect hill exchanges with fertile floodplains.
+SDIM,Dimasa Realm,Dimapur,93.73,25.906,Dimasa,Dimasa traditions,bengal,Dhansiri Valley,kingdom,Dimasa Raja,The Dhansiri corridor ties upland communities to the Brahmaputra lowlands.
+SMEI,Kangleipak,Kangla,93.943,24.809,Meitei,Meitei traditions,indochina,Manipur,kingdom,Ningthou,The Kangla settlement commands the valley approaches and routes toward the Chindwin.
+SNEP,Malla Nepal,Bhaktapur,85.429,27.672,Newar,Hinduism,himalaya,Kathmandu Valley,kingdom,Jyotir Malla,Towns of the valley share artisan guilds and exchange goods with the plateau.
+SLEP,Lepcha Valleys,Dzongu,88.49,27.53,Lepcha,Lepcha traditions,himalaya,Teesta Valley,community,Valley Elders,Forest settlements follow tributaries of the upper Teesta long before a unified Sikkim.
+SBHU,Bumthang Valleys,Jambay Lhakhang,90.746,27.58,Bumthang,Tibetan Buddhism,himalaya,Eastern Himalaya,community,Valley Patrons,Temple estates and local households keep routes across the high valleys open.
+STIB,Phagmodru,Nedong,91.77,29.24,Tibetan,Tibetan Buddhism,himalaya,Central Tibet,principality,Drakpa Gyaltsen,The Yarlung valley court sponsors religious institutions and guards the central plateau.
+SKHA,Kham Valleys,Chamdo,97.18,31.14,Khampa,Tibetan Buddhism,himalaya,Eastern Tibet,community,Valley Chiefs,Pack trains cross deeply cut river valleys between pasture and cultivated terraces.
+SAMD,Amdo Pastures,Kokonor,100.38,36.73,Amdo Tibetan,Tibetan Buddhism,himalaya,Amdo,community,Pasture Elders,Winter camps share access to salt meadows and the high lake shore.
+SMOG,Eastern Moghulistan,Korla,86.15,41.72,Moghul,Sunni Islam,steppe,Tarim Basin,khanate,Chagatai Khan,The eastern edge of the khanate follows irrigated oases and caravan roads.
+SAVA,Kingdom of Ava,Inwa,95.985,21.857,Bamar,Theravada Buddhism,indochina,Upper Burma,kingdom,Swa Saw Ke,The fortified court draws rice from Kyaukse and watches traffic on the Irrawaddy.
+SMON,Hanthawaddy,Pegu,96.48,17.337,Mon,Theravada Buddhism,indochina,Lower Burma,kingdom,Razadarit,Delta towns and ocean traders supply the Mon court during its struggle with Ava.
+SRAK,Launggyet,Launggyet,93.21,20.49,Rakhine,Theravada Buddhism,indochina,Arakan,kingdom,Arakanese King,The Kaladan river and coastal passes anchor the court before the rise of Mrauk U.
+SSHN,Shan Principalities,Hsenwi,97.97,23.30,Shan,Theravada Buddhism,indochina,Shan Highlands,principality,Saopha,Market valleys exchange hill products along the roads between Ava and Yunnan.
+SLAN,Lan Na,Chiang Mai,98.985,18.79,Northern Thai,Theravada Buddhism,indochina,Northern Thailand,kingdom,Saen Mueang Ma,The Ping valley links monastic communities with caravan roads to the north.
+SSUK,Sukhothai,Sukhothai,99.704,17.018,Tai,Theravada Buddhism,indochina,Upper Chao Phraya,kingdom,Maha Thammaracha III,Kiln towns and irrigated fields support a court increasingly tied to Ayutthaya.
+SAYU,Ayutthaya,Ayutthaya,100.564,14.355,Siamese,Theravada Buddhism,indochina,Chao Phraya,kingdom,Ramaracha,Island palaces and rice barges command the river passage to the Gulf of Siam.
+SLAX,Lan Xang,Muang Sua,102.136,19.886,Lao,Theravada Buddhism,indochina,Middle Mekong,kingdom,Sam Saen Thai,The upper Mekong court relies on river towns and tribute from scattered valleys.
+SKHM,Khmer Kingdom,Angkor Thom,103.859,13.441,Khmer,Theravada Buddhism,indochina,Cambodia,kingdom,Khmer King,Reservoirs and the fisheries of Tonle Sap sustain the royal city at Angkor.
+SISA,Khorat Communities,Phimai,102.494,15.221,Khmer,Theravada Buddhism,indochina,Khorat Plateau,community,Local Lords,Older temple centers mark the roads from the Mun basin to the Angkor plain.
+SNAK,Nakhon Si Thammarat,Tambralinga,99.964,8.409,Southern Thai,Theravada Buddhism,indochina,Upper Malay Peninsula,principality,Chao Mueang,Portage trails lead from the Gulf shore across the wooded peninsula.
+SALY,Altai Valleys,Katun Bend,86.49,50.43,Altai Turkic,Altai traditions,steppe,Altai,community,Valley Elders,Pastoral households share the upland crossings of the Katun and Chuya rivers.
+SSEL,Selkup River Camps,Ket River Mouth,83.93,58.88,Selkup,Selkup traditions,steppe,Middle Ob,community,River Elders,Fishing camps move between the tributaries and floodplain lakes of the Ob basin.
+SENE,Lower Yenisei Camps,Yenisei Estuary,86.27,69.92,Enets,Enets traditions,steppe,Lower Yenisei,community,Camp Elders,Summer fisheries and the passage of wild reindeer shape the annual round.
+SINU,North Slope Iñupiat,Utqiaġvik,203.22,71.27,Iñupiat,Iñupiat traditions,steppe,Arctic Alaska,community,Whaling Captains,Crews prepare skin boats and share the spring harvest near the ice edge.
+SSEW,Seward Peninsula Iñupiat,Kawerak,195.33,65.22,Iñupiat,Iñupiat traditions,steppe,Bering Strait,community,Community Elders,Coastal gatherings connect the strait with inland river routes and northern fisheries.
+SKOY,Koyukon River Camps,Koyukuk Mouth,202.29,64.88,Koyukon,Koyukon traditions,steppe,Interior Alaska,community,River Elders,Salmon runs gather families along the Yukon and the Koyukuk.
+SYUP,Yup'ik Delta Villages,Mamterilleq,198.24,60.79,Yup'ik,Yup'ik traditions,steppe,Yukon Kuskokwim Delta,community,Village Elders,Winter villages share fish stores and maintain travel routes through the delta.
+SUGP,Sugpiaq Island Villages,Karluk,205.56,57.56,Sugpiaq,Sugpiaq traditions,pacific,Kodiak Archipelago,community,Village Leaders,Salmon fisheries and sheltered coves connect the island settlements.
+SUNX,Unangax̂ Island Villages,Iliuliuk,193.47461,53.83857,Unangax̂,Unangax̂ traditions,pacific,Aleutian Islands,community,Village Leaders,Experienced paddlers link coastal villages across powerful tidal passes.
+SDEN,Dena'ina Communities,Knik Arm,210.14,61.41,Dena'ina,Dena'ina traditions,steppe,Cook Inlet,community,Community Elders,Inlet communities combine salmon fishing with inland journeys across the mountain valleys.
+SKED,Kedah Ports,Sungai Batu,100.455,5.691,Malay,Hindu-Buddhist traditions,malay,Malay Peninsula,port,Port Chief,The Bujang Valley receives ships approaching the northern end of the Strait of Malacca.
+SMEL,Melaka,Melaka,102.249,2.2,Malay,Hinduism,malay,Malay Peninsula,port,Parameswara,A new entrepot gathers seafarers near the narrowest passages of the strait.
+SPAT,Langkasuka Coast,Yarang,101.29,6.76,Malay,Hindu-Buddhist traditions,malay,Malay Peninsula,port,Coastal Chief,River ports face the Gulf and exchange cargoes with communities across the peninsula.
+SPAS,Samudra Pasai,Samudra,97.21,5.12,Acehnese,Sunni Islam,malay,Northern Sumatra,sultanate,Sultan of Pasai,Ocean traders gather at a Muslim court on the northern pepper coast.
+SBAT,Toba Highlands,Samosir,98.71,2.61,Batak,Batak traditions,malay,Northern Sumatra,community,Clan Elders,Lake settlements exchange highland produce along routes to both coasts.
+SMIN,Pagaruyung,Pagaruyung,100.62,-0.47,Minangkabau,Hindu-Buddhist traditions,malay,Central Sumatra,kingdom,Ananggawarman,Gold and highland rice support a court with ties to the Batang Hari basin.
+SJAM,Melayu River Ports,Muaro Jambi,103.67,-1.47,Malay,Buddhism,malay,Eastern Sumatra,port,River Chief,A chain of river landings connects inland produce with the eastern sea lanes.
+SPAL,Palembang Ports,Palembang,104.76,-2.99,Malay,Hindu-Buddhist traditions,malay,Southern Sumatra,port,Port Council,Merchant households compete over Musi River anchorages and the narrow Bangka Strait.
+SSUN,Sunda,Kawali,108.36,-7.18,Sundanese,Hinduism,java,Western Java,kingdom,Sunda King,Highland courts and river valleys supply the ports along the Sunda Strait.
+SMAJ,Majapahit,Trowulan,112.38,-7.56,Javanese,Hindu-Buddhist traditions,java,Eastern Java,kingdom,Wikramawardhana,The Brantas plain supports palace workshops and fleets trading across the archipelago.
+SBAL,Balinese Courts,Samprangan,115.34,-8.53,Balinese,Hinduism,java,Bali,principality,Local Court,Temple communities maintain the canals that feed the volcanic rice terraces.
+SSUM,Sumbawa Valleys,Bima Bay,118.74,-8.47,Bima,Bima traditions,java,Lesser Sunda Islands,community,Valley Chiefs,Horse pastures and sheltered bays support trade along the island chain.
+STIM,Timor Sandalwood Coast,Wehali,124.91,-9.54,Tetum,Timorese traditions,malay,Timor,community,Ritual Elders,Coastal communities trade aromatic sandalwood gathered in the dry interior.
+SBRU,Brunei River Court,Kota Batu,114.99,4.88,Brunei Malay,Sunni Islam,malay,Northern Borneo,kingdom,Brunei Ruler,River settlements and ocean commerce sustain the court near Brunei Bay.
+SKAP,Kapuas River Communities,Kapuas Lakes,112.14,0.84,Dayak,Dayak traditions,malay,Western Borneo,community,Longhouse Elders,Longhouse communities carry forest goods along the Kapuas and its tributaries.
+SKUT,Kutai,Muara Kaman,116.74,-0.14,Kutai,Hinduism,malay,Eastern Borneo,kingdom,Kutai Ruler,River craft carry forest products to the lowland markets of the Mahakam.
+SBAR,Barito Communities,Amuntai,115.25,-2.42,Banjar,Hindu-Buddhist traditions,malay,Southern Borneo,community,River Chiefs,Marshland channels connect hill settlements to the Java Sea.
+SLUW,Luwu,Ussu,120.91,-2.62,Bugis,Bugis traditions,malay,Sulawesi,kingdom,Datu of Luwu,Iron from the uplands travels through the ports at the head of the Gulf of Bone.
+SGOW,Gowa,Gowa Plain,119.48,-5.22,Makassarese,Makassar traditions,malay,South Sulawesi,chiefdom,Gowa Ruler,Rice-growing communities compete for access to the southwestern coast.
+SMHS,Minahasa Communities,Lake Tondano,124.91,1.24,Minahasan,Minahasa traditions,malay,North Sulawesi,community,Village Elders,Upland settlements trade lake produce and forest goods with northern seafarers.
+STER,Ternate,Ternate,127.34,0.8,Ternatan,Malukan traditions,malay,Northern Maluku,chiefdom,Kolano,Clove gardens on the volcanic slopes bring visiting merchants to the island court.
+STID,Tidore,Tidore,127.41,0.68,Tidorese,Malukan traditions,malay,Northern Maluku,chiefdom,Kolano,The island court builds alliances among nearby clove growers and canoe crews.
+SBAN,Banda Islands,Banda Besar,129.93,-4.55,Bandan,Bandan traditions,malay,Banda Sea,community,Orang Kaya,Councils of village leaders organize the exchange of nutmeg and mace.
+SSER,Seram Communities,Teluk Elpaputih,128.77187,-3.23741,Central Malukan,Seram traditions,malay,Central Maluku,community,Village Elders,Sago groves and sheltered bays support traffic between the central islands of Maluku.
+SPAP,Biak Seafarers,Biak,136.08,-1.15,Biak,Biak traditions,papua,Cenderawasih Bay,community,Clan Leaders,Canoe crews carry forest produce between island villages and the mainland bays.
+SARA,Arafura Wetlands,Asmat Coast,138.14,-5.51,Asmat,Asmat traditions,papua,Southwest New Guinea,community,Community Elders,Tidal channels link canoe makers with the sago forests of the lowlands.
+SKUK,Wahgi Valley Gardens,Kuk,144.33,-5.78,Highland Papuan,Highland traditions,papua,New Guinea Highlands,community,Garden Leaders,Drainage channels support intensive cultivation on the high valley floor.
+SSEP,Sepik River Villages,Middle Sepik,143.32,-4.23,Sepik,Sepik traditions,papua,Northern New Guinea,community,Village Elders,Floodplain settlements exchange fish and sago along the winding river.
+SFLY,Fly River Communities,Fly Estuary,143.86557,-8.0049,Fly River Papuan,Fly River traditions,papua,Southern New Guinea,community,Village Elders,Canoe routes connect the flooded grasslands and the shallow estuary.
+SMOT,Motu Coast,Hanuabada,147.14,-9.455,Motu,Motu traditions,papua,Papuan Coast,community,Village Leaders,Coastal potters exchange vessels for food along the Gulf of Papua.
+STRO,Massim Island Communities,Kiriwina,151.09473,-8.53028,Massim,Massim traditions,papua,Massim Islands,community,Island Chiefs,Canoe voyagers exchange shell valuables between garden islands and coastal villages.
+SNEW,New Britain Communities,Talasea,150.02,-5.29,West New Britain,Island traditions,papua,Bismarck Archipelago,community,Community Elders,Obsidian working and garden settlements link the volcanic coast with nearby islands.
+SIRL,New Ireland Communities,Lavongai,150.43019,-2.63281,New Ireland,Island traditions,papua,Bismarck Archipelago,community,Community Elders,Seagoing families maintain exchange routes through the northern archipelago.
+SSOL,Solomon Island Communities,Marovo Lagoon,157.98348,-8.54349,Western Solomon,Island traditions,papua,Solomon Islands,community,Lagoon Chiefs,Reef passages and sheltered lagoons support exchange between forest and coast.
+SVAN,Vanuatu Communities,Efate,168.35,-17.67,Central Vanuatu,Island traditions,pacific,Vanuatu,community,Island Chiefs,Island gardens and canoe routes connect volcanic uplands with the reef.
+SKAN,Kanak Communities,Koné Valley,164.86,-21.05,Kanak,Kanak traditions,pacific,New Caledonia,community,Clan Chiefs,Valley communities cultivate terraces above fishing grounds in the great lagoon.
+SYOL,Yolŋu Clans,Yalangbara,136.82596,-12.42913,Yolŋu,Yolŋu traditions,australia,Arnhem Land,community,Clan Elders,Kinship and longstanding rights connect saltwater country to forests and freshwater places.
+STIW,Tiwi Communities,Melville Island,130.9,-11.55,Tiwi,Tiwi traditions,australia,Tiwi Islands,community,Community Elders,Island families share fishing grounds and gather at seasonal coastal camps.
+SKIM,Worrorra Communities,Prince Regent River,125.19,-15.47,Worrorra,Worrorra traditions,australia,Kimberley,community,Community Elders,Rocky inlets and freshwater pools support movement between coast and plateau.
+SPIL,Ngarluma Communities,Murujuga,116.8,-20.56,Ngarluma,Ngarluma traditions,australia,Pilbara,community,Community Elders,Rocky shores and inland routes meet among the engraved hills of Murujuga.
+SNOO,Noongar Communities,Boorloo,115.86,-31.956,Noongar,Noongar traditions,australia,Southwest Australia,community,Community Elders,Seasonal travel follows the wetlands and river country of the southwest.
+SDES,Western Desert Communities,Karlamilyi,122.46,-22.56,Western Desert,Western Desert traditions,australia,Western Desert,community,Community Elders,Families maintain connections between desert springs and the sandy river beds.
+SARR,Arrernte Communities,Mparntwe,133.88,-23.7,Arrernte,Arrernte traditions,australia,Central Australia,community,Community Elders,Waterholes and rocky gaps guide travel through the ranges of the interior.
+SNGR,Ngarrindjeri Communities,Kurangk,139.21748,-35.64881,Ngarrindjeri,Ngarrindjeri traditions,australia,Lower Murray,community,Community Elders,The meeting of river and sea sustains gathering places along the lagoon.
+SGUN,Gunditjmara Communities,Budj Bim,141.93,-38.06,Gunditjmara,Gunditjmara traditions,australia,Western Victoria,community,Community Elders,Basalt channels and stone traps guide short-finned eels through an extensive wetland system.
+SWIR,Wiradjuri Communities,Wambool,149.56,-33.43,Wiradjuri,Wiradjuri traditions,australia,Inland New South Wales,community,Community Elders,River crossings and grasslands connect communities across the western slopes.
+SEOR,Eora Harbour Communities,Warrane,151.21,-33.86,Eora,Eora traditions,australia,Sydney Basin,community,Community Elders,Harbour families fish sheltered coves and travel between bays by canoe.
+STUR,Turrbal Communities,Meanjin,153.025,-27.47,Turrbal,Turrbal traditions,australia,Southeast Queensland,community,Community Elders,The lower river connects coastal fishing places with seasonal gatherings in the hills.
+SGUG,Guugu Yimithirr Communities,Waalumbaal Birri,145.22,-15.46,Guugu Yimithirr,Guugu Yimithirr traditions,australia,Cape York,community,Community Elders,Travel follows freshwater creeks between the coastal ranges and the reef.
+SWAN,Wangkangurru Communities,Simpson Dune Country,137.97,-25.87,Wangkangurru,Wangkangurru traditions,australia,Lake Eyre Basin,community,Community Elders,Desert wells and flood-fed country sustain journeys through the central dunes.
+STAS,Palawa Communities,Kanamaluka,147.03,-41.24,Palawa,Palawa traditions,australia,Tasmania,community,Community Elders,Seasonal routes run from sheltered estuaries to the high country of the island.
+STOR,Torres Strait Communities,Mua,142.27,-10.17,Torres Strait Islander,Island traditions,papua,Torres Strait,community,Island Elders,Reef navigation binds island settlements to both shores of the strait.
+SNTH,Northern Māori Communities,Te Pēwhairangi,174.07178,-35.25697,Māori,Māori traditions,pacific,Northland,community,Rangatira,Early coastal settlements use sheltered harbours and warm gardening sites.
+STAM,Tāmaki Communities,Tāmaki Makaurau,174.77,-36.87,Māori,Māori traditions,pacific,Northern Aotearoa,community,Rangatira,Short portages join the eastern and western harbours across the volcanic isthmus.
+STRA,East Coast Māori Communities,Tūranganui,178.02,-38.66,Māori,Māori traditions,pacific,East Coast Aotearoa,community,Rangatira,Sheltered river mouths support gardens and voyages along the eastern coast.
+SWAI,Wairau Communities,Te Pokohiwi,174.05,-41.51,Māori,Māori traditions,pacific,Northern Te Waipounamu,community,Rangatira,Early settlements along the lagoon exchange worked stone and marine resources.
+SOTA,Southern Māori Communities,Shag River Mouth,170.8,-45.48,Māori,Māori traditions,pacific,Southern Te Waipounamu,community,Rangatira,Seasonal camps follow coastal fisheries and inland resources across the south.
+SPAU,Palau Communities,Babeldaob,134.56,7.53,Palauan,Palauan traditions,pacific,Western Micronesia,chiefdom,Village Chiefs,Stone terraces and coastal villages overlook the channels of the archipelago.
+SYAP,Yap Communities,Yap,138.12,9.54,Yapese,Yapese traditions,pacific,Western Micronesia,community,Village Chiefs,Island settlements maintain canoe links to distant reefs through skilled navigation.
+SCHM,CHamoru Villages,Hagåtña,144.75,13.47,CHamoru,CHamoru traditions,pacific,Mariana Islands,community,Village Elders,Stone house pillars mark coastal communities tied by fishing and exchange.
+SNAN,Saudeleur,Nan Madol,158.28495,6.82955,Pohnpeian,Pohnpeian traditions,pacific,Eastern Micronesia,chiefdom,Saudeleur,Artificial islets and basalt walls surround a ceremonial center on the eastern reef.
+SKOS,Kosrae Chiefdom,Lelu,163.03,5.34,Kosraean,Kosraean traditions,pacific,Eastern Micronesia,chiefdom,Island Chief,Basalt compounds along the lagoon mark a growing ceremonial center.
+SMAR,Marshall Atoll Communities,Majuro,171.34819,7.09586,Marshallese,Marshallese traditions,pacific,Marshall Islands,chiefdom,Irooj,Ocean navigators use swell patterns to travel between narrow coral atolls.
+SKIR,Tungaru Communities,Tarawa,172.97092,1.56038,I-Kiribati,Island traditions,pacific,Gilbert Islands,community,Island Elders,Lagoon fisheries and cultivated pits support the settlements of the low coral islands.
+SFIJ,Viti Levu Chiefdoms,Sigatoka,177.51,-18.14,iTaukei,Fijian traditions,pacific,Fiji,chiefdom,Vanua Chiefs,The valley connects inland gardens with the southern reef passages.
+SFIV,Vanua Levu Communities,Bua Bay,178.55599,-16.76523,iTaukei,Fijian traditions,pacific,Fiji,community,Vanua Chiefs,Exchange voyages cross the sheltered sea between the northern and southern islands.
+STON,Tuʻi Tonga,Lapaha,184.88,-21.18,Tongan,Tongan traditions,pacific,Tonga,chiefdom,Tuʻi Tonga,Monumental stone tombs and royal compounds overlook the sheltered lagoon at Lapaha.
+SSAM,Samoan Communities,Safotu,187.59057,-13.50739,Samoan,Samoan traditions,pacific,Samoa,community,Matai,Village councils maintain kinship and exchange across Savaiʻi and neighboring islands.
+SUPL,Upolu Chiefdoms,Leulumoega,188.06,-13.83,Samoan,Samoan traditions,pacific,Samoa,chiefdom,Aliʻi and Tulāfale,Coastal villages and inland gardens support chiefly households and their councils.
+SCOO,Rarotonga Chiefdoms,Arai Te Tonga,200.25,-21.21,Cook Islands Māori,Island traditions,pacific,Cook Islands,chiefdom,Ariki,An inland road links ceremonial places and cultivated valleys around the island.
+STAH,Tahiti Chiefdoms,Papenoʻo,210.58,-17.54,Tahitian,Tahitian traditions,pacific,Society Islands,chiefdom,Ariʻi,Valley communities maintain irrigated gardens between the mountains and the reef.
+SRAI,Raiatea Chiefdoms,Opoa,208.6049,-16.84872,Tahitian,Tahitian traditions,pacific,Society Islands,chiefdom,Ariʻi,Reef passages and sacred places link island voyagers across the leeward group.
+SHWA,Hawaiʻi Chiefdoms,Kohala,204.22,20.2,Hawaiian,Hawaiian traditions,pacific,Hawaiian Islands,chiefdom,Aliʻi,Leeward field systems and windward valleys sustain the chiefs of the great island.
+SHMA,Maui Chiefdoms,Wailuku,203.5,20.89,Hawaiian,Hawaiian traditions,pacific,Hawaiian Islands,chiefdom,Aliʻi,Irrigated taro valleys support settlements on both sides of the island's narrow waist.
+SHOA,Oʻahu Chiefdoms,Waialua,201.86,21.57,Hawaiian,Hawaiian traditions,pacific,Hawaiian Islands,chiefdom,Aliʻi,Stream-fed fields and sheltered fishing grounds link districts around the central plain.
+SHKA,Kauaʻi Chiefdoms,Wailua,200.65,22.05,Hawaiian,Hawaiian traditions,pacific,Hawaiian Islands,chiefdom,Aliʻi,The Wailua valley joins chiefly gathering places with the productive eastern coast.

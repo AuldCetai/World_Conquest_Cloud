@@ -1,0 +1,425 @@
+name,lon,lat,tag
+Gauda,88.14,24.87,SBEN
+Sonargaon,90.59,23.65,SBEN
+Satgaon,88.39,22.99,SBEN
+Chattogram,91.83,22.36,SBEN
+Sylhet,91.87,24.9,SBEN
+Bikrampur,90.4,23.54,SBEN
+Pundranagara,89.35,24.96,SBEN
+Sundarbans,89.44455,22.27811,SBEN
+Tamralipta,87.92,22.3,SBEN
+Rarh Plain,87.11,23.23,SBEN
+Rajmahal Hills,87.6,24.92,SBEN
+Puri,85.82,19.81,SODI
+Konark,86.09,19.89,SODI
+Bhubaneswar,85.84,20.24,SODI
+Chilika Shore,85.24076,19.57444,SODI
+Similipal Hills,86.37,21.92,SODI
+Sambalpur,83.98,21.47,SODI
+Jajpur,86.34,20.85,SODI
+Mahanadi Gorge,84.8,20.5,SODI
+Tirhut,85.39,26.12,SMIT
+Vaishali,85.13,26.01,SMIT
+Kosi Meadows,86.88,26.13,SMIT
+Kirat Hills,87.21,27.23,SLEP
+Teesta Bend,88.48,27.08,SLEP
+Kamarupa,91.73,26.17,SKAM
+Hajo,91.52,26.25,SKAM
+Dooars,89.62,26.66,SKAM
+Majuli,94.2,26.96,SAHO
+Dikhow Valley,94.62,26.79,SAHO
+Dihing Mouth,94.92,27.32,SAHO
+Dibang Plain,95.78,28.09,SCHU
+Lohit Valley,96.36,27.94,SCHU
+Subansiri,94.12,27.34,SCHU
+Cachar Hills,93.15,25.17,SDIM
+Barak Valley,92.78,24.82,SDIM
+Loktak Shore,93.76,24.5,SMEI
+Kabaw Valley,94.33,24.16,SMEI
+Kantipur,85.31,27.71,SNEP
+Patan,85.32,27.67,SNEP
+Kirtipur,85.28,27.68,SNEP
+Gandaki Gorge,83.7,28.51,SNEP
+Paro Valley,89.41,27.43,SBHU
+Kyichu Lhakhang,89.38,27.44,SBHU
+Punakha Valley,89.88,27.6,SBHU
+Lhuntse Valleys,91.18,27.67,SBHU
+Lhasa,91.12,29.66,STIB
+Samye,91.5,29.33,STIB
+Gyantse,89.64,28.92,STIB
+Sakya,88.02,28.91,STIB
+Dingri,87.12,28.65,STIB
+Tsurphu,90.57,29.72,STIB
+Nam Lake,90.52,30.66,STIB
+Yamdrok,90.69,28.99,STIB
+Black River Pastures,92.05,31.48,STIB
+Markham,98.59,29.68,SKHA
+Derge,98.58,31.81,SKHA
+Gonjo,98.27,30.85,SKHA
+Dri River Headwaters,91.1,34.21,SKHA
+Kham Passes,96.67,32.88,SKHA
+Qaidam Basin,94.83,36.64,SAMD
+Tsaidam Salt Lakes,95.24,37.14,SAMD
+Yellow River Sources,97.3,34.9,SAMD
+Tanggula Pass,91.92,33.02,SAMD
+Altun Mountains,89.55,37.76,SAMD
+Changtang,85.72,33.94,STIB
+Karakash Headwaters,84.39,35.6,STIB
+Lop Basin,90.6,40.5,SMOG
+Loulan Ruins,89.9,40.51,SMOG
+Karashahr,86.56,42.06,SMOG
+Tianshan Foothills,84.44,43.04,SMOG
+Dzungarian Pastures,84.95,45.55,SMOG
+Tarbagatai,83.97,47.02,SALY
+Irtysh Headwaters,85.18,48.55,SALY
+Biye Headwaters,87.38129,51.84888,SALY
+Upper Ob,84.12,53.42,SALY
+Tom River Mouth,84.94,56.69,SSEL
+Vasyugan Marshes,83.75,58.04,SSEL
+Tym River,85.38,59.45,SSEL
+Vakh River,85.47,61.06,SSEL
+Taz Headwaters,84.29,62.67,SSEL
+Turukhan River,86.05,66.13,SENE
+Yenisei Tundra,86.13,68.09,SENE
+Gydan Peninsula,83.75,71.34,SENE
+Pyasina Gulf,87.3,73.2,SENE
+Bagan,94.86,21.17,SAVA
+Sagaing,95.98,21.88,SAVA
+Kyaukse,96.13,21.6,SAVA
+Prome,95.22,18.82,SAVA
+Toungoo,96.43,18.94,SAVA
+Shwebo Plain,95.7,22.57,SAVA
+Chindwin Bend,94.92,22.91,SAVA
+Thaton,97.37,16.91,SMON
+Martaban,97.60943,16.56668,SMON
+Bassein,94.73,16.78,SMON
+Dagon,96.15,16.8,SMON
+Tavoy,98.2,14.08,SMON
+Mergui,98.61,12.44,SMON
+Vesali,93.14,20.67,SRAK
+Ramree Island,93.86,19.14,SRAK
+Thandwe,94.36,18.47,SRAK
+Mong Mao,97.79,24.01,SSHN
+Kengtung,99.61,21.29,SSHN
+Mong Yang,98.28,22.01,SSHN
+Inle Valley,96.92,20.6,SSHN
+Mogaung,96.95,25.3,SSHN
+Bhamo,97.25,24.25,SSHN
+Chiang Rai,99.83,19.91,SLAN
+Chiang Saen,100.08,20.27,SLAN
+Hariphunchai,98.99,18.58,SLAN
+Phayao,99.9,19.17,SLAN
+Lampang,99.49,18.29,SLAN
+Si Satchanalai,99.79,17.43,SSUK
+Kamphaeng Phet,99.53,16.48,SSUK
+Phitsanulok,100.26,16.82,SSUK
+Lopburi,100.61,14.8,SAYU
+Suphan Buri,100.12,14.47,SAYU
+Phetchaburi,99.94,13.1,SAYU
+Tenasserim,98.99,12.08,SAYU
+Chanthaburi,102.1,12.61,SAYU
+Vientiane,102.61,17.96,SLAX
+Muang Phuan,103.38,19.44,SLAX
+Plain of Jars,103.15,19.43,SLAX
+Pak Ou,102.21,20.05,SLAX
+Khammouane,104.81,17.54,SLAX
+Vat Phou,105.82,14.85,SKHM
+Hariharalaya,103.97,13.35,SKHM
+Preah Vihear,104.68,14.39,SKHM
+Koh Ker,104.54,13.78,SKHM
+Tonle Sap,104.48,12.51,SKHM
+Chaktomuk,104.92,11.57,SKHM
+Oudong Plain,104.76,11.82,SKHM
+Mekong Rapids,105.99,13.55,SKHM
+Phanom Rung,102.94,14.53,SISA
+Mun River,104.86,15.23,SISA
+Chi Valley,103.51,16.29,SISA
+Chaiya,99.2,9.38,SNAK
+Kra Isthmus,98.75,10.43,SNAK
+Songkhla Lagoon,100.43164,7.43355,SNAK
+Kedah Peak,100.43,5.82,SKED
+Kinta Valley,101.1,4.52,SKED
+Temasek,103.85,1.3,SMEL
+Muar,102.59,2.06,SMEL
+Johor Estuary,103.97613,1.52935,SMEL
+Pahang River,103.4,3.54,SPAT
+Kelantan,102.25,6.12,SPAT
+Terengganu,103.13,5.32,SPAT
+Lamuri,95.54,5.59,SPAS
+Perlak,97.91,4.81,SPAS
+Barus,98.35,2.02,SBAT
+Haru,98.69,3.66,SBAT
+Nias,97.57,1.06,SBAT
+Dharmasraya,101.66,-1.01,SMIN
+Kerinci,101.42,-2.14,SMIN
+Maninjau,100.19,-0.32,SMIN
+Kampar River,101.4,0.27,SMIN
+Batang Hari,102.79,-1.72,SJAM
+Indragiri,102.54,-0.4,SJAM
+Bintan,104.51,1.05,SJAM
+Lingga,104.65,-0.2,SJAM
+Bangka,106.1,-2.13,SPAL
+Belitung,107.82,-2.81,SPAL
+Lampung,105.26,-5.43,SPAL
+Rejang Valley,102.51,-3.39,SPAL
+Sunda Kelapa,106.81,-6.12,SSUN
+Banten Girang,106.15,-6.14,SSUN
+Pakuan,106.8,-6.6,SSUN
+Galuh,108.36,-7.32,SSUN
+Cirebon Coast,108.55,-6.72,SSUN
+Tuban,112.05,-6.91,SMAJ
+Gresik,112.65,-7.16,SMAJ
+Surabaya,112.75,-7.27,SMAJ
+Kediri,112.01,-7.82,SMAJ
+Singhasari,112.65,-7.88,SMAJ
+Pajang,110.78,-7.56,SMAJ
+Dieng Plateau,109.91,-7.2,SMAJ
+Borobudur,110.2,-7.61,SMAJ
+Madura,113.48,-7.04,SMAJ
+Blambangan,114.34,-8.25,SMAJ
+Bedulu,115.29,-8.52,SBAL
+Besakih,115.45,-8.38,SBAL
+Lombok,116.36,-8.62,SBAL
+Dompu,118.45,-8.52,SSUM
+Sumbawa Bay,117.43,-8.5,SSUM
+Flores,121.34,-8.7,SSUM
+Sumba,120.04,-9.7,SSUM
+Solor,123.02,-8.47,STIM
+Alor,124.59,-8.26,STIM
+Rote,123.13,-10.73,STIM
+Kupang Bay,123.65,-10.16,STIM
+Oecusse,124.3,-9.22,STIM
+Baucau Plateau,126.46,-8.5,STIM
+Santubong,110.33,1.74,SBRU
+Limbang River,115.02,4.73,SBRU
+Kinabatangan,118.25,5.56,SBRU
+Kinabalu,116.56,6.07,SBRU
+Rajang River,112.97,2.01,SKAP
+Upper Kapuas,113.95,0.75,SKAP
+Sambas,109.3,1.36,SKAP
+Sukadana,109.96,-1.23,SKAP
+Berau,117.5,2.15,SKUT
+Mahakam Lakes,116.41,-0.35,SKUT
+Pasir,116.15,-1.94,SKUT
+Martapura,114.84,-3.41,SBAR
+Negara,115.01,-2.64,SBAR
+Kahayan Basin,113.89,-1.54,SBAR
+Tanjung Puting,111.97,-2.94,SBAR
+Lake Matano,121.35,-2.48,SLUW
+Wajo,120.02,-4.13,SLUW
+Cenrana,120.29,-4.47,SLUW
+Bone Plain,120.32,-4.54,SGOW
+Tallo,119.44,-5.1,SGOW
+Bantaeng,119.95,-5.54,SGOW
+Buton,122.91,-5.26,SGOW
+Selayar,120.49,-6.13,SGOW
+Gorontalo Valley,123.05,0.55,SMHS
+Palu Valley,119.89,-0.89,SMHS
+Lake Poso,120.6,-1.87,SMHS
+Sangihe,125.55,3.59,SMHS
+Bacan,127.51,-0.61,STER
+Jailolo,127.49,1.07,STER
+Morotai,128.37,2.29,STER
+Halmahera,128.14,0.53,STID
+Obi,127.64,-1.52,STID
+Buru,126.58,-3.41,SSER
+Ambon,128.14908,-3.6331,SSER
+Kei Islands,132.74,-5.68,SBAN
+Aru Islands,134.58,-6.3,SBAN
+Point Hope,193.29,68.35,SINU
+Icy Cape,198.19836,70.34457,SINU
+Kaktovik Coast,211.1,70.11,SINU
+Kobuk Valley,200.8,66.94,SSEW
+Kotzebue Sound,197.42,66.89,SSEW
+Cape Prince of Wales,192.05,65.62,SSEW
+Norton Sound,198.85452,64.9629,SSEW
+Middle Yukon,203.11,64.75,SKOY
+Koyukuk Bend,206.55,66.55,SKOY
+Tanana Mouth,207.91,65.17,SKOY
+Nunivak,193.83,60.09,SYUP
+Kuskokwim Bend,202.49,61.86,SYUP
+Bristol Bay,201.91,59.04,SYUP
+Nushagak,201.44,59.39,SYUP
+Iliamna Lake,205.63,59.78,SDEN
+Kenai River,208.83,60.55,SDEN
+Susitna Valley,209.76,62.12,SDEN
+Afognak,207.04369,58.25939,SUGP
+Katmai,205.02,58.28,SUGP
+Chignik Lagoon,201.49329,56.2892,SUGP
+Unimak,195.76,54.77,SUNX
+Akutan,194.2655,54.10326,SUNX
+St Lawrence Island,188.4,63.65,SYUP
+Vogelkop Highlands,133.59,-1.23,SPAP
+Waigeo,130.70389,-0.25879,SPAP
+Misool,130.22,-1.9,SPAP
+Yapen,136.27,-1.8,SPAP
+Mamberamo,138.24,-2.36,SPAP
+Baliem Valley,138.94,-4.07,SKUK
+Paniai Lakes,136.34,-3.9,SKUK
+Kikori Highlands,143.36,-6.47,SKUK
+Simbu Valley,145.04,-6.02,SKUK
+Asaro Valley,145.41,-6.04,SKUK
+Lake Sentani,140.52,-2.59,SSEP
+Sepik Headwaters,141.62,-4.87,SSEP
+Ramu Valley,145.39,-5.64,SSEP
+Huon Peninsula,147.44,-6.22,SSEP
+Digul Basin,140.21,-6.25,SARA
+Mimika Coast,136.82,-4.67,SARA
+Yos Sudarso Island,138.43,-7.85,SARA
+Lake Murray,141.59,-7.03,SFLY
+Trans Fly Plains,142.26,-8.56,SFLY
+Purari Delta,144.92584,-7.74919,SFLY
+Kerema Bay,145.81175,-7.9387,SMOT
+Hood Bay,147.83222,-10.03351,SMOT
+Milne Bay,150.25,-10.27,STRO
+Muyuw,152.79,-9.12,STRO
+Fergusson Island,150.7,-9.49,STRO
+Rossel Island,154.16,-11.35,STRO
+Willaumez Peninsula,150.11,-5.51,SNEW
+Gazelle Peninsula,152.01,-4.45,SNEW
+Manus,146.91,-2.04,SIRL
+New Hanover,150.23,-2.54,SIRL
+Lihir,152.62,-3.13,SIRL
+Bougainville,155.43,-6.14,SSOL
+Buka,154.66,-5.24,SSOL
+Choiseul,156.93,-7.07,SSOL
+Santa Isabel,159.05,-8.07,SSOL
+Malaita,161.03,-8.95,SSOL
+Guadalcanal,160.19,-9.63,SSOL
+Makira,161.82,-10.44,SSOL
+Nendö,165.91,-10.73,SSOL
+Espiritu Santo,166.87,-15.32,SVAN
+Malakula,167.48,-16.24,SVAN
+Ambrym,168.12,-16.25,SVAN
+Tanna,169.32,-19.5,SVAN
+Maré,167.98,-21.49,SKAN
+Lifou,167.2,-20.88,SKAN
+Hienghène,164.94,-20.72,SKAN
+Isle of Pines,167.48,-22.61,SKAN
+Groote Eylandt,136.56,-13.95,SYOL
+Gove Peninsula,136.63818,-12.27898,SYOL
+Arafura Swamp,135.02,-12.53,SYOL
+Alligator Rivers,132.54,-12.81,SYOL
+Roper River,134.76,-14.85,SYOL
+Bathurst Island,130.25,-11.59,STIW
+Cobourg Peninsula,132.28,-11.35,STIW
+Daly River,130.68,-13.74,STIW
+Victoria River,130.66,-16.52,SKIM
+Ord Valley,128.76,-15.83,SKIM
+Fitzroy Gorge,125.97,-18.17,SKIM
+Dampier Peninsula,122.78,-16.94,SKIM
+Hamersley Range,117.35,-22.49,SPIL
+Fortescue River,117.13,-21.79,SPIL
+Ningaloo Coast,113.86,-22.86,SPIL
+Shark Bay,114.24344,-26.36961,SPIL
+Murchison River,115.68,-27.26,SPIL
+Derbarl Yerrigan,116.04,-31.85,SNOO
+Wadjemup,115.53,-32.0,SNOO
+Menang Coast,117.88,-35.01,SNOO
+Kepa Kurl,121.88,-33.85,SNOO
+Avon Valley,116.81,-31.64,SNOO
+Great Sandy Desert,124.15,-20.21,SDES
+Gibson Desert,125.02,-24.11,SDES
+Great Victoria Desert,125.78,-28.3,SDES
+Nullarbor Plain,127.51,-30.89,SDES
+Uluru,131.04,-25.34,SARR
+Kata Tjuta,130.74,-25.3,SARR
+Tjoritja,132.54,-23.7,SARR
+Finke River,133.48,-24.24,SARR
+Tanami,130.87,-19.99,SARR
+Barkly Tableland,136.11,-19.3,SARR
+Kati Thanda,137.42,-28.54,SWAN
+Warburton Creek,138.35,-27.94,SWAN
+Cooper Creek,141.36,-26.38,SWAN
+Diamantina River,141.47,-24.2,SWAN
+Flinders Ranges,138.72,-31.51,SWAN
+Eyre Peninsula,135.54,-33.65,SNGR
+Murray Mouth,138.9,-35.53,SNGR
+Coorong Dunes,139.59,-36,SNGR
+Yorke Peninsula,137.58,-34.56,SNGR
+Lake Condah,141.82,-38.06,SGUN
+Gariwerd,142.51,-37.32,SGUN
+Warrnambool Coast,142.47,-38.37,SGUN
+Narrm,144.96,-37.81,SGUN
+Gippsland Lakes,147.69,-37.86,SGUN
+Murrumbidgee,147.37,-35.11,SWIR
+Lachlan River,147.92,-33.39,SWIR
+Macquarie Marshes,147.55,-30.72,SWIR
+Barka,143.37,-32.31,SWIR
+Blue Mountains,150.29,-33.71,SEOR
+Kamay,151.18,-34.02,SEOR
+Hawkesbury River,150.92,-33.56,SEOR
+Hunter Valley,151.19,-32.63,SEOR
+Quandamooka,153.44,-27.54,STUR
+K'gari,153.1,-25.22,STUR
+Bunya Mountains,151.58,-26.89,STUR
+Fitzroy Basin,149.11,-23.3,STUR
+Burdekin Valley,146.2,-20.28,SGUG
+Daintree,145.32,-16.25,SGUG
+Gulf Plains,141.21,-17.71,SGUG
+Cape York Peninsula,142.69,-13.81,SGUG
+Badu Island,142.15,-10.12,STOR
+Lutruwita Highlands,146.45,-42.03,STAS
+Kunanyi,147.23,-42.89,STAS
+Tarkine Coast,145.09,-41.43,STAS
+Hokianga,173.46,-35.47,SNTH
+Kaipara Harbour,174.16763,-36.34966,SNTH
+Manukau,174.63264,-37.08874,STAM
+Hauraki,175.59803,-37.10835,STAM
+Waikato,175.18,-37.76,STAM
+Taranaki,174.06,-39.29,STAM
+Rotorua,176.24,-38.13,STRA
+Taupō,175.92,-38.72,STRA
+Te Whanganui-a-Tara,174.79,-41.3,STRA
+Palliser Bay,175.2,-41.39,STRA
+Te Tai-o-Aorere,173.14526,-41.34383,SWAI
+Kaikōura,173.68,-42.4,SWAI
+Arahura River,171.05762,-42.69413,SWAI
+Waitaha Plains,172.17,-43.57,SWAI
+Aoraki,170.14,-43.6,SOTA
+Otago Harbour,170.63061,-45.79769,SOTA
+Te Anau,167.71,-45.41,SOTA
+Rakiura,167.87,-46.97,SOTA
+Peleliu,134.26237,7.02782,SPAU
+Koror,134.5142,7.32767,SPAU
+Rota,145.2,14.16,SCHM
+Tinian,145.62,15.0,SCHM
+Saipan,145.75,15.19,SCHM
+Chuuk Lagoon,151.8729,7.44485,SNAN
+Pohnpei Highlands,158.21,6.89,SNAN
+Jaluit,169.65833,5.92997,SMAR
+Arno,171.72251,6.98893,SMAR
+Abemama,173.8251,0.44501,SKIR
+Banaba,169.55,-0.86,SKIR
+Funafuti,179.20986,-8.51712,SKIR
+Taveuni,180.03,-16.81,SFIV
+Somosomo Strait,179.93272,-16.73539,SFIV
+Rewa Delta,178.5,-18.08,SFIJ
+Kadavu,178.23188,-19.00505,SFIJ
+Haʻapai,185.66901,-19.80358,STON
+Vavaʻu,186.01,-18.65,STON
+Niue,190.13,-19.06,STON
+Manono,187.96968,-13.88057,SSAM
+Tutuila,189.29,-14.3,SUPL
+Taʻū,190.53,-14.23,SUPL
+Aitutaki,200.21007,-18.86779,SCOO
+Mangaia,202.05,-21.92,SCOO
+Atiu,201.88,-20.01,SCOO
+Moʻorea,210.17,-17.54,STAH
+Taiarapu,210.75,-17.76,STAH
+Bora Bora,208.23344,-16.49554,SRAI
+Huahine,208.96693,-16.73601,SRAI
+Kona,204.05,19.65,SHWA
+Hilo,204.9,19.72,SHWA
+Kaʻū,204.46,19.14,SHWA
+Waipiʻo Valley,204.41,20.11,SHWA
+Lāhainā,203.32,20.88,SHMA
+Hāna,204.0,20.76,SHMA
+Molokaʻi,203.01,21.13,SHMA
+Lānaʻi,203.08,20.83,SHMA
+Waikīkī,202.18,21.28,SHOA
+Kāneʻohe,202.2,21.41,SHOA
+ʻEwa,201.99,21.35,SHOA
+Hanalei,200.5,22.2,SHKA
+Waimea Canyon,200.33,22.07,SHKA
+Niʻihau,199.84,21.9,SHKA

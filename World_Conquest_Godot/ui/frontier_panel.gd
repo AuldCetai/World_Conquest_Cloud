@@ -133,7 +133,7 @@ func refresh(province: Dictionary) -> void:
 		hide()
 		return
 	var district:=str(province.get("id",""))
-	var is_site: bool=province.get("region_pack","")=="frontier" and province.get("owner","")=="Neutral"
+	var is_site: bool=province.get("region_pack","") in ["frontier","southern"] and province.get("owner","")=="Neutral"
 	var loss:=int(province.get("storm_damage",0))
 	visible=is_site or loss>0
 	_warning.visible=loss>0

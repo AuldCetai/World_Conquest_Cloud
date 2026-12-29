@@ -10,6 +10,39 @@ var _materials: Array[ShaderMaterial] = []
 var _margins: Array[Rect2] = []
 var tile_count := 0
 
+# The pack is premade from coast geometry. Keep it independent of the
+# animated actors, selection, visibility and the simulation's save format.
+const SHELF_PATH := "res://data/regions/bluewater/continental_shelf.bin"
+
+func _load_shelf(path: String) -> void:
+	var file := FileAccess.open(path,FileAccess.READ)
+	if file == null or file.get_length() < 100 or file.get_length() > 22 * 1024 * 1024: return
+	if file.get_buffer(4).get_string_from_ascii() != "SHF2": return
+	var cols := file.get_32()
+	var rows := file.get_32()
+	var side := file.get_32()
+	var pitch := file.get_32()
+	var page := file.get_32()
+	var crystals := file.get_32()
+	var start := file.get_buffer(8)
+	file.seek(100) # Skip the two source hashes used by the offline regression.
+	if cols < 1 or rows < 1 or cols > 1024 or rows > 1024 or side < 1 or side > 4096: return
+	if pitch < 1 or pitch > 64 or page != 32 or crystals != 512: return
+	var end_lookup := 2*cols*rows
+	var end_depth := end_lookup+side*side
+	var size := end_depth+2*crystals*crystals
+	var blob := file.get_buffer(file.get_length()-file.get_position()).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	if blob.size()!=size: return
+	var lookup := Image.create_from_data(cols,rows,false,Image.FORMAT_RG8,blob.slice(0,end_lookup))
+	var depth := Image.create_from_data(side,side,false,Image.FORMAT_R8,blob.slice(end_lookup,end_depth))
+	var floes := Image.create_from_data(crystals,crystals,false,Image.FORMAT_RG8,blob.slice(end_depth))
+	floes.generate_mipmaps()
+	_ocean.set_shader_parameter("shelf_index", ImageTexture.create_from_image(lookup))
+	_ocean.set_shader_parameter("shelf_depth", ImageTexture.create_from_image(depth))
+	_ocean.set_shader_parameter("ice_plates", ImageTexture.create_from_image(floes))
+	_ocean.set_shader_parameter("shelf_info", Vector4(start.decode_s32(0),start.decode_s32(4),pitch*page,page))
+	_ocean.set_shader_parameter("southern_chart",true)
+
 func configure(data) -> void:
 	name = "IslandLandscape"
 	var sheet := Rect2(Vector2.ZERO,data.map_size)
@@ -31,6 +64,8 @@ func configure(data) -> void:
 	_ocean.set_shader_parameter("sheet_size",sheet.size)
 	material = _ocean
 	_terrain = _ocean.duplicate()
+	if data.scenario.get("ocean_expansion_version",0) == 1 and data.modules.any(func(m: Dictionary):return m.id=="bluewater"):
+		_load_shelf(SHELF_PATH)
 	_terrain.set_shader_parameter("relief_tile",true)
 	_terrain.set_shader_parameter("groves",preload("res://Assets/terrain/forest_topdown_tile.png"))
 	_terrain.set_shader_parameter("cropland",preload("res://Assets/terrain/fields_topdown_tile.png"))

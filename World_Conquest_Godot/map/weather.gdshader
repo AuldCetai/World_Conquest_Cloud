@@ -68,6 +68,25 @@ float flakes(vec2 p,float t,float cell,float fall) {
 	return (1.-smoothstep(.0,radius,length(flake)))*(.4+.60*h.g);
 }
 
+// Ocean-basin scale. A national cloud bank becomes less than 12 pixels
+// across when the whole Pacific is visible. Read a different front on
+// the same wind field instead of tiling unresolved white flecks.
+vec3 chart_weather(vec2 p, vec2 transport, vec2 steering, vec2 cell, float humid, vec3 base) {
+	vec2 wind = p - transport * .8;
+	vec2 lane = vec2(.93*wind.x+.36*wind.y,.93*wind.y-.36*wind.x);
+	vec2 trough = textureLod(noise_map,wind/vec2(11159.,7727.)+system_offset.yx,4.6).rg-.5;
+	vec2 crest = textureLod(noise_map,vec2(lane.y,-lane.x)/vec2(5711.,3450.)+.21*trough+system_offset,4.1).rg-.5;
+	float cover = smoothstep(.034,.193,.80*trough.g+.39*crest.r+.22*steering.g+.12*cell.r+.09*(humid-.5));
+	vec2 chart = lane/vec2(3600.,2130.)+.34*trough+.05*crest+.021*steering;
+	float lod = max(0.,log2(.51/zoom));
+	vec3 top = textureLod(billows,chart,lod).rgb;
+	float shadow = textureLod(billows,chart-vec2(.023,.016),max(lod,5.25)).r;
+	float solar = smoothstep(.63,1.35,(top.g+top.b)/max(.001,top.r));
+	vec3 sky = mix(vec3(.32,.435,.54),vec3(.98,.991,.95),solar);
+	vec3 overcast = base*(1.-.23*shadow);
+	return mix(base,mix(overcast,sky,.28*top.r),cover);
+}
+
 void fragment() {
 	vec2 p = world_point;
 	vec3 base = texture(scene,SCREEN_UV).rgb;
@@ -93,7 +112,8 @@ void fragment() {
 	float pressure = .71*cell.r+.32*steering.g+.26*middle.g+.11*gust.r+.18*(humid-.51);
 	float blanket = smoothstep(.008,.127,pressure);
 	float footprint = max(0.,log2(14.4/zoom));
-	if (blanket>.001) {
+	float horizon = 1.-smoothstep(.045,.215,zoom);
+	if (blanket>.001 && horizon<.999) {
 		float shelf = smoothstep(.067,.234,pressure);
 		float wet = smoothstep(.116,.238,pressure+.105*middle.x+.091*gust.g)*smoothstep(.12,.43,humid);
 		float foot = smoothstep(.016,.095,pressure);
@@ -169,5 +189,10 @@ void fragment() {
 			rgb += dust*vec3(.64,.74,.79)*snow*wet*detail;
 		}
 	}
-	COLOR = vec4(mix(base,rgb,strength*blanket),1.);
+	vec3 weather = mix(base,rgb,strength*blanket);
+	if (horizon>.001) {
+		vec3 upper = chart_weather(p,transport,steering,cell,humid,base);
+		weather = mix(weather,mix(base,upper,strength),horizon);
+	}
+	COLOR = vec4(weather,1.);
 }

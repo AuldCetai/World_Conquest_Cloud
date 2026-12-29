@@ -70,7 +70,12 @@ inline void country_initialize(json& w,const json& rules){
         if(government_upgrade&&c.contains("values"))c["values_base"]=c["values"];
         if(!c.contains("government_type")){
             auto kind=systems::text(c,"governance");const auto& overrides=systems::obj(rules,"government_type_by_tag");
-            c["government_type"]=overrides.contains(item.key())?overrides[item.key()]:json(kind.find("republic")!=std::string::npos?"republic":c.value("nomadic",false)?"tribal":"monarchy");
+            // Sedentary communities also govern by council. Keep this
+            // separate from nomadic mobility, population and army rules.
+            const bool local_council=systems::text(c,"region_pack")=="southern"&&
+                systems::text(c,"settlement_kind")=="community";
+            c["government_type"]=overrides.contains(item.key())?overrides[item.key()]:
+                json(kind.find("republic")!=std::string::npos?"republic":(local_council||c.value("nomadic",false))?"tribal":"monarchy");
             if(kind=="tribal_council"){const auto type=c["government_type"].get<std::string>();c["governance"]=type=="republic"?"council_republic":type=="theocracy"?"theocracy":type=="tribal"?"tribal_council":"feudal_monarchy";c["government"]=systems::obj(systems::obj(rules,"government_bases"),type);}
         }
         if(clan_upgrade&&systems::text(c,"government_type")=="monarchy"&&systems::text(c,"primary_culture")=="Japanese"&&jp_shogunate::japanese_capital(w,item.key())&&!c["reforms"].contains("1"))c["reforms"]["1"]="japanese_clans";

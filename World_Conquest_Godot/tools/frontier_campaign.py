@@ -385,8 +385,11 @@ def join_chart(w,mod,rows):
             return math.dist(p,q)+.41*(math.dist(p,target)+math.dist(q,target))
         u,v=min(itertools.product(a,b),key=score)
         for k,j in [(u,v),(v,u)]:
-            for field in ('neighbors','travel_neighbors'):
-                if j not in provinces[k].setdefault(field,[]):provinces[k][field].append(j)
+            # A missing explicit transport table means all current land neighbors.
+            # Do not replace these inherited roads with a single new gateway.
+            for field in ('neighbors', 'travel_neighbors'):
+                if field in provinces[k] and j not in provinces[k][field]:
+                    provinces[k][field].append(j)
         u,v=sorted((u,v))
         if pair(u,v) in mod['march_routes']:return
         path=np.linspace(vec(provinces[u]),vec(provinces[v]),9).round(4).tolist()

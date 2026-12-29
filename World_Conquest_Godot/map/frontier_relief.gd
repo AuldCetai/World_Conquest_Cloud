@@ -61,6 +61,7 @@ func configure(data) -> void:
 	for id: String in buckets:
 		for points: PackedVector2Array in buckets[id].values():
 			_batch(points,materials[id])
+	_blend_banks(materials)
 	var water: Dictionary = data._read_json(ROOT+"water.json")
 	for lake: Dictionary in water.lakes:
 		for xy: Array in lake.triangles:
@@ -81,11 +82,31 @@ func configure(data) -> void:
 	_river_colors.clear()
 	_river_indices.clear()
 
-func _batch(points: PackedVector2Array, ink: Material, water := false) -> void:
+# Retained strips soften the inland edge of the height survey. They use
+# the same world coordinates and seasonal materials as the surrounding land.
+func _blend_banks(materials: Dictionary) -> void:
+	var file := FileAccess.open(ROOT+"border_soil.bin",FileAccess.READ)
+	if not file or file.get_buffer(4).get_string_from_ascii()!="SOIL": return
+	for chart in ["north","vietnam"]:
+		var n := file.get_32()
+		if n<=0 or n%3!=0 or n>300000 or file.get_position()+12*n>file.get_length(): return
+		var rows := file.get_buffer(12*n).to_float32_array()
+		if not materials.has(chart): continue
+		var vertices := PackedVector2Array()
+		var colors := PackedColorArray()
+		vertices.resize(n)
+		colors.resize(n)
+		for i in n:
+			vertices[i] = Vector2(rows[3*i],rows[3*i+1])
+			colors[i] = Color(1.,1.,1.,rows[3*i+2])
+		_batch(vertices,materials[chart],false,colors)
+
+func _batch(points: PackedVector2Array, ink: Material, water := false, colors := PackedColorArray()) -> void:
 	if points.size()<3: return
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = points
+	if not colors.is_empty(): arrays[Mesh.ARRAY_COLOR] = colors
 	if water:
 		arrays[Mesh.ARRAY_COLOR] = _river_colors
 		arrays[Mesh.ARRAY_TEX_UV] = _river_uv

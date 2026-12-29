@@ -55,6 +55,7 @@ func configure(data) -> void:
 				points.append(Vector2(xy[0], xy[1]))
 			if points.size() >= 2 and not _paths.has(key):
 				_paths[key] = points
+		if region.id == "ming": preload("res://map/ming_road_alignment.gd").align_marches(region, _paths)
 
 func enabled() -> bool:
 	return not _paths.is_empty()

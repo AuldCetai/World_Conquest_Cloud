@@ -30,11 +30,11 @@ func configure(data, clearance: Clearance) -> void:
 		_frontier.mesh = null
 		_frontier.texture = null
 	for region: Dictionary in data.modules:
-		if region.id in ["ming","frontier"]:
+		if region.id in ["ming","frontier","southern"]:
 			Clearance.fort_sites.merge(region.get("fort_sites",{}),true)
-		if region.id=="frontier":
-			_frontier_towns = region.get("towns",{})
-			_frontier_sites = region.get("fort_sites",{})
+		if region.id in ["frontier","southern"]:
+			_frontier_towns.merge(region.get("towns",{}))
+			_frontier_sites.merge(region.get("fort_sites",{}))
 	_levels = {}
 	_observer = ""
 	completed = {}

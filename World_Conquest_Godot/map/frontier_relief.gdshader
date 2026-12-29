@@ -106,5 +106,7 @@ void fragment(){
 			soil=mix(soil,vec3(.536,.511,.341)+weave.g*.085,space*close*(1.-snow)*.34);
 		}
 	}
-	COLOR=vec4(clamp(soil,vec3(.035),vec3(.96)),1.);
+	float fade = COLOR.a;
+	fade += fade*(1.-fade)*(.72*weave.x+.39*grit+.5*cloud.g);
+	COLOR=vec4(clamp(soil,vec3(.035),vec3(.96)),smoothstep(.0,.97,fade));
 }

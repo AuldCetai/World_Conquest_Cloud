@@ -36,6 +36,7 @@ var uncharted_rings: Array[PackedVector2Array] = []
 var uncharted_vertices := PackedVector2Array()
 var uncharted_bounds := Rect2()
 var _uncharted_cells := {}
+var island_batches := PackedInt32Array()
 var visibility: Dictionary = {}
 var _deferred_background := ""
 var background: Texture2D:
@@ -112,10 +113,19 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		# BorderLayer uses the packed rows exclusively when present.
 		scenario.erase("render_edges")
 	_pending_region_edges.clear()
+	# Decode the shared decoration table once for all regions in this load.
+	var decoration: Dictionary = {}
+	if scenery_check.applies(scenario):
+		var scenery_path := "res://data/regions/visual_scenery.json"
+		if FileAccess.file_exists(scenery_path):
+			decoration = _read_json(scenery_path).get("packs", {})
 	for pack: Dictionary in scenario.get("region_modules", []):
-		if not _append_region(pack):
+		if not _append_region(pack, decoration.get(str(pack.get("id","")), {})):
 			errors.append("Invalid region data: " + str(pack.get("id","")))
 			return false
+	if not _apply_frontier_tracks():
+		errors.append("The frontier tracks do not match the regional road survey.")
+		return false
 	# Cross-pack edges can refer to a later region (including new coastal seas).
 	# Resolve once every region's immutable geometry IDs have been registered.
 	var authoritative: bool = scenario.get("authoritative_region_borders", false)
@@ -149,7 +159,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 			load_background()
 	return not bounds.is_empty()
 
-func _append_region(pack: Dictionary) -> bool:
+func _append_region(pack: Dictionary, finishing: Dictionary) -> bool:
 	var path: String = pack.get("geometry", "")
 	if not path.begins_with("res://data/regions/") or path.contains(".."): return false
 	if not FileAccess.file_exists(path) or scenery_check.file_hash(path) != pack.get("sha256"): return false
@@ -176,19 +186,34 @@ func _append_region(pack: Dictionary) -> bool:
 		var spans := _read_json("res://data/regions/frontier/bridges.json")
 		if spans.get("bridges",[]).is_empty(): return false
 		module.bridges = spans.bridges
+		# Missing opposite-bank strips are rendered separately from Korea's
+		# frozen mesh and Ming's streamed batches. No movement graph edits.
+		var joins := _read_json("res://data/regions/frontier/road_joins.json")
+		if joins.get("schema") != 1 or joins.get("roads", {}).is_empty(): return false
+		var valid_joins := true
+		for source: String in joins.sources:
+			if not scenery_check.matches_hash("res://data/regions/" + source, joins.sources[source]):
+				push_warning("Stale border approaches. Run tools/prepare_frontier_joins.py.")
+				valid_joins = false
+				break
+		if valid_joins:
+			module.road_joins = joins.roads
+			module.waystations = joins.get("waystations",{})
+			module.bridges.append_array(joins.bridges)
 	if module.id == "ryukyu":
 		module.scenery = _read_json("res://data/regions/ryukyu/scenery.json")
 		module.towns = module.scenery.get("towns",{})
-	if str(scenario.get("id", "")) == "japan_1400" and scenario.get("province_setup_revision", 0) >= 273:
-		var scenery_path := "res://data/regions/visual_scenery.json"
-		if FileAccess.file_exists(scenery_path):
-			var finishing: Dictionary = _read_json(scenery_path).get("packs", {}).get(str(module.id), {})
-			if not finishing.is_empty():
-				if finishing.get("geometry_sha256", "") != pack.get("sha256", ""):
-					push_error("Stale visual scenery for " + str(module.id) + ". Run tools/rebuild_visual_scenery.py.")
-					return false
-				for field: String in ["towns", "fort_sites", "harbors", "road_paths", "land_traffic"]:
-					if finishing.has(field): module[field] = finishing[field]
+	if not finishing.is_empty():
+		if finishing.get("geometry_sha256", "") != pack.get("sha256", ""):
+			push_error("Stale visual scenery for " + str(module.id) + ". Run tools/rebuild_visual_scenery.py.")
+			return false
+		# Supplemental marches share this survey's verified port and road bindings.
+		if module.id == "frontier" and finishing.has("island_marches"):
+			module.march_routes.merge(finishing.island_marches, true)
+			module.ferry_approaches = finishing.ferry_approaches
+		for field: String in ["towns", "fort_sites", "harbors", "road_paths", "land_traffic"]:
+			if finishing.has(field): module[field] = finishing[field]
+	if module.id == "ming": preload("res://map/ming_road_alignment.gd").align_access(module)
 	var shapes: Dictionary = module.get("polygons", {})
 	var ordered := shapes.keys()
 	ordered.sort()
@@ -221,6 +246,39 @@ func _append_region(pack: Dictionary) -> bool:
 	module.erase("polygons")
 	module.erase("render_edges")
 	modules.append(module)
+	return true
+
+# Apply the baked route selection once, before roads, picking, the distant
+# atlas and army movement bind their paths. Older charts use the full survey.
+func _apply_frontier_tracks() -> bool:
+	var frontier := {}
+	var selection := {}
+	for module in modules:
+		if module.id == "frontier": frontier = module
+		if module.has("frontier_tracks"):
+			selection = module.frontier_tracks
+			module.erase("frontier_tracks")
+	if selection.is_empty(): return true
+	if frontier.is_empty() or not frontier.has("road_joins"): return false
+	for row: Dictionary in selection.replacements:
+		var strips: Array = frontier.road_paths.get(row.pid, [])
+		if int(row.index) >= strips.size(): return false
+		strips[int(row.index)] = row.strip
+		frontier.march_routes[row.key] = row.path
+	for field in ["road_paths", "road_joins"]:
+		var paths: Dictionary = frontier[field]
+		for pid: String in selection[field]:
+			var strips: Array = paths.get(pid, [])
+			var remove: Array = selection[field][pid]
+			remove.sort()
+			for i in range(remove.size()-1, -1, -1):
+				var index := int(remove[i])
+				if index < 0 or index >= strips.size(): return false
+				strips.remove_at(index)
+	for key: String in selection.retired:
+		frontier.march_routes.erase(key)
+	for pid: String in selection.stations:
+		frontier.waystations.erase(pid)
 	return true
 
 func load_background() -> void:
@@ -473,7 +531,75 @@ func load_texture(path: String) -> Texture2D:
 			return ImageTexture.create_from_image(image)
 	return null
 
+## The offline chart carries one outline for painting, minimap and water
+## exclusion. Only the precomputed spatial index is needed when hovering.
+static func vector_pairs(blob: PackedByteArray, begin: int, count: int) -> PackedVector2Array:
+	# Use Godot's typed packed-vector decoder. Synthesize the fixed scalar
+	# header locally rather than accepting a variant type from the file.
+	if count <= 0 or begin < 0 or begin+count*8>blob.size(): return PackedVector2Array()
+	var raw := PackedByteArray()
+	raw.resize(8)
+	raw.encode_u32(0,TYPE_PACKED_VECTOR2_ARRAY)
+	raw.encode_u32(4,count)
+	raw.append_array(blob.slice(begin,begin+count*8))
+	return bytes_to_var(raw)
+
+func _load_island_cache() -> bool:
+	var file := FileAccess.open("res://data/regions/bluewater/island_silhouette.bin",FileAccess.READ)
+	if file == null or file.get_length()<96 or file.get_length()>32*1024*1024: return false
+	if file.get_buffer(4).get_string_from_ascii()!="ISG2": return false
+	var vertices := file.get_32()
+	var rings := file.get_32()
+	var lines := file.get_32()
+	var grid := file.get_32()
+	var indices := file.get_32()
+	if file.get_32()!=int(GRID_SIZE): return false
+	var parts := file.get_32()
+	for region in ["frontier","bluewater"]:
+		var path := "res://data/regions/%s/unknown_lands.json" % region
+		if file.get_buffer(32).hex_encode()!=FileAccess.get_sha256(path): return false
+	var size := parts*4+vertices*8+rings*4+lines*8+grid*16+indices*4
+	if size>48*1024*1024 or parts<1 or vertices<3 or vertices%3!=0 or grid<1 or rings<1: return false
+	var bytes := file.get_buffer(file.get_length()-96).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	if bytes.size()!=size: return false
+	var cursor := parts*4
+	var sizes := bytes.slice(0,cursor).to_int32_array()
+	var total := 0
+	for n in sizes:
+		if n<=0 or n%3!=0: return false
+		total += n
+	if total!=vertices: return false
+	var positions := vector_pairs(bytes,cursor,vertices)
+	cursor += vertices*8
+	var lengths := bytes.slice(cursor,cursor+rings*4).to_int32_array()
+	cursor += rings*4
+	var contours := vector_pairs(bytes,cursor,lines)
+	cursor += lines*8
+	var start := 0
+	var coast: Array[PackedVector2Array] = []
+	for n in lengths:
+		if n<3 or start+n>lines: return false
+		coast.append(contours.slice(start,start+n))
+		start += n
+	if start!=lines or positions.size()!=vertices: return false
+	var cells_data := bytes.slice(cursor,cursor+grid*16).to_int32_array()
+	var entries := bytes.slice(cursor+grid*16).to_int32_array()
+	var table := {}
+	for i in range(0,cells_data.size(),4):
+		var first := cells_data[i+2]
+		var last := first+cells_data[i+3]
+		if first<0 or last<=first or last>indices: return false
+		table[Vector2i(cells_data[i],cells_data[i+1])] = entries.slice(first,last)
+	_uncharted_cells = table
+	uncharted_bounds = world_rect
+	uncharted_rings = coast
+	uncharted_vertices = positions
+	island_batches = sizes
+	return true
+
 func _load_uncharted() -> bool:
+	island_batches.clear()
+	if int(scenario.get("ocean_expansion_version",0)) == 1 and _load_island_cache(): return true
 	# Geographic backdrop only. Never allocate a location, owner, coast,
 	# market, sea connection, pathfinding edge or visibility record.
 	var mask := "korea"
@@ -485,6 +611,15 @@ func _load_uncharted() -> bool:
 	uncharted_bounds = Rect2(frame[0],frame[1],frame[2],frame[3])
 	uncharted_rings = _packed_parts(source.rings)
 	var points: Array = source.triangles
+	if int(scenario.get("ocean_expansion_version",0)) == 1:
+		# Both surveys use the same projected coordinates. Retain the old
+		# land mesh exactly, including its shared endpoints across the join.
+		var extension := _read_json("res://data/regions/bluewater/unknown_lands.json")
+		if extension.get("schema") != 1 or extension.get("bounds") != scenario.get("world_rect"): return false
+		if extension.get("triangles", []).is_empty() or extension.triangles.size()%3 != 0: return false
+		uncharted_bounds = world_rect
+		uncharted_rings.append_array(_packed_parts(extension.rings))
+		points.append_array(extension.triangles)
 	if points.is_empty() or points.size()%3 != 0: return false
 	uncharted_vertices.resize(points.size())
 	for i in points.size():
@@ -503,8 +638,10 @@ func _load_uncharted() -> bool:
 
 func is_uncharted(point: Vector2) -> bool:
 	if uncharted_vertices.is_empty(): return false
+	if scenario.has("southern_expansion_version") and point.y < 15771.: return false
 	var cell := Vector2i(floori(point.x/GRID_SIZE),floori(point.y/GRID_SIZE))
 	for i: int in _uncharted_cells.get(cell,[]):
+		if i < 2 or i >= uncharted_vertices.size(): continue
 		if Geometry2D.point_is_inside_triangle(point,uncharted_vertices[i-2],uncharted_vertices[i-1],uncharted_vertices[i]): return true
 	return false
 

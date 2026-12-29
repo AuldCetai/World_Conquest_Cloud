@@ -16,7 +16,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 	var situation := Label.new(); situation.custom_minimum_size.x = 340
 	situation.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	situation.text = str(data.get("situation", "Consolidate your realm and manage neighboring powers."))
-	if nation.get("region_pack","")=="frontier": situation.text = nation.historical_context
+	if nation.get("region_pack","") in ["frontier","southern"]: situation.text = nation.historical_context
 	var owned := 0
 	for province: Dictionary in catalog.provinces.values():
 		if province.get("owner") == nation.tag and province.get("habitable", false): owned += 1
@@ -27,7 +27,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 	space.add_theme_stylebox_override("panel", border); box.add_child(space)
 	var feature := Label.new()
 	feature.custom_minimum_size.x = 340
-	if nation.get("region_pack","")=="frontier":
+	if nation.get("region_pack","") in ["frontier","southern"]:
 		feature.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		feature.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 		var view := TextureRect.new()

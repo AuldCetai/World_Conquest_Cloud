@@ -61,6 +61,7 @@ var _data
 var _towns := {}
 var _tiles := {}
 var _frontages := {}
+var _waystations := {}
 var _fort_sites := {}
 var _batches := {}
 var _shown := {}
@@ -123,6 +124,7 @@ func configure(data) -> void:
 	_towns = {}
 	_tiles.clear()
 	_frontages.clear()
+	_waystations.clear()
 	_fort_sites = {}
 	_batches.clear()
 	_shown.clear()
@@ -140,16 +142,16 @@ func configure(data) -> void:
 	if data==null: return
 	var roads := {}
 	for region: Dictionary in data.modules:
-		if region.get("id","")=="frontier":
-			_towns = region.get("towns",{})
-			_fort_sites = region.get("fort_sites",{})
-			roads = region.get("road_paths",{})
+		if region.get("id","") in ["frontier","southern"]:
+			_towns.merge(region.get("towns",{}))
+			_waystations.merge(region.get("waystations",{}))
+			_fort_sites.merge(region.get("fort_sites",{}))
+			roads.merge(region.get("road_paths",{}))
 			for dock: Dictionary in region.get("harbors",[]):
 				var pid := str(dock.province)
 				if _towns.has(pid):
 					var delta := _xy(dock.point)-_xy(_towns[pid].site)
 					if delta.length_squared()>.01: _frontages[pid] = Vector2.DOWN.angle_to(delta)
-			break
 	if _towns.is_empty(): return
 	_ink = ShaderMaterial.new()
 	_ink.shader = WIND
@@ -171,6 +173,8 @@ func configure(data) -> void:
 		var key := Vector2i((point/CELL).floor())
 		if not _tiles.has(key): _tiles[key] = []
 		_tiles[key].append(id)
+		for stop: Array in _waystations.get(id,[]):
+			_margin = maxf(_margin,point.distance_to(_xy(stop))+3.)
 		for tree: Array in info.get("grove",[]):
 			_margin = maxf(_margin,point.distance_to(_xy(tree))+3.)
 
@@ -321,17 +325,28 @@ func _paint(b: Brush, site: Dictionary, status: Array, id: String="") -> void:
 	var capital := bool(site.get("capital",false)) and tier>=0
 	var camp := tier<0
 	var scale_factor := clampf(float(site.get("scale",1.)),.35,1.5)
+	var district: Dictionary = _data.provinces.get(id,{})
+	# A small council grows into the normal settlement art with development.
+	if tier >= 0 and tier < 2 and district.has("community_home") and district.community_home == district.get("owner",""):
+		scale_factor *= .57 if tier == 0 else .78
 	var radius := minf(float(site.site[4])*.72,minf(9.,(8.8 if capital else 5.4+float(key%22)*.1)*scale_factor))
 	b.pigment = Color.WHITE
 	b.frame = Transform2D.IDENTITY
 	if _near:
+		# Rural waystations share the village's visibility and tile cache.
+		for stop: Array in _waystations.get(id,[]):
+			var post := _xy(stop)
+			var facing := float(stop[2])+PI*.5
+			b.mark(COMMON,post,3.8,facing,.81,.61)
+			b.mark(_housing(col,key%4),post,2.14,facing,.91)
+			b.mark(HORSE,post+Vector2.from_angle(facing)*1.12,.86,facing,1.,1.,key)
 		var i := 1
 		for tree: Array in site.get("grove",[]):
 			var phase := (key+i*23)%127
 			var size := (.9+float(phase%16)*.082)*(.68 if col in [4,6] else 1.)
 			b.mark((40 if phase%5==1 else 32)+local,_xy(tree),size,float(phase)*.22,1.,.96,phase)
 			i += 1
-	if radius<.18 or (camp and not site.get("camp",false)): return
+	if radius<.18 or (camp and not site.get("camp",false) and not district.get("local_camp",false)): return
 	if camp: radius *= .69
 	var angle := (float(key%97)-48.)*.012
 	if _frontages.has(id): angle = float(_frontages[id])

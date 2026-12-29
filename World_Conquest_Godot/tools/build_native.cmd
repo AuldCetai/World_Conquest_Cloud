@@ -15,7 +15,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0validate_ai_covera
 if errorlevel 1 exit /b 3
 pushd "%~dp0..\native"
 if not exist "..\bin" mkdir "..\bin"
-cl /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /LD /Ivendor extension.cpp /Fo:extension.obj /link /MACHINE:X64 /OUT:..\bin\world_conquest.dll /IMPLIB:world_conquest.lib
+cl /bigobj /nologo /std:c++20 /utf-8 /EHsc /O2 /MT /LD /Ivendor extension.cpp /Fo:extension.obj /link /MACHINE:X64 /OUT:..\bin\world_conquest.dll /IMPLIB:world_conquest.lib
 set "WC_BUILD_CODE=%errorlevel%"
 popd
 exit /b %WC_BUILD_CODE%

@@ -43,7 +43,15 @@ func configure(data) -> void:
 		span.arc = arc
 		span.frame = rect.grow(6.)
 		_areas.append(span)
+	var approaches := {}
+	for region: Dictionary in data.modules:
+		if region.id == "ming":
+			approaches = region.get("precinct_approaches", {})
+			break
 	for s: Dictionary in data._read_json(DIR+"precincts.json").sites:
+		if approaches.has(s.province):
+			s = s.duplicate()
+			s.road = approaches[s.province]
 		var p := Vector2(s.at[0],s.at[1])
 		var key := Vector2i((p/STRIDE).floor())
 		if not _tiles.has(key): _tiles[key]=[]

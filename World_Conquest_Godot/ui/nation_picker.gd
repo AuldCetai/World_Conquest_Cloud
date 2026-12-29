@@ -41,7 +41,17 @@ var province_borders: Texture2D
 var _border_image_read := false
 var _label_map_rect := Rect2()
 
+# The start atlas covers selectable land. New offshore campaign sectors can
+# extend beyond its baked image, ID raster and normalised label sites.
+func _atlas_bounds() -> Rect2:
+	var raw: Variant = preview.get("world_rect",catalog.get("world_rect",[0,0,catalog.get("width",0),catalog.get("height",0)]))
+	if not raw is Array or raw.size()!=4: return Rect2()
+	for value in raw:
+		if (not value is float and not value is int) or not is_finite(value): return Rect2()
+	return Rect2(raw[0],raw[1],raw[2],raw[3])
+
 func _preview_matches(entry: Dictionary) -> bool:
+	if not _atlas_bounds().has_area(): return false
 	# Match the cache preflight, including the single final LF/CRLF difference
 	# on v289 polygons_current.json. All other changes still reject the preview.
 	var validator := SceneryValidator.new()
@@ -57,8 +67,9 @@ func _preview_matches(entry: Dictionary) -> bool:
 
 func _province_uv(province: Dictionary) -> Vector2:
 	# World coordinates can be negative. Only normalized points enter the atlas.
-	var bounds: Array = catalog.get("world_rect", [0, 0, catalog.width, catalog.height])
-	return (Vector2(province.x, province.y) - Vector2(bounds[0], bounds[1])) / Vector2(bounds[2], bounds[3])
+	var bounds := _atlas_bounds()
+	if not bounds.has_area(): return Vector2(-1,-1)
+	return (Vector2(province.x, province.y) - bounds.position) / bounds.size
 
 static func playable_tags(data: Dictionary) -> Array[String]:
 	var active: Dictionary = {}
@@ -130,6 +141,20 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	for module: Dictionary in catalog.get("region_modules",[]):
 		for region: Dictionary in module.get("charts",[module]):
 			if region.get("focus",[]).size()==4:_add_region(str(region.label),region.focus)
+	if catalog.has("southern_expansion_version"):
+		# Use the same projected bounds as the campaign, including the
+		# western and eastern chart margins on either side of the date line.
+		_add_region("Bengal and the Himalayas", [-7600.,1450.,-4300.,3960.])
+		_add_region("Inner Asian passes", [-7600.,-1060.,-4110.,1690.])
+		_add_region("Mainland Southeast Asia", [-6720.,3170.,-2860.,6260.])
+		_add_region("Malay Peninsula and Sumatra", [-5930.,5490.,-3630.,7880.])
+		_add_region("Borneo, Java and the Spice Islands", [-3980.,5720.,920.,8510.])
+		_add_region("New Guinea", [490.,6800.,4760.,8580.])
+		_add_region("Australia and Tasmania", [-2750.,8340.,4380.,13490.])
+		_add_region("Aotearoa", [6200.,11620.,8590.,14060.])
+		_add_region("Pacific Islands", [3710.,5160.,13290.,10550.])
+		_add_region("Hawaiian Islands", [11850.,3140.,13190.,4140.])
+		_add_region("Alaska and the Aleutians", [7640.,-4130.,14000.,-240.])
 	region_selector.item_selected.connect(_region_selected)
 	map = Control.new()
 	map.name = "NationSelectionMap"
@@ -196,6 +221,8 @@ func _resize_atlas() -> void:
 		clampf(size_available.y * .54, 300., 760.)).floor()
 
 func _add_region(title: String,bounds: Array) -> void:
+	var start := Vector2(bounds[0],bounds[1])
+	if not _atlas_bounds().intersects(Rect2(start,Vector2(bounds[2],bounds[3])-start)): return
 	region_selector.add_item(title)
 	region_selector.set_item_metadata(region_selector.item_count-1,bounds)
 func _region_selected(index: int) -> void:
@@ -213,6 +240,13 @@ func _filter_countries(query: String) -> void:
 		var seat: Dictionary = catalog.provinces.get(country.get("capital",""),{})
 		var aliases := {"VDAI":"Dai Viet Tay Do Thang Long","PSUG":"Cebu","XNYU":"Mongolia Mongols","XOIR":"Oirats Mongolia","XSAK":"Yakutia Yakut","XCHK":"Chukotka","XBAI":"Lake Baikal"}
 		var terms := "%s %s %s %s %s %s %s" % [title,country.get("short_name",""),country.get("capital_name",""),seat.get("name",""),country.get("primary_culture",""),seat.get("region",""),aliases.get(tag,"")]
+		if country.get("region_pack","")=="southern":
+			var region_name := str(seat.get("region",""))
+			title = str(country.name) + (" — " + region_name if not region_name.is_empty() and region_name != country.name else "")
+			if country.get("primary_culture","")=="Māori": terms+=" New Zealand Maori"
+			terms += " "+str(country.get("continent",""))+" "+str(country.get("southern_style",""))
+			terms += " "+str({"SMEL":"Malacca Malaysia","SKED":"Kedah Malaysia","SHWA":"Hawaii",
+				"SEOR":"Sydney","SNOO":"Perth","SARR":"Alice Springs","STAM":"Auckland New Zealand"}.get(tag,""))
 		if not needle.is_empty() and not terms.to_lower().contains(needle): continue
 		country_list.add_item(title)
 		country_list.set_item_metadata(country_list.item_count - 1, tag)
@@ -239,6 +273,9 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 					if candidate.get("owner", "") == tag and candidate.get("habitable", false) and not candidate.get("impassable", false): province = candidate; break
 			if not province.is_empty(): point = _province_uv(province)
 	if focus and point.x >= 0:
+		# Selecting from the country list should also find tiny island groups.
+		if catalog.has("southern_expansion_version") and location.x < 0 and is_node_ready():
+			zoom = maxf(zoom,minf(8.,maximum_zoom))
 		center = point
 		_clamp_center()
 	caption.text = "%s (%s)" % [catalog.countries[tag].get("name", tag), tag]
@@ -260,9 +297,12 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 	return true
 
 func _show_tradition(tag:String) -> void:
-	if catalog.countries[tag].get("region_pack","") == "frontier":
+	if catalog.countries[tag].get("region_pack","") in ["frontier","southern"]:
 		var local: Dictionary = catalog.countries[tag]
-		caption.text += "   ·   %s   ·   %s   ·   %s" % [local.capital_name,local.primary_culture,local.primary_religion]
+		var details := PackedStringArray([str(local.name)])
+		for label: String in [local.capital_name,local.primary_culture,local.primary_religion]:
+			if not label.is_empty() and not details.has(label): details.append(label)
+		caption.text = "   ·   ".join(details)
 	elif household_traditions.has(tag):
 		var info: Dictionary=household_traditions[tag]
 		caption.text+="   ·   "+str(info.origin)+"   ·   "+str(info.benefit)
@@ -294,10 +334,12 @@ func _mode(value: String) -> void:
 
 func _focus_region(bounds: Array) -> void:
 	if texture == null: return
-	var frame: Array = catalog.world_rect
-	var dimensions := Vector2(frame[2],frame[3])
-	var minimum := (Vector2(bounds[0],bounds[1]) - Vector2(frame[0],frame[1])) / dimensions
-	var span := (Vector2(bounds[2],bounds[3]) - Vector2(bounds[0],bounds[1])) / dimensions
+	var frame := _atlas_bounds()
+	var start := Vector2(bounds[0],bounds[1])
+	var region := Rect2(start, Vector2(bounds[2],bounds[3])-start).intersection(frame)
+	if not region.has_area(): return
+	var minimum := (region.position-frame.position) / frame.size
+	var span := region.size / frame.size
 	center = minimum + .5 * span
 	var pixels := (_extent() / zoom * span).max(Vector2.ONE)
 	zoom = clampf(.88 * minf(map.size.x/pixels.x,map.size.y/pixels.y),1.,maximum_zoom)

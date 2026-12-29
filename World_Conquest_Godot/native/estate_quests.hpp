@@ -80,9 +80,10 @@ inline void legitimacy(json& w,const std::string& tag,double delta){
     const auto ruler=text(obj(w["countries"][tag],"household_people"),"ruler");
     if(obj(obj(w,"people"),"records").contains(ruler)){auto& p=w["people"]["records"][ruler];p["legitimacy"]=std::clamp(num(p,"legitimacy",100)+delta,0.,100.);}
 }
-inline json accept(json& w,const json& rules,const std::string& tag,const std::string& id){
+inline json accept(json& w,const json& rules,const std::string& tag,const std::string& id,const ProvinceIds* holdings=nullptr){
     const auto why=block(w,tag);if(!why.empty())return systems::result(false,why);
-    for(auto quest:offers(w,rules,tag))if(text(quest,"id")==id){
+    // During a single AI review no province changes owner between quote and acceptance.
+    for(auto quest:offers(w,rules,tag,holdings))if(text(quest,"id")==id){
         auto& c=w["countries"][tag];const auto& cfg=settings(w);
         c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,num(cfg,"gold_cost",25)));systems::reputation(w,tag,-state_finance::power(w,tag,num(cfg,"prestige_cost",5)),0);
         c["last_diet"]=day(w);quest["started_day"]=day(w);quest["deadline_day"]=day(w)+quest["duration_days"].get<int>();quest["status"]="active";
@@ -124,14 +125,14 @@ inline void ai(json& w,const json& rules,const std::string& tag,const ProvinceId
         if(type=="privilege"){
             const auto& spec=obj(obj(obj(rules,"estate_privileges"),text(offer,"estate_kind")),target);
             if(num(spec,"loyalty")<=0)continue;
-            if(accept(w,rules,tag,text(offer,"id")).value("ok",false))nation_toggle_privilege_ready(w,rules,tag,key.substr(key.find(':')+1),target);
+            if(accept(w,rules,tag,text(offer,"id"),owned).value("ok",false))nation_toggle_privilege_ready(w,rules,tag,key.substr(key.find(':')+1),target);
             return;
         }
         if(type=="conversion"&&actors::block(w,tag,"convert",target).empty()){
-            if(accept(w,rules,tag,text(offer,"id")).value("ok",false))actors::start(w,tag,"convert",target,false);
+            if(accept(w,rules,tag,text(offer,"id"),owned).value("ok",false))actors::start(w,tag,"convert",target,false);
             return;
         }
-        if(type=="development"&&num(obj(w["countries"][tag],"budget"),"development",50)>=50){accept(w,rules,tag,text(offer,"id"));return;}
+        if(type=="development"&&num(obj(w["countries"][tag],"budget"),"development",50)>=50){accept(w,rules,tag,text(offer,"id"),owned);return;}
     }
 }
 inline void validate(const json& w){

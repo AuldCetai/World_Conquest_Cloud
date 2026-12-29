@@ -52,7 +52,7 @@ def select_pairs(ledger, charts):
     # All local routes, plus nearest trunk connections to the neighbouring
     # charts. Omit faraway alternatives that would blanket the whole mainland.
     selected, connectors = set(), {}
-    joins = {'north': ('korea', 'ming'), 'vietnam': ('ming', 'philippines'),
+    joins = {'southern': ('north','vietnam','philippines','ming'), 'north': ('korea', 'ming'), 'vietnam': ('ming', 'philippines'),
              'taiwan': ('ming', 'philippines', 'ryukyu'), 'philippines': ('ryukyu',)}
     for key, route in ledger.items():
         if not route.get('available'):
@@ -71,8 +71,19 @@ def select_pairs(ledger, charts):
             connector += (b in ('xian', 'chengdu'),)
         choice = route['total_length'], key
         connectors[connector] = min(choice, connectors.get(connector, choice))
+    # Two local markets per outer hub keep traffic legible, with a connection
+    # to each adjoining older chart. Ferry legs are drawn at sea separately.
+    for hub, region in charts.items():
+        if region!='southern': continue
+        near = sorted((v['total_length'],key) for key,v in ledger.items() if v.get('available') and hub in key.split('|') and all(charts[t]=='southern' for t in key.split('|')))
+        selected.update(pair for _,pair in near[:2])
     selected.update(key for cost, key in connectors.values())
     return sorted(selected)
+
+
+def route_order(key, provinces, hubs):
+    order = {name:i for i,name in enumerate(hubs)}
+    return sorted(key.split('|'),key=lambda k:(not provinces[hubs[k]].get('frontier_chart'), order[k]))
 
 
 def corridors(world, paths, ferries):
@@ -83,13 +94,17 @@ def corridors(world, paths, ferries):
               for k, v in hubs.items()}
     pairs = select_pairs(ledger, charts)
     graph = graph_for(provinces)
+    if world.get('southern_expansion_version'):
+        for pid in list(graph):
+            if not provinces[pid].get('habitable',True) or provinces[pid].get('impassable'):
+                for neighbor in graph.pop(pid):graph[neighbor].pop(pid,None)
     previous = {}
     roads = {}
     crossings = set()
     for key in pairs:
         # The campaign compiler visits new sources in book order. Using the
         # same endpoint here also resolves ties in exactly the same direction.
-        a, b = sorted(key.split('|'), key=lambda k: (not provinces[hubs[k]].get('frontier_chart'), list(hubs).index(k)))
+        a, b = route_order(key, provinces, hubs)
         start, dest = hubs[a], hubs[b]
         if start not in previous:
             previous[start] = shortest(graph, start)
@@ -210,7 +225,12 @@ def main():
             raise ValueError(f"Stale geometry for {module['id']}")
         geometry = json.loads(source)
         paths.update(geometry.get('march_routes', {}))
+        for row in geometry.get('frontier_tracks', {}).get('replacements', []):
+            paths[row['key']] = row['path']
         ferries.update('|'.join(sorted(edge)) for edge in geometry.get('ferries', []))
+    if world.get('southern_expansion_version'):
+        extra=json.loads((ROOT/'data/regions/visual_scenery.json').read_bytes())['packs']['frontier']
+        paths.update(extra.get('island_marches',{}))
     tiles = bake(*corridors(world, paths, ferries))
     index, payload = bytearray(), bytearray()
     pad = 0

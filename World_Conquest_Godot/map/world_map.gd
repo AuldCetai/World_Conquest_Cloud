@@ -82,6 +82,10 @@ var _korean_fields: Node2D
 var _groves: Node2D
 var _merchant_seas: Node2D
 var _terra_incognita: MeshInstance2D
+var _islands: MeshInstance2D
+var _island_hydro: Node2D
+var _shore: Node2D
+var _ocean_life: Node2D
 var _weather: WeatherLayer
 var _tabletop: TabletopFrame
 var weather_enabled := true
@@ -215,7 +219,7 @@ func _track_pointer(point: Vector2) -> void:
 	if id != hovered_province:
 		if _has_project_badges(): overlay_layer.queue_redraw()
 		hovered_province = id
-		highlight_layer.hovered_id = id
+		highlight_layer.hovered_id = "" if _offshore(id) else id
 		highlight_layer.queue_redraw()
 		province_hovered.emit(id)
 	if _japan and show_preview:
@@ -280,7 +284,7 @@ func prepare_scenario(candidate: MapData, budget: LoadBudget) -> void:
 
 func _begin_scenario(candidate: MapData) -> void:
 	if borders_only: set_borders_only(false)
-	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_groves,_merchant_seas,_ming_relief,_ming_water,_ming_towns,_ming_heritage,_frontier_relief,_frontier_towns,_frontier_life,_frontier_trade]:
+	for layer: Node2D in [_korea,_korean_rivers,_korean_fields,_terra_incognita,_islands,_shore,_ocean_life,_island_hydro,_groves,_merchant_seas,_ming_relief,_ming_water,_ming_towns,_ming_heritage,_frontier_relief,_frontier_towns,_frontier_life,_frontier_trade]:
 		if layer != null:
 			world.remove_child(layer)
 			layer.queue_free()
@@ -298,6 +302,10 @@ func _begin_scenario(candidate: MapData) -> void:
 	_groves = null
 	_merchant_seas = null
 	_terra_incognita = null
+	_islands = null
+	_island_hydro = null
+	_shore = null
+	_ocean_life = null
 	if _weather != null:
 		world.remove_child(_weather)
 		_weather.queue_free()
@@ -316,6 +324,7 @@ func _begin_scenario(candidate: MapData) -> void:
 		_passage = null
 	data = candidate
 	# Fog needs Japan's packed triangles before the political layer releases them.
+	fog_layer.border_index = border_layer
 	fog_layer.configure(data)
 	_applied_zoom = -1.0
 	_japan = data.scenario.get("id","") == "japan_1400"
@@ -382,7 +391,9 @@ func _begin_scenario(candidate: MapData) -> void:
 	if "ming" in _ambient.get("region_ids",[]):
 		_ming_relief = load("res://map/ming_relief.gd").new()
 		world.add_child(_ming_relief)
-		world.move_child(_ming_relief,political_layer.get_index())
+		# The exact northern land mesh masks the raster survey's fringe.
+		var terrain_slot: int = _frontier_relief.get_index() if _frontier_relief != null else political_layer.get_index()
+		world.move_child(_ming_relief,terrain_slot)
 		_ming_relief.configure(data)
 		_ming_water = load("res://map/ming_water.gd").new()
 		world.add_child(_ming_water)
@@ -444,23 +455,58 @@ func _begin_scenario(candidate: MapData) -> void:
 		_weather.setup(data,weather_enabled)
 	political_layer.natural_background = landscape_layer.base_texture
 	if not data.uncharted_vertices.is_empty():
-		# This final world layer stays opaque above atmosphere and weather,
-		# even with campaign fog disabled or in a thematic map mode.
+		# Always retain the dark veil underneath unplayable geography.
+		# All scenic additions remain independent of discovery and picking.
 		_terra_incognita = MeshInstance2D.new()
 		_terra_incognita.name = "TerraIncognita"
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = data.uncharted_vertices
 		var surface := ArrayMesh.new()
-		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
-		_terra_incognita.mesh = surface
+		if data.island_batches.is_empty():
+			var arrays := []
+			arrays.resize(Mesh.ARRAY_MAX)
+			arrays[Mesh.ARRAY_VERTEX] = data.uncharted_vertices
+			surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+			_terra_incognita.mesh = surface
 		var ink := ShaderMaterial.new()
 		ink.shader = preload("res://map/korea_unknown.gdshader")
 		ink.set_shader_parameter("pattern",preload("res://Assets/terrain/sea_sky_noise.png"))
 		var frame := data.uncharted_bounds
+		if data.scenario.has("ocean_expansion_version"):
+			# Polar land continues beneath the table rim.
+			frame = frame.grow(260.0)
 		ink.set_shader_parameter("extent",Vector4(frame.position.x,frame.position.y,frame.end.x,frame.end.y))
 		_terra_incognita.material = ink
 		world.add_child(_terra_incognita)
+		if _japan and data.scenario.get("ocean_expansion_version",0) == 1:
+			_islands = preload("res://map/island_relief.gd").new()
+			_shore = preload("res://map/island_shores.gd").new()
+			_ocean_life = preload("res://map/ocean_life.gd").new()
+			_island_hydro = preload("res://map/island_hydro.gd").new()
+			for layer: Node2D in [_ocean_life,_terra_incognita,_islands,_island_hydro,_shore]:
+				if layer != _terra_incognita: world.add_child(layer)
+				# The island survey is now the ground below roads and political tints.
+				var underlay: bool = data.scenario.has("southern_expansion_version")
+				world.move_child(layer, _ming_relief.get_index() if underlay and _ming_relief != null else _weather.get_index())
+			_islands.configure(data,surface)
+			if not data.island_batches.is_empty():
+				# Both materials share each vertex buffer. Canvas culling now
+				# rejects invisible islands instead of drawing two full atlases.
+				var cursor := 0
+				var pieces := []
+				pieces.resize(Mesh.ARRAY_MAX)
+				for span in data.island_batches:
+					pieces[Mesh.ARRAY_VERTEX] = data.uncharted_vertices.slice(cursor,cursor+span)
+					var section := ArrayMesh.new()
+					section.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,pieces,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+					for parent: MeshInstance2D in [_terra_incognita,_islands]:
+						if parent.material == null: continue
+						var piece := MeshInstance2D.new()
+						piece.mesh = section
+						piece.material = parent.material
+						parent.add_child(piece)
+					cursor += span
+			_island_hydro.configure(data)
+			_shore.configure(_terra_incognita)
+			_ocean_life.configure(data)
 	_set_scenery_mode(political_layer.mode)
 
 func _set_scenery_mode(mode: String) -> void:
@@ -498,6 +544,13 @@ func _set_passage_view(mode: String) -> void:
 		if is_instance_valid(layer): layer.set_motion_enabled(visual_effects_enabled)
 	if not _japan and _ambient.is_empty(): return
 	if _weather != null: _weather.set_view(zoom,offset,size,mode)
+	if _islands != null:
+		var region_view := Rect2(-offset/zoom,size/zoom)
+		_islands.update_camera(region_view,zoom)
+		_island_hydro.update_camera(region_view,zoom)
+		_shore.set_camera(region_view,zoom,mode,visual_effects_enabled)
+		_ocean_life.set_motion_enabled(visual_effects_enabled and show_locations and mode in _shore.NATURAL)
+		_ocean_life.update_camera(region_view,zoom)
 	if _ryukyu != null: _ryukyu.set_camera(zoom,offset,size,mode)
 	if _korean_fields != null: _korean_fields.set_camera(zoom,offset,size,mode)
 	if _frontier_towns != null: _frontier_towns.set_camera(zoom,offset,size,mode if show_locations else "")
@@ -824,6 +877,9 @@ func apply_state(state: Dictionary) -> void:
 		ownership_patched.emit(transfers)
 		border_layer.patch_owners(transfers)
 		overlay_layer.update_country_owners(transfers)
+		# A new colony can change from a camp to a village without a building or development update.
+		if _frontier_towns != null and not development_changed:
+			_frontier_towns.apply_snapshot(state, overlay_layer.settlement_development, changed)
 		overlay_layer.queue_redraw()
 		for id: String in transfers:
 			if mines.is_previewing(id): mines.apply_snapshot(state, true)
@@ -905,8 +961,8 @@ func _apply_building_changes(state: Dictionary, old: Dictionary, changes: Dictio
 		if before.is_empty() != after.is_empty(): lanes[id] = true
 		var region: String = data.provinces.get(id, {}).get("region_pack", "")
 		korea = korea or region == "korea"
-		frontier = frontier or region == "frontier"
-		districts = districts or region not in ["korea", "ming","frontier"]
+		frontier = frontier or region in ["frontier","southern"]
+		districts = districts or region not in ["korea", "ming","frontier","southern"]
 		for kind: String in ["Harbor", "Artificial Island", "Dutch Settlement", "River Dam", "Irrigated Rice", "Mine", "Fort"]:
 			if before.get(kind, 0) != after.get(kind, 0):
 				changed[kind] = true
@@ -930,6 +986,9 @@ func set_display_options(options: Dictionary) -> void:
 		_saved_borders = bool(options["show_borders"])
 		border_layer.visible = borders_only or _saved_borders
 	_refresh_overlay_options()
+
+func _offshore(id: String) -> bool:
+	return _japan and not id.is_empty() and data != null and (data.provinces.get(id,{}).get("region_pack") == "bluewater" or (id == "JPN-008069" and data.scenario.has("ocean_expansion_version")))
 
 func get_province_at_screen(point: Vector2) -> String:
 	# Land keeps priority over overlapping coast polygons; charted water is inspectable.
@@ -967,9 +1026,11 @@ func refresh_after_metadata_edit() -> void:
 	_refresh_state_layers()
 
 func _refresh_overlay_options() -> void:
+	if _ocean_life != null:
+		_ocean_life.set_motion_enabled(visual_effects_enabled and show_locations and landscape_layer.mode in _shore.NATURAL)
 	if _korea != null: _korea.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	if _frontier_towns != null: _frontier_towns.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
-	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
+	if _frontier_life != null: _frontier_life.set_camera(zoom,offset,size,landscape_layer.mode if show_locations and visual_effects_enabled else "")
 	if _frontier_trade != null: _frontier_trade.set_camera(zoom,offset,size,landscape_layer.mode)
 	if _ming_towns != null: _ming_towns.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
 	if _ming_heritage != null: _ming_heritage.set_camera(zoom,offset,size,landscape_layer.mode if show_locations else "")
@@ -1074,6 +1135,9 @@ func _gui_input(event: InputEvent) -> void:
 					return
 				if _drag_distance < 5.0 and (_tabletop == null or _tabletop.inner_rect.has_point(screen_to_world(event.position))):
 					var id := get_province_at_screen(event.position)
+					# Ocean passages retain their hover information, but a click
+					# must not replace a land selection or dispatch an army.
+					if _offshore(id): id = ""
 					if event.button_index == MOUSE_BUTTON_LEFT:
 						if _japan and selecting_diplomacy.is_valid() and selecting_diplomacy.call():
 							if not id.is_empty(): province_selected.emit(id)

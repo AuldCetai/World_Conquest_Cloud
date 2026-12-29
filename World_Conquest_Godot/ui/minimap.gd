@@ -7,7 +7,9 @@ var _data: RefCounted
 var _paths: Dictionary = {}
 var _coverage: Dictionary[String, Rect2i] = {}
 var _lake_paths: Dictionary = {}
-var _uncharted := ""
+# Keep the static coastline cached even when sight and ownership change.
+var _uncharted: Image
+var compass := preload("res://ui/sea_compass.gd").new()
 var _world_rect := Rect2()
 var _map_to_raster := Vector2.ONE
 var _draw_order: Array[String] = []
@@ -32,6 +34,9 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	tooltip_text = "World overview — click or drag to move the camera. Unknown territory remains hidden."
 	resized.connect(queue_redraw)
+	add_child(compass)
+	compass.setup(self)
+	get_window().focus_exited.connect(_cancel_drag)
 
 func bind_map(view: Control) -> void:
 	if is_instance_valid(map_view):
@@ -39,6 +44,7 @@ func bind_map(view: Control) -> void:
 		map_view.presentation_changed.disconnect(refresh)
 		map_view.ownership_patched.disconnect(_ownership_patched)
 		map_view.scenario_loaded.disconnect(_scenario_changed)
+	_cancel_drag()
 	map_view = view
 	_data = null
 	_texture = null
@@ -85,13 +91,14 @@ func _queue_rebuild() -> void:
 	_pending = true
 	_rebuild.call_deferred()
 
-func _path(points: Variant, precise: bool) -> String:
+func _path(points: Variant, precise: bool, subdivisions := 1) -> String:
 	var result := PackedStringArray()
+	var step := _map_to_raster*subdivisions
 	var previous := Vector2i(-2147483647, -2147483647)
 	var count: int = points.size() / 2 if precise else points.size()
 	for index in count:
 		var point := Vector2(points[index * 2], points[index * 2 + 1]) if precise else Vector2(points[index])
-		var pixel := Vector2i(((point - _world_rect.position) * _map_to_raster).round())
+		var pixel := Vector2i(((point - _world_rect.position) * step).round())
 		if pixel == previous: continue
 		previous = pixel
 		result.append("%d,%d" % [pixel.x, pixel.y])
@@ -114,8 +121,12 @@ func _rebuild() -> void:
 		_coverage.clear()
 		geometry_builds += 1
 		_world_rect = data.world_rect
-		var fit := minf(384.0 / _world_rect.size.x, 192.0 / _world_rect.size.y)
-		_raster_size = Vector2i((_world_rect.size * fit).ceil()).clamp(Vector2i.ONE, Vector2i(384, 192))
+		var regional: bool = data.scenario.get("id","") == "japan_1400" and int(data.scenario.get("ocean_expansion_version",0)) == 1
+		compass.configure(_world_rect,regional)
+		# Use more of the 384×192 pixel budget on height for the Pacific chart.
+		var limit := Vector2i(256,280) if _world_rect.size.aspect()<1.0 else Vector2i(384,192)
+		var fit := minf(limit.x / _world_rect.size.x, limit.y / _world_rect.size.y)
+		_raster_size = Vector2i((_world_rect.size * fit).ceil()).clamp(Vector2i.ONE, limit)
 		_map_to_raster = Vector2(_raster_size) / _world_rect.size
 		_draw_order.clear()
 		var land: Array[String] = []
@@ -158,12 +169,21 @@ func _rebuild() -> void:
 					var cell := Vector2i(x,y)
 					if not _cell_order.has(cell): _cell_order[cell] = []
 					_cell_order[cell].append(index)
-		_uncharted = ""
+		_uncharted = null
 		if data.get("uncharted_rings") != null:
+			# Retain subpixel Pacific islands in the mask without a larger texture.
+			var subdivisions := 4 if compass.visible else 1
 			var unknown := PackedStringArray()
 			for ring: PackedVector2Array in data.uncharted_rings:
-				unknown.append(_path(ring,false))
-			_uncharted = "".join(unknown)
+				# Once surveyed, land is painted by the province raster above.
+				if data.scenario.has("southern_expansion_version") and not ring.is_empty() and ring[0].y < 15771.: continue
+				unknown.append(_path(ring,false,subdivisions))
+			if not unknown.is_empty():
+				var mask := Image.new()
+				var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d"><path d="%s" fill="#030507" fill-rule="evenodd"/></svg>' % [_raster_size.x,_raster_size.y,_raster_size.x*subdivisions,_raster_size.y*subdivisions,"".join(unknown)]
+				if mask.load_svg_from_string(svg) == OK:
+					_uncharted = mask
+				else: push_error("Could not rasterize chart coastline.")
 	if new_geometry: geometry_build_ms = float(Time.get_ticks_usec() - started) / 1000.0
 	var image := _rasterize_overview(data, patch)
 	if image.is_empty():
@@ -207,8 +227,6 @@ func _rasterize_overview(data, patch := Rect2i()) -> Image:
 		var color: Color = Color("#245066") if data.is_water(id) else data.country_color(data.owner(id))
 		if visibility == 1: color = color.darkened(.45)
 		svg.append('<path d="%s" fill="#%s" fill-rule="evenodd"/>' % [_paths[id], color.to_html(false)])
-	if not _uncharted.is_empty():
-		svg.append('<path d="%s" fill="#030507" fill-rule="evenodd"/>' % _uncharted)
 	if not _lake_paths.is_empty():
 		var origin := -_world_rect.position * _map_to_raster
 		svg.append('<g transform="matrix(%.8f 0 0 %.8f %.8f %.8f)">' % [_map_to_raster.x, _map_to_raster.y, origin.x, origin.y])
@@ -223,6 +241,9 @@ func _rasterize_overview(data, patch := Rect2i()) -> Image:
 	var image := Image.new()
 	if image.load_svg_from_string("".join(svg)) != OK:
 		push_error("Could not rasterize minimap overview.")
+	elif _uncharted != null:
+		var region := patch if partial else Rect2i(Vector2i.ZERO,_raster_size)
+		image.blend_rect(_uncharted,region,region.position)
 	return image
 
 func overview_rect() -> Rect2:
@@ -235,7 +256,8 @@ func overview_rect() -> Rect2:
 func camera_rect() -> Rect2:
 	if _data == null: return Rect2()
 	var rect := overview_rect()
-	var world_rect := Rect2(map_view.screen_to_world(Vector2.ZERO), map_view.size / map_view.zoom)
+	var area: Rect2 = map_view.visible_map_rect() if compass.visible else Rect2(Vector2.ZERO,map_view.size)
+	var world_rect := Rect2(map_view.screen_to_world(area.position), area.size / map_view.zoom)
 	world_rect = world_rect.intersection(_world_rect)
 	if not world_rect.has_area(): return Rect2()
 	var scale_value := rect.size / _world_rect.size
@@ -249,6 +271,24 @@ func _draw() -> void:
 	if camera.has_area():
 		draw_rect(camera, Color(1, .9, .55, .12), true)
 		draw_rect(camera, Color("#fff0b0"), false, 1.5)
+		if compass.visible and camera.size.length() < 7:
+			_pin(camera.get_center(),Color("#ffdd92"))
+	var target: Vector2 = compass.point_on_chart()
+	if target.is_finite():
+		var rect := overview_rect()
+		_pin(rect.position + (target-_world_rect.position) / _world_rect.size * rect.size, Color("#97f4ef"))
+
+func _pin(point: Vector2, hue: Color) -> void:
+	draw_circle(point,5,Color("#091319"),false,3,true)
+	draw_circle(point,5,hue,false,1.3,true)
+
+func _cancel_drag() -> void:
+	_dragging = false
+	compass.dismiss()
+
+func _get_tooltip(at: Vector2) -> String:
+	if not compass.visible or not overview_rect().has_point(at): return tooltip_text
+	return "%s\nClick or drag to pan. Double-click to zoom in." % compass.coordinates(_destination(at))
 
 func _frame() -> StyleBoxFlat:
 	if _border != null: return _border
@@ -259,20 +299,28 @@ func _frame() -> StyleBoxFlat:
 	_border = box
 	return box
 
-func navigate(point: Vector2) -> void:
-	if _data == null: return
+func _destination(point: Vector2) -> Vector2:
 	var rect := overview_rect()
-	var fraction := ((point - rect.position) / rect.size).clamp(Vector2.ZERO, Vector2.ONE)
-	var target := _world_rect.position + fraction * _world_rect.size
-	map_view.offset = map_view.size / 2.0 - target * map_view.zoom
-	map_view._fitted = false
-	map_view._apply_camera()
+	var fraction := ((point-rect.position)/rect.size).clamp(Vector2.ZERO,Vector2.ONE)
+	return _world_rect.position + fraction*_world_rect.size
+
+func navigate(point: Vector2, magnify := false) -> void:
+	if _data == null: return
+	var target := _destination(point)
+	if compass.visible:
+		# Centre inside uncovered space even when a management panel is open.
+		var next := maxf(map_view.zoom*2.0,.48) if magnify else -1.0
+		map_view.focus_position(target,next)
+	else:
+		map_view.offset = map_view.size / 2.0 - target * map_view.zoom
+		map_view._fitted = false
+		map_view._apply_camera()
 	map_view.grab_focus()
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		_dragging = event.pressed
-		if _dragging: navigate(event.position)
+		if _dragging: navigate(event.position,event.double_click)
 		accept_event()
 	elif event is InputEventMouseMotion and _dragging:
 		navigate(event.position)

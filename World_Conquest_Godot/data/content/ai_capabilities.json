@@ -9,6 +9,10 @@
       "kind": "interface",
       "implementation": "Run a standalone battle preview without issuing campaign orders"
     },
+    "historical_timeline": {
+      "kind": "interface",
+      "implementation": "Review the historical campaign timeline and recorded outcomes without advancing time"
+    },
     "clan_origins": {
       "kind": "interface",
       "implementation": "Preview Japanese household traditions during campaign setup"

@@ -15,6 +15,9 @@ var plan_builds := 0
 var motion_enabled := true
 var _mode := "Political"
 var _zoom := 1.0
+# Unbuilt ferry landings have a short public lane, never a free harbor.
+var _ferry_sites := {}
+var _visible_landings := {}
 var _observer := ""
 var _buildings := {}
 var _data
@@ -53,6 +56,8 @@ func configure(data) -> void:
 	_fishing = null
 	_letters = null
 	records.clear()
+	_ferry_sites.clear()
+	_visible_landings.clear()
 	levels.clear()
 	islands.clear()
 	settlements.clear()
@@ -72,6 +77,8 @@ func configure(data) -> void:
 				if data.provinces.has(row.province):
 					by_province[row.province] = row
 		for region: Dictionary in data.modules:
+			for id: String in region.get("ferry_approaches", []):
+				_ferry_sites[id] = true
 			for row: Dictionary in region.get("harbors", []):
 				if data.provinces.has(row.province):
 					by_province[row.province] = row
@@ -94,6 +101,7 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool = false) -> void
 		return
 	_observer = observer
 	_buildings = buildings
+	var next_landings := {}
 	var next := {}
 	var next_islands := {}
 	var next_settlements := {}
@@ -101,6 +109,7 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool = false) -> void
 		var pid: String = row.province
 		if int(_data.visibility.get(pid,0)) != 2:
 			continue
+		if _ferry_sites.has(pid): next_landings[pid] = true
 		var built: Dictionary = buildings.get(pid,{})
 		var level := clampi(int(built.get("Harbor",0)),0,10)
 		if level > 0:
@@ -111,7 +120,8 @@ func apply_snapshot(state: Dictionary, visibility_changed: bool = false) -> void
 			var stage := clampi(int(built.get("Dutch Settlement",0)),0,3)
 			if stage>0:
 				next_settlements[pid] = stage
-	if next != levels or next_islands != islands or next_settlements != settlements:
+	if next != levels or next_islands != islands or next_settlements != settlements or next_landings != _visible_landings:
+		_visible_landings = next_landings
 		levels = next
 		islands = next_islands
 		settlements = next_settlements
@@ -130,7 +140,7 @@ func set_zoom(zoom: float) -> void:
 
 func _update_visibility() -> void:
 	var opacity := smoothstep(2.0,6.0,_zoom)
-	visible = active and (not levels.is_empty() or not islands.is_empty()) and opacity > .001
+	visible = active and (not levels.is_empty() or not islands.is_empty() or not _visible_landings.is_empty()) and opacity > .001
 	modulate = Color(1,1,1,opacity)
 	if is_instance_valid(_fishing): _fishing.set_zoom(_zoom)
 	if is_instance_valid(_life): _life.set_view(_zoom, _mode, motion_enabled)
@@ -160,7 +170,7 @@ func _rebuild() -> void:
 			var level := int(levels.get(pid,0))
 			var island := islands.has(pid)
 			var stage := int(settlements.get(pid,0))
-			if level == 0 and not island:
+			if level == 0 and not island and not _visible_landings.has(pid):
 				if _plans.erase(pid): dirty = true
 				continue
 			var plan: Dictionary = _plans.get(pid,{})
@@ -348,7 +358,7 @@ func _plan(row: Dictionary, level: int, island: bool = false, stage: int = 0) ->
 	# Only new regional quays opt in. Authored trading islands keep their own art.
 	if level > 0 and not island and _data != null:
 		var district: Dictionary = _data.provinces.get(row.province,{})
-		if district.get("region_pack","") == "frontier":
+		if district.get("region_pack","") in ["frontier","southern"]:
 			_regional = FrontierQuay.new(district)
 	var board := Transform2D.IDENTITY
 	_shore(row,level,island)
@@ -431,6 +441,10 @@ func _shore(row: Dictionary, level: int, island: bool = false) -> void:
 	for span: Array in row.spans:
 		_strip(span,.34,Color("#64432c"))
 		_strip(span,.22,Color("#c4985f"))
+	if level == 0 and not island:
+		# Extend only the last half-unit to the landing, without warehouses or a pier.
+		_strip([row.connector[-1], row.point], lane*.75, Color("#d0b386"))
+		return
 	var inset := maxi(0,5-level) if not row.narrow else 0
 	_strip(row.shoreline,.48*size,Color("#524936"),inset)
 	_strip(row.shoreline,.35*size,Color("#b3ae94") if level>=5 else Color("#b58c58"),inset)

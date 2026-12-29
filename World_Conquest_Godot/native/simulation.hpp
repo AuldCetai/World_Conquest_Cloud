@@ -36,6 +36,8 @@
 #include "starting_institution_charts.hpp"
 #include "siege_report.hpp"
 #include "japan_timeline.hpp"
+#include "bluewater.hpp"
+#include "southern.hpp"
 
 namespace wc {
 class Simulation {
@@ -538,7 +540,7 @@ private:
             // Ming and frontier districts have authored development.
             if (p.at("habitable") && !frontier::external(p))
                 p["development"][development_types[kind_index(random)]] = 1;
-            p["base_income"] = location_income(random) + ((p.at("continent") == "Europe" || p.at("continent") == "Asia") && p.at("resource") == "spices" ? 1 : 0);
+            p["base_income"] = bluewater::member(p) ? 0 : location_income(random) + ((p.at("continent") == "Europe" || p.at("continent") == "Asia") && p.at("resource") == "spices" ? 1 : 0);
             p["development_focus"] = "Agriculture";
             p["development_progress"] = json::object();
             p["unrest"] = 0.;
@@ -624,12 +626,15 @@ private:
         // Regional holdings can be far from court. Province authority is
         // only known after the first finance pass, well after the levy seed.
         // Cap that seed before play, without granting recruits or touching saves.
-        if (state.at("id") == "japan_1400") for (auto& [tag,crown] : state["countries"].items()) {
-            if(tag=="Neutral")continue;
-            const auto [capacity, recovery] = military_detail::limits(state, tag);
-            crown["manpower_capacity"] = capacity;
-            crown["manpower_daily"] = recovery;
-            crown["manpower"] = capacity;
+        if (state.at("id") == "japan_1400") {
+            const ProvinceOwners owners(state.at("provinces"));
+            for (auto& [tag,crown] : state["countries"].items()) {
+                if(tag=="Neutral")continue;
+                const auto [capacity, recovery] = military_detail::limits(state, tag, &owners.owned(tag));
+                crown["manpower_capacity"] = capacity;
+                crown["manpower_daily"] = recovery;
+                crown["manpower"] = capacity;
+            }
         }
         intelligence_update(state);
         remember_active_countries(state);
@@ -658,6 +663,19 @@ private:
         bool revised=false;
         for(const auto& [id,installed]:chart.at("provinces").items()){
             auto& saved=provinces.at(id);
+            // Old Japanese island saves predate a few bidirectional sailings.
+            // Copy only missing authored ferry links, keeping live ports, troops,
+            // ownership and the arrival date of any ongoing movement untouched.
+            if(!installed.contains("region_pack") && installed.contains("ferry_neighbors")){
+                for(const auto& [dest,leg]:installed.at("ferry_neighbors").items()){
+                    if(!saved.contains("ferry_neighbors") || !saved.at("ferry_neighbors").contains(dest)){
+                        saved["ferry_neighbors"][dest]=leg;
+                        auto& adjacent=saved.at("neighbors");
+                        if(std::find(adjacent.begin(),adjacent.end(),dest)==adjacent.end())adjacent.push_back(dest);
+                        revised=true;
+                    }
+                }
+            }
             if(!installed.contains("travel_neighbors")){
                 saved.erase("travel_neighbors");
                 continue;
@@ -710,6 +728,10 @@ private:
         const auto map = exact_input(in, "map");
         if (restored.value("administrative_setup_revision", 0) != map.value("administrative_setup_revision", 0))
             return fail("This save uses a different Regions/Areas setup. Start a new campaign for the installed geography; the saved campaign has not been modified.");
+        bool offshore_added=false;
+        if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
+        southern::Arrivals arriving;
+        if(const auto error=southern::restore(restored,map,offshore_added,arriving))return fail(error);
         if (restored.at("id") != map.at("id") || restored.at("provinces").size() != map.at("provinces").size() ||
             !restored.at("countries").contains(restored.at("player_tag").get<std::string>())) return fail("Saved scenario does not match the map.");
         for (auto it = map.at("provinces").begin(); it != map.at("provinces").end(); ++it) {
@@ -728,10 +750,27 @@ private:
         if(restored.value("expansion_model_version",0)!=1)return fail("This save predates the population-reserve and settler model (v268). Start a new campaign; old saves have not been modified.");
         settlers::validate(restored);
         estate_quests::validate(restored);
-        if (!hud_monthly::valid(restored)) return fail("Invalid saved monthly HUD accounting.");
+
         assign_rules(in,restored.at("id")=="japan_1400");
         bind_region_ports(map);
         bind_irrigation(restored,in);
+        if(!arriving.countries.empty()){
+            // Materialise only the new provinces with opening economy defaults.
+            // Reusing a global new-game setup here would erase live investments.
+            json newcomers={{"id","japan_1400"},{"countries",json::object()},{"provinces",json::object()}};
+            for(const auto& id:arriving.provinces)newcomers["provinces"][id]=restored.at("provinces").at(id);
+            for(const auto& tag:arriving.countries)newcomers["countries"][tag]=restored.at("countries").at(tag);
+            seed_economy(newcomers,economy_rules,true);
+            initialize_society_identities(newcomers);
+            for(const auto& id:arriving.provinces){
+                auto& p=newcomers["provinces"][id];
+                p["coastal"]=(!economy_rules.value("_physical_coasts",false)&&expansion::coastal(restored,p))
+                    ||economy_detail::object(economy_rules,"_harbor_sites").contains(id);
+                // Keep the new chart's distinction between ports and empty landing sites.
+                restored.at("provinces")[id]=std::move(p);
+            }
+            restored.at("countries").update(newcomers.at("countries"));
+        }
         validate_economy_state(restored, economy_rules);
         military_detail::validate_dutch_units(restored);
         validate_social_status(restored);
@@ -747,6 +786,29 @@ private:
         for(auto& country:restored["countries"])for(const auto& government:content_rules.at("governments"))
             if(government.at("id")==country.value("governance",std::string("tribal_council")))country["government"]=government;
         military_initialize(restored);
+        std::map<std::string,std::string> arriving_armies;
+        Holdings founding;
+        for(const auto& id:arriving.provinces)
+            founding[province_owner(restored.at("provinces").at(id))].push_back(id);
+        for(const auto& tag:arriving.countries){
+            auto& c=restored["countries"][tag];
+            const auto capital=military_detail::capital(restored,tag);
+            if(capital.empty())continue;
+            const auto& holdings=founding[tag];
+            const auto size=jp_shogunate::opening_regiments(static_cast<int>(holdings.size()),false);
+            auto& seat=restored["provinces"][capital];
+            const int needed=std::max(1,size-2);
+            if(economy_rules.at("buildings").contains("Barracks") && military_detail::level(seat,"Barracks")<needed){
+                seat["buildings"]["Barracks"]=needed;
+                people::add(seat["building_order"],"Barracks");
+            }
+            const auto [cap,daily]=military_detail::limits(restored,tag,&holdings);
+            c["manpower"]=cap;
+            c["manpower_capacity"]=cap;
+            c["manpower_daily"]=daily;
+            c["army_capacity"]=military_detail::force_capacity(restored,tag,&holdings);
+            arriving_armies[tag]=military_detail::create(restored,tag,capital,"infantry",size);
+        }
         if (!war_rules.empty()) military_configure_war(restored, war_rules);
         nation_initialize(restored, nation_rules);
         nation_normalize_unrest(restored);
@@ -772,6 +834,13 @@ private:
                 }
             }
         }
+        // Newly surveyed courts get the same one-time command as on a fresh
+        // start, using this save's actual day and its next unused army ID.
+        for(const auto& [tag,id]:arriving_armies){
+            const auto hire=nation_hire_general_ready(restored,nation_rules,tag,restored.at("day"),json(),true);
+            if(!hire.value("ok",false) || !nation_assign_general_ready(restored,tag,id,hire.at("general").get<std::string>()).value("ok",false))
+                return fail("Cannot appoint the opening commander of "+tag+".");
+        }
         mobilization::validate(restored);military_initialize(restored);
         restore_transport(restored,map);
         const auto peace_validation = peace_validate_state(restored);
@@ -780,11 +849,27 @@ private:
         validate_intelligence_state(restored);
         if (!frontier_settlement::valid(restored,economy_rules)) return fail("Invalid frontier expedition in save.");
         if (!restored.contains("hud_monthly")) hud_monthly::initialize(restored, "load");
+        else if(!arriving.countries.empty()){
+            // Preserve every prior opening and close. New tags get a neutral
+            // initial comparison, independent of the month of the old save.
+            auto& ledger=restored.at("hud_monthly");
+            const auto baseline=hud_monthly::values(restored);
+            for(const auto& tag:arriving.countries){
+                ledger["opening"][tag]=baseline.at(tag);
+                auto& closed=ledger.at("last_closed");
+                if(!closed.is_null()){
+                    closed["opening"][tag]=baseline.at(tag);
+                    closed["closing"][tag]=baseline.at(tag);
+                }
+            }
+        }
         state = std::move(restored);
         set_date();
         japanese_research.initialize(state);
         if(japanese_events.enabled())jp_effects::expire(state,month_index());
         if(systems_upgrade)systems::weather_month(state,month_index(),state.at("month_of_year"),true);
+        else if(offshore_added||!arriving.provinces.empty())
+            systems::weather_month(state,month_index(),state.at("month_of_year"),true,offshore_added,!arriving.provinces.empty());
         systems::refresh_religion(state);
         intelligence_update(state);
         economy_refresh_trade_route_usage(state,economy_rules,true,live_accounts());actors::refresh(state);

@@ -192,7 +192,7 @@ func rebuild_markers() -> void:
 	var towns := PackedStringArray()
 	var capitals := PackedStringArray()
 	for id: String in data.province_ids:
-		if data.provinces[id].get("region_pack","") in ["korea","ming","frontier"]: continue
+		if data.provinces[id].get("region_pack","") in ["korea","ming","frontier","southern"]: continue
 		if int(data.visibility.get(id, 2)) < 2 or data.is_water(id):
 			continue
 		if seats.has(id):
@@ -406,7 +406,7 @@ func rebuild_country_centers(budget: LoadBudget = null, transfers := PackedStrin
 		for component: Dictionary in components.slice(0, 2):
 			if component.area < 4 or component.area < components[0].area * .2: continue
 			country_layout_jobs += 1
-			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea","frontier"] or data.provinces.get(str(data.countries.get(tag,{}).get("capital","")),{}).get("region_pack","") in ["ming","korea","frontier"]
+			var command: bool = data.countries.get(tag,{}).get("region_pack","") in ["ming","korea","frontier","southern"] or data.provinces.get(str(data.countries.get(tag,{}).get("capital","")),{}).get("region_pack","") in ["ming","korea","frontier","southern"]
 			var record: Dictionary = country_layout.layout(text, component.ids,76. if command else 8.)
 			if not record.is_empty() and command: record["regional"] = true
 			if record.is_empty(): continue

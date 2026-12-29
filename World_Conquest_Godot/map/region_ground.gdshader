@@ -14,6 +14,8 @@ uniform bool detailed = true;
 varying vec2 world_point;
 #include "res://map/sea_motion.gdshaderinc"
 
+#include "res://map/ocean_climate.gdshaderinc"
+
 void vertex() {
 	world_point = VERTEX;
 }
@@ -108,8 +110,21 @@ void fragment() {
 		if (detailed) {
 			rgb = mix(rgb,rgb*vec3(.56,.69,.70)+vec3(.008,.038,.025),1.-smoothstep(4.,14.,view_zoom));
 		}
-		vec4 light = sea_and_sky(p,hour,camera_zoom,1.,0.,wave_detail);
+		// Different swells meet on the outer shelf. Keep the existing sheet
+		// and the shallow-water mask fixed while bending only the light.
+		vec2 wave_pos = p;
+		if (southern_chart && wave_detail) {
+			float remote = max(smoothstep(7500.,11000.,p.x),smoothstep(3900.,6500.,p.y));
+			remote *= smoothstep(.49,3.8,camera_zoom);
+			if (remote > 0.) {
+				vec2 s = vec2(p.x-.41*p.y,.41*p.x+p.y);
+				vec2 shear = textureLod(pattern,s/vec2(147.,241.)+.044*currents,max(0.,log2(4./camera_zoom))).rg-.5;
+				wave_pos += remote*(6.*currents+1.95*shear);
+			}
+		}
+		vec4 light = sea_and_sky(wave_pos,hour,camera_zoom,1.,0.,wave_detail);
 		rgb = mix(rgb,light.rgb,light.a);
+		if (southern_chart) rgb = bluewater(rgb,p,wave_motion ? hour : 0.,currents,mottle);
 	} else {
 		// 22 map units per encoded distance range, centered at the shore.
 		vec4 field = texture(TEXTURE,UV);

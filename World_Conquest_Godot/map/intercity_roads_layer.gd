@@ -24,12 +24,14 @@ var _source_sha256 := ""
 var _road_state
 var _data
 var _ming_towns: Node2D
+var _border_roads := {}
 var _pick_rows := PackedFloat32Array()
 var _pick_indices := PackedInt32Array()
 var _pick_groups: Array[PackedInt32Array] = []
 
 func configure(data) -> void:
 	_ming_towns = null
+	_border_roads = {}
 	if is_instance_valid(_atlas):
 		_atlas.free()
 	_atlas = null
@@ -79,6 +81,18 @@ func configure(data) -> void:
 			if not use_mesh: ribbons[id] = paths[id]
 			road_count += paths[id].size()
 			for strip: Array in paths[id]: point_count += strip.size()
+		for owner: String in region.get("road_joins", {}):
+			_border_roads[owner] = _border_roads.get(owner, []) + region.road_joins[owner]
+	# Keep existing Korean mesh/atlas records and add only the other side
+	# of the border. Assign each half to its actual province for fog and paving.
+	for id: String in _border_roads:
+		if not data.provinces.has(id): continue
+		var strips: Array = _border_roads[id]
+		if not province_ids.has(id): province_ids.append(id)
+		roads[id] = roads.get(id, []) + strips
+		ribbons[id] = ribbons.get(id, []) + strips
+		road_count += strips.size()
+		for strip: Array in strips: point_count += strip.size()
 	_road_state.configure(data,province_ids,true)
 	for section: Dictionary in config.get("meshes",[]):
 		file.seek(int(section.offset))
@@ -202,8 +216,21 @@ func road_at(world_position: Vector2, tolerance: float) -> String:
 		return ""
 	# Only the already streamed Ming cells know their exact rendered bends.
 	# A miss here must not trigger the large legacy Japan click index.
-	if is_instance_valid(_ming_towns) and _in_ming(_data.pick(world_position,false)):
-		return _ming_towns.road_at(world_position,tolerance)
+	if is_instance_valid(_ming_towns):
+		var province: String = _data.pick(world_position, false)
+		if _in_ming(province):
+			var found: String = _ming_towns.road_at(world_position, tolerance)
+			if not found.is_empty() or not _border_roads.has(province): return found
+			if not is_visible_in_tree() or not _road_state.selectable(province): return ""
+			# Test only the clicked province's short connectors. No world index.
+			for path: Array in _border_roads[province]:
+				var prev := Vector2(path[0][0], path[0][1])
+				for i in range(1, path.size()):
+					var next := Vector2(path[i][0], path[i][1])
+					var foot := Geometry2D.get_closest_point_to_segment(world_position, prev, next)
+					if world_position.distance_squared_to(foot) <= tolerance * tolerance: return province
+					prev = next
+			return ""
 	if not is_visible_in_tree(): return ""
 	if _pick_groups.is_empty():
 		_index_strips()
