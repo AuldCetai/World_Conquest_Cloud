@@ -37,6 +37,7 @@ func set_wave_preview(enabled: bool, seconds: float = -1.0) -> void:
 	for layer in [self,_surf]:
 		if layer != null and layer.material != null:
 			layer.material.set_shader_parameter("preview_fx",enabled)
+			layer.material.set_shader_parameter("wave_motion",enabled)
 			layer.material.set_shader_parameter("preview_clock",seconds)
 
 func configure(data, ambient: Dictionary = {}) -> void:

@@ -1,4 +1,4 @@
-PROJECT SENGOKU v292
+PROJECT SENGOKU v293
 29 December 2026 | Not-main / Japan branch
 
 Run
@@ -155,3 +155,14 @@ Court openers have distinct chrysanthemum and jade-dragon emblems.
 No additional campaign requirement; native simulation remains revision291.
 GitHub fetched through db1087b9; source comparison is in
 reports/GITHUB_COMPARISON_V292.txt. Upstream is fetched, not merged.
+
+
+v293 integration (29 December 2026)
+Merged origin/Not-main through db1087b9, including native AI planning scopes,
+retained map/port rendering, army orders and campaign-control improvements.
+Chosen presentation: upstream building tiles and army command art; upstream
+events with the local transparent World Event frame. Local Mandate dashboard,
+3-candidate/3-employed advisor pools, Area impressment and northern map paintings
+remain. Impressment is not exposed in the army sidebar; its native command,
+save data and AI behavior remain available. No geography was changed by v293.
+See reports/VALIDATION_V293.txt and BASELINE_V293.json for acceptance evidence.

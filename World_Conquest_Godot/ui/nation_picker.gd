@@ -2,6 +2,8 @@ extends VBoxContainer
 ## Setup-only baked images and a CPU ID raster. No live map or simulation.
 signal nation_chosen(tag: String)
 const Native = preload("res://ui/native_campaign.gd")
+const SceneryValidator = preload("res://map/scenery_cache_validator.gd")
+const EconomyStyle = preload("res://ui/economy_style.gd")
 const DEFAULT_ZOOM := 4.0
 const MapData = preload("res://map/map_data.gd")
 var maximum_zoom := 16.0
@@ -22,6 +24,9 @@ var country_list: OptionButton
 var region_selector: OptionButton
 var country_tags: Array[String] = []
 var mode := "political"
+var _mode_buttons := {}
+var _zoom_display: Label
+var _zoom_controls: Array[Button] = []
 var texture: Texture2D
 var picks: Image
 var prefix: String
@@ -37,13 +42,16 @@ var _border_image_read := false
 var _label_map_rect := Rect2()
 
 func _preview_matches(entry: Dictionary) -> bool:
-	if preview.is_empty() or preview.get("map_sha256", "") != FileAccess.get_sha256(entry.map):
+	# Match the cache preflight, including the single final LF/CRLF difference
+	# on v289 polygons_current.json. All other changes still reject the preview.
+	var validator := SceneryValidator.new()
+	if preview.is_empty() or not validator.matches_hash(entry.map, preview.get("map_sha256", "")):
 		return false
-	if preview.get("polygons_sha256", "") != FileAccess.get_sha256(entry.polygons):
+	if not validator.matches_hash(entry.polygons, preview.get("polygons_sha256", "")):
 		return false
 	for region: Dictionary in catalog.get("region_modules", []):
 		var path := str(region.get("geometry", ""))
-		if path.is_empty() or not FileAccess.file_exists(path) or FileAccess.get_sha256(path) != region.get("sha256", ""):
+		if path.is_empty() or not validator.matches_hash(path, region.get("sha256", "")):
 			return false
 	return true
 
@@ -73,7 +81,7 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	if entry.id=="japan_1400": household_traditions=Native.invoke("clan_origins",{"tags":country_tags}).get("entries",{})
 	prefix = "res://Assets/campaign_previews/" + str(entry.id) + "/"
 	preview = Native.read_json(prefix + "index.json")
-	custom_minimum_size = Vector2(900, 460)
+	add_theme_constant_override("separation", 8)
 	if _preview_matches(entry):
 		picks = Image.load_from_file(ProjectSettings.globalize_path(prefix + "pick.png"))
 		if entry.id == "japan_1400" and preview.has("label_sites") and picks != null:
@@ -83,15 +91,34 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 		preview = {}
 	var bar := HBoxContainer.new()
 	add_child(bar)
-	for key: String in MODES: host._button(bar, MapModes.ATLAS[key], func(): _mode(key))
-	for action: String in ["-", "+", "Fit"]:
-		host._button(bar, action, func():
+	var group := ButtonGroup.new()
+	for key: String in MODES:
+		var tab: Button = host._button(bar, MapModes.ATLAS[key], _mode.bind(key))
+		tab.toggle_mode = true
+		tab.button_group = group
+		tab.tooltip_text = "Map view: " + str(MapModes.ATLAS[key])
+		_mode_buttons[key] = tab
+	bar.add_child(VSeparator.new())
+	for action: String in ["−", "+", "Fit"]:
+		var control: Button = host._button(bar, action, func():
 			if action == "Fit":
+				region_selector.select(0)
 				zoom = 1.0; center = Vector2(0.5, 0.5); map.queue_redraw()
 			else: zoom_at(map.size / 2.0, 1.3 if action == "+" else 1.0 / 1.3))
+		control.custom_minimum_size.x = 40
+		control.tooltip_text = {"−":"Zoom out", "+":"Zoom in", "Fit":"Show the entire atlas"}[action]
+		_zoom_controls.append(control)
+		if action == "−":
+			_zoom_display = host._label(bar)
+			_zoom_display.custom_minimum_size.x = 62
+			_zoom_display.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_zoom_display.add_theme_font_size_override("font_size", 16)
+	bar.add_child(VSeparator.new())
 	region_selector=OptionButton.new()
 	region_selector.name="AtlasRegionSelector"
-	region_selector.custom_minimum_size.x=220
+	region_selector.fit_to_longest_item = false
+	region_selector.clip_text = true
+	region_selector.custom_minimum_size.x = 160
 	region_selector.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	region_selector.get_popup().max_size.y=360
 	region_selector.tooltip_text="Choose an area to focus the atlas."
@@ -105,7 +132,8 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	region_selector.item_selected.connect(_region_selected)
 	map = Control.new()
 	map.name = "NationSelectionMap"
-	map.custom_minimum_size = Vector2(880, 360)
+	_resize_atlas()
+	host.get_window().size_changed.connect(_resize_atlas)
 	map.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
 	if atlas_labels: map.texture_filter=CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -121,27 +149,50 @@ func configure(host: Control, entry: Dictionary, data: Dictionary) -> void:
 	preview_notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	preview_notice.visible = false
 	var countries := HBoxContainer.new()
+	countries.add_theme_constant_override("separation", 8)
 	add_child(countries)
 	country_search = LineEdit.new()
 	country_search.name = "NationSearch"
 	country_search.placeholder_text = "Country, region, capital or tag"
-	country_search.custom_minimum_size.x = 240
+	country_search.custom_minimum_size.x = 280
+	country_search.clear_button_enabled = true
+	country_search.tooltip_text = "Search by country, region, culture, capital or tag. Press Enter to select a single match."
+	country_search.add_theme_stylebox_override("normal", host._style("#f6e8ca", "#8d6934", 6))
+	country_search.add_theme_color_override("font_color", Color("#262016"))
+	country_search.add_theme_color_override("font_placeholder_color", Color("#62523d"))
+	country_search.add_theme_color_override("caret_color", Color("#262016"))
 	countries.add_child(country_search)
 	country_list = OptionButton.new()
 	country_list.name = "AllNations"
+	country_list.fit_to_longest_item = false
+	country_list.clip_text = true
 	country_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	country_list.get_popup().max_size.y = 420
 	countries.add_child(country_list)
 	country_search.text_changed.connect(_filter_countries)
+	country_search.text_submitted.connect(func(_query: String):
+		if country_list.item_count == 1: select_nation(str(country_list.get_item_metadata(0))))
 	country_list.item_selected.connect(func(index: int): select_nation(str(country_list.get_item_metadata(index))))
 	caption = host._label(self, "Click inhabited land or choose any playable nation from the list.")
 	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	play = host._button(self, "Play selected nation", func():
 		if selected in country_tags: nation_chosen.emit(selected))
 	play.disabled = true
+	play.custom_minimum_size.y = 40
+	play.add_theme_font_size_override("font_size", 20)
+	play.add_theme_stylebox_override("normal", host._style("#174c45", "#c99b52", 7))
+	play.add_theme_stylebox_override("hover", host._style("#236457", "#f7de99", 7))
+	play.add_theme_color_override("font_color", Color("#fff0c9"))
+	play.add_theme_color_override("font_hover_color", Color.WHITE)
 	_filter_countries("")
 	_mode("political")
 	if host.country_menu.selected >= 0: select_nation(str(host.country_menu.get_item_metadata(host.country_menu.selected).tag))
+
+func _resize_atlas() -> void:
+	var size_available := get_tree().root.get_visible_rect().size
+	map.custom_minimum_size = Vector2(clampf(size_available.x * .79, 780., 1460.),
+		clampf(size_available.y * .54, 300., 760.)).floor()
 
 func _add_region(title: String,bounds: Array) -> void:
 	region_selector.add_item(title)
@@ -160,7 +211,7 @@ func _filter_countries(query: String) -> void:
 		var country: Dictionary = catalog.countries[tag]
 		var seat: Dictionary = catalog.provinces.get(country.get("capital",""),{})
 		var aliases := {"VDAI":"Dai Viet Tay Do Thang Long","PSUG":"Cebu","XNYU":"Mongolia Mongols","XOIR":"Oirats Mongolia","XSAK":"Yakutia Yakut","XCHK":"Chukotka","XBAI":"Lake Baikal"}
-		var terms := "%s %s %s %s %s %s" % [title,country.get("short_name",""),country.get("capital_name",""),country.get("primary_culture",""),seat.get("region",""),aliases.get(tag,"")]
+		var terms := "%s %s %s %s %s %s %s" % [title,country.get("short_name",""),country.get("capital_name",""),seat.get("name",""),country.get("primary_culture",""),seat.get("region",""),aliases.get(tag,"")]
 		if not needle.is_empty() and not terms.to_lower().contains(needle): continue
 		country_list.add_item(title)
 		country_list.set_item_metadata(country_list.item_count - 1, tag)
@@ -193,8 +244,17 @@ func select_nation(tag: String, location := Vector2(-1, -1), focus := true) -> b
 	_show_tradition(tag)
 	play.text = "Play as " + str(catalog.countries[tag].get("short_name", tag))
 	play.disabled = false
+	var listed := false
 	for index in country_list.item_count:
-		if country_list.get_item_metadata(index) == tag: country_list.select(index); break
+		if country_list.get_item_metadata(index) == tag:
+			country_list.select(index)
+			listed = true
+			break
+	# Clicking land outside the filtered results must not leave the old realm
+	# apparently selected in the dropdown.
+	if not listed:
+		country_search.clear()
+		_filter_countries("")
 	map.queue_redraw()
 	return true
 
@@ -208,6 +268,16 @@ func _show_tradition(tag:String) -> void:
 
 func _mode(value: String) -> void:
 	if value not in MODES: return
+	for key: String in _mode_buttons:
+		var tab: Button = _mode_buttons[key]
+		tab.set_pressed_no_signal(key == value)
+		if key == value:
+			tab.add_theme_stylebox_override("pressed", EconomyStyle.make_theme().get_stylebox("normal", "EconomyGoldButton"))
+			tab.add_theme_color_override("font_pressed_color", Color("#261a09"))
+		else:
+			tab.remove_theme_stylebox_override("pressed")
+			tab.remove_theme_color_override("font_pressed_color")
+	if mode == value and texture != null: return
 	mode = value
 	texture = null
 	if not preview.is_empty():
@@ -217,6 +287,8 @@ func _mode(value: String) -> void:
 			if atlas_labels: image.generate_mipmaps()
 			texture = ImageTexture.create_from_image(image)
 	if is_instance_valid(preview_notice): preview_notice.visible = texture == null or picks == null
+	for control in _zoom_controls: control.disabled = texture == null
+	region_selector.disabled = texture == null
 	if is_instance_valid(map): map.queue_redraw()
 
 func _focus_region(bounds: Array) -> void:
@@ -261,6 +333,7 @@ func zoom_at(position: Vector2, factor: float) -> void:
 	map.queue_redraw()
 
 func _draw_map() -> void:
+	_zoom_display.text = "%.0f%%" % (zoom * 100.) if texture != null else "—"
 	map.draw_rect(Rect2(Vector2.ZERO, map.size), Color("#193443"))
 	if texture != null: map.draw_texture_rect(texture, map_rect(), false)
 	if atlas_labels and zoom >= PROVINCE_ZOOM:
@@ -275,11 +348,13 @@ func _draw_map() -> void:
 		if province_borders != null: map.draw_texture_rect(province_borders, map_rect(), false)
 	if point.x >= 0 and texture != null:
 		var position := map_rect().position + point * map_rect().size
-		map.draw_circle(position, 5, Color("#f2d472"),true,-1.0,atlas_labels!=null)
-		map.draw_arc(position, 7, 0, TAU, 24, Color.WHITE, 2, true)
+		map.draw_circle(position, 9, Color("#111c23"), true, -1.0, true)
+		map.draw_circle(position, 5, Color("#ffcd59"), true, -1.0, true)
+		map.draw_arc(position, 8, 0, TAU, 32, Color.WHITE, 1.5, true)
 	if atlas_labels and texture != null:
 		_layout_labels()
 		atlas_labels.draw(map, selected)
+	map.draw_rect(Rect2(Vector2.ZERO, map.size).grow(-1), Color("#bd9a5c"), false, 2.)
 
 func _layout_labels() -> void:
 	_label_map_rect = map_rect()

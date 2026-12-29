@@ -75,7 +75,7 @@ struct Row {
     std::string_view id,owner,controller;
     const json* modifiers=nullptr;
     long long population=0;
-    double base=0.,local=0.,x=0.,y=0.,courts=0.,dev=0.;
+    double base=0.,local=0.,x=0.,y=0.,courts=0.,dev=0.,penalty=0.;
     bool habitable=false,eligible=false;
 };
 inline std::vector<Row> collect(json& w,bool census,bool daily_tick) {
@@ -90,15 +90,16 @@ inline std::vector<Row> collect(json& w,bool census,bool daily_tick) {
         for(auto i=begin;i<end;++i){
             auto& row=rows[i];
             auto& p=*row.province;
-            if(daily_tick && (text_view(p,"controller",text_view(p,"owner"))!=text_view(p,"owner") || !obj(p,"cores").contains(std::string(text_view(p,"owner")))))p["authority_day"]=today;
+            row.owner=text_view(p,"owner");
+            row.controller=text_view(p,"controller",row.owner);
+            if(daily_tick && (row.controller!=row.owner || !obj(p,"cores").contains(row.owner)))p["authority_day"]=today;
             row.habitable=p.value("habitable",false);
             if(!row.habitable)continue;
-            row.owner=text_view(p,"owner");
             row.eligible=!p.value("water",false)&&!p.value("impassable",false);
             if(!row.eligible)continue;
             if(census&&row.owner!="Neutral")
                 row.population=p.value("urban",0LL)+p.value("rural",0LL);
-            row.controller=text_view(p,"controller",row.owner);
+            row.penalty=num(p,"identity_authority_penalty");
             row.base=num(p,"base_authority",100);
             row.local=num(p,"authority_local_modifier");
             row.x=num(p,"x");row.y=num(p,"y");
@@ -259,22 +260,25 @@ inline void daily_loans(json& w);
 // Each province contributes to one signature in its original sorted order.
 // On day ticks derive the active countries, population and recovery changes
 // in this same traversal. Standalone refreshes must not advance any timers.
-inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive){
+inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive,std::vector<std::string>* player_land=nullptr){
     const int today = day(w);
     const auto rows=authority_detail::collect(w,true,daily_tick);
+    const auto player=text_view(w,"player_tag");
+    if(player_land)player_land->clear();
     std::size_t signature=0;
     std::map<std::string_view,long long> residents;
     auto mix=[&](std::size_t value){signature^=value+0x9e3779b9+(signature<<6)+(signature>>2);};
     auto word=[&](std::string_view value){mix(std::hash<std::string_view>{}(value));};
     auto scalar=[&](double value){mix(std::hash<double>{}(value));};
     for(const auto& row:rows){
+        if(player_land && player==row.owner)player_land->emplace_back(row.id);
         if(!row.habitable)continue;
         // Victory counts all habitable land. Its test intentionally precedes
         // finance's additional water and impassable exclusions.
         if(row.owner!="Neutral")residents[row.owner]+=row.population;
         if(!row.eligible)continue;
         word(row.id);word(row.owner);word(row.controller);
-        scalar(num(*row.province,"identity_authority_penalty"));scalar(row.base);scalar(row.local);scalar(row.x);scalar(row.y);scalar(row.courts);scalar(row.dev);
+        scalar(row.penalty);scalar(row.base);scalar(row.local);scalar(row.x);scalar(row.y);scalar(row.courts);scalar(row.dev);
         if(row.modifiers)for(const auto& m:*row.modifiers){
             const double expiry=num(m,"expires_day");
             if(expiry>today){scalar(num(m,"amount"));scalar(expiry);}
@@ -291,7 +295,7 @@ inline void refresh_inputs(json& w,bool daily_tick,std::set<std::string>* alive)
     if(!receipt.contains("authority_signature")||receipt["authority_signature"]!=signature){authority_detail::refresh(w,rows);receipt["authority_signature"]=signature;}
 }
 inline void refresh_if_needed(json& w){refresh_inputs(w,false,nullptr);}
-inline void daily_and_refresh(json& w,std::set<std::string>* alive=nullptr){refresh_inputs(w,true,alive);}
+inline void daily_and_refresh(json& w,std::set<std::string>* alive=nullptr,std::vector<std::string>* player_land=nullptr){refresh_inputs(w,true,alive,player_land);}
 
 inline json borrow(json& w,const std::string& tag){
     auto& c=w["countries"][tag];if(num(c,"bankrupt_until",-1)>day(w))return result(false,"Credit is closed during bankruptcy.");

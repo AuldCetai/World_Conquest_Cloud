@@ -1,3 +1,12 @@
+v293 | 29 December 2026 | Not-main integration
+-Merged upstream db1087b9 with the selected local/native/UI behavior.
+-Upstream buildings, army command art and events; local World Event frame,
+ Mandate dashboard, 3+3 advisor pools, impressment and authored map paintings.
+-Removed Impress/Core levy controls from army sidebar; native impressment kept.
+-Included upstream AI scopes, retained rendering, quay life and campaign controls.
+-373 focused checks passed; 9244 data/painting/baked-map paths preserved.
+-UI/native293; geography291 and save envelope unchanged by this merge.
+
 v292 | 29 December 2026 | Not-main local UI
 -Common event/world-event sizing and transparent compact frame edges.
 -Clear command-symbol atlas and distinct imperial chrysanthemum/jade-dragon icons.

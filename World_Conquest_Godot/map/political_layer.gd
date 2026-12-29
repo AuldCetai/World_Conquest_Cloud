@@ -13,6 +13,16 @@ var province_meshes: Dictionary = {}
 var _plain: ShaderMaterial
 var _thematic: ShaderMaterial
 var _occupied := {}
+# The large East Asia chart keeps the original meshes for picking, inspection
+# and single-province highlights. Render the paint in spatial groups instead
+# of submitting a draw call for every visible village on the continent.
+const PAINT_TILE := 1024.0
+const BATCH_MINIMUM := 512
+var _paint_index := {}
+var _paint_image: Image
+var _paint_texture: ImageTexture
+var _paint_material: ShaderMaterial
+var _paint_width := 1
 var _market_colors := {}
 var _faith_colors := {}
 var invalid_parts := 0
@@ -35,6 +45,28 @@ func configure(value: MapData, budget: LoadBudget = null) -> void:
 	_faith_colors.clear()
 	_plain = _make_fill(false)
 	_thematic = _make_fill(true)
+	_paint_index.clear()
+	_paint_image = null
+	_paint_material = null
+	_paint_texture = null
+	var tiles := {}
+	var details: Node2D
+	if _natural() and data.packed_triangles.size() >= BATCH_MINIMUM:
+		_paint_width = 1
+		while _paint_width * _paint_width < data.province_ids.size():
+			_paint_width *= 2
+		# The lower half stores controller colours. Transparent means no
+		# occupation; paint and hatching always update in the same upload.
+		_paint_image = Image.create_empty(_paint_width, _paint_width*2, false, Image.FORMAT_RGBA8)
+		_paint_image.fill(Color.TRANSPARENT)
+		_paint_texture = ImageTexture.create_from_image(_paint_image)
+		_paint_material = _plain.duplicate()
+		_paint_material.set_shader_parameter("tiled_paint", true)
+		_paint_material.set_shader_parameter("province_palette", _paint_texture)
+		details = Node2D.new()
+		details.name = "ProvinceDetails"
+		details.visible = false
+		add_child(details)
 	data.meshes.clear()
 	invalid_parts = 0
 	for index in range(data.province_ids.size()):
@@ -65,12 +97,46 @@ func configure(value: MapData, budget: LoadBudget = null) -> void:
 		item.mesh = mesh
 		item.set_meta("province_id", id)
 		item.material = _plain
-		add_child(item)
+		if details != null and data.packed_triangles.has(id) and data.centers.has(id):
+			details.add_child(item)
+			var tile := Vector2i((Vector2(data.centers[id]) / PAINT_TILE).floor())
+			if not tiles.has(tile): tiles[tile] = []
+			tiles[tile].append(id)
+			_paint_index[id] = Vector2i(index % _paint_width, index / _paint_width)
+		else:
+			add_child(item)
 		province_meshes[id] = item
+	for tile: Vector2i in tiles:
+		if budget != null:
+			await budget.yield_if_needed(get_tree())
+			if budget.cancelled: return
+		_add_paint_tile(tiles[tile])
 	# Uploaded meshes serve fills, highlights and fog. Release the transient
 	# binary triangle arrays rather than retaining a second CPU geometry copy.
 	data.packed_triangles.clear()
 	await refresh(PackedStringArray(), budget)
+
+func _add_paint_tile(ids: Array) -> void:
+	var vertices := PackedVector2Array()
+	var coords := PackedVector2Array()
+	var block := PackedVector2Array()
+	var dimensions := Vector2(_paint_width, _paint_width * 2)
+	for id: String in ids:
+		var points: PackedVector2Array = data.packed_triangles[id]
+		vertices.append_array(points)
+		block.resize(points.size())
+		block.fill((Vector2(_paint_index[id]) + Vector2(0.5, 0.5)) / dimensions)
+		coords.append_array(block)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = coords
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	var item := MeshInstance2D.new()
+	item.mesh = mesh
+	item.material = _paint_material
+	add_child(item)
 
 func _json_mesh(id: String) -> ArrayMesh:
 	var vertices := PackedVector3Array()
@@ -132,6 +198,10 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 	var natural := _natural()
 	var targets: Variant = province_meshes if changed_ids.is_empty() else changed_ids
 	var index := 0
+	var palette_dirty := false
+	if _paint_material != null:
+		_paint_material.set_shader_parameter("natural_political", not thematic)
+		_paint_material.set_shader_parameter("relief_strength", 0.0 if thematic else 0.78)
 	for id: String in targets:
 		if budget != null:
 			if index % 64 == 0:
@@ -144,6 +214,7 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 		var item: MeshInstance2D = province_meshes[id]
 		var material := _thematic
 		var color: Color
+		var occupier := Color.TRANSPARENT
 		if thematic:
 			color = _color_for_mode(id)
 			color.a = 1.0
@@ -162,8 +233,16 @@ func refresh(changed_ids: PackedStringArray = PackedStringArray(), budget: LoadB
 				var tint := data.country_color(control)
 				tint.a = color.a
 				material = _occupation(tint)
+				occupier = tint
+		if _paint_index.has(id):
+			var pixel: Vector2i = _paint_index[id]
+			_paint_image.set_pixelv(pixel, color)
+			_paint_image.set_pixel(pixel.x, pixel.y + _paint_width, occupier)
+			palette_dirty = true
 		if item.modulate != color: item.modulate = color
 		if item.material != material: item.material = material
+	if palette_dirty:
+		_paint_texture.update(_paint_image)
 
 
 func _catalog_colors(path: String) -> Dictionary:

@@ -1,0 +1,48 @@
+PROJECT SENGOKU v293 - upstream/local integration
+29 December 2026 | Not-main
+
+Merge inputs
+ Local checkpoint: 0df9495a (v290-v292, explicitly preserved before merge).
+ Upstream: db1087b9 (c61e080e and db1087b9), 91 changed paths.
+ 79 upstream paths are unchanged from upstream; 12 contain the requested local
+ presentation/mechanics or the combined rebuilt native binary. Selection ledger:
+ reports/v293_merge_selection.json.
+
+Requested choices
+ Buildings/road tile: upstream counters, construction days and resource overlay.
+ Events: upstream content/layout/playback; local transparent World Event frame.
+ Army commands: upstream art and controls. No Impress/Core levy sidebar buttons.
+ Mandate: local painted dashboard, reform progression and tributary list.
+ Advisors: local candidate-only search, Release, separate 3 candidates/3 employees.
+ Impressment: local Area-wide population refill, cooldown/production/opinion rules;
+ native action, saves and AI remain, no replacement sidebar button was added.
+ Map paintings/setup: local, including Three Guards 52->68 and northern army art.
+ All other upstream additions retained: scoped AI planning/caches, retained map
+ rendering, quay workers/shipping, command/shortcut/order completion interfaces,
+ society/war/siege controls and selector changes.
+
+Validation
+ Native DLL rebuilt with LLVM-MinGW, C++20/O2/static; ping revision293.
+ Focused native: impressment44, advisors30, AI planning169 - all passed.
+ Godot asset import: exit0, no script parse/compile failures.
+ Real Compatibility-renderer GUI: combined43, harbor29, shortcuts28, order watch19
+ - all passed, each process exit0. Python scenery tests11 passed.
+ Total373 focused checks; no failed acceptance checks.
+ Screenshots: reports/v293_{army_sidebar,buildings,building_states_fixture,
+ council,event,world_event,world_event_small,mandate}.png. Inspected World Event
+ and Mandate screenshots. Event bounds checked after actual canvas stretch at
+ 1400x900 and 800x600, including transparent World Event corners.
+ Local setup/painting preservation:9244 tracked data/asset/baked-map paths,
+ zero changed indexed contents relative to checkpoint0df9495a.
+ Current campaign8059 locations=7905land+154water; setup/admin revision291.
+ Native save envelope remains world-conquest-godot-1. No new geography/schema in
+ v293; earlier-than-291 geography still requires a new campaign.
+
+Limits/environment
+ GUI ran on Intel Iris Xe/OpenGL Compatibility, isolated user-data directories.
+ These are correctness probes, not whole-game frame/turn or GT510 benchmarks.
+ Godot's pre-existing Windows root-certificate-store warning remains; no TLS
+ configuration was changed. Upstream files retain six harmless trailing blank
+ lines reported by diff --check; no merge conflict markers remain.
+ Unrelated local license edits, generated untracked UIDs, local checkpoints,
+ Legacy and historical archives were excluded from upload.

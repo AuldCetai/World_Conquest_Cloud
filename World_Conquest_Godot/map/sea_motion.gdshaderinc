@@ -8,6 +8,7 @@ float glint_band(float phase, float width, float footprint) {
 
 // Japan now has one weather pass over both water and land, at every zoom.
 uniform bool ambient_clouds = true;
+uniform bool wave_motion = true;
 // The low-frequency field moves with the wind, independent of the camera.
 // Integer-period velocities meet again at Godot's hourly TIME rollover.
 float vapour(vec2 p, float hour) {
@@ -39,12 +40,20 @@ vec4 wave_paint(vec2 p, float hour) {
 	// Glancing sun on a few small facets, broken up by capillary ripples.
 	float rim = glint_band(roller+.079,.013,width)*smoothstep(.06,.29,wind.g+.18*sea.g)*sharpness;
 	float tiny = glint_band(cap*2.+wind.r*.75,.032,2.*cap_width)*smoothstep(.14,.37,wind.g+wind.r*.55)*chop;
-	float sun = clamp(.31*foam + .37*spark + .25*rim + .36*tiny,0.,.75);
+	// A second crossing pattern catches the low sun in broken, wind-
+	// driven patches. Reuse the three existing samples; never attach
+	// highlights to screen coordinates, even outside the original chart.
+	float crosswind = .145*w.x+.58*w.y+1.23*sea.r+.9*wind.g-291.*hour;
+	float facets = glint_band(crosswind,.063,max(fwidth(crosswind),.035));
+	float gust = smoothstep(-.085,.30,drift.r-.5*drift.g+.41*sea.g);
+	float fleck = facets * gust * smoothstep(.04,.26,wind.r+.52*sea.g) * chop;
+	float gold = (.197+.74*tiny+.46*spark+.29*rim)*fleck;
+	float sun = clamp(.30*foam + .32*spark + .205*rim + .33*tiny + gold,0.,.82);
 	float trough = (1.-body)*(.075+.040*swell)*sharpness;
 	float blue = (.022+.072*body+.065*sea.g+.06*drift.g)*sharpness;
 	vec3 shade = vec3(.034,.180,.257);
 	vec3 jade = vec3(.468,.837,.817);
-	vec3 flash = mix(vec3(.78,.952,.93),vec3(1.,.945,.755),smoothstep(.05,.46,spark+tiny));
+	vec3 flash = mix(vec3(.78,.952,.93),vec3(1.,.93,.72),smoothstep(.035,.38,spark+tiny+4.*gold));
 	float a = trough+max(.0,blue)+sun;
 	return vec4((shade*trough+jade*max(0.,blue)+flash*sun)/max(.0001,a),a);
 }
@@ -52,6 +61,7 @@ vec4 wave_paint(vec2 p, float hour) {
 // UV.x is signed shore distance in map units. White caps run towards
 // shore and dissipate over static rocks without moving the actual coast.
 vec4 shore_break(float depth, vec2 p, vec4 profile, float hour) {
+	if (!wave_motion) return vec4(0.);
 	float active_foam = (1.-smoothstep(.015,.39,profile.b)) * smoothstep(3.5,9.,view_zoom);
 	float reach = max(.01,profile.g*8.);
 	float fade = smoothstep(.16,.36,depth)*(1.-smoothstep(reach*.49,reach*.94,depth));
@@ -77,7 +87,11 @@ vec4 sea_and_sky(vec2 p, float hour, float camera_scale, float sea, float shore,
 	float cloud_lod = 1.0 - smoothstep(0.80, 1.85, camera_scale);
 	vec3 rgb = vec3(0.64, 0.83, 0.82);
 	float alpha = 0.0;
-	if (sea > 0.001) {
+	if (!wave_motion) {
+		// Hold the average cool tint while skipping all time-varying detail.
+		rgb = mix(rgb,vec3(.266,.594,.615),smoothstep(2.5,6.,camera_scale));
+		alpha = sea * mix(.033,.115,smoothstep(2.5,6.,camera_scale));
+	} else if (sea > 0.001) {
 		float painterly = painted_waves ? smoothstep(2.5,6.0,camera_scale) : 0.;
 		if (painterly < 1.) {
 			// Wind blows in the same easterly direction as the cloud field.

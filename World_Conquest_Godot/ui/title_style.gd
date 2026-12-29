@@ -43,6 +43,9 @@ static func make() -> Theme:
 	t.set_stylebox("panel","TooltipPanel",plate("#0a1915","#ac955d",1,8))
 	t.set_color("font_color","TooltipLabel",IVORY)
 	t.set_font_size("font_size","TooltipLabel",16)
+	preload("res://ui/imperial_controls.gd").details(t)
+	preload("res://ui/imperial_controls.gd").window(t)
+	preload("res://ui/imperial_controls.gd").lists(t)
 	return t
 
 static func label(parent: Node, title: String, px: int = 18, ink: Color = IVORY, heading: bool = false) -> Label:

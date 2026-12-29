@@ -156,8 +156,14 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
 inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"demand_maps",false},{"take_mandate",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
 inline json peace_subject_candidates(const json& w,const std::string& payer){
     using namespace peace_detail;json out=json::object();
+    std::set<std::string> candidates;
+    for(const auto& [tag,s]:subjects(w).items())if(str(s,"overlord")==payer)candidates.insert(tag);
+    if(candidates.empty())return out;
     std::map<std::string,double> development_by_owner;
-    for(const auto& p:object(w,"provinces"))if(land(p))development_by_owner[str(p,"owner")]+=development(p);
+    for(const auto& p:object(w,"provinces")){
+        const auto& tag=province_owner(p);
+        if(candidates.count(tag) && land(p))development_by_owner[tag]+=development(p);
+    }
     for(const auto& [tag,s]:subjects(w).items())if(str(s,"overlord")==payer&&development_by_owner.count(tag))
         out[tag]={{"cost",money(std::clamp(development_by_owner[tag]*2.,10.,90.))},{"development",money(development_by_owner[tag])}};
     return out;
@@ -197,7 +203,7 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
             }
             bool unique_subjects=false;const auto released=strings(terms.value("release_subjects",json::array()),unique_subjects);
             if(!unique_subjects)return failed("Duplicate or invalid subject release.");
-            const auto candidates=peace_subject_candidates(w,payer);costs[payer]["release_subjects"]=json::object();
+            const auto candidates=released.empty()?json::object():peace_subject_candidates(w,payer);costs[payer]["release_subjects"]=json::object();
             for(const auto& subject:released){if(subject==recipient||!candidates.contains(subject))return failed("Only a current direct subject of the payer may be released.");const double cost=real(candidates[subject],"cost");costs[payer]["release_subjects"][subject]=cost;value+=cost;}
             values[payer]=money(value);
         }
@@ -277,7 +283,19 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
             event(staged,recipient+" received the Mandate of Heaven; imperial reforms reset, Mandate 75.");
         }
         state_finance::refresh_authority(staged);
-        for(auto& c:staged["countries"].items()){c.value()["monthly_army_upkeep"]=military_monthly_upkeep(staged,c.key());const auto cap=limits(staged,c.key());c.value()["manpower_capacity"]=cap.first;c.value()["manpower_daily"]=cap.second;c.value()["army_capacity"]=force_capacity(staged,c.key());}
+        // A peace can move both provinces and armies. Build one fresh census
+        // after all transfers instead of scanning the map twice per realm.
+        const ProvinceOwners realms(staged.at("provinces"));
+        const auto upkeep=military_detail::upkeep_by_owner(staged);
+        for(auto& [tag,c]:staged["countries"].items()){
+            const auto& owned=realms.owned(tag);
+            const auto cost=upkeep.find(tag);
+            c["monthly_army_upkeep"]=cost==upkeep.end()?0.:std::ceil(cost->second-1e-9);
+            const auto cap=limits(staged,tag,&owned);
+            c["manpower_capacity"]=cap.first;
+            c["manpower_daily"]=cap.second;
+            c["army_capacity"]=force_capacity(staged,tag,&owned);
+        }
         event(staged,"Peace between "+a+" and "+b+": "+str(preview,"explanation"));w=std::move(staged);auto out=result(true,"Peace settlement committed.");out["preview"]=preview;out["ended_wars"]=ended;return out;
     }catch(const std::exception& e){return failed(std::string("Peace settlement was not applied: ")+e.what());}
 }

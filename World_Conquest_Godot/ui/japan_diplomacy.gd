@@ -540,6 +540,23 @@ func _refresh_quotes(data: Dictionary) -> bool:
 	_last = data
 	return true
 
+static func _access_terms(relation: Dictionary, viewer: String, other: String, today: int) -> PackedStringArray:
+	# Pre-v287 saves store one mutual deadline. A newer grant extends only
+	# the beneficiary's right to cross, including the final day.
+	var mutual := int(relation.get("access_until", -1))
+	var grants = relation.get("access_grants", {})
+	if not grants is Dictionary:
+		grants = {}
+	var ours := maxi(mutual, int(grants.get(viewer, -1))) - today + 1
+	var theirs := maxi(mutual, int(grants.get(other, -1))) - today + 1
+	var terms := PackedStringArray()
+	if ours > 0 and ours == theirs:
+		terms.append("Mutual access  %d d" % ours)
+	else:
+		if ours > 0: terms.append("Our access  %d d" % ours)
+		if theirs > 0: terms.append("Their access  %d d" % theirs)
+	return terms
+
 func refresh() -> void:
 	if not is_inside_tree() or is_queued_for_deletion() or app.state.is_empty() or app._advancing: return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and not _last.is_empty():
@@ -564,7 +581,8 @@ func refresh() -> void:
 	if data.shogun == target: terms.append("Shogun of Japan")
 	if not ours:
 		if app.state.player_tag in data.allies: terms.append("Allied")
-		for term: String in ["non_aggression","access","truce"]:
+		terms.append_array(_access_terms(data.relation, app.state.player_tag, target, int(app.state.day)))
+		for term: String in ["non_aggression","truce"]:
 			var days := int(data.relation.get(term+"_until",-1))-int(app.state.day)+1
 			if days>0: terms.append("%s  %d d" % [term.capitalize(),days])
 		var months := int(data.relation.get("jp_ties_until",0)) - (int(app.state.date.year)-1400)*12 - int(app.state.date.month)

@@ -37,7 +37,12 @@ var updates := 0
 # Only the presentation texture is staged. Keep the last complete texture on
 # screen while the next weather field is being built over several frames.
 const STATIONS_PER_FRAME := 768
-const PIXELS_PER_FRAME := 8192
+const PIXELS_PER_FRAME := 4096
+# Each station contributes to at most four pixels. Keep their static
+# footprints in a compact list. Most of the chart is empty sea or margin.
+var _sample_pixels := PackedInt32Array()
+var _station_slots := PackedInt32Array()
+var _influence := PackedFloat32Array()
 var _weights := PackedVector3Array()
 var _pixels := PackedByteArray()
 var _station_index := 0
@@ -82,6 +87,11 @@ static func _lighting() -> ImageTexture:
 func setup(data, active: bool) -> void:
 	name = "WeatherFronts"
 	_view_style = -1
+	_stations.clear()
+	_sample_pixels.clear()
+	_station_slots.clear()
+	_influence.clear()
+	_weights.clear()
 	_area = Rect2()
 	_chart = data.world_rect
 	_sky = _chart
@@ -161,18 +171,44 @@ func apply_snapshot(state: Dictionary) -> void:
 	_blend = 1.
 	if visible: _refresh_climate()
 
+func _prepare_sampling() -> void:
+	# Slot 0 absorbs clipped samples and is never published. Keeping four
+	# slots per station avoids branches in the monthly accumulation loop.
+	var slots := PackedInt32Array()
+	slots.resize(_grid.x * _grid.y)
+	_sample_pixels = PackedInt32Array([0])
+	_station_slots.resize(4 * _stations.size())
+	_influence.resize(_station_slots.size())
+	for i in _stations.size():
+		var pt := _stations[i]
+		var cell := Vector2i(pt.floor())
+		for dy in 2:
+			for dx in 2:
+				var at := cell + Vector2i(dx,dy)
+				if at.x < 0 or at.y < 0 or at.x >= _grid.x or at.y >= _grid.y: continue
+				var weight := (1.-absf(pt.x-at.x)) * (1.-absf(pt.y-at.y))
+				if weight == 0.: continue
+				var pixel := at.y * _grid.x + at.x
+				if slots[pixel] == 0:
+					slots[pixel] = _sample_pixels.size()
+					_sample_pixels.append(3 * pixel)
+				var j := i * 4 + dy * 2 + dx
+				_station_slots[j] = slots[pixel]
+				_influence[j] = weight
+
 func _refresh_climate(sliced := false) -> void:
 	# Restart if visibility or the month changed mid-build. In particular,
 	# never publish observations collected before a fog-of-war change.
 	if not sliced or _weights.is_empty() or _codes != _pending or _season_month != _month:
 		_codes = _pending
 		_season_month = _month
+		if _sample_pixels.is_empty() and _codes.length() == _stations.size(): _prepare_sampling()
 		_weights = PackedVector3Array()
-		_weights.resize(_grid.x * _grid.y)
+		_weights.resize(_sample_pixels.size())
 		_pixels = PackedByteArray()
-		_pixels.resize(_weights.size() * 3)
+		_pixels.resize(_grid.x * _grid.y * 3)
 		_station_index = 0
-		_pixel_index = 0
+		_pixel_index = 1
 	if _codes.length() == _stations.size() and _station_index < _stations.size():
 		var until := mini(_stations.size(), _station_index + STATIONS_PER_FRAME) if sliced else _stations.size()
 		for i in range(_station_index, until):
@@ -180,14 +216,11 @@ func _refresh_climate(sliced := false) -> void:
 			if code<0 or code>=CONDITIONS.size(): continue
 			var climate: Vector2 = CONDITIONS[code]
 			var v := Vector3(climate.x,climate.y,1.)
-			var pt := _stations[i]
-			var cell := Vector2i(pt.floor())
-			for dy in 2:
-				for dx in 2:
-					var at := cell+Vector2i(dx,dy)
-					if at.x<0 or at.y<0 or at.x>=_grid.x or at.y>=_grid.y: continue
-					var weight := (1.-absf(pt.x-at.x))*(1.-absf(pt.y-at.y))
-					_weights[at.y*_grid.x+at.x] += v*weight
+			var j := 4 * i
+			_weights[_station_slots[j]] += v * _influence[j]
+			_weights[_station_slots[j+1]] += v * _influence[j+1]
+			_weights[_station_slots[j+2]] += v * _influence[j+2]
+			_weights[_station_slots[j+3]] += v * _influence[j+3]
 		_station_index = until
 		if _station_index < _stations.size(): return
 	var limit := mini(_weights.size(), _pixel_index + PIXELS_PER_FRAME) if sliced else _weights.size()
@@ -195,9 +228,10 @@ func _refresh_climate(sliced := false) -> void:
 		var w := _weights[i]
 		if w.z==0.: continue
 		var amount := minf(1.,w.z*2.0)
-		_pixels[i*3] = roundi(255.*amount*w.x/w.z)
-		_pixels[i*3+1] = roundi(255.*amount*w.y/w.z)
-		_pixels[i*3+2] = roundi(255.*amount)
+		var offset := _sample_pixels[i]
+		_pixels[offset] = roundi(255.*amount*w.x/w.z)
+		_pixels[offset+1] = roundi(255.*amount*w.y/w.z)
+		_pixels[offset+2] = roundi(255.*amount)
 	_pixel_index = limit
 	if _pixel_index < _weights.size(): return
 	var tex := ImageTexture.create_from_image(Image.create_from_data(_grid.x,_grid.y,false,Image.FORMAT_RGB8,_pixels))

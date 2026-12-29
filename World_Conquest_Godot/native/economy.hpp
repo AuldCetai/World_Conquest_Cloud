@@ -1274,7 +1274,7 @@ inline std::string construction_removal_blocker(const json& world,const std::str
 }
 
 inline json construction_previews(const json& world,const json& config,const json& province,const std::string& id,
-    const std::string& tag,const json& construction_rules) {
+    const std::string& tag,const json& construction_rules,const std::vector<std::string>* holdings=nullptr) {
     using namespace economy_detail;
     json previews=json::object();
     json operating_province=province;
@@ -1288,9 +1288,18 @@ inline json construction_previews(const json& world,const json& config,const jso
     const bool japan=str(world,"id","")=="japan_1400";
     const auto& jobs=object(object(world,"building_projects"),id);
     int total_trade=0;
-    if(japan)for(const auto& p:object(world,"provinces"))if(owner(p)==tag){
-        total_trade+=building_trade_pct(p,object(config,"buildings"));
-        if(total_trade>=japan_trade_cap_pct){total_trade=japan_trade_cap_pct;break;}
+    if(japan){
+        const auto& ps=object(world,"provinces");
+        const auto& buildings=object(config,"buildings");
+        auto capped=[&](const json& p){
+            total_trade+=building_trade_pct(p,buildings);
+            if(total_trade<japan_trade_cap_pct)return false;
+            total_trade=japan_trade_cap_pct;
+            return true;
+        };
+        if(holdings){
+            for(const auto& site:*holdings)if(capped(ps.at(site)))break;
+        }else for(const auto& p:ps)if(owner(p)==tag && capped(p))break;
     }
     for(const auto& [building,spec]:object(config,"buildings").items()){
         const auto level=integer(existing,building);

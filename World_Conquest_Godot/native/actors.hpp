@@ -270,13 +270,25 @@ inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(
  if(array(c,"employed_advisors").size()<3&&num(c,"treasury")>100)for(const auto& id:array(c,"court_people"))if(living(w,id)&&has(w["people"]["records"][id.get<std::string>()]["roles"],"advisor")&&!has(array(c,"employed_advisors"),id)){advisor(w,tag,"employ",id);break;}
  if(num(obj(obj(c,"agent_summary"),"adventurer"),"available")>0&&num(c,"treasury")>200){
   int checked=0;for(const auto& [target,other]:obj(w,"countries").items()){if(++checked>64)break;if(!military_detail::war(w,tag,target)&&military_detail::opinion(w,tag,target)>-50)continue;
+   if(!diplomatic_knows(w,tag,target))continue;
    for(const auto type:{"steal_technology","assassinate_ruler","build_spy_network"})if(block(w,tag,type,target).empty()&&start(w,tag,type,target).value("ok",false))return;
   }
  }
  for(auto it=w["actors"]["tasks"].begin();it!=w["actors"]["tasks"].end();++it)if(text(it.value(),"owner")==tag&&text(it.value(),"type")=="build_spy_network"&&num(obj(c,"spy_networks"),text(it.value(),"target"))>=65){w["actors"]["tasks"].erase(it);refresh(w,tag);break;}
  int reviewed=0;const auto& ps=obj(w,"provinces");auto it=ps.begin();if(!ps.empty())std::advance(it,static_cast<int>(num(w,"day"))%ps.size());
  for(int n=0;n<64&&n<static_cast<int>(ps.size());++n){if(it==ps.end())it=ps.begin();const auto id=it.key();++it;
+  // Eliminate impossible locations before running the full task validator.
+  // Keep the original iteration order, costs and RNG for eligible targets.
+  const auto& p=ps.at(id);
+  const auto& owner=province_owner(p);
+  const bool home=owner==tag;
+  const bool colony=owner=="Neutral";
+  const bool claim=!home && obj(p,"claims").contains(tag);
+  const bool fort=!home && !colony && num(obj(p,"buildings"),"Fort")>0;
+  if(!home && !colony && !claim && !fort)continue;
   for(const auto type:{"lower_unrest","convert","market_attraction","local_supply","infrastructure","improve_claim","undermine_fort","colonize"}){
+   const std::string_view job(type);
+   if(job=="colonize"?!colony:job=="improve_claim"?!claim:job=="undermine_fort"?!fort:!home)continue;
    const auto role=text(rules(w)["tasks"][type],"role");if(num(obj(obj(c,"agent_summary"),role),"available")<=0)continue;
    if(block(w,tag,type,id).empty()&&start(w,tag,type,id).at("ok"))return;
   }

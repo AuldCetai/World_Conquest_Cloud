@@ -1,5 +1,4 @@
 extends Button
-const Status = preload("res://ui/building_status_badge.gd")
 
 const POSITIVE := Color("#b7ec80")
 const NEGATIVE := Color("#ff9386")
@@ -16,26 +15,52 @@ var units: Array = []
 var get_preview: Callable
 var _source_icon: Texture2D
 var _remembered := false
-var _status: Status
+var _resource_shortage := false
 var _availability_stamp: Array = []
+var _level_badge := ""
+var _days_badge := ""
+static var _shortage_box: StyleBoxFlat
+static var _counter_box: StyleBoxFlat
 
 func update_availability(view: Dictionary, category_visible: bool) -> void:
 	var shown: bool = category_visible and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
 	var blocked: bool = not view.get("can_build",false)
-	# level is the NEXT quote, including a queued level; the badge counts only
-	# completed levels. Land-use quotes also expose an explicit built count.
-	var built:=maxi(0,int(view.get("built",int(view.get("level",1))-1-int(view.get("queued",0)))))
-	var limit:=int(view.get("max_level",0))
-	if building in ["Fort","Academy"]:limit=1
-	var capped: bool=built>0 and (limit>0 or view.has("landform")) and built>=limit
-	var stamp := [shown,blocked,built,capped]
+	var short: bool = view.get("availability","") == "resources"
+	var queued := int(view.get("queued",0))
+	var level := int(view.get("built", int(view.get("level",1))-1-queued))
+	var remaining := maxi(0, int(view.get("days_left",view.get("days",0))))
+	var stamp := [shown,blocked,short,level,queued,remaining if queued>0 else 0]
 	if stamp==_availability_stamp: return
 	_availability_stamp=stamp
 	visible=shown
 	disabled=blocked
-	if _status==null:
-		_status=Status.new();add_child(_status)
-	_status.set_state(built,blocked,capped)
+	_resource_shortage=short
+	_level_badge=str(level) if level>0 else ""
+	_days_badge=str(remaining)+"d" if queued>0 else ""
+	accessibility_name=building+(" · %d built"%level if level>0 else "")+(" · %d construction days remaining"%remaining if queued else "")
+	queue_redraw()
+
+func _draw() -> void:
+	if _resource_shortage:
+		if _shortage_box == null:
+			_shortage_box = StyleBoxFlat.new()
+			_shortage_box.bg_color=Color(1,.26,.25,.20)
+			_shortage_box.set_corner_radius_all(4)
+		draw_style_box(_shortage_box,Rect2(Vector2.ZERO,size))
+	if _level_badge.is_empty() and _days_badge.is_empty(): return
+	if _counter_box == null:
+		_counter_box = preload("res://ui/imperial_controls.gd").plate("10232aef", "876e41", 0, 3)
+	if not _level_badge.is_empty(): _badge(_level_badge, true)
+	if not _days_badge.is_empty(): _badge(_days_badge, false)
+
+func _badge(caption: String, left: bool) -> void:
+	var font := get_theme_font("font")
+	var pixels := 11 if caption.length() > 3 else 12
+	var width := ceilf(font.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x) + 6
+	var position := Vector2(3 if left else size.x-width-3,4)
+	draw_style_box(_counter_box, Rect2(position,Vector2(width,17)))
+	draw_string(font,position+Vector2(3,13),caption,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels,
+		Color("#fff2c8") if left else Color("#ffcf66"))
 
 func set_japan_style(enabled: bool) -> void:
 	if not _remembered:
@@ -113,7 +138,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 	else:
 		_line(panel,level_text)
 	if view.get("queued",0)>0:
-		_line(panel,"One level is under construction. Price shown for the following level.")
+		_line(panel,"Building now · %d days left. Price shown for the next level." % view.get("days_left",view.get("days",0)),Color("#ffd983"))
 	if view.get("base_cost",0)>0 and view.level>1:
 		_line(panel,"Base %.0f gold  ·  Level surcharge +%d%%" % [view.base_cost,5*int(view.level-1)])
 	if building == "Academy":

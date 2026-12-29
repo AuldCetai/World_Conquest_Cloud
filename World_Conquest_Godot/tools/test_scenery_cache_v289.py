@@ -34,6 +34,35 @@ class CacheManifestTests(unittest.TestCase):
         self.assertIn('input', issues[0]['message'])
         self.assertEqual(issues[0]['repair'], 'Bake roads')
 
+    def test_only_known_json_terminal_eol_can_differ(self):
+        body = b'{\n"id":42}'
+        for relative in sorted(cache.TERMINAL_EOL_FILES):
+            with self.subTest(file=relative):
+                path = self.root/relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                self.specs['roads']['inputs'] = [relative]
+                for source, checkout in [(b'\r\n', b'\n'), (b'\n', b'\r\n')]:
+                    path.write_bytes(body + source)
+                    cache.refresh(self.root, ('roads',))
+                    path.write_bytes(body + checkout)
+                    self.assertEqual(cache.check(self.root), [])
+                    self.assertEqual(path.read_bytes(), body + checkout)
+                    for changed in (body, body+b'\n\n', body+b'\r\r\n',
+                                    body.replace(b'42', b'43') + checkout,
+                                    body.replace(b'\n', b'\r\n') + checkout):
+                        path.write_bytes(changed)
+                        self.assertEqual([x['group'] for x in cache.check(self.root)], ['roads'])
+
+    def test_unrelated_json_and_binary_hashes_remain_exact(self):
+        for relative in ('data/regions/ryukyu/geometry.json', 'data/regions/ming/roads.bin'):
+            path = self.root/relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'{}\r\n')
+            self.specs['roads']['outputs'] = [relative]
+            cache.refresh(self.root, ('roads',))
+            path.write_bytes(b'{}\n')
+            self.assertEqual([x['group'] for x in cache.check(self.root)], ['roads'])
+
     def test_missing_and_corrupt_outputs_are_reported(self):
         (self.root/'output').unlink()
         (self.root/'other_output').write_text('BAD!', encoding='utf-8')
@@ -69,6 +98,29 @@ class CacheManifestTests(unittest.TestCase):
 
 
 class CurrentSceneryTests(unittest.TestCase):
+    def test_embedded_road_map_hash_accepts_git_eol_only(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            folder = root/cache.BASE
+            folder.mkdir(parents=True)
+            (root/cache.CAMPAIGN).write_bytes(b'{"region_modules":[]}')
+            source = folder/'map.json'
+            source.write_bytes(b'{}\r\n')
+            binary = folder/'road_provinces.bin'
+            binary.write_bytes(b'{}\r\n')
+            info = {'source_sha256': {'map.json': cache.sha(source)},
+                    'binary': (cache.BASE/binary.name).as_posix(), 'binary_sha256': cache.sha(binary)}
+            (folder/'road_provinces.json').write_text(json.dumps(info), encoding='utf-8')
+            source.write_bytes(b'{}\n')
+            cache.verify_embedded(root, 'japan_roads')
+            source.write_bytes(b'[]\n')
+            with self.assertRaisesRegex(ValueError, 'Stale Japanese road sources'):
+                cache.verify_embedded(root, 'japan_roads')
+            source.write_bytes(b'{}\n')
+            binary.write_bytes(b'{}\n')
+            with self.assertRaisesRegex(ValueError, 'Corrupt Japanese road cache'):
+                cache.verify_embedded(root, 'japan_roads')
+
     def test_current_production_cache_dependencies(self):
         self.assertEqual(cache.check(), [])
         for name in cache.definitions(cache.ROOT):

@@ -31,6 +31,18 @@ const SVG = """<svg xmlns="http://www.w3.org/2000/svg" width="160" height="320" 
 <path d="M32 -3L47 0L32 2Z" fill="#edac53" stroke="#93522a" stroke-width="1"/>
 <circle cx="27" cy="-4" r="1.7" fill="#252329"/>
 </svg>"""
+# The distant flocks and harbor gulls share a single mipmapped painting.
+static var _gull: ImageTexture
+
+static func gull_art() -> ImageTexture:
+	if _gull == null:
+		var im := Image.new()
+		if im.load_svg_from_string(SVG) != OK: push_error("Could not draw gull plumage")
+		im.fix_alpha_edges()
+		im.generate_mipmaps()
+		_gull = ImageTexture.create_from_image(im)
+	return _gull
+
 var _seabirds: MultiMeshInstance2D
 var _shadows: MultiMeshInstance2D
 var _mist: Polygon2D
@@ -75,11 +87,7 @@ func setup(extent: Vector2, ambient: Dictionary = {}) -> void:
 		route[0] = Vector2(row[0][0],row[0][1])
 		_routes.append(route)
 	name = "SeaPassage"
-	var im := Image.new()
-	if im.load_svg_from_string(SVG) != OK: push_error("Could not draw gull plumage")
-	im.fix_alpha_edges()
-	im.generate_mipmaps()
-	var art := ImageTexture.create_from_image(im)
+	var art := gull_art()
 	_birds = MultiMesh.new()
 	_birds.transform_format = MultiMesh.TRANSFORM_2D
 	_birds.use_custom_data = true

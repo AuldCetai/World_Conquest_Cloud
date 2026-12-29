@@ -48,7 +48,11 @@ func verify():
 	app._clear_selection()
 	bar.get_node("build").pressed.emit()
 	await snap("nav-build")
-	check(tabs.current_tab == 1 and app.selected_province == capital and not app._province_inspector._preview.visible, "Build fallback with expanded page")
+	check(tabs.current_tab == 1 and app.selected_province == capital, "Build fallback at the capital")
+	# Building and recruitment pages keep the close control and terrain icons
+	# in a compact header. Their height budget belongs to the scrollable grid.
+	var inspector = app._province_inspector
+	check(inspector._preview.visible and inspector._preview.size.y <= 74 and inspector._page_scrolls.Buildings.size.y >= 260, "Compact building header leaves room for the grid")
 	press(KEY_F6)
 	await snap("nav-recruit")
 	check(tabs.current_tab == 4 and app._province_roster.visible, "Recruitment")

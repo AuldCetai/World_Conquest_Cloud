@@ -22,6 +22,19 @@ func put(path: String, text: String) -> void:
 	file.store_string(text); file.close()
 func hash_text(text: String) -> String:
 	return text.sha256_text()
+func check_terminal_eol() -> void:
+	var validator := Validator.new()
+	var path := "res://data/regions/ryukyu/scenery.json"
+	var text := FileAccess.get_file_as_bytes(path).get_string_from_utf8()
+	var body := text.trim_suffix("\n").trim_suffix("\r")
+	check(validator.matches_hash(path, hash_text(body+"\n")) and validator.matches_hash(path, hash_text(body+"\r\n")), "Known JSON accepts LF and CRLF at EOF")
+	check(validator.file_hash(path) == FileAccess.get_sha256(path), "Raw dependency identity stays byte-exact")
+	check(not validator.matches_hash(path, hash_text(body)) and not validator.matches_hash(path, hash_text(body+"\n\n")), "Missing and additional final newlines are rejected")
+	check(not validator.matches_hash(path, hash_text(body+" \n")), "Changed JSON content is rejected")
+	for name: String in ["other.json", "other.bin"]:
+		put(TEMP+name,"{}\r\n")
+		check(not validator.matches_hash(TEMP+name,hash_text("{}\n")), name+" requires exact bytes")
+		DirAccess.remove_absolute(TEMP+name)
 func _initialize() -> void:
 	root.gui_embed_subwindows = true
 	root.size = Vector2i(1400,900)
@@ -30,6 +43,7 @@ func run() -> void:
 	if DirAccess.dir_exists_absolute(TEMP):
 		printerr("Fixture directory already exists; refusing to overwrite it."); quit(1); return
 	DirAccess.make_dir_recursive_absolute(TEMP)
+	check_terminal_eol()
 	put(TEMP+"source.txt","AAAA"); put(TEMP+"output.txt","BBBB")
 	put(TEMP+"authored.json",JSON.stringify({"region_modules":[]}))
 	var fixture := {"schema":1,"map_id":"japan_1400","authored_map":TEMP+"authored.json","groups":{}}

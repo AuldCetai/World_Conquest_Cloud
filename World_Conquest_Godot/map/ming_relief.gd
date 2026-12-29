@@ -12,6 +12,7 @@ const BUDGET_US := 1550
 const LAND_MODES := ["Political", "Provinces", "Terrain", "Ownership (polygons)"]
 
 var _ink: ShaderMaterial
+var _wave_motion := true
 var _files := {}
 var _clearances: FileAccess
 var _offsets := {}
@@ -228,3 +229,8 @@ func _draw() -> void:
 		elif _atlas.has(sheet):
 			var origin := Vector2.ONE * ATLAS_PAD + Vector2(key - sheet) * 0.5
 			draw_texture_rect_region(_atlas[sheet], target, Rect2(origin, Vector2.ONE * stride * 0.5), Color.WHITE, false, false)
+
+func set_motion_enabled(enabled: bool) -> void:
+	if _wave_motion == enabled or _ink == null: return
+	_wave_motion = enabled
+	_ink.set_shader_parameter("wave_motion", enabled)

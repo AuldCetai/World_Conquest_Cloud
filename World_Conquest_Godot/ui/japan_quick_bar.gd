@@ -54,6 +54,9 @@ func refresh_hints() -> void:
 		var button := get_node(action) as Button
 		var row := button.get_node("Caption") as HBoxContainer
 		var key := row.get_node("Key") as Label
+		var dark_ink := not bool(app.dark_theme) or button.button_pressed
+		row.get_node("Title").add_theme_color_override("font_color",Color("#271f17") if dark_ink else Color("#fff1d2"))
+		key.add_theme_color_override("font_color",Color("#583716") if dark_ink else Color("#edbf70"))
 		var hint := Keys.caption(action)
 		key.text = hint
 		key.visible = app.size.x >= 1400 and hint.length() <= 3

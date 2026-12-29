@@ -16,7 +16,7 @@ func _initialize()->void:
  root.size=Vector2i(1400,900);root.content_scale_size=root.size
  run.call_deferred()
 func run()->void:
- check(Native.invoke("ping").get("port_revision")==285,"Production revision 285")
+ check(int(Native.invoke("ping").get("port_revision", -1)) in [285,286,287],"Supported production revision for v285 controls")
  var app=load("res://ui/Main.tscn").instantiate();root.add_child(app);await frames(25)
  app._show_setup();await frames()
  app._open_nation_picker();await frames(15)

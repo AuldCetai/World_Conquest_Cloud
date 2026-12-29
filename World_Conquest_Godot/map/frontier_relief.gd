@@ -12,6 +12,7 @@ var _river_colors := PackedColorArray()
 var _river_indices := PackedInt32Array()
 var _seasons: Array[ShaderMaterial] = []
 var _shore: ShaderMaterial
+var _wave_motion := true
 var _month := -1
 var sheets := 0
 var channels := 0
@@ -184,3 +185,8 @@ func set_month(month: int) -> void:
 	var winter: float = [1.,1.,.95,.78,.54,.32,.23,.27,.54,.78,.92,1.][_month-1]
 	for ink: ShaderMaterial in _seasons: ink.set_shader_parameter("winter",winter)
 
+
+func set_motion_enabled(enabled: bool) -> void:
+	if _wave_motion == enabled or _shore == null: return
+	_wave_motion = enabled
+	_shore.set_shader_parameter("wave_motion", enabled)

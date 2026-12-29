@@ -240,18 +240,29 @@ inline json split(json& w,const std::string& tag,const std::string& army,const j
 }
 #include "imperial_governance.inc.hpp"
 inline void ai(json& w,const std::string& tag){
-    if(!enabled(w)||tag==text(w,"player_tag")||!owns(w,tag))return;
+    if(!enabled(w)||tag==text(w,"player_tag"))return;
     bool fighting=false;for(const auto& war:obj(obj(w,"military"),"wars"))if(war.value("active",false)&&(text(war,"a")==tag||text(war,"b")==tag))fighting=true;
-    if(!fighting)return;
+    if(!fighting || !owns(w,tag))return;
+    // Only occupied cores with a winning active war can fund a promise.
+    // Scan them at most once per employer, after a real promise offer.
+    std::vector<std::string> eligible;
+    bool assessed=false;
     for(const auto& [id,c]:w["ronin_court"]["companies"].items()){
         const auto q=quote(w,tag,c);
         if(q.value("can_gold",false)&&num(w["countries"][tag],"treasury")>=num(q,"gold")*2+50){hire(w,tag,id,"gold");break;}
         if(!q.value("can_promise",false))continue;
-        for(const auto& [pid,p]:w["provinces"].items()){
-            const auto defeated=text(p,"owner");if(defeated==tag||defeated==text(w,"player_tag")||military_detail::controller(p)!=tag||!core(w,pid,p,text(c,"origin")))continue;
-            const auto& war=obj(obj(obj(w,"military"),"wars"),military_detail::pair(tag,defeated));
-            const double score=num(war,"score")*(text(war,"a")==tag?1.:-1.);
-            if(war.value("active",false)&&score>=80){hire(w,tag,id,"promise");return;}
+        if(!assessed){
+            assessed=true;
+            const auto player=text(w,"player_tag");
+            for(const auto& [pid,p]:w["provinces"].items()){
+                const auto& defeated=province_owner(p);
+                if(defeated==tag||defeated==player||military_detail::controller(p)!=tag)continue;
+                const auto& war=obj(obj(obj(w,"military"),"wars"),military_detail::pair(tag,defeated));
+                if(war.value("active",false)&&num(war,"score")*(text(war,"a")==tag?1.:-1.)>=80)eligible.push_back(pid);
+            }
+        }
+        for(const auto& pid:eligible)if(core(w,pid,w.at("provinces").at(pid),text(c,"origin"))){
+            hire(w,tag,id,"promise");return;
         }
     }
 }

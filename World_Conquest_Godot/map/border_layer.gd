@@ -5,6 +5,14 @@ const STROKE_SHADER = preload("res://map/border_stroke.gdshader")
 const JAPAN_STROKE = preload("res://map/japan_border_stroke.gdshader")
 const COUNTRY_CHUNK_EDGES := 4096
 const PRELOAD_CHECK_EDGES := 2048
+# Only static strokes are grouped spatially. Owner changes still touch
+# precisely the chunks referenced by the shared-edge adjacency table.
+const STROKE_TILE_SIZE := 1024.0
+const STROKE_TILE_MIN := 8192
+# At 24x this is < 0.024 screen pixels. Many shoreline intersections
+# collapse to a point on conversion to float32. Retain the source edges
+# for selection and adjacency; omit just the non-drawing GPU quads.
+const MIN_EDGE_SQUARED := 0.000001
 ## Retained, shared-edge batches. Widths are measured in screen pixels.
 const PROVINCE_WIDTH := 0.80
 const COUNTRY_WIDTH := 1.95
@@ -18,6 +26,7 @@ var data: MapData
 var edges: Array = []
 var packed_edges := PackedFloat32Array()
 var province_edge_indices: Dictionary = {}
+var _province_index := {}
 var _owner_signature := PackedStringArray()
 var _water_signature := PackedByteArray()
 var _country_edge_active := PackedByteArray()
@@ -63,6 +72,9 @@ func segment_count() -> int:
 
 func _build_province_edge_indices(budget: LoadBudget) -> void:
 	province_edge_indices.clear()
+	_province_index.clear()
+	for i in data.province_ids.size():
+		_province_index[data.province_ids[i]] = i
 	if not packed_edges.is_empty():
 		await _build_packed_edge_indices(budget)
 		return
@@ -208,7 +220,7 @@ func patch_owners(ids: PackedStringArray) -> void:
 		return
 	var signature := _owner_signature.duplicate()
 	for id: String in ids:
-		var index := data.province_ids.find(id)
+		var index: int = _province_index.get(id, -1)
 		if index < 0:
 			rebuild()
 			return
@@ -314,12 +326,6 @@ func set_physical_coast(enabled: bool) -> void:
 		_coast_batch.visible = not enabled and not _provinces_only
 
 func _rebuild_country_chunk(chunk: int) -> void:
-	if _country_batches.has(chunk):
-		var previous: MeshInstance2D = _country_batches[chunk]
-		stroke_batches.erase(previous)
-		remove_child(previous)
-		previous.queue_free()
-		_country_batches.erase(chunk)
 	var lines := PackedVector2Array()
 	for index in range(chunk * COUNTRY_CHUNK_EDGES, mini((chunk + 1) * COUNTRY_CHUNK_EDGES, segment_count())):
 		if _country_edge_active[index] == 0:
@@ -332,6 +338,15 @@ func _rebuild_country_chunk(chunk: int) -> void:
 			lines.append(edges[index][0])
 			lines.append(edges[index][1])
 	_country_chunk_lines[chunk] = lines
+	if _country_batches.has(chunk):
+		var previous: MeshInstance2D = _country_batches[chunk]
+		if not lines.is_empty():
+			previous.mesh = await make_stroke_mesh(lines)
+			return
+		stroke_batches.erase(previous)
+		remove_child(previous)
+		previous.queue_free()
+		_country_batches.erase(chunk)
 	var item := await _add_strokes("Countries_%03d" % chunk, lines, Color(0.13, 0.16, 0.17, 0.92), COUNTRY_WIDTH)
 	if item != null:
 		item.visible = not _provinces_only
@@ -387,15 +402,42 @@ func make_stroke_mesh(lines: PackedVector2Array, budget: LoadBudget = null) -> A
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES)
+	if _japan:
+		# Vertex-shader extrusion is screen sized. Pad the unextruded bounds
+		# so that strokes do not pop while panning along tile boundaries.
+		mesh.custom_aabb = mesh.get_aabb().grow(64.0)
 	return mesh
 
 func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width: float, budget: LoadBudget = null) -> MeshInstance2D:
-	var mesh := await make_stroke_mesh(lines, budget)
-	if mesh == null:
-		return null
+	if lines.is_empty(): return null
+	var parts: Array[ArrayMesh] = []
+	if _japan and lines.size() >= STROKE_TILE_MIN * 2 and not label.begins_with("Countries_"):
+		# Keep complete segments. Never split strokes on the cell grid:
+		# adjacent cells only serve as culling bounds for the renderer.
+		var groups := {}
+		for i in range(0, lines.size(), 2):
+			if budget != null and i % (PRELOAD_CHECK_EDGES * 2) == 0:
+				await budget.yield_if_needed(get_tree())
+				if budget.cancelled: return null
+			var a := lines[i]
+			var b := lines[i + 1]
+			if a.distance_squared_to(b) < MIN_EDGE_SQUARED: continue
+			var tile := Vector2i(((a + b) * (0.5 / STROKE_TILE_SIZE)).floor())
+			if not groups.has(tile): groups[tile] = []
+			groups[tile].append(a)
+			groups[tile].append(b)
+		for tile: Vector2i in groups:
+			var part := await make_stroke_mesh(PackedVector2Array(groups[tile]), budget)
+			if part == null: return null
+			parts.append(part)
+	else:
+		var whole := await make_stroke_mesh(lines, budget)
+		if whole != null: parts.append(whole)
+	if parts.is_empty(): return null
 	var material := ShaderMaterial.new()
 	material.shader = JAPAN_STROKE if _japan else STROKE_SHADER
 	if _japan and label.begins_with("Countries_"):
+		material.set_shader_parameter("frontier_chart", data.countries.has("JMNG"))
 		color = Color("#19262bf0")
 		material.set_shader_parameter("rim_color", Color("#ffeaba73"))
 		material.set_shader_parameter("rim_width", 0.95)
@@ -405,6 +447,8 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 	elif _japan and label == "Water" and not data.modules.is_empty() and not data.scenario.get("region_modules",[]).any(func(pack: Dictionary):return pack.id=="seaways"):
 		material.set_shader_parameter("outer_sectors",true)
 		material.set_shader_parameter("world_size",data.map_size)
+	if _japan and label == "Water":
+		material.set_shader_parameter("sea_chart", data.countries.has("JMNG"))
 	material.set_shader_parameter("stroke_color", color)
 	material.set_shader_parameter("stroke_width", width)
 	material.set_shader_parameter("view_zoom", view_zoom)
@@ -415,8 +459,15 @@ func _add_strokes(label: String, lines: PackedVector2Array, color: Color, width:
 		material.set_shader_parameter("land_coverage", _land_coverage)
 		material.set_shader_parameter("world_size", data.map_size)
 		material.set_shader_parameter("clip_inland_water", _physical_coast)
-	item.mesh = mesh
+	item.mesh = parts[0]
 	item.material = material
+	# Visibility and the single material stay under the original layer,
+	# including when the player switches to Borders only.
+	for i in range(1, parts.size()):
+		var tile := MeshInstance2D.new()
+		tile.mesh = parts[i]
+		tile.material = material
+		item.add_child(tile)
 	add_child(item)
 	stroke_batches.append(item)
 	return item

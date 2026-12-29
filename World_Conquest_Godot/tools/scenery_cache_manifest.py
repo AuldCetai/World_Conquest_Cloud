@@ -13,6 +13,12 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = Path('data/regions/scenery_cache_manifest.json')
 CAMPAIGN = Path('data/scenarios/japan_1400/campaign_frontier.json')
 BASE = Path('data/scenarios/japan_1400')
+# Only these v289 Git blobs have a different terminal newline from the builder.
+# Mirror map/scenery_cache_validator.gd and leave all stored hashes byte-exact.
+TERMINAL_EOL_FILES = {
+    (BASE/'polygons_current.json').as_posix(), (BASE/'map.json').as_posix(),
+    (BASE/'harbors.json').as_posix(), 'data/regions/ryukyu/scenery.json',
+}
 
 
 def read(path):
@@ -29,6 +35,30 @@ def local(root, path):
     if relative.is_absolute() or '..' in relative.parts or not target.is_relative_to(root.resolve()):
         raise ValueError(f'Unsafe scenery dependency: {path}')
     return target
+
+
+def matches_hash(root, relative, expected, hashes):
+    target = local(root, relative)
+    if relative not in hashes:
+        hashes[relative] = sha(target) if target.is_file() else ''
+    if not hashes[relative]:
+        return False
+    if hashes[relative] == expected:
+        return True
+    if relative not in TERMINAL_EOL_FILES:
+        return False
+    key = (relative, 'terminal_eol')
+    if key not in hashes:
+        data = target.read_bytes()
+        if len(data) < 2 or not data.endswith(b'\n'):
+            return False
+        crlf = data.endswith(b'\r\n')
+        body = data[:-2] if crlf else data[:-1]
+        if not body or body.endswith((b'\r', b'\n')):
+            return False
+        swapped = body + (b'\n' if crlf else b'\r\n')
+        hashes[key] = hashlib.sha256(swapped).hexdigest()
+    return hashes[key] == expected
 
 
 def definitions(root):
@@ -83,7 +113,9 @@ def verify_embedded(root, name):
             raise ValueError('Stale or corrupt merchant shipping')
     elif name == 'japan_roads':
         info = read(root/BASE/'road_provinces.json')
-        if any(sha(root/BASE/path) != value for path, value in info['source_sha256'].items()):
+        hashes = {}
+        if any(not matches_hash(root, (BASE/path).as_posix(), value, hashes)
+               for path, value in info['source_sha256'].items()):
             raise ValueError('Stale Japanese road sources')
         if sha(local(root, info['binary'])) != info['binary_sha256']:
             raise ValueError('Corrupt Japanese road cache')
@@ -132,10 +164,7 @@ def check(root=ROOT):
             if set(group.get(kind, {})) != set(spec[kind]):
                 result.append({'group': name, 'message': f'Dependency coverage changed: {kind}', 'repair': spec['repair']})
             for file, expected in group.get(kind, {}).items():
-                target = local(root, file)
-                if file not in hashes:
-                    hashes[file] = sha(target) if target.is_file() else ''
-                if hashes[file] != expected:
+                if not matches_hash(root, file, expected, hashes):
                     result.append({'group': name, 'message': f'{kind} changed or missing: {file}', 'repair': spec['repair']})
     return result
 

@@ -147,3 +147,19 @@ v292 presentation and upstream comparison (29 December2026)
  NOT merged. Read reports/GITHUB_COMPARISON_V292.txt before integration: preserve
  local3+3advisor pools, all-army Area impressment and52->68Three Guards setup;
  upstream binary lacks these local native changes. Rebuild combined sources.
+
+
+v293: explicit upstream/local integration
+-User chose upstream building_button, road-builder presentation and army command
+ art. Do not reapply v292 built-cap green overlays or command-symbol atlas to
+ these controls. Current upstream tiles draw built levels and construction days.
+-Events use upstream layout and playback controls; World Events alone retain the
+ local transparent v292 painting. Bounds checks must account for canvas stretch.
+-Local Mandate painting/reforms, Council 3+3 pools, impressment native rules and
+ all authored map/painting files remain. No Impress/Core levy buttons in sidebar.
+-Keep upstream ContactScope, ProvinceOwners, WarReview and player-land cache
+ invalidation together with local mobilization AI and economy-rule argument.
+-Rebuild native DLL from merged source; UI/native revision293, setup/admin291.
+-Merged upstream db1087b9. This supersedes v292's not-yet-merged comparison.
+-Do not omit frontier_life_sites.bin, native/mobilization.hpp or
+ tools/frontier_bridges.py from source/baseline preservation records.

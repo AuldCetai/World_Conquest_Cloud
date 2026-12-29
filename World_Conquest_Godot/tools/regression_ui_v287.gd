@@ -18,6 +18,15 @@ func _initialize()->void:
 	run.call_deferred()
 func run()->void:
 	check(Native.invoke("ping").get("port_revision")==287,"Production native revision 287")
+	var grants := {"access_grants":{"A":99}}
+	var access_panel := preload("res://ui/japan_diplomacy.gd")
+	check(access_panel._access_terms(grants,"A","B",10)==PackedStringArray(["Our access  90 d"]),"Full duration for the beneficiary")
+	check(access_panel._access_terms(grants,"B","A",99)==PackedStringArray(["Their access  1 d"]),"Last day for the granting country")
+	check(access_panel._access_terms(grants,"A","B",100).is_empty(),"Expired passage disappears")
+	check(access_panel._access_terms({"access_until":99},"B","A",99)==PackedStringArray(["Mutual access  1 d"]),"Legacy mutual passage")
+	grants.access_until=101
+	grants.access_grants.B=110
+	check(access_panel._access_terms(grants,"A","B",100)==PackedStringArray(["Our access  2 d","Their access  11 d"]),"Overlapping treaties show both inclusive deadlines")
 	var app=load("res://ui/Main.tscn").instantiate();root.add_child(app);await frames(25)
 	var entry: Dictionary={}
 	for item: Dictionary in app.scenarios:
@@ -46,7 +55,9 @@ func run()->void:
 	emblem.z_index=0;emblem.queue_redraw();await frames()
 	var after:=await shot("v287_capital_sidebar_after.png")
 	check(cap in emblem.drawn_capitals,"Own capital remains a valid visible map marker")
-	check(before.get_pixelv(Vector2i(target))!=after.get_pixelv(Vector2i(target)),"Sidebar covers marker pixels that previously showed through")
+	# The panel lives in canvas coordinates, the capture in physical pixels.
+	var sample := Vector2i(root.get_stretch_transform()*target)
+	check(before.get_pixelv(sample)!=after.get_pixelv(sample),"Sidebar covers marker pixels that previously showed through")
 	check(app._imperial_button.visible,"Emperor's tributary has governing-entity button")
 	var mandate: Dictionary=Native.invoke("mandate_status").get("mandate",{})
 	check(mandate.get("holder")=="JMNG" and not mandate.get("can_reform",true),"Tributary can view Mandate without Emperor-only reform permission")

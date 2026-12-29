@@ -116,7 +116,8 @@ func build(overlay: Control) -> void:
 	var view: Control = overlay.map_view
 	var closeup: bool = Closeup.enabled and view.zoom >= 7.5 and overlay.marches.enabled()
 	var next: Array = [overlay.data.get_instance_id(), view.zoom, overlay.size,
-		overlay.player_tag, overlay.show_armies, closeup]
+		overlay.player_tag, overlay.show_armies, closeup, overlay.show_capitals,
+		overlay.capital_emblems.revision if overlay.capital_emblems != null else 0]
 	if next != _signature:
 		_signature = next
 		_prepare(overlay, view, closeup)
@@ -222,6 +223,14 @@ func _prepare(overlay: Control, view: Control, closeup: bool) -> void:
 		for id: String in ids: protected_cities[id] = true
 	for id: String in protected_cities:
 		_reserved_towns.append(overlay.army_location(id))
+	# A regiment follows the road junction. The capital emblem sits on
+	# the legal centre, which can be several houses away from that road.
+	if overlay.show_capitals and overlay.capital_emblems != null and overlay.marches.enabled():
+		for id: String in overlay.capital_emblems.active_seats():
+			if int(overlay.data.visibility.get(id, 0)) < 2: continue
+			var seat: Vector2 = overlay._point(id)
+			if not protected_cities.has(id) or seat.distance_squared_to(overlay.army_location(id)) > 1.0:
+				_reserved_towns.append(seat)
 	_placement_order.assign(records)
 	for record: Dictionary in records:
 		var detailed: bool = record.friendly or bool(record.army.get("known_strength", false))

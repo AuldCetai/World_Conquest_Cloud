@@ -40,13 +40,35 @@ int main()try{
  check(w["nation"]["subjects"][third]["overlord"]==a,"Existing imperial tributaries follow the new Emperor");
  check(wc::expansion::mandate_view(w,third)["person"]==w["countries"][a]["household_people"]["ruler"],"Tributary sees new ruler as Emperor");
  // Paid/requested passage is directed, expires and charges only on acceptance.
- w=before;w["nation"]["subjects"]=json::object();w["military"]["subjects"]=json::object();w["military"]["relations"]=json::object();
+ w=before;w["nation"]["subjects"]=json::object();w["military"]["subjects"]=json::object();w["military"]["relations"]=json::object();w["military"]["wars"]=json::object();
  w["countries"][a]["prestige"]=100.;w["countries"][a]["treasury"]=1000.;w["countries"][b]["treasury"]=1000.;
  w["developer"]["reveal_map"]=true;wc::diplomatic_encounter(w,a,b);
  const double cost=real(clan_treaty_preview(w,a,b,"purchase_access"),"gold");
  check(cost>0&&clan_treaty_preview(w,a,b,"purchase_access")["reason"]=="","Purchase access quote available");
  check(clan_treaty(w,a,b,"purchase_access",true)["accepted"],"Consenting purchased access accepted");
  check(access(w,a,b)&&!access(w,b,a),"Purchase grants passage in requested direction only");
+ {
+  auto probe=w;
+  probe["player_tag"]=third;
+  probe["countries"][a]["stability"]=50;
+  probe["countries"][a]["war_exhaustion"]=0;
+  probe["countries"][b]["prestige"]=0;
+  auto& rel=probe["military"]["relations"][pair(a,b)];
+  const int expiry=day(probe)+89;
+  check(access_treaty_until(rel,a)==expiry,"Day of purchase counts as the first of 90 days");
+  // Hold other factors constant. Even the +5 opinion bonus alone falls
+  // below event 194's threshold. The responding partner needs a real pact.
+  rel["opinion"]=number(rel,"opinion")+5-opinion(probe,a,b);
+  auto accepts=[&](){return wc::jp_conditions::Context(probe,b).accepts(a,194,"jp_194");};
+  probe["day"]=expiry;probe["military"]["current_day"]=expiry;
+  check(access(probe,a,b)&&accepts(),"Final day still counts for movement and responding clan goodwill");
+  rel["access_grants"]={{b,expiry+10}};
+  check(!access(probe,a,b)&&!accepts(),"Reverse passage gives no goodwill to the non-beneficiary");
+  rel["access_until"]=expiry;
+  check(access(probe,a,b)&&access(probe,b,a)&&accepts(),"Legacy mutual passage applies in events and movement");
+  probe["day"]=expiry+1;probe["military"]["current_day"]=expiry+1;
+  check(!access(probe,a,b)&&access(probe,b,a)&&!accepts(),"Only the longer directional grant survives expiry");
+ }
  check(near(w["countries"][a]["treasury"],1000.-cost)&&near(w["countries"][b]["treasury"],1000.+cost),"Purchase transfers gold once, without creation");
  w["day"]=int(w["day"])+90;w["military"]["current_day"]=w["day"];check(!access(w,a,b),"Purchased access expires after 90 days");
  auto rejected=w;rejected["countries"][a]["treasury"]=0.;auto unchanged=rejected;check(!clan_treaty(rejected,a,b,"purchase_access",true)["ok"]&&rejected==unchanged,"Unaffordable purchase has no side effects");

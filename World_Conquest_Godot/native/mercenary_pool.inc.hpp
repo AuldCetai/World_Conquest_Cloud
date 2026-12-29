@@ -3,10 +3,16 @@ inline bool japanese_capital(const json& w,const std::string& tag);
 inline bool pool_available(const json& w,const std::string& tag,const std::string& kind){
  const bool japanese=japanese_capital(w,tag);
  if((kind=="ronin"&&japanese)||(kind=="mercenary"&&!japanese))return true;
- for(const auto& p:obj(w,"provinces"))if(military_detail::national_land(p)&&text(p,"owner")==tag){
+ const auto& ps=obj(w,"provinces");
+ auto qualifies=[&](const json& p){
+  if(!military_detail::national_land(p))return false;
   static const std::set<std::string> regions={"Hokkaido","Tohoku","Kanto","Chubu","Kansai","Chugoku","Shikoku","Kyushu and islands","Japan"};
-  const bool local=regions.count(text(p,"region"));if((kind=="ronin"&&local)||(kind=="mercenary"&&!local))return true;
- }
+  const bool local=regions.count(text(p,"region"));
+  return (kind=="ronin"&&local)||(kind=="mercenary"&&!local);
+ };
+ if(auto ids=ContactScope::owned(w,tag)){
+  for(const auto& id:*ids)if(qualifies(ps.at(id)))return true;
+ }else for(const auto& p:ps)if(province_owner(p)==tag && qualifies(p))return true;
  return false;
 }
 inline void initialize_mercenaries(json& w){
