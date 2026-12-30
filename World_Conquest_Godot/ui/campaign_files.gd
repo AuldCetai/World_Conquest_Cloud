@@ -83,6 +83,8 @@ func _valid_save(raw: String) -> bool:
 
 
 func write(path: String, raw: String) -> Error:
+	var ironman_destination := ironman_path(raw)
+	if not ironman_destination.is_empty(): path = ironman_destination
 	var target := _campaign_path(path)
 	if target.is_empty(): return ERR_INVALID_PARAMETER
 	if not _valid_save(raw): return ERR_INVALID_DATA
@@ -94,6 +96,8 @@ func write(path: String, raw: String) -> Error:
 
 
 func autosave(raw: String) -> Error:
+	var ironman_destination := ironman_path(raw)
+	if not ironman_destination.is_empty(): return write(ironman_destination,raw)
 	if not _valid_save(raw): return ERR_INVALID_DATA
 	var home := directory()
 	if home.is_empty(): return ERR_CANT_CREATE
@@ -159,3 +163,12 @@ func _replace(path: String, raw: String) -> Error:
 			return err
 	if protect: DirAccess.remove_absolute(backup)
 	return err
+
+func ironman_path(raw: String) -> String:
+	var parsed=JSON.parse_string(raw)
+	if not parsed is Dictionary: return ""
+	var campaign: Dictionary=parsed.get("state",{})
+	if not campaign.get("campaign_options",{}).get("ironman",false):return ""
+	var id:=str(campaign.get("ironman_id","ironman-legacy"))
+	if not id.is_valid_filename():return ""
+	return directory().path_join(id+".wcport")

@@ -32,7 +32,8 @@ func configure(data: Dictionary, definitions: Array) -> void:
 			var style := StyleBoxFlat.new()
 			style.bg_color = Color("#443c32eb") if state == "normal" else Color("#685b48f5")
 			style.border_color = Color("#c9b993")
-			style.set_border_width_all(1)
+			style.set_border_width_all(2)
+			style.shadow_color=Color("#21170bba");style.shadow_size=3
 			style.set_corner_radius_all(6)
 			style.content_margin_left = 5; style.content_margin_right = 5
 			button.add_theme_stylebox_override(state, style)
@@ -51,6 +52,9 @@ func _effect_tooltip(index: int) -> String:
 		lines.append("%s: %+.0f%s" % [titles.get(key, key), amount if key == "authority_bonus" else amount * 100., " points" if key == "authority_bonus" else "%"])
 	var tier := maxi(0, int(values.get(axis.id, 0) * direction))
 	lines.append("Current tier: %d / 5" % tier)
+	if str(axis.id)=="authority" and direction<0:lines.append("Tier 3: unadvised Claims. Tier 4: unadvised Permanent Claims.")
+	if str(axis.id)=="progress" and direction>0:lines.append("Tier 3: Master Armory building and Fine weapon production with the Fine priority.")
+	if str(axis.id)=="society" and direction<0:lines.append("Tier 3: one extra estate privilege slot.")
 	lines.append("The opposite direction reverses both effects. Change values through laws and reforms.")
 	return "\n".join(lines)
 

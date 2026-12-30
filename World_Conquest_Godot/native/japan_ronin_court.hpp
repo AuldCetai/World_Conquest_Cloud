@@ -202,7 +202,7 @@ inline void daily(json& w){
 inline json view(const json& w,const std::string& tag){
     json rows=json::array();
     for(const auto& [id,c]:obj(obj(w,"ronin_court"),"companies").items()){
-    if(!text(c,"employer").empty()&&text(c,"employer")!=tag)continue;
+    // Shared pool includes companies contracted by other nations.
     auto row=c;row["kind"]=text(c,"kind","ronin");row["promise_targets"]=json::array();for(const auto& [pid,p]:obj(w,"provinces").items())if(core(w,pid,p,text(c,"origin")))row["promise_targets"].push_back({{"id",pid},{"name",text(p,"name",pid)}});row["person_id"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"person_id");row["origin_name"]=origin_name(w,text(c,"origin"));row["quote"]=quote(w,tag,c);row["men"]=men(c);row["commander"]=text(obj(obj(obj(w,"nation"),"leaders"),text(c,"leader")),"name");
     if(!text(c,"employer").empty()){int count=0;for(const auto& a:obj(obj(w,"military"),"armies"))for(const auto& r:military_detail::array(a,"regiments"))if(text(r,"ronin_company")==id)count+=int(num(r,"men"));row["men"]=count;}
     row.erase("regiments");rows.push_back(std::move(row));}return {{"ok",true},{"companies",rows},{"ronin_available",pool_available(w,tag,"ronin")},{"mercenary_available",pool_available(w,tag,"mercenary")}};}

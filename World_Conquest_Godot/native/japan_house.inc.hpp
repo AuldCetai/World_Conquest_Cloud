@@ -427,7 +427,7 @@ inline json order(json& w,const string& tag,const json& in){
 inline json benefits(const json& w,const string& tag){
     const auto& h=clan(w,tag);
     const auto& stats=obj(obj(records(w),advisor(w,tag)),"skills");
-    const auto kind=text(h,"origin"),legacy=text(h,"legacy");
+    const auto kind=(obj(obj(w,"countries"),tag).contains("national_ideas_model")&&!obj(obj(obj(w,"countries"),tag),"national_ideas_model").value("dormant",false))?std::string{}:text(h,"origin");const auto legacy=text(h,"legacy");
     const int adm=int(num(stats,"administrative")),dip=int(num(stats,"diplomatic")),mil=int(num(stats,"military"));
     const int legitimacy=int(num(h,"legitimacy"));
     const int ties=legitimacy>=75?1:0;
@@ -445,7 +445,7 @@ inline void yearly(json& w,const string& tag){
     if(c.contains("jp_research"))c["jp_research"]["points"]=num(c["jp_research"],"points")+num(payout,"research");
     systems::reputation(w,tag,num(payout,"prestige"),0.);
     h["renown"]=std::min(100,int(num(h,"renown")+num(payout,"renown")));
-    int change=(text(h,"origin")=="Stewards"?1:0)+(num(c,"stability")>=60?2:num(c,"stability")<40?-3:0);
+    int change=((!c.contains("national_ideas_model")||obj(c,"national_ideas_model").value("dormant",false))&&text(h,"origin")=="Stewards"?1:0)+(num(c,"stability")>=60?2:num(c,"stability")<40?-3:0);
     change+=role(w,tag,"heir").empty()?-4:1;
     change-=int(num(c,"war_exhaustion")/30.);
     h["legitimacy"]=std::clamp(int(num(h,"legitimacy"))+change,0,100);

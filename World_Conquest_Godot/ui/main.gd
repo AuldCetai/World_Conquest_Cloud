@@ -100,6 +100,7 @@ var target_dialog: AcceptDialog
 var target_country := ""
 const JP_EVENTS_PATH := "res://data/events/japan_events_1400_1600.json"
 var event_dialog: AcceptDialog
+var _event_postponed := false
 var _pending_button: Button
 var editor_view: Control
 var _clock_level := 1
@@ -114,6 +115,7 @@ var _campaign_generation := 0
 var _economy_window: EconomyWindow
 var _economy_shade: ColorRect
 var _finance_menu: FinanceMenu
+var _finance_route_tab: FinanceMenu
 var _trade_routes_menu: TradeRoutesMenu
 var _selected_market := ""
 var _direct_trade := false
@@ -283,7 +285,7 @@ func _options_closed() -> void:
 
 
 func _maybe_autosave(before: Dictionary, after: Dictionary) -> void:
-	var interval := int(_preferences.values.autosave)
+	var interval := 1 if _ironman() else int(_preferences.values.autosave)
 	if interval == 0 or before.is_empty() or after.is_empty(): return
 	var old := int(before.year)*12+int(before.month)-1
 	var current := int(after.year)*12+int(after.month)-1
@@ -724,7 +726,12 @@ func _build_interface() -> void:
 	focus.name = "DevelopmentFocus"
 	goods_page.add_child(focus)
 	for kind in ["Agriculture", "Commerce", "Infrastructure"]:
-		_button(focus, kind, func(): _act("focus", {"province": selected_province, "focus": kind}), false).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var button:=_button(focus,kind,func():_act("focus",{"province":selected_province,"focus":kind}),false)
+		button.name="Focus_"+kind;button.toggle_mode=true;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.custom_minimum_size=Vector2(74,66)
+		button.icon=preload("res://ui/economy_style.gd")._icon_texture({"Agriculture":"food","Commerce":"gold","Infrastructure":"development"}[kind],28)
+		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER;button.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
+		button.add_theme_constant_override("icon_max_width",28)
 	var build_help := _label(building_page, "Click to build · Right-click to remove")
 	build_help.name = "BuildHelp"
 	build_help.add_theme_font_size_override("font_size",14)
@@ -762,7 +769,7 @@ func _build_interface() -> void:
 		if not building_catalog.has(extra):
 			building_catalog[extra] = japan_catalog[extra]
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
-		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Wineyard": "wine"}
+		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Master Armory":"weapons", "Wineyard": "wine"}
 	for kind: String in building_catalog:
 		var definition: Dictionary = building_catalog[kind]
 		var button := BuildingButton.new()
@@ -810,6 +817,7 @@ func _build_interface() -> void:
 	var military := _province_inspector.page_body("Recruitment")
 	recruitment_text = _label(military)
 	recruitment_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	recruitment_text.hide()
 	_province_roster = JapanUnitRoster.new()
 	military.add_child(_province_roster)
 	_province_roster.setup(self)
@@ -1135,6 +1143,7 @@ func _refresh_binding_hints() -> void:
 
 
 func _open_developer() -> void:
+	if _ironman():_message("Developer tools are disabled in Ironman mode.");return
 	if state.is_empty(): return
 	var body := _dialog("Developer Options")
 	var warning := _label(body, "These test settings are saved with this campaign.")
@@ -1450,6 +1459,8 @@ func _setup_country_selected(index: int) -> void:
 	_setup_identity.text = "%s\nRuler: %s" % [country.get("short_name",country.get("name","")),str(country.get("starting_ruler","Not recorded")).split(" (")[0]]
 	_setup_identity.text += "\n" + preload("res://ui/nation_content.gd").marker(_setup_catalog,country)
 	_setup_identity.tooltip_text = preload("res://ui/nation_content.gd").tooltip(_setup_catalog,country)
+	var starter: Dictionary=Native.invoke("clan_origins",{"tags":[country.tag]}).get("entries",{}).get(country.tag,{})
+	_setup_identity.text+="\nStarter idea: "+str(starter.get("origin","Landholders"))
 	for button: Button in recommended_flags.get_children(): button.set_pressed_no_signal(button.nation.tag == country.tag)
 	# Retain the complete country record so the flag and current tag stay in sync.
 
@@ -1573,6 +1584,7 @@ func _open_map(entry: Dictionary, response: Dictionary, candidate: WCWorldMap.Ma
 	if not capital.is_empty():
 		world_map.focus_province(capital, 1.0)
 		_select_province(capital)
+	if _ironman():_files.autosave(Native.invoke_raw("save"))
 	return true
 
 
@@ -1714,6 +1726,7 @@ func _process(_delta: float) -> void:
 
 
 func _request_exit() -> void:
+	if _ironman() and not _advancing:_files.autosave(Native.invoke_raw("save"))
 	if _quitting:
 		return
 	_quitting = true
@@ -1728,6 +1741,7 @@ func _request_exit() -> void:
 		await day_advanced
 	if is_instance_valid(preload_task) and preload_task.running:
 		await preload_task.finished
+	if _ironman():_files.autosave(Native.invoke_raw("save"))
 	get_tree().quit()
 
 
@@ -1737,6 +1751,8 @@ func _advance_on_clock() -> void:
 	_clock_tick_due = false
 	if not state.get("game_over", false) and state.get("events", []).is_empty():
 		advance(1)
+	elif not state.get("events",[]).is_empty():
+		_defer_next_event()
 
 
 func _finish_advance(response: Dictionary) -> void:
@@ -1807,6 +1823,9 @@ func _run_clock() -> void:
 
 
 func _pause_clock() -> void:
+	if _clock_running():
+		var stack:=get_stack()
+		print("[Clock] pause day=",state.get("day",0)," source=",stack[1].get("function","") if stack.size()>1 else "unknown"," pending=",state.get("events",[]).size())
 	_clock_tick_due = false
 	_max_speed_running = false
 	timer.stop()
@@ -1852,6 +1871,12 @@ func _render_state(next: Dictionary) -> void:
 	if not next.get("ok", false):
 		return
 	state = next
+	if state.get("events",[]).is_empty():_event_postponed=false
+	var messages:=int(state.get("diplomatic_inbox_count",0))
+	_pending_button.visible=_event_postponed or messages>0
+	_pending_button.text="Diplomatic messages (%d)"%messages if messages>0 and not _event_postponed else "Pending event"
+	if is_instance_valid(_game_actions):
+		_game_actions.set_item_disabled(3,_ironman());_game_actions.set_item_disabled(8,_ironman())
 	_sync_governing_entity()
 	_frontier_panel.update_reports(state)
 	if state.get("id") == "japan_1400":
@@ -1974,6 +1999,7 @@ func _defer_next_event() -> void:
 
 
 func _postpone_event(dialog: AcceptDialog) -> void:
+	_event_postponed=true
 	if dialog != event_dialog: return
 	event_dialog = null
 	dialog.hide()
@@ -1984,12 +2010,16 @@ func _postpone_event(dialog: AcceptDialog) -> void:
 
 
 func _reopen_event() -> void:
+	_event_postponed=false
+	if state.get("events",[]).is_empty() and int(state.get("diplomatic_inbox_count",0))>0:
+		var response:=Native.invoke("open_diplomatic_message")
+		if response.get("ok",false):_render_state(Native.invoke("snapshot"))
 	_pending_button.hide()
 	_defer_next_event()
 
 
 func _show_next_event() -> void:
-	if _title_visible() or is_instance_valid(_options) or _pending_button.visible: return
+	if _title_visible() or is_instance_valid(_options) or _event_postponed: return
 	if _quitting or not is_inside_tree() or is_instance_valid(event_dialog) or state.get("events", []).is_empty():
 		return
 	if is_instance_valid(editor_view):
@@ -1998,6 +2028,8 @@ func _show_next_event() -> void:
 		return
 	for window: Window in find_children("*", "Window", true, false):
 		if window.visible and (window.exclusive or window == setup_window):
+			_pending_button.visible=true
+			_pending_button.tooltip_text="Awaiting response: "+str(state.events[0].get("title","Event"))
 			if not window.visibility_changed.is_connected(_defer_next_event):
 				window.visibility_changed.connect(_defer_next_event, CONNECT_ONE_SHOT)
 			if not window.tree_exited.is_connected(_defer_next_event):
@@ -2132,6 +2164,19 @@ func _render_inspection(province: String) -> void:
 		_update_project_actions()
 		return
 	_province_inspector.show_province(view)
+	var focus_bar:=_province_inspector.find_child("DevelopmentFocus",true,false)
+	if focus_bar!=null:
+		for button: Button in focus_bar.get_children():
+			var kind:=str(button.name).trim_prefix("Focus_")
+			button.set_pressed_no_signal(view.province.get("development_focus","")==kind)
+			button.text=("Active: " if button.button_pressed else "")+kind
+			button.disabled=view.province.get("owner","")!=state.player_tag or view.province.get("controller",view.province.get("owner",""))!=state.player_tag
+			var budget:float=float(state.countries[state.player_tag].get("budget",{}).get("development",50))
+			var rate:float=(.018+clampf(budget,0,100)*.00055)*(2.2 if button.button_pressed else .22)
+			var progress:float=float(view.province.get("development_progress",{}).get(kind,0))
+			var level:int=int(view.province.get("development",{}).get(kind,0))
+			button.tooltip_text="%s development focus\nLevel %d/10 - progress %.1f%%\nAt current Development budget: +%.2f%% per month. About %d months to the next level.\nActive focus receives 2.2x growth; other categories 0.22x."%[kind,level,100*progress,100*rate,maxi(0,ceili((1-progress)/rate))]
+			if level>=10:button.tooltip_text="Maximum development level (10)."
 	_frontier_panel.refresh(view.province)
 	_irrigation.sync()
 	_mine_sites.sync()
@@ -2620,6 +2665,7 @@ func _open_generals() -> void:
 	recruit.expand_icon = true
 	recruit.add_theme_constant_override("icon_max_width",28)
 	recruit.custom_minimum_size.y = 42
+	_button(body,"Commission ruler as general (5 legitimacy)",func():await _act("ruler_general");_open_generals())
 	var summary: Dictionary = Native.invoke("society").get("nation", {})
 	var count := 0
 	for key in summary.get("leaders", {}):
@@ -2793,6 +2839,7 @@ func _open_military(body: VBoxContainer = null) -> void:
 		var ronins:=preload("res://ui/ronin_panel.gd").new();pages.add_child(ronins);ronins.configure(self)
 	if pools.get("mercenary_available",false):
 		var mercenaries:=preload("res://ui/ronin_panel.gd").new();pages.add_child(mercenaries);mercenaries.configure(self,"mercenary")
+	var supply_page:=preload("res://ui/army_supplies_panel.gd").new();pages.add_child(supply_page);supply_page.configure(self)
 	_open_military_overview(armies_page)
 
 func _open_military_overview(body: VBoxContainer) -> void:
@@ -2834,6 +2881,7 @@ func _filter_buildings(category:String) -> void:
 			child.update_availability(_province_inspector.building_preview(child.building), category=="all" or child.category==category)
 
 func _open_editor() -> void:
+	if _ironman():_message("The editor is disabled during an Ironman campaign.");return
 	if is_instance_valid(editor_view):
 		return
 	var scene = load("res://editor/MapEditor.tscn")
@@ -2898,11 +2946,16 @@ func _open_finance(body: VBoxContainer = null) -> void:
 	_finance_menu = FinanceMenu.new()
 	_finance_menu.japanese_combat = map_catalog.get("id", "") == "japan_1400"
 	_trade_routes_menu = null
-	body.add_child(_finance_menu)
+	var finance_tabs:=TabContainer.new();finance_tabs.name="FinanceTabs";body.add_child(finance_tabs)
+	_finance_menu.name="Budget";finance_tabs.add_child(_finance_menu)
+	_finance_route_tab=preload("res://ui/finance_routes_tab.gd").new();finance_tabs.add_child(_finance_route_tab)
+	_finance_route_tab.configure_routes(routes,markets,_selected_market,_merchant_summary())
+	_finance_route_tab.routes_requested.connect(func(hub: String,destination: String):_after_day(_finance_route_tab,_open_trade_routes.bind(hub,destination)))
+	_finance_route_tab.refresh_requested.connect(func():_queue_economy_refresh(true))
 	_finance_menu.setup(result.finance, state.countries[state.player_tag].budget, routes, markets, _selected_market, _merchant_summary())
 	var debt := preload("res://ui/debt_panel.gd").new()
-	debt.name = "DebtPanel"
-	body.add_child(debt); debt.configure(self)
+	debt.name = "Loans"
+	finance_tabs.add_child(debt); debt.configure(self)
 	_finance_menu.budget_requested.connect(_set_finance_budget)
 	_finance_menu.routes_requested.connect(func(hub: String, destination: String):
 		_after_day(_finance_menu, _open_trade_routes.bind(hub, destination)))
@@ -3057,7 +3110,7 @@ func _set_trade_routes(hub: String, manual: bool, shares: Dictionary) -> void:
 
 func _queue_economy_refresh(force: bool = false) -> void:
 	var has_trade := is_instance_valid(_trade_routes_menu) and not _trade_routes_menu.is_queued_for_deletion()
-	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and _finance_menu.is_visible_in_tree()
+	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and (_finance_menu.is_visible_in_tree() or (is_instance_valid(_finance_route_tab) and _finance_route_tab.is_visible_in_tree()))
 	if not has_trade and not has_finance: return
 	var date_key := JSON.stringify(state.get("date", {}))
 	if _economy_refresh_queued or (not force and date_key == _economy_refresh_date): return
@@ -3070,7 +3123,7 @@ func _refresh_economy_context(generation: int) -> void:
 	_economy_refresh_queued = false
 	if _quitting or generation != _campaign_generation: return
 	var has_trade := is_instance_valid(_trade_routes_menu) and not _trade_routes_menu.is_queued_for_deletion()
-	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and _finance_menu.is_visible_in_tree()
+	var has_finance := is_instance_valid(_finance_menu) and not _finance_menu.is_queued_for_deletion() and (_finance_menu.is_visible_in_tree() or (is_instance_valid(_finance_route_tab) and _finance_route_tab.is_visible_in_tree()))
 	if not has_trade and not has_finance: return
 	var result := Native.invoke("finance", {"compact": true})
 	if not result.get("ok", false):
@@ -3081,6 +3134,7 @@ func _refresh_economy_context(generation: int) -> void:
 	if has_finance:
 		_finance_menu.update_totals(result.finance)
 		_finance_menu.update_routes(_finance_routes(market), _owned_market_options(market), _merchant_summary())
+		if is_instance_valid(_finance_route_tab):_finance_route_tab.update_routes(_finance_routes(market),_owned_market_options(market),_merchant_summary())
 	if has_trade:
 		if not market.get("policies", {}).has(_selected_market):
 			var owned := _owned_market_options(market)
@@ -3157,6 +3211,10 @@ func _open_technology(body: VBoxContainer = null) -> void:
 
 
 func _file_dialog(write: bool) -> void:
+	if write and _ironman():
+		var err := _files.autosave(Native.invoke_raw("save"))
+		_message("Ironman saved." if err==OK else "Ironman save failed.")
+		return
 	if write and state.is_empty():
 		return
 	_pause_clock()
@@ -3392,8 +3450,10 @@ func _choose_claim_advisor() -> void:
 	var title := "Choose claim advisor"
 	if state.id == "japan_1400": title += "  ·  " + str(map_catalog.provinces[target].get("name",target))
 	var body:=_dialog(title)
-	_label(body,"No advisor: Weak claim, lasts 365 days. One free Adventurer is reserved for 90 days. Higher DIP improves claim quality.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	_button(body,"Without advisor - Weak claim",func():body.get_meta("dialog").queue_free();_act("project",{"province":target,"kind":"claim","advisor":""}))
+	var free_subjects := -float(state.countries[state.player_tag].get("values",{}).get("authority",0))
+	var unadvised := "Permanent claim" if free_subjects >= 4 else "Standard claim (5 years)" if free_subjects >= 3 else "Weak claim (1 year)"
+	_label(body,"Without advisor: " + unadvised + ". One free Adventurer is reserved for 90 days. Free Subjects tiers 3 and 4 improve unadvised claims. Higher DIP improves advised claims.").autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_button(body,"Without advisor - " + unadvised,func():body.get_meta("dialog").queue_free();_act("project",{"province":target,"kind":"claim","advisor":""}))
 	for id: String in data.get("employed",[]):
 		var p: Dictionary=data.persons.get(id,{})
 		var dip:=int(p.get("skills",{}).get("diplomatic",0))
@@ -3427,3 +3487,6 @@ func _open_siege(id: String) -> void:
 	body.custom_minimum_size.x=520
 	var panel:=preload("res://ui/siege_panel.gd").new();panel.name="SiegePanel";body.add_child(panel)
 	panel.configure(self,id,_siege_dialog,response);PopupLayout.show_body(body)
+
+func _ironman() -> bool:
+	return bool(state.get("campaign_options",{}).get("ironman",false))

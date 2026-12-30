@@ -1,3 +1,23 @@
+v297 | 30 December 2026 | Not-main
+-Ironman setup option: native developer guards, canonical one-file campaign slot,
+ monthly/manual/start/exit saves, persistent rule and validated slot ID.
+-Finance Budget/Trade Routes/Loans; persistent diplomatic inbox for routine AI
+ proposals, explicit event postponement state and logged pause causes.
+-Impress icon restored; ruler commissioning; overrun at initial 10:1 or 2:1 against
+ zero morale; clickable war goals; repair missing monthly objective references.
+-Peace demand groups and theme; development-based Infamy: claimed/core 1,
+ unclaimed 2, own core in reconquest 0.5. Own occupation marks hidden in fog.
+-Public hired-company lists with employer flags, free first. Exclusive population
+ census, employment/job capacity, focus tiles and compact recruitment controls.
+-Optional additive weapon model v1: stored Common/Service/Fine equipment,
+ domestic iron/saltpeter supplies, monthly wear/production and combat penalties.
+ Twelve approximate new-campaign main deposits; old main resources preserved on load.
+-Values unlock claims, Master Armory/Fine production and an extra privilege slot.
+-Isolated national ideas experiment: persistent weighted three-card offers every
+ two researched Administrative technologies; starter-origin rewards migrated.
+ Three original Renaissance paintings. Disabled experiment clears its active bonuses.
+-No province geometry, IDs or population changes; save envelope unchanged.
+
 v296 | 29 December 2026 | Not-main
 -Fetched/fast-forwarded upstream 98673e2b; v295 retained in its ancestry.
 -Stable province/army portrait heights across inspector tabs and recruitment.

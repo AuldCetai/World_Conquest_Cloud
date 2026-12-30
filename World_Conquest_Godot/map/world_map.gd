@@ -10,6 +10,9 @@ const TabletopFrame = preload("res://map/tabletop_frame.gd")
 ## Godot visual adapter for the existing v235 scenario. No simulation rules live
 ## here. The inspector exposes independent background/fill/border/fog/overlay nodes.
 
+var _resource_originals: Dictionary = {}
+var _resource_data_id: int = 0
+
 signal province_selected(province_id: String)
 ## Japan can route a click through army, battle and work markers to the land below.
 var selecting_diplomacy := Callable()
@@ -775,6 +778,26 @@ func set_armies(records: Array) -> void:
 func apply_state(state: Dictionary) -> void:
 	if data == null:
 		return
+	if _resource_data_id != data.get_instance_id():
+		_resource_originals.clear()
+		_resource_data_id = data.get_instance_id()
+	var resource_changes := PackedStringArray()
+	var overrides: Dictionary = state.get("resource_overrides",{})
+	for id: String in _resource_originals.keys():
+		if not overrides.has(id):
+			if data.provinces.has(id):
+				data.provinces[id].resource = _resource_originals[id]
+				resource_changes.append(id)
+			_resource_originals.erase(id)
+	for id: String in overrides:
+		if data.provinces.has(id):
+			if not _resource_originals.has(id): _resource_originals[id] = data.provinces[id].get("resource", "")
+			if data.provinces[id].get("resource", "") != overrides[id]: resource_changes.append(id)
+			data.provinces[id].resource = overrides[id]
+	if not resource_changes.is_empty():
+		overlay_layer.build_economic_markers()
+		overlay_layer.queue_redraw()
+		if political_layer.mode == "Trade goods": political_layer.refresh(resource_changes)
 	if _weather != null: _weather.apply_snapshot(state)
 	if _frontier_relief != null and state.has("date"): _frontier_relief.set_month(state.date.month)
 	var changed: Dictionary = {}

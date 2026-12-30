@@ -1,5 +1,5 @@
-PROJECT SENGOKU v296
-29 December 2026 | Not-main / Japan branch
+PROJECT SENGOKU v297
+30 December 2026 | Not-main / Japan branch
 
 Run
 Use Play_Project_Sengoku.cmd in the checkout root, or
@@ -29,7 +29,7 @@ palettes. Retired display names normalize at the map entry point.
 Data and saves
 Current chart: data/scenarios/japan_1400/campaign_frontier.json and
 polygons_current.json plus the region_modules listed in the campaign.
-8,059 locations: 7,905 land and 154 water. Province setup revision 291;
+12,313 locations: 12,003 passable land, 2 impassable land and 308 water. Province setup revision 291;
 administrative setup revision 291. Save envelope: world-conquest-godot-1.
 v294 keeps authored geography unchanged. Compatible setup291 campaigns remain
 usable with an explicit additive options upgrade. Earlier geography needs a new campaign.
@@ -198,3 +198,15 @@ content. Historical World Events automatically fall back to Random where the
 current capital region has no installed historical sequence. Province and army
 portraits stay the same height while controls scroll below them. Recruitment
 queues retain their view at capacity and grey out further recruitment controls.
+
+V297 additions
+Nation selection offers Ironman: one canonical save slot per campaign, automatic
+monthly/start/exit saves and no developer tools. Normal campaigns retain Save As
+and rotating autosaves. Ironman is chosen at start and retained when loading.
+Finance separates Budget, Trade Routes and Loans. Military > Army Supplies shows
+weapon grades, reserves, resource inputs and production priority. Existing firearm
+and artillery classifications determine ammunition use; shortages reduce effectiveness.
+Country > National Ideas is an isolated experiment. Read EXPERIMENTAL_IDEAS.txt for
+its disable/removal boundary. Its initial balance and the new equipment economy
+need playtesting. Focused correctness evidence is reports/VALIDATION_V297.txt;
+this update does not claim whole-game tick/frame or GT510 performance acceptance.

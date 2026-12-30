@@ -165,6 +165,7 @@ func setup(host: Control, adjust: Callable = Callable()) -> void:
 	if not _army:
 		_orders = _small_button(toolbar, "National queue", func(): _queue.visible = _orders.button_pressed)
 		_orders.toggle_mode = true
+		_orders.hide()
 		_orders.size_flags_horizontal = SIZE_EXPAND_FILL
 		_queue = VBoxContainer.new()
 		_queue.hide()
@@ -271,8 +272,13 @@ func show_training(orders: Array, army_id := "") -> void:
 	if local_sites != _activity_sites:
 		_site_cursor = 0
 		_activity_sites = local_sites
-	_activity.visible = not first.is_empty()
-	if first.is_empty(): return
+	_activity.visible = true
+	_activity.custom_minimum_size.y=34
+	_activity.disabled=first.is_empty()
+	_activity.modulate.a=0.0 if first.is_empty() else 1.0
+	if first.is_empty():
+		_activity_bar.hide()
+		return
 	var place := str(app.map_catalog.provinces.get(first.province,{}).get("name",first.province))
 	var status := "Waiting" if first.waiting else "%dd left"%first.eta if first.eta>0 else "Paused"
 	_activity.text = "%s  ·  %s  ·  %s" % [status, first.name, place]
@@ -366,6 +372,7 @@ func refresh(military: Dictionary, reason: String, draft: Dictionary = {}, sendi
 		tip.add(title, S.GOLD)
 		tip.add("Fire %.2f  ·  Shock %.2f  ·  March %d days" % [unit.fire, unit.shock, unit.travel])
 		tip.add("%.2f gold on completion  ·  200 manpower" % quote.gold)
+		tip.add("Equipment: national weapon stocks. Firearms and artillery require Saltpeter.")
 		tip.add("%d training days" % quote.days + (" before supply effects" if _army else ""))
 		tip.add("Upkeep %.2f gold/month  ·  %.2f provisions/day" % [unit.upkeep, unit.daily])
 		if not unit.requirement.is_empty():

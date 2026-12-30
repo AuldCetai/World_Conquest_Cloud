@@ -101,6 +101,11 @@ func configure(host: Control) -> void:
 			if selected == app.selected_army and is_visible_in_tree():
 				show_units = not show_units
 				show_selection(_selection)),false)
+	var impress: Button=app._button(actions,"",func():app._act("peasant_levy",{"province":app.selected_province,"impress":true}),false)
+	impress.set_meta("peasant_action",true)
+	impress.name="ImpressPeasants";impress.icon=app._texture("res://Assets/ui/army_actions/impress.png");impress.expand_icon=true
+	impress.tooltip_text="During war, refill all own Peasant regiments here from the Area population. Five years: -10% production; affected third parties lose opinion."
+	app._army_order_buttons.append(impress)
 	_style_actions(actions)
 	for all_here in [false,true]:
 		var merge: Button=app._button(actions,"",func():app._merge_sidebar_armies(all_here),false)
@@ -204,10 +209,13 @@ func _show_header(selection: Array, first: Dictionary) -> void:
 	_supply.value=efficiency
 	_supply_text.text=("Supply" if single else "Lead supply")+("  %.0f%%"%efficiency if not supply.is_empty() else "  —")
 	_supply.tooltip_text="Supply for "+str(first.get("name","the lead army"))+" from its capital. Better roads increase delivery." if not supply.is_empty() else "Supply is not known."
+	if str(first.get("owner",""))==str(app.state.player_tag):
+		var equipment: Dictionary=app.state.countries.get(str(app.state.player_tag),{}).get("army_supplies",{})
+		_supply.tooltip_text+="\nEquipment coverage %.1f%%; equipment effectiveness %.1f%%. Quality mix is allocated proportionally from national stocks."%[100*float(equipment.get("coverage",1)),100*float(equipment.get("effectiveness",1))]
 	_supply_text.tooltip_text=_supply.tooltip_text
 
 func _label_actions(actions: GridContainer) -> void:
-	var labels:=["Refill","Retreat","Stop","Leaders","Orders","Recruit","Levy","Impress","Units","Merge","All here","Locate"]
+	var labels:=["Refill","Retreat","Stop","Leaders","Orders","Recruit","Units","Impress","Merge","All here","Locate"]
 	var hints:=["","Retreat the lead army from the current battle.", "Stop movement for the selected armies.", "Manage your generals.", "Change formation, detach troops or assign a commander."]
 	for i in actions.get_child_count():
 		var action: Button=actions.get_child(i)

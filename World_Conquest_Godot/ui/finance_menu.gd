@@ -160,8 +160,8 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 		_tariff.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		add_child(_tariff)
 	_build_budgets(budget)
-	_build_routes(markets, selected_market)
-	_update_merchant(merchant)
+	if not japanese_combat: _build_routes(markets, selected_market)
+	if not japanese_combat: _update_merchant(merchant)
 	update_totals(finance)
 	_building = false
 
@@ -169,6 +169,7 @@ func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], mar
 func update_routes(rows: Array[Dictionary], markets: Array[Dictionary], merchant: Dictionary) -> void:
 	# Never rebuild budget controls during a live ledger refresh.
 	_rows.assign(rows)
+	if not is_instance_valid(_picker):return
 	var selected := str(_picker.get_item_metadata(_picker.selected)) if not _picker.disabled and _picker.selected >= 0 else ""
 	_fill_markets(markets, selected)
 	_update_merchant(merchant)
@@ -176,6 +177,7 @@ func update_routes(rows: Array[Dictionary], markets: Array[Dictionary], merchant
 
 
 func _update_merchant(summary: Dictionary) -> void:
+	if not is_instance_valid(_merchant_label):return
 	_merchant_label.text = View.merchant_text(summary)
 	_merchant_label.tooltip_text = View.merchant_tooltip(summary)
 
@@ -464,6 +466,7 @@ func _fill_markets(markets: Array[Dictionary], selected_market: String) -> void:
 
 
 func _populate_routes() -> void:
+	if not is_instance_valid(_tree):return
 	var selected_id := ""
 	if _tree.get_selected() != null:
 		selected_id = str(_tree.get_selected().get_metadata(0))

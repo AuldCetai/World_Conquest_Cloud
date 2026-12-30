@@ -98,6 +98,12 @@ func _overview(app: Control, declaration: Dictionary) -> void:
 		var objective := S.label("War goal    " + label,16)
 		objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		text.add_child(objective)
+		if goal.size()>1 and goal[1]!=null:
+			objective.mouse_filter=Control.MOUSE_FILTER_STOP
+			objective.mouse_default_cursor_shape=Control.CURSOR_POINTING_HAND
+			objective.tooltip_text="Click to centre on the war goal."
+			objective.gui_input.connect(func(event: InputEvent):
+				if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:app.world_map.focus_province(str(goal[1])))
 	var id := str(declaration.get("id",""))
 	if id.is_empty(): return
 	for war: Dictionary in app.state.get("war_banners",[]):

@@ -1,0 +1,68 @@
+V297 | 30 December 2026 | Project Sengoku | Not-main
+Parent: b098661d (v296). origin/Not-main fetched before work and before release;
+no additional upstream commits at the latter fetch. Office Universalis untouched.
+
+VALIDATION
+Production C++20/O2/DNDEBUG static GDExtension built successfully with the existing
+llvm-mingw toolchain. Final DLL SHA-256 is recorded in BASELINE_V297.json.
+tools/regression_v297.cpp: 46 focused native checks, exit 0.
+tools/regression_ui_v297.gd: 40 focused native-GUI integration checks, 0 failures,
+exit 0. Godot 4.7.2 Compatibility / Intel Iris Xe, 1420x900; isolated profile/save
+directory under C:/Riski/.tools. Editor asset import exit 0. No script/runtime
+errors in final GUI log. Existing Windows root-certificate-store warning remains
+an environment diagnostic; no TLS behavior changed.
+
+Native evidence
+Ironman blocks developer commands and battle simulator; saved flag/slot survive
+load despite conflicting setup options. Adult ruler commissioning reuses tracked
+person and rejects duplicates. Persistent three-card offers survive refresh/load,
+reject unoffered adoption; disabling ideas clears effects and blocks adoption.
+Weapons: common majority, shortage penalties, reserve retention, Fine production,
+monthly idempotence; musketeers require saltpeter through shared unit classification.
+Routine diplomacy inbox preserves proposals and explicit response flow. War-goal
+tick recovers missing pair objective from declaration. Actual peace commits test
+2 Infamy/dev unclaimed, 1 claimed and 0.5 reconquest own cores. Shared battle resolver
+tests 10:1 overrun and losses. Impress quote/refill/cooldown execute against an
+understrength Peasant regiment in war. FoW hides own remembered occupation without
+changing control. Free Subjects tiers 3/4 grant claim quality 2/3 without advisor.
+
+GUI evidence
+Ironman checkbox, starter display and generic-content fallback; manual/autosaves
+produce exactly one campaign file. Developer/editor entries disabled. Finance has
+three live subtabs and preserves trade ledger. Exclusive census includes Elite,
+omits zero Nomads; duplicate Society row and recruit counters hidden. Three focus
+tiles show active selection and update real focus. Existing Army Supplies, Country
+Ideas and themed peace panels open; three illustrated cards use isolated offer
+fixture (not a claim of completed in-game research). Expanded campaign save/load
+passes. Resource override restoration/reapplication and trade-marker cache pass.
+
+Screenshots inspected
+v297_finance.png, v297_population.png, v297_supplies.png,
+v297_idea_cards.png, v297_peace.png.
+v297_saltpeter_before.png / v297_saltpeter_after.png: same camera and geometry,
+resource adapter comparison at Shibetsu, authored Wood vs new Saltpeter. Visibility
+is forced for this isolated visual comparison only; no Ironman intelligence/dev
+state is changed. The new Saltpeter icon reuses the existing salt pictogram.
+v297_saltpeter_changes.csv lists all twelve approximate gameplay deposit changes.
+
+COMPATIBILITY AND SCOPE
+Envelope world-conquest-godot-1 unchanged. Optional weapons model v1 and national
+ideas model v1 initialize additively. Older campaigns stay non-Ironman, preserve
+main goods, receive minor saltpeter yields and stocks. Fresh campaigns receive the
+12 main-good replacements; no province geometry, IDs, ownership or population
+changes. New equipment balance changes gameplay; initial tuning needs playtesting.
+Experimental disable/removal instructions: EXPERIMENTAL_IDEAS.txt.
+Current expanded campaign: 12,313 locations; 12,003 passable land, 2 impassable land,
+308 water; population 106,448,770; 223 Regions and 3,066 Areas. No map-count increase.
+
+Pause diagnosis limits
+Available player log contained startup only, without the reported recurring pause.
+The repeatable interruption source addressed here is routine AI diplomacy: moved
+to persistent inbox, with explicit event-postponement state and pause-source logging.
+Legitimate choices, war notifications, surrenders and historical events still pause.
+No claim that every possible pause source was reproduced/eliminated.
+
+No unrelated test suite, long-run balance simulation or whole-game frame/tick/
+GT510 benchmark was run. Correctness probes do not establish performance acceptance.
+Unrelated license edit, local checkpoints, v286/v296 untracked evidence excluded.
+Token telemetry unavailable; three original generated paintings recorded separately.

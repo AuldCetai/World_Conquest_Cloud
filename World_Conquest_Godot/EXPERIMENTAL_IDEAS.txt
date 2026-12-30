@@ -1,0 +1,34 @@
+NATIONAL IDEAS EXPERIMENT v1 (v297)
+
+Boundary
+Data: data/content/national_ideas_experimental.json
+Simulation: native/national_ideas.hpp
+Presentation: ui/national_ideas_panel.gd (Country tab)
+Art: Assets/backgrounds/ideas_v297/; provenance in reports/v297_art_provenance.json
+Wiring: Simulation configure/start/load/daily/query/choose hooks; native_campaign
+rule loading; Country tab mount; country_law_effects consumes idea_effects/idea_values.
+The existing starter-origin annual rewards are suppressed only while this model
+is active, avoiding duplicate rewards.
+
+Disable without deleting a campaign
+Set enabled to false in the data file, then load the campaign. Initialization
+removes active idea effects/Value contributions, marks the saved model dormant,
+and restores legacy starter-origin rewards. Offers and choices remain as dormant
+history; no geometry or population data changes. Adoption is blocked while disabled.
+Re-enable to reactivate retained choices. Test checks cover effect removal and
+adoption rejection. Full code removal can follow the listed boundary after loading
+and resaving with the experiment disabled.
+
+Rules
+Every two researched Administrative technologies, including Administrative
+inventions, unlock one choice from three unchosen cards. Candidate weights reflect
+Values, technology count, laws and government family. Each campaign receives a
+fresh saved seed; offers persist across refreshes and save/load. Choosing one card
+consumes that choice; additional earned choices are then offered. AI uses the same
+weighted offer pool. Starter ideas are the existing Stewards/Mariners/Wardens/
+Scholars/Landholders origins with their annual reward moved to this model.
+
+Initial scope
+12 idea cards, three reusable original paintings, constant economic/military
+bonuses and signed Value shifts. Values also gate existing claims and the new
+Master Armory. This is a removable gameplay experiment, not final balance.

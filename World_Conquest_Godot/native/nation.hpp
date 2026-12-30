@@ -352,6 +352,7 @@ inline json nation_start_project_ready(json& world,const json& rules,const std::
         if(requested_advisor=="auto"){for(const auto& who:employed)if(who.is_string()&&available(who.get<std::string>())){int level=integer(object(world["people"]["records"][who.get<std::string>()],"skills"),"diplomatic");if(advisor.empty()||level>skill){advisor=who.get<std::string>();skill=level;}}}
         else if(!requested_advisor.empty()){if(!available(requested_advisor))return result(false,"Advisor must be employed, alive and available.");advisor=requested_advisor;skill=integer(object(world["people"]["records"][advisor],"skills"),"diplomatic");}
         if(!advisor.empty())quality=skill>=4?3:skill>=2?2:1;
+        const int liberty=-integer(object(world["countries"][tag],"values"),"authority");quality=std::max(quality,liberty>=4?3:liberty>=3?2:1);
     }
     auto key=kind+":"+tag+":"+id;auto& projects=world["nation"]["projects"];
     double cost=available.at("cost");auto& c=world["countries"][tag];

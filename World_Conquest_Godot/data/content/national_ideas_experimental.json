@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "enabled": true,
+  "admin_levels": {
+    "JP_ADM_01": 1,
+    "JP_INV_ADM_01A": 1,
+    "JP_INV_ADM_01B": 1,
+    "JP_ADM_02": 1,
+    "JP_INV_ADM_02A": 1,
+    "JP_INV_ADM_02B": 1,
+    "JP_ADM_03": 2,
+    "JP_INV_ADM_03A": 2,
+    "JP_INV_ADM_03B": 2,
+    "JP_ADM_04": 2,
+    "JP_INV_ADM_04A": 2,
+    "JP_INV_ADM_04B": 2,
+    "JP_ADM_05": 3,
+    "JP_INV_ADM_05A": 3,
+    "JP_INV_ADM_05B": 3,
+    "JP_ADM_06": 3,
+    "JP_INV_ADM_06A": 3,
+    "JP_INV_ADM_06B": 3,
+    "JP_ADM_07": 4,
+    "JP_INV_ADM_07A": 4,
+    "JP_INV_ADM_07B": 4,
+    "JP_ADM_08": 5,
+    "JP_INV_ADM_08A": 5,
+    "JP_INV_ADM_08B": 5
+  },
+  "ideas": [
+    {
+      "id": "land_registers",
+      "name": "Land Registers",
+      "kind": "administration",
+      "effects": {
+        "income_multiplier": 1.06
+      },
+      "values": {
+        "progress": 1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/administration.png"
+    },
+    {
+      "id": "public_service",
+      "name": "Public Service",
+      "kind": "administration",
+      "effects": {
+        "authority_bonus": 3
+      },
+      "values": {
+        "society": 1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/administration.png"
+    },
+    {
+      "id": "legal_scholars",
+      "name": "Legal Scholars",
+      "kind": "administration",
+      "effects": {
+        "authority_bonus": 2
+      },
+      "values": {
+        "authority": -1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/administration.png"
+    },
+    {
+      "id": "colonial_charters",
+      "name": "Colonial Charters",
+      "kind": "administration",
+      "effects": {
+        "expansion_speed": 1
+      },
+      "values": {
+        "commerce": -1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/administration.png"
+    },
+    {
+      "id": "field_manuals",
+      "name": "Field Manuals",
+      "kind": "military",
+      "effects": {
+        "army_effectiveness": 0.08
+      },
+      "values": {},
+      "art": "res://Assets/backgrounds/ideas_v297/military.png"
+    },
+    {
+      "id": "armorer_guilds",
+      "name": "Armorer Guilds",
+      "kind": "military",
+      "effects": {
+        "weapon_output": 0.2
+      },
+      "values": {
+        "progress": 1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/military.png"
+    },
+    {
+      "id": "local_musters",
+      "name": "Local Musters",
+      "kind": "military",
+      "effects": {
+        "manpower_multiplier": 1.1
+      },
+      "values": {
+        "society": 1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/military.png"
+    },
+    {
+      "id": "frugal_quartermasters",
+      "name": "Frugal Quartermasters",
+      "kind": "military",
+      "effects": {
+        "army_upkeep_multiplier": 0.9
+      },
+      "values": {},
+      "art": "res://Assets/backgrounds/ideas_v297/military.png"
+    },
+    {
+      "id": "open_ports",
+      "name": "Open Ports",
+      "kind": "commerce",
+      "effects": {
+        "income_multiplier": 1.05
+      },
+      "values": {
+        "commerce": -1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/commerce.png"
+    },
+    {
+      "id": "merchant_letters",
+      "name": "Merchant Letters",
+      "kind": "commerce",
+      "effects": {
+        "income_multiplier": 1.07
+      },
+      "values": {
+        "society": -1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/commerce.png"
+    },
+    {
+      "id": "supply_contracts",
+      "name": "Supply Contracts",
+      "kind": "commerce",
+      "effects": {
+        "weapon_output": 0.15
+      },
+      "values": {},
+      "art": "res://Assets/backgrounds/ideas_v297/commerce.png"
+    },
+    {
+      "id": "durable_equipment",
+      "name": "Durable Equipment",
+      "kind": "military",
+      "effects": {
+        "army_effectiveness": 0.05
+      },
+      "values": {
+        "authority": 1
+      },
+      "art": "res://Assets/backgrounds/ideas_v297/military.png"
+    }
+  ]
+}

@@ -207,13 +207,14 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         const bool metallurgy=std::find(tech.begin(),tech.end(),"metallurgy")!=tech.end();
         const bool engineering=std::find(tech.begin(),tech.end(),"military_engineering")!=tech.end();
         const auto& bonuses=object(country,"jp_tech_effects");
-        const double discipline=1.+.10*drill+.05*tradition+(metallurgy?.04:0.)+.01*real(bonuses,"army_attack_pct");
+        const double discipline=(1.+.10*drill+.05*tradition+(metallurgy?.04:0.)+.01*real(bonuses,"army_attack_pct"))*real(country,"weapon_effectiveness",1.)*(1.+real(object(country,"idea_effects"),"army_effectiveness"));
         const double resolve=.70+.40*funding+.12*tradition+.01*real(bonuses,"army_morale_pct");
         const double tactics=1.+.08*drill+(engineering?.08:0.)+.01*real(bonuses,"army_defense_pct");
         for(auto& r:a["regiments"]){
             const auto id=str(r,"regiment_id");
             if(number(r,"men")<=0 || !index.count(id))continue;
-            const double power=discipline+(japan_units::firearm(str(r,"unit"))?.01*real(bonuses,"firearm_attack_pct"):0.);
+            const bool gunpowder=japan_units::firearm(str(r,"unit"))||japan_units::find(str(r,"unit"))->battery();
+            const double power=(discipline+(japan_units::firearm(str(r,"unit"))?.01*real(bonuses,"firearm_attack_pct"):0.))*(gunpowder?.1+.9*real(country,"weapon_ammo_ratio",1.):1.);
             if(units.emplace(id,Soldier{&a,&r,owner,str(r,"unit"),i,power,resolve,tactics,0,0.,{},number(r,"men"),real(r,"morale",1.),crossing}).second)
                 roster[i].push_back(id);
         }
@@ -255,6 +256,10 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
     const double weather=std::clamp(systems::effect(p,"battle"),.25,2.);
     const auto& factors=object(cfg,phase);
 
+    std::set<int> overrun;
+    if(count==2){double strength[2]={},morale[2]={};for(const auto& it:units){strength[it.second.side]+=it.second.start_men;morale[it.second.side]+=it.second.start_men*it.second.start_morale;}
+        for(int i=0;i<2;++i)if(strength[i]>0 && ((elapsed==0&&strength[1-i]>=10*strength[i])||(morale[i]<=.001&&strength[1-i]>=2*strength[i]))){overrun.insert(i);b["overrun"]=i;std::string credit;for(const auto& it:units)if(it.second.side==1-i){credit=it.second.owner;break;}for(auto& it:units)if(it.second.side==i){it.second.damage=it.second.start_men;it.second.stress=2.;it.second.credit[credit]=it.second.start_men;}}
+    }
     // Every attack sees the same start-of-day deployment. Accumulate all hits
     // first so processing the left or right side first never denies a reply.
     for(int i=0;i<count;++i){
@@ -264,6 +269,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
             if(!slot.is_string())continue;
             const auto source=slot.get<std::string>();
             const auto& u=units.at(source);
+            if(overrun.count(i))continue;
             const auto* entry=japan_units::find(u.type);
             const bool mounted=entry && entry->mounted(),gun=entry && entry->battery();
             const int reach=mounted?2:1;

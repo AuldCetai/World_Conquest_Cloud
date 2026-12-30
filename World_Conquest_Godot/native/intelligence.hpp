@@ -495,6 +495,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
                 const auto live=p.find("controller");
                 row.controller=live!=p.end() && live->is_string()?&live->get_ref<const std::string&>():&owner(p);
             }
+            if(!in_sight && row.controller && *row.controller==tag)row.controller=row.owner;
             // Never disclose current weather or buildings through the fog.
             if(!in_sight)continue;
             if(render_japanese_settlements){

@@ -77,6 +77,7 @@ var _population_panel: PanelContainer
 var _population_heading: Label
 var _population_month: Label
 var _population_breakdown: HBoxContainer
+var _employment: Label
 var _population_events: HBoxContainer
 
 func show_army(army: Dictionary, own: bool) -> void:
@@ -104,6 +105,12 @@ func show_province(view: Dictionary) -> void:
 	if not view.get("ok", true) or province.is_empty():
 		clear_details(str(view.get("message", "Select a location on the map.")))
 		return
+	if _employment!=null:
+		var lines:=PackedStringArray(["Employment / total jobs"])
+		for kind: String in ["Elite","Urban","Rural"]:
+			var row:Dictionary=province.get("employment",{}).get(kind,{})
+			lines.append("%s: %s / %s" % [kind,_number(row.get("employed",0)),_number(row.get("jobs",0))])
+		_employment.text="\n".join(lines)
 	var prior: Dictionary = _last_view.get("province", {})
 	var prior_jobs: Dictionary = _last_view.get("jobs", {})
 	var same_location := str(prior.get("id", prior.get("name", ""))) == str(province.get("id", province.get("name", "")))
@@ -203,6 +210,8 @@ func show_province(view: Dictionary) -> void:
 		for key: String in ["Agriculture", "Commerce", "Infrastructure"]:
 			_put(key, _number(development.get(key)))
 		_put("focus", _text(province.get("development_focus")))
+		for key: String in ["Agriculture","Commerce","Infrastructure","focus"]:
+			if _fields.has(key):_fields[key].get_parent().hide()
 		_put("unrest", _number(maxf(0,float(province.get("unrest",0))), 1))
 		_put("authority", _number(province.get("authority", 0), 1) + "%")
 		_fields.authority.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -369,9 +378,12 @@ func _ensure_ui() -> void:
 	var population := HBoxContainer.new()
 	population.add_theme_constant_override("separation", 12)
 	_pages.Society.add_child(population)
-	_inhabited_rows.append(population)
+	# The exclusive census next to the pie chart already shows these counts.
 	_cell(population, "Population", "population", true)
+	population.hide()
 	_build_population_panel()
+	_employment=Label.new();_employment.name="Employment";_employment.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	_pages.Society.add_child(_employment)
 	_pair(_pages.Goods, "Agriculture", "Agriculture", "Commerce", "Commerce", true)
 	_inhabited_rows.append(_pages.Goods.get_child(-1))
 	_pair(_pages.Buildings, "Infrastructure", "Infrastructure", "Focus", "focus")
@@ -511,7 +523,12 @@ func _sync_shortcuts(view: Dictionary, enabled: bool) -> void:
 	if _population_jump.visible:
 		var count := int(p.urban) + int(p.rural)
 		_population_jump.text = _number(count)
-		_population_jump.tooltip_text = "%s inhabitants · %s urban · %s rural\nOpen Society to see growth and migration." % [_number(count),_number(p.urban),_number(p.rural)]
+		var groups: Dictionary=p.get("demographics",{}).get("social_counts",{})
+		var lines:=PackedStringArray([_number(count)+" inhabitants"])
+		for kind: String in ["Elite","Urban","Rural","Nomads"]:
+			if kind=="Nomads" and int(groups.get(kind,0))==0:continue
+			lines.append(kind+": "+_number(groups.get(kind,0)))
+		_population_jump.tooltip_text="\n".join(lines)
 	if _net_jump.visible:
 		_net_jump.text = "%+.2f" % float(money.net)
 		_tint_income(float(money.net))
@@ -768,6 +785,9 @@ func _sync_parts(group: VBoxContainer, cache: Dictionary, parts: Dictionary, cou
 		if not cache.has(name):
 			cache[name] = _named_row(text_column, name)
 		var entry: Dictionary = cache[name]
+		if name=="Nomads" and float(parts.get(name,0))<=0:
+			(entry.node as Control).hide()
+			continue
 		(entry.node as Control).show()
 		(entry.value as Label).text = ("%s | %.1f%%" % [_number(counts[name]),float(parts[name])] if counts.has(name) else "%.1f%%" % float(parts[name])) if _numeric(parts[name]) else "\u2014"
 		text_column.move_child(entry.node, index)

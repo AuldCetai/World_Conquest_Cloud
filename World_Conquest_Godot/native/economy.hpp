@@ -1,5 +1,6 @@
 #pragma once
 #include "value_requirements.hpp"
+#include "value_requirements.hpp"
 #include "japan_units.hpp"
 #include "japan_irrigation.hpp"
 #include "japan_land_use.hpp"
@@ -1217,6 +1218,7 @@ inline json construction_check(const json& world,const json& config,const std::s
     const auto& catalog=object(config,"buildings");
     const auto spec=catalog.find(building);
     if(spec==catalog.end())return fail("Unknown building.");
+    if(!meets_values(object(object(world,"countries"),tag),*spec))return fail("Required national Values are not met.","values");
     if(spec->contains("requires") && spec->at("requires").is_array())for(const auto& tech:spec->at("requires")) {
         const auto& known=object(object(world,"countries"),tag).value("technologies",json::array());
         if(std::find(known.begin(),known.end(),tech)==known.end())return fail("Research "+tech.get<std::string>()+" first.","technology");

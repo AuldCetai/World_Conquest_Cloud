@@ -94,7 +94,7 @@ static func invoke_raw(command: String, arguments: Dictionary = {}) -> String:
 static func rules() -> Dictionary:
 	const road_file := "res://data/content/trade_road_routes.json"
 	var road_routes := FileAccess.get_file_as_string(road_file) if FileAccess.file_exists(road_file) else "{}"
-	return {"battle_rules_json":FileAccess.get_file_as_string("res://data/content/battle_rules.json"), "country_rules_json":FileAccess.get_file_as_string("res://data/content/country_governance.json"), "world_systems_rules_json": FileAccess.get_file_as_string("res://data/content/world_systems.json"), "economy_rules_json": FileAccess.get_file_as_string("res://data/content/trade_type_1.json"),
+	return {"army_supplies":read_json("res://data/content/army_supplies.json"),"national_ideas":read_json("res://data/content/national_ideas_experimental.json"),"battle_rules_json":FileAccess.get_file_as_string("res://data/content/battle_rules.json"), "country_rules_json":FileAccess.get_file_as_string("res://data/content/country_governance.json"), "world_systems_rules_json": FileAccess.get_file_as_string("res://data/content/world_systems.json"), "economy_rules_json": FileAccess.get_file_as_string("res://data/content/trade_type_1.json"),
 		"trade_roads_json": road_routes,
 		"coastal_ports": read_json("res://data/scenarios/japan_1400/coastal_ports.json").get("coastal_provinces",[]),
 		"japan_irrigation": preload("res://map/japan_waterworks.gd").capacities(),

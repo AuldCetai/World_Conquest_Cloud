@@ -91,6 +91,7 @@ func configure(host: Control) -> void:
 	var page := _page(self, "Laws")
 	var reforms := _page(self, "Reforms")
 	var decisions_page := _page(self, "Decisions")
+	var ideas:=preload("res://ui/national_ideas_panel.gd").new();add_child(ideas);ideas.configure(app)
 	var persons: Dictionary = Native.invoke("persons")
 	var nation: Dictionary = app.map_catalog.get("countries",{}).get(str(app.state.player_tag),{})
 	japanese_art = app.map_catalog.get("id","") == "japan_1400" and nation.get("primary_culture","") == "Japanese"

@@ -18,7 +18,9 @@ func refresh() -> void:
  app._label(self,"Mercenary companies" if pool_kind=="mercenary" else "Displaced retainers").add_theme_font_size_override("font_size",20)
  var text: Label=app._label(self,"Hire for gold or promise to restore the origin clan. All companies muster at your secure capital. Negative opinion prevents a promise contract.")
  text.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
- for company: Dictionary in result.get("companies",[]):
+ var companies: Array=result.get("companies",[]).duplicate()
+ companies.sort_custom(func(a: Dictionary,b: Dictionary):return str(a.get("employer","")).is_empty() and not str(b.get("employer","")).is_empty())
+ for company: Dictionary in companies:
   if str(company.get("kind","ronin"))!=pool_kind:continue
   var box:=PanelContainer.new();box.name=str(company.id);add_child(box)
   box.add_theme_stylebox_override("panel",preload("res://ui/title_style.gd").plate("#e4d7b6","#aa9671",1,8))
@@ -49,5 +51,10 @@ func refresh() -> void:
    for i in mini(5,targets.size()):promise.tooltip_text+="\n"+str(targets[i].name)
    if targets.size()>5:promise.tooltip_text+="\n...and %d more" % (targets.size()-5)
   else:
-   app._label(content,"In your service: "+str(company.get("contract","")))
+   var row:=HBoxContainer.new();content.add_child(row)
+   var flag:=TextureButton.new();flag.custom_minimum_size=Vector2(38,26);flag.ignore_texture_size=true;flag.stretch_mode=TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+   flag.texture_normal=app._texture(str(app.state.countries.get(employer,{}).get("flag_texture",app.map_catalog.countries.get(employer,{}).get("flag_texture",""))))
+   flag.tooltip_text=str(app.state.countries.get(employer,{}).get("short_name",employer));row.add_child(flag)
+   flag.pressed.connect(func():app._open_nation_management("Diplomacy",employer))
+   app._label(row,"Contracted by "+str(app.state.countries.get(employer,{}).get("short_name",employer))+" - "+str(company.get("contract","")))
    if int(company.get("deadline_month",-1))>=0 and not company.get("restored",false):app._label(content,"Restoration due: month %d" % int(company.deadline_month))

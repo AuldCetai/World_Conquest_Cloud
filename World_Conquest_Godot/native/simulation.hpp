@@ -38,6 +38,9 @@
 #include "japan_timeline.hpp"
 #include "bluewater.hpp"
 #include "southern.hpp"
+#include "army_supplies.hpp"
+#include "national_ideas.hpp"
+#include "campaign_notifications.hpp"
 
 namespace wc {
 class Simulation {
@@ -78,7 +81,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 296}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 297}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -94,7 +97,7 @@ public:
             json units=json::array();for(const auto& u:japan_units::all)units.push_back({{"id",u.id},{"name",u.name},{"group",u.group}});
             return {{"ok",true},{"units",units}};
         }
-        if (command == "battle_simulate") return battle_simulator::run(in);
+        if (command == "battle_simulate") {if(!state.empty()&&state.value("campaign_options",json::object()).value("ironman",false))return fail("Developer tools are disabled in Ironman mode.");return battle_simulator::run(in);}
         if (command == "start") return start(in);
         if (command == "load") return restore(in);
         if(command=="historical_timeline")return historical_timeline.view(state);
@@ -102,9 +105,25 @@ public:
         const auto player = state.at("player_tag").get<std::string>();
         const auto id = in.value("province", std::string{});
         if (command == "snapshot") return snapshot();
+        if(command=="open_diplomatic_message")return record(campaign_notifications::open(state));
+        if(command=="national_ideas")return national_ideas::view(state,player);
+        if(command=="choose_national_idea")return record(national_ideas::choose(state,player,in.value("idea",std::string{})));
+        if(command=="army_supplies")return {{"ok",true},{"country",state["countries"][player]},{"supply",state["countries"][player].value("army_supplies",json::object())}};
+        if(command=="weapon_policy"){const int quality=in.value("quality",1);if(quality<0||quality>2)return fail("Unknown weapon quality.");state["countries"][player]["weapon_quality_target"]=quality;return good("Weapon production priority changed.");}
+        if(command=="ruler_general"){
+            auto& c=state["countries"][player];const auto who=systems::text(systems::obj(c,"household_people"),"ruler");auto& persons=state["people"]["records"];
+            if(!persons.contains(who)||!persons[who].value("alive",true))return fail("A living ruler is required.");auto& p=persons[who];
+            if(people::age(state,p)<16)return fail("Ruler must be at least sixteen.");
+            const auto key="ruler-"+who;if(state["nation"]["leaders"].contains(key)&&!state["nation"]["leaders"][key].value("retired",false))return fail("Ruler is already a general.");
+            if(systems::num(p,"legitimacy",100)<5)return fail("Requires 5 ruler legitimacy.");p["legitimacy"]=systems::num(p,"legitimacy",100)-5;
+            const auto& skill=systems::obj(p,"skills");const int mil=int(systems::num(skill,"military"));
+            state["nation"]["leaders"][key]={{"owner",player},{"name",p["name"]},{"person_id",who},{"skills",{{"fire",std::min(6,mil/2+int(systems::num(skill,"administrative"))/3)},{"shock",mil},{"maneuver",std::min(6,int(systems::num(skill,"diplomatic"))/2+mil/3)},{"siege",mil/3}}},{"hired_day",state["day"]},{"until_day",int(state["day"])+36500},{"retired",false}};
+            p["leader_id"]=key;people::add(p["roles"],"general");people::general_details(state,key);military_detail::japan_command::init(state,key);return good("Ruler commissioned as a general; the same tracked person now risks death in battle.");
+        }
         if (command == "settlement_quote") return frontier_settlement::view(state,economy_rules,player,id);
         if (command == "settlement_start") return record(frontier_settlement::launch(state,economy_rules,player,id,month_index()));
         if (command == "settlement_cancel") return record(frontier_settlement::cancel(state,player,id));
+        if(state.value("campaign_options",json::object()).value("ironman",false) && (command.rfind("developer",0)==0||command=="battle_simulate"))return fail("Developer tools are disabled in Ironman mode.");
         if (command == "developer_option") {
             const auto option=in.value("option",std::string{});
             if(option!="reveal_map"&&option!="accept_player_peace"&&option!="reveal_information"&&option!="show_person_chances")return fail("Unknown developer option.");
@@ -386,6 +405,7 @@ private:
     japan_tech::Catalog japanese_research;
     jp_events::Catalog japanese_events;
     japan_timeline::Catalog historical_timeline;
+    json weapons_rules_,idea_rules_;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
@@ -429,6 +449,7 @@ private:
         if(japan && economy_rules.contains("japan_academy"))
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");
         nation_rules = exact_input(in, "nation_rules");
+        weapons_rules_=in.value("army_supplies",json::object());idea_rules_=in.value("national_ideas",json::object());
         event_rules = exact_input(in, "event_rules");
         const auto history_book=in.contains("japan_history_json")?exact_input(in,"japan_history"):in.value("japan_history",json::object());
         historical_timeline.configure(history_book);
@@ -523,6 +544,7 @@ private:
         incoming["difficulty"]=difficulty;
         incoming["campaign_options"]=campaign_options::normalize(in.value("campaign_options",json::object()));
         incoming.erase("developer");
+        if(in.value("campaign_options",json::object()).value("ironman",false))incoming["ironman_id"]="ironman-"+std::to_string(std::chrono::system_clock::now().time_since_epoch().count());
         incoming["economy_mode"] = "trade_type_1";
         incoming["log"] = json::array();
         int country_index = 0;
@@ -611,6 +633,8 @@ private:
         expansion::seed(incoming,economy_rules);
         peace_initialize(incoming);
         state = std::move(incoming);
+        army_supplies::initialize(state,weapons_rules_,true);army_supplies::monthly(state);
+        national_ideas::initialize(state,idea_rules_);national_ideas::daily(state);
         set_date();
         systems::weather_month(state,month_index(),1,true);
         systems::refresh_religion(state);
@@ -623,6 +647,7 @@ private:
         starting_institution_charts(state);
         military_ai_step(state, player, true);
         campaign_events::advance(state, event_rules, prices);
+        campaign_notifications::collect(state);
         systems::refresh_if_needed(state);
         state_finance::daily_and_refresh(state);
         // Regional holdings can be far from court. Province authority is
@@ -651,6 +676,7 @@ private:
     // takes priority. The normal observer history continues to update.
     void apply_map_default(const json& in) {
         if (state.at("id") == "japan_1400" && in.value("default_reveal_map", false)
+                && !state.value("campaign_options",json::object()).value("ironman",false)
                 && !economy_detail::object(state, "developer").contains("reveal_map"))
             state["developer"]["reveal_map"] = true;
     }
@@ -721,6 +747,9 @@ private:
         const bool legacy_options=!restored.contains("campaign_options");
         restored["campaign_options"]=campaign_options::normalize(restored.value("campaign_options",json::object()));
         if(legacy_options)restored["log"].push_back("Campaign options initialized: Random World Events; Plausible formables.");
+        if(restored.value("campaign_options",json::object()).value("ironman",false)){
+            const auto slot=restored.value("ironman_id",std::string{});if(slot.rfind("ironman-",0)!=0||slot.size()>64||slot.size()<=8||!std::all_of(slot.begin()+8,slot.end(),[](unsigned char ch){return ch>='0'&&ch<='9';}))return fail("Invalid Ironman slot identifier.");restored.erase("developer");
+        }
         if(restored.contains("developer")) {
             if(!restored.at("developer").is_object())return fail("Invalid saved developer settings.");
             for(const auto& item:restored.at("developer").items())
@@ -865,6 +894,7 @@ private:
                 }
             }
         }
+        army_supplies::initialize(restored,weapons_rules_);national_ideas::initialize(restored,idea_rules_);
         state = std::move(restored);
         set_date();
         japanese_research.initialize(state);
@@ -1074,6 +1104,8 @@ private:
         }
         actors::daily(state);
         country_annual_reforms(state);
+        national_ideas::daily(state);
+        if(state.at("date").at("day")==1)army_supplies::monthly(state);
         monthly_maintenance();
         std::optional<std::set<std::string>> active_realms;
         {
@@ -1106,6 +1138,7 @@ private:
         mobilization::daily(state);
         historical_timeline.advance(state);
         campaign_events::advance(state, event_rules, prices);
+        campaign_notifications::collect(state);
         estate_quests::advance(state);
         japanese_events.monthly(state,month_index());
         systems::refresh_if_needed(state);
@@ -1224,6 +1257,8 @@ private:
                 result["harbor_net"]=economy_money(spec["output"].get<double>()*factor-spec["upkeep"].get<double>()*harbor);
             }
         }
+        const auto labor=labor_used(p,economy_rules);const auto counts=economy_detail::object(economy_detail::object(p,"demographics"),"social_counts");
+        for(const auto& kind:{std::string("Urban"),std::string("Rural"),std::string("Elite")}){const auto key=kind=="Urban"?"urban":kind=="Rural"?"rural":"elite";const double jobs=kind=="Elite"?std::ceil((economy_detail::num(p,"urban")+economy_detail::num(p,"rural"))*.01):economy_detail::num(labor,key);const double population=economy_detail::num(counts,kind);result["province"]["employment"][kind]={{"employed",std::min(jobs,population)},{"jobs",jobs}};}
         if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules,player_land_?&*player_land_:nullptr);
         return result;
     }
@@ -1353,8 +1388,11 @@ private:
         types["war_banners"] = war_banners(state,player);
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});
+        types["resource_overrides"]=state.value("weapon_resource_overrides",json::object());
         types["campaign_options"]=state.value("campaign_options",json::object());
+        types["ironman_id"]=state.value("ironman_id",std::string{});
         types["events"] = state.at("events").at("pending");
+        types["diplomatic_inbox_count"]=state.at("events").value("diplomatic_inbox",json::array()).size();
         for(auto& item:types["events"])if(item.value("type","")=="dutch_offer")
             item=dutch::preview(state,item);
         types["game_over"] = state.value("game_over", false);

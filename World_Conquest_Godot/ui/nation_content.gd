@@ -18,9 +18,9 @@ static func features(catalog: Dictionary, nation: Dictionary) -> PackedStringArr
  if regional and monarchy and nation.get("primary_culture", "") == "Japanese":
   result.append("Special government reform: Japanese clans; Imperial Court")
  if tag == "JMNG": result.append("Governing institution: Mandate of Heaven")
- if regional:
-  var origin: Dictionary = Native.invoke("clan_origins", {"tags": [tag]}).get("entries", {}).get(tag, {})
-  if origin.get("origin", "Landholders") != "Landholders": result.append("Household tradition: " + str(origin.get("origin", "")))
+ var origin: Dictionary = Native.invoke("clan_origins", {"tags": [tag]}).get("entries", {}).get(tag, {})
+ if str(origin.get("origin", "Landholders")) != "Landholders":
+  result.append("Starter idea: " + str(origin.get("origin", "Landholders")) + " - " + str(origin.get("benefit", "")))
  for key: String in ["unique_ideas", "national_ideas", "tag_events", "unique_reforms"]:
   if not nation.get(key, {}).is_empty(): result.append({"unique_ideas":"Unique ideas", "national_ideas":"National ideas", "tag_events":"Nation-specific events", "unique_reforms":"Nation-specific reforms"}[key])
  return result

@@ -1,3 +1,18 @@
+Current update: v297, 30 December 2026
+- Ironman uses one canonical .wcport per campaign; do not expose dev tools or Save As.
+- Routine diplomatic AI proposals live in events.diplomatic_inbox; only explicit
+ opening makes them blocking. Do not blanket-disable event/war/choice pauses.
+- Weapons: native/army_supplies.hpp + data/content/army_supplies.json, monthly only.
+  Use japan_units firearm/battery classification, not unit-name substring checks.
+- Experimental ideas: native/national_ideas.hpp, data/content/national_ideas_experimental.json,
+  ui/national_ideas_panel.gd. Set enabled=false to clear active effects on load,
+  retain dormant history and restore legacy starter-origin annual effects.
+- Optional models are additive to world-conquest-godot-1. No geography/schema migration.
+- New campaign Saltpeter deposits only; loading an old campaign preserves main goods.
+- Current expanded chart: 12,313 locations, 12,003 passable land, 2 impassable land,
+  308 water, 223 Regions, 3,066 Areas, 106,448,770 residents at start.
+- Before/after resource adapter evidence and all focused validation: reports/VALIDATION_V297.txt.
+
 Current update: v296, 29 December 2026
 - Upstream 98673e2b fast-forwarded, including southern/bluewater map additions.
 - Stable sidebar portraits; capacity feedback stays on disabled recruit controls.

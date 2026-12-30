@@ -32,3 +32,15 @@ static func add_selectors(host: Control, parent: Control) -> void:
     if peer.get_meta("option_key","")==key:peer.select(index))
   selector.visibility_changed.connect(func():
    if selector.visible:selector.select(values.find(host.campaign_options[key])))
+
+ var ironman := CheckBox.new()
+ ironman.name = "IronmanSelector"
+ ironman.text = "Ironman mode"
+ ironman.button_pressed = bool(host.campaign_options.get("ironman",false))
+ ironman.tooltip_text = "Disables developer tools. One campaign save slot, overwritten by manual saves and monthly autosaves. Cannot be changed after starting."
+ row.add_child(ironman)
+ ironman.add_to_group("ironman_selectors")
+ ironman.toggled.connect(func(enabled: bool):
+  host.campaign_options.ironman=enabled
+  for peer: Node in host.get_tree().get_nodes_in_group("ironman_selectors"):
+   peer.set_pressed_no_signal(enabled))

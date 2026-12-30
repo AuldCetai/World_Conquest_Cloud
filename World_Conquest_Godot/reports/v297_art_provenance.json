@@ -1,0 +1,21 @@
+{
+  "provider": "imagegen built-in",
+  "style": "High Renaissance oil paintings, 1400-1600",
+  "assets": [
+    {
+      "asset": "Assets/backgrounds/ideas_v297/administration.png",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-55b1d164-a04d-407e-aab0-b2bcf24da479.png",
+      "sha256": "12873fa83b391d5f0e57e12792d13dd407c169c38e16b78601c755e26805f800"
+    },
+    {
+      "asset": "Assets/backgrounds/ideas_v297/military.png",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-1fbbccf4-7bee-4512-9629-07f2ab90f970.png",
+      "sha256": "864d1fd8fa45b6d769b2c9a6327c72c2f1065cf9f1d291e112565fd82a60f541"
+    },
+    {
+      "asset": "Assets/backgrounds/ideas_v297/commerce.png",
+      "source": "C:\\Users\\ita\\.codex\\generated_images\\01a1af4f-cb38-74c0-9f71-a322d933d87b\\exec-50c25c66-ab2e-4479-92ec-03d425272731.png",
+      "sha256": "a377aaa3b08615ed9bbfd502063dc7fa9713782bf172a891ad6475866104ac2e"
+    }
+  ]
+}

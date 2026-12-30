@@ -12,9 +12,13 @@ inline void country_shift_values(json& c,const json& shifts){for(const auto& ite
 inline void country_law_effects(json& w,const std::string& tag){
     auto& c=w["countries"][tag];const auto& rules=systems::obj(w,"country_rules");json values=systems::obj(c,"values_base"),effects=json::object();
     for(const auto& axis:rules.at("axes"))if(!values.contains(axis.at("id")))values[axis.at("id").get<std::string>()]=0;
+    for(const auto& v:systems::obj(c,"idea_values").items())values[v.key()]=systems::num(values,v.key())+v.value().get<double>();
     for(auto& value:values)value=std::clamp(value.get<double>(),-5.,5.);c["values"]=values;
     double income=1,upkeep=1,manpower=1,levy_cost=1;double expansion_speed=std::clamp(systems::num(systems::obj(c,"idea_effects"),"expansion_speed",.1),.1,1.);c["conscription_fraction"]=.015;c["inactive_laws"]=json::array();c["inactive_reforms"]=json::array();
     auto apply=[&](const json& spec){const auto& e=systems::obj(spec,"effects");expansion_speed=std::max(expansion_speed,systems::num(e,"expansion_speed",.1));if(e.contains("conscription_fraction"))c["conscription_fraction"]=e["conscription_fraction"];income*=systems::num(e,"income_multiplier",1);upkeep*=systems::num(e,"army_upkeep_multiplier",1);manpower*=systems::num(e,"manpower_multiplier",1);levy_cost*=systems::num(e,"peasant_levy_cost_multiplier",1);for(const auto key:{"heretic_tolerance","heathen_tolerance","authority_bonus","estate_privilege_slots_bonus"})effects[key]=systems::num(effects,key)+systems::num(e,key);};
+    apply(json{{"effects",systems::obj(c,"idea_effects")}});
+    if(systems::num(values,"society")<=-3)effects["estate_privilege_slots_bonus"]=1;
+    c["value_weapon_quality"]=systems::num(values,"progress")>=3?1:0;
     // Signed per-tier tradeoffs: the opposite pole applies the exact reverse.
     // Feed the existing economy/manpower/religion consumers, not a second model.
     for(const auto& axis:rules.at("axes")){

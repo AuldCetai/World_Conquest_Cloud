@@ -11,7 +11,8 @@ inline json normalize(const json& source) {
  const auto forms=source.value("formables",std::string{"plausible"});
  if(events!="historical"&&events!="random")throw std::invalid_argument("Unknown World Events option.");
  if(forms!="historical"&&forms!="plausible"&&forms!="all")throw std::invalid_argument("Unknown Formables option.");
- return {{"world_events",events},{"formables",forms}};
+ json out={{"world_events",events},{"formables",forms}};
+ if(source.contains("ironman")){if(!source["ironman"].is_boolean())throw std::invalid_argument("Ironman must be boolean.");out["ironman"]=source["ironman"];}return out;
 }
 inline std::string choice(const json& world,const char* key,const char* fallback) {
  const auto found=world.find("campaign_options");

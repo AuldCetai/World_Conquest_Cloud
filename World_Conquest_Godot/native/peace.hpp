@@ -219,7 +219,10 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
         exchange_maps(staged,offer,a,b);
         for(const auto& payer:{a,b}){const auto recipient=payer==a?b:a;const auto& terms=offer["concessions"][payer];auto& from=staged["countries"][payer];auto& to=staged["countries"][recipient];const auto gold=terms["gold"].get<long long>();from["treasury"]=real(from,"treasury")-gold;to["treasury"]=real(to,"treasury")+gold;
             for(const auto& item:terms["goods"].items()){const auto amount=item.value().get<long long>();from["resources"][item.key()]=real(from["resources"],item.key())-amount;to["resources"][item.key()]=real(to["resources"],item.key())+amount;}
-            for(const auto& pv:terms["provinces"]){auto& p=staged["provinces"][pv.get<std::string>()];systems::reputation(staged,recipient,.5,(2.+development(p)*.15)*(title(w,p,"cores",recipient)?.25:1.));p["owner"]=recipient;refresh_social_status(p);}
+            for(const auto& pv:terms["provinces"]){auto& p=staged["provinces"][pv.get<std::string>()];const auto& conflict=object(object(object(w,"military"),"wars"),pair(payer,recipient));
+                const bool core=title(w,p,"cores",recipient),claim=title(w,p,"claims",recipient);
+                const double factor=str(conflict,"casus_belli")=="reconquest"&&core?.5:(!claim&&!core?2.:1.);
+                systems::reputation(staged,recipient,.5,development(p)*factor);p["owner"]=recipient;refresh_social_status(p);}
             const auto& nations=preview["nation_plans"][payer];for(const auto& assignment:nations["assignments"].items()){auto& p=staged["provinces"][assignment.key()];p["owner"]=assignment.value();refresh_social_status(p);const auto prior=controller(w["provinces"][assignment.key()]);if(prior==a||prior==b)p["controller"]=assignment.value();}
             const auto amount=terms["reparations"].get<long long>();if(amount)staged["peace"]["obligations"].push_back({{"payer",payer},{"recipient",recipient},{"amount",amount},{"remaining",terms["months"]},{"paid",0},{"arrears",0},{"next_month",month_index+1}});
         }
