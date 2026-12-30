@@ -50,6 +50,7 @@ float influence(vec2 q) {
 }
 
 uniform bool inhabited = false;
+#include "res://map/australia.gdshaderinc"
 
 vec4 relief(vec2 p, float lod) {
 	vec4 field = sample_relief(p);
@@ -69,6 +70,9 @@ vec4 relief(vec2 p, float lod) {
 	vec2 mass = textureLod(pattern,p/166.,max(0.,lod+1.6)).rg-.5;
 	vec2 cuts = textureLod(pattern,(p+3.4*mass)/39.,max(0.,lod+3.7)).rg-.5;
 	vec2 grain = textureLod(pattern,(p+.75*cuts)/9.,max(0.,lod+5.8)).rg-.5;
+	if (au_enabled && australian_land(ll)) {
+		return vec4(australian_relief(p,ll,depth,lod,close,mass,cuts,grain),1.);
+	}
 	// The inland distance uses the upper 118 codes. Warp the middle of
 	// the veil only, preserving exact opacity at both encoded limits.
 	float inland = clamp((field.r*255.-137.)/118.,0.,1.);

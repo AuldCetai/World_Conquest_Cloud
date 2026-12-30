@@ -6,6 +6,7 @@ const PATH := "res://data/regions/bluewater/island_relief.bin"
 var _last_zoom := -1.0
 var _last_detail := false
 var atlas_bytes := 0
+var australia_bytes := 0
 
 func configure(data, surface: ArrayMesh = null) -> void:
 	name = "IslandRelief"
@@ -44,6 +45,8 @@ func configure(data, surface: ArrayMesh = null) -> void:
 	ink.set_shader_parameter("groves",preload("res://Assets/terrain/forest_topdown_tile.png"))
 	ink.set_shader_parameter("ground",preload("res://Assets/terrain/ground_micro_detail.png"))
 	atlas_bytes = expected
+	australia_bytes = 0
+	if data.scenario.has("southern_expansion_version"): _load_australia(ink)
 	material = ink
 	mesh = surface
 	update_camera(Rect2(),1.)
@@ -54,3 +57,27 @@ func update_camera(_visible_rect: Rect2, zoom: float) -> void:
 	_last_detail = Detail.enabled
 	material.set_shader_parameter("camera_zoom", zoom)
 	material.set_shader_parameter("detailed", Detail.enabled)
+
+# Two world-space data fields shared by all island batches. Decode once,
+# independently of campaign saves and the original shore survey.
+func _load_australia(ink: ShaderMaterial) -> void:
+	const FILE := "res://data/regions/southern/australia.bin"
+	const WIDTH := 2048
+	const HEIGHT := 1664
+	const CUT := WIDTH * HEIGHT * 4
+	const TOTAL := CUT + WIDTH * HEIGHT
+	if not FileAccess.file_exists(FILE): return
+	var file := FileAccess.open(FILE,FileAccess.READ)
+	if file == null or file.get_length() < 12 or file.get_length() > TOTAL + 4096: return
+	if file.get_buffer(4).get_string_from_ascii() != "AUR1": return
+	if file.get_32() != WIDTH or file.get_32() != HEIGHT: return
+	var fields := file.get_buffer(file.get_length()-12).decompress(TOTAL,FileAccess.COMPRESSION_DEFLATE)
+	if fields.size() != TOTAL: return
+	var hills := Image.create_from_data(WIDTH,HEIGHT,false,Image.FORMAT_RGBA8,fields.slice(0,CUT))
+	var habitat := Image.create_from_data(WIDTH/2,HEIGHT/2,false,Image.FORMAT_RGBA8,fields.slice(CUT))
+	hills.generate_mipmaps()
+	habitat.generate_mipmaps()
+	ink.set_shader_parameter("au_hills",ImageTexture.create_from_image(hills))
+	ink.set_shader_parameter("au_habitat",ImageTexture.create_from_image(habitat))
+	ink.set_shader_parameter("au_enabled",true)
+	australia_bytes = hills.get_data_size() + habitat.get_data_size()
