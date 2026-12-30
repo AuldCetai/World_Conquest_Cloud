@@ -424,6 +424,51 @@
       "name": "Master Armory",
       "export_capacity": 0,
       "craft_levels": 0
+    },
+    "Agricultural Office": {
+      "group": "admin",
+      "requires": [],
+      "cost": 200,
+      "output": 0,
+      "upkeep": 0,
+      "workers": 1500,
+      "workforce": "elite",
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0,
+      "max_level": 1,
+      "development_type": "Agriculture",
+      "development_speed": 0.5
+    },
+    "Commercial Office": {
+      "group": "admin",
+      "requires": [],
+      "cost": 200,
+      "output": 0,
+      "upkeep": 0,
+      "workers": 1500,
+      "workforce": "elite",
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0,
+      "max_level": 1,
+      "development_type": "Commerce",
+      "development_speed": 0.5
+    },
+    "Public Works Office": {
+      "group": "admin",
+      "requires": [],
+      "cost": 200,
+      "output": 0,
+      "upkeep": 0,
+      "workers": 1500,
+      "workforce": "elite",
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0,
+      "max_level": 1,
+      "development_type": "Infrastructure",
+      "development_speed": 0.5
     }
   },
   "japan_academy": {

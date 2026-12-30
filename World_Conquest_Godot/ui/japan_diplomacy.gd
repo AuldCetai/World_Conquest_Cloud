@@ -540,7 +540,7 @@ func _refresh_quotes(data: Dictionary) -> bool:
 	_last = data
 	return true
 
-static func _access_terms(relation: Dictionary, viewer: String, other: String, today: int) -> PackedStringArray:
+static func _access_terms(relation: Dictionary, viewer: String, other: String, today: int, state: Dictionary = {}) -> PackedStringArray:
 	# Pre-v287 saves store one mutual deadline. A newer grant extends only
 	# the beneficiary's right to cross, including the final day.
 	var mutual := int(relation.get("access_until", -1))
@@ -551,10 +551,10 @@ static func _access_terms(relation: Dictionary, viewer: String, other: String, t
 	var theirs := maxi(mutual, int(grants.get(other, -1))) - today + 1
 	var terms := PackedStringArray()
 	if ours > 0 and ours == theirs:
-		terms.append("Mutual access  %d d" % ours)
+		terms.append("Mutual access  "+preload("res://ui/campaign_date.gd").expires(today+ours-1,state))
 	else:
-		if ours > 0: terms.append("Our access  %d d" % ours)
-		if theirs > 0: terms.append("Their access  %d d" % theirs)
+		if ours > 0: terms.append("Our access  "+preload("res://ui/campaign_date.gd").expires(today+ours-1,state))
+		if theirs > 0: terms.append("Their access  "+preload("res://ui/campaign_date.gd").expires(today+theirs-1,state))
 	return terms
 
 func refresh() -> void:
@@ -581,12 +581,12 @@ func refresh() -> void:
 	if data.shogun == target: terms.append("Shogun of Japan")
 	if not ours:
 		if app.state.player_tag in data.allies: terms.append("Allied")
-		terms.append_array(_access_terms(data.relation, app.state.player_tag, target, int(app.state.day)))
+		terms.append_array(_access_terms(data.relation, app.state.player_tag, target, int(app.state.day), app.state))
 		for term: String in ["non_aggression","truce"]:
 			var days := int(data.relation.get(term+"_until",-1))-int(app.state.day)+1
-			if days>0: terms.append("%s  %d d" % [term.capitalize(),days])
+			if days>0: terms.append("%s  %s" % [term.capitalize(),preload("res://ui/campaign_date.gd").expires(int(data.relation.get(term+"_until",-1)),app.state)])
 		var months := int(data.relation.get("jp_ties_until",0)) - (int(app.state.date.year)-1400)*12 - int(app.state.date.month)
-		if months>0: terms.append("Marriage  %d mo" % months)
+		if months>0: terms.append("Marriage  "+preload("res://ui/campaign_date.gd").month_deadline(int(data.relation.jp_ties_until),app.state))
 	if at_war:
 		for war: Dictionary in app.state.military.wars:
 			if war.a == target or war.b == target:

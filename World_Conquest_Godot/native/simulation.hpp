@@ -39,6 +39,7 @@
 #include "bluewater.hpp"
 #include "southern.hpp"
 #include "army_supplies.hpp"
+#include "local_production.hpp"
 #include "national_ideas.hpp"
 #include "campaign_notifications.hpp"
 
@@ -81,14 +82,14 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 297}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 298}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
             json entries=json::object();
             for(const auto& tag:in.at("tags")){
                 const auto& id=tag.get_ref<const std::string&>();
-                const auto origin=people::house::origin(id);
+                const auto origin=in.value("starter_ideas",json::object()).value(id,people::house::origin(id));
                 entries[id]={{"origin",origin},{"benefit",people::house::origin_effect(origin)}};
             }
             return {{"ok",true},{"entries",entries}};
@@ -633,7 +634,7 @@ private:
         expansion::seed(incoming,economy_rules);
         peace_initialize(incoming);
         state = std::move(incoming);
-        army_supplies::initialize(state,weapons_rules_,true);army_supplies::monthly(state);
+        army_supplies::initialize(state,weapons_rules_,true);frontier_goods::initialize(state);army_supplies::monthly(state,economy_rules);
         national_ideas::initialize(state,idea_rules_);national_ideas::daily(state);
         set_date();
         systems::weather_month(state,month_index(),1,true);
@@ -894,7 +895,7 @@ private:
                 }
             }
         }
-        army_supplies::initialize(restored,weapons_rules_);national_ideas::initialize(restored,idea_rules_);
+        army_supplies::initialize(restored,weapons_rules_);frontier_goods::initialize(restored);national_ideas::initialize(restored,idea_rules_);
         state = std::move(restored);
         set_date();
         japanese_research.initialize(state);
@@ -1105,7 +1106,7 @@ private:
         actors::daily(state);
         country_annual_reforms(state);
         national_ideas::daily(state);
-        if(state.at("date").at("day")==1)army_supplies::monthly(state);
+        if(state.at("date").at("day")==1)army_supplies::monthly(state,economy_rules);
         monthly_maintenance();
         std::optional<std::set<std::string>> active_realms;
         {
@@ -1227,6 +1228,7 @@ private:
             result["province"]["storm_days"]=state.at("storm_recovery").at(id).get<int>()-state.at("day").get<int>();
             result["province"]["weather_effects"]=province_ram::weather_view(p);
         }
+        if(frontier_goods::land(p)&&economy_detail::owner(p)=="Neutral")result["colonization_goods"]=frontier_goods::chances(state,p);
         result["colonize"]={{"reason",actors::block(state,player,"colonize",id)},{"available",systems::num(systems::obj(systems::obj(state["countries"][player],"agent_summary"),"adventurer"),"available")>0}};
         result["fishing"]={{"reason",expansion::fishing_block(state,player,id)},{"active",systems::obj(systems::obj(state,"fishing_expeditions"),player)}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
@@ -1257,8 +1259,9 @@ private:
                 result["harbor_net"]=economy_money(spec["output"].get<double>()*factor-spec["upkeep"].get<double>()*harbor);
             }
         }
+        result["local_production"]=local_production::view(p,economy_rules,economy_detail::tech_effects(state,economy_detail::owner(p)));
         const auto labor=labor_used(p,economy_rules);const auto counts=economy_detail::object(economy_detail::object(p,"demographics"),"social_counts");
-        for(const auto& kind:{std::string("Urban"),std::string("Rural"),std::string("Elite")}){const auto key=kind=="Urban"?"urban":kind=="Rural"?"rural":"elite";const double jobs=kind=="Elite"?std::ceil((economy_detail::num(p,"urban")+economy_detail::num(p,"rural"))*.01):economy_detail::num(labor,key);const double population=economy_detail::num(counts,kind);result["province"]["employment"][kind]={{"employed",std::min(jobs,population)},{"jobs",jobs}};}
+        for(const auto& kind:{std::string("Urban"),std::string("Rural"),std::string("Elite")}){const auto key=kind=="Urban"?"urban":kind=="Rural"?"rural":"elite";const double jobs=kind=="Elite"?economy_detail::num(labor,"elite"):economy_detail::num(labor,key);const double population=economy_detail::num(counts,kind);result["province"]["employment"][kind]={{"employed",std::min(jobs,population)},{"jobs",jobs}};}
         if(include_buildings)result["building_previews"]=construction_previews(state,economy_rules,p,id,player,construction_rules,player_land_?&*player_land_:nullptr);
         return result;
     }
@@ -1389,6 +1392,7 @@ private:
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});
         types["resource_overrides"]=state.value("weapon_resource_overrides",json::object());
+        types["resource_overrides"].update(state.value("province_resource_overrides",json::object()));
         types["campaign_options"]=state.value("campaign_options",json::object());
         types["ironman_id"]=state.value("ironman_id",std::string{});
         types["events"] = state.at("events").at("pending");

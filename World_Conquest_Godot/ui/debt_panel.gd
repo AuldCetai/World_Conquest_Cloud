@@ -31,12 +31,12 @@ func refresh() -> void:
 	for id: String in loans:
 		var loan: Dictionary = loans[id]
 		var entry := HBoxContainer.new(); add_child(entry)
-		app._label(entry, "%s | %.2f gold | %.1f%% yearly | due in %d days" % [id, loan.principal, 100.0 * float(loan.annual_rate), int(loan.due_day) - int(app.state.day)])
+		app._label(entry, "%s | %.2f gold | %.1f%% yearly | Due %s" % [id, loan.principal, 100.0 * float(loan.annual_rate), preload("res://ui/campaign_date.gd").expires(int(loan.due_day),app.state)])
 		var due := snappedf(float(loan.principal) * (1.0 + float(loan.annual_rate) * maxf(0, float(app.state.day) - float(loan.get("last_interest_day", loan.get("start_day", app.state.day)))) / 365.0), 0.01)
 		var repay: Button = app._button(entry, "Repay", func(): await app._act("repay_loan", {"loan": id}); refresh())
 		repay.disabled = float(country.get("treasury", 0)) < due
 		repay.tooltip_text = "Pay principal and unbilled daily interest: %.2f gold" % due
-	if int(country.get("bankrupt_until", -1)) > int(app.state.day): app._label(self, "Bankruptcy recovery: %d days remaining" % [int(country.bankrupt_until) - int(app.state.day)])
+	if int(country.get("bankrupt_until", -1)) > int(app.state.day): app._label(self, "Bankruptcy recovery ends: " + preload("res://ui/campaign_date.gd").expires(int(country.bankrupt_until),app.state))
 
 func _confirm_bankruptcy() -> void:
 	var body: VBoxContainer = app._dialog("Confirm bankruptcy")

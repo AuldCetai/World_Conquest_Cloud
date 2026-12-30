@@ -1,5 +1,6 @@
 #pragma once
 #include "nation.hpp"
+#include "frontier_goods.hpp"
 namespace wc::settlers {
 using systems::json;using systems::obj;using systems::num;using systems::text;
 inline bool eligible(const json& p){return state_finance::land(p)&&!p.value("impassable",false)&&p.value("habitable",true)&&text(p,"owner")=="Neutral";}
@@ -39,6 +40,7 @@ inline bool tick(json& w,const std::string& tag,const std::string& id){
  const int threshold=std::max(100,2*int(num(colony,"native_population")));colony["required"]=threshold;
  std::string leader;int largest=0;for(const auto& [who,n]:colony["settlers"].items())if(n.get<int>()>largest){largest=n;leader=who;}
  if(largest<threshold)return false;
+ frontier_goods::discover(w,id);
  p["owner"]=leader;p["controller"]=leader;p["cores"][leader]={{"since_day",w["day"]},{"expires_day",nullptr}};p["authority"]=0.;p["authority_recovering"]=true;p["authority_day"]=w["day"];
  colony["completed_day"]=w["day"];colony["winner"]=leader;w["countries"][leader]["religious_dirty"]=true;
  state_finance::log(w,leader,"Settlers established control and a core in "+text(p,"name",id)+".");return true;

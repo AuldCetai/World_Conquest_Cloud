@@ -57,7 +57,7 @@ static func populate(app: Control, body: VBoxContainer, result: Dictionary, open
 		progress.name = "QuestProgress"
 		progress.value = float(current.get("progress", 0)) * 100.0
 		quest_card.add_child(progress)
-		_text(quest_card, "%d days remaining (started day %d; deadline day %d)." % [maxi(0, int(current.deadline_day) - int(app.state.day)), current.started_day, current.deadline_day])
+		_text(quest_card, "Deadline: %s. Started %s." % [preload("res://ui/campaign_date.gd").expires(int(current.deadline_day),app.state), preload("res://ui/campaign_date.gd").at_day(int(current.started_day),app.state)])
 		_text(quest_card, "Success: " + reward_text(current))
 		_text(quest_card, "Failure: Estate loyalty -%.0f; ruler legitimacy -%.0f." % [current.get("failure_loyalty", 15), current.get("failure_legitimacy", 10)])
 	var history: Array = result.get("history", [])
@@ -65,7 +65,7 @@ static func populate(app: Control, body: VBoxContainer, result: Dictionary, open
 		var past := _card(body, "Past Estate objectives")
 		for i in range(history.size() - 1, -1, -1):
 			var q: Dictionary = history[i]
-			_text(past, "%s - %s: %s (day %d)" % [str(q.status).capitalize(), estate_name(q), q.title, q.resolved_day])
+			_text(past, "%s - %s: %s (%s)" % [str(q.status).capitalize(), estate_name(q), q.title, preload("res://ui/campaign_date.gd").at_day(int(q.resolved_day),app.state)])
 
 static func open_diet(app: Control, refresh: Callable) -> void:
 	var previous := app.get_node_or_null("EstateDiet")

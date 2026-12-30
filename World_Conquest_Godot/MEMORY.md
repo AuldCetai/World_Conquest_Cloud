@@ -217,3 +217,34 @@ v294 campaign options and formable identities
  compact foreign-country snapshots and repaint on rename/color changes only.
 -Tests must pass native raw save_json when round-tripping full saves in Godot;
  decoding then JSON.stringify converts strict integer fields into doubles.
+
+
+v298 resources, staffing and shared interfaces
+-Only Project Sengoku / Not-main changed. Save envelope and setup revisions stay.
+ frontier_goods_version=1 is additive. Mask neutral habitable resources Unknown;
+ saved province_resource_overrides carries colonization discoveries. Never reroll.
+ Gold/Silver together 1.25%, evenly split; other goods weighted from nearest eight.
+ Saltpeter setup revision2 replaces arbitrary v297 main deposits with six sites;
+ preserve weapon stocks and restore resource_before_saltpeter for retired deposits.
+-Three State offices use workforce=elite and actual exclusive social_counts.Elite,
+ not invented administrative jobs. Construction still requires free workers.
+ Existing buildings under demographic shortages produce proportionately less.
+ Preserve Elite workforce in economy projection/cache/save validation. Goods ledger
+ labels civilian value gold/month distinctly from physical military supply units.
+-Technology prices use all five base branches, exclude innovations, +20% per gap
+ from three onward. Save validation permits committed progress above a later lower
+ price; spending max(0,cost-progress) prevents refunds. Keep AI/player paths shared.
+-Static region geometry fingerprints gate shared_borders_v298.*; private editor
+ configurations retain their own edge path. Offline node all polygons, publish only
+ cross-generation land interfaces; keep existing coast/water/interior records.
+ No geometry/adjacency changes. Refresh cache after future structural rebuilds.
+-Scenery campaign fingerprints were refreshed only after full before/after data
+ comparison proved that resource/Area-color fields alone changed. Visual scenery
+ artifact geometry/traffic was not rebaked. Preserve this dependency proof.
+-Calendar dates use ui/campaign_date.gd; update retained modifier/claim tooltips
+ daily without rebuilding controls. Don't replace expiry dates with raw day IDs.
+
+-v298 State filter's internal group is admin. Keep the three offices in admin,
+ not a new state group; display caption remains State. Japan building icon loader
+ reuses existing food/gold/courthouse PNGs. AI considers one office annually if
+ treasury >=400g, checking usual cost, workforce, capacity and project restrictions.

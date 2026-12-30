@@ -5,7 +5,7 @@
     {
       "id": "harvest_boom",
       "title": "A Bountiful Harvest",
-      "description": "Favorable weather brings full granaries across much of the known world.",
+      "description": "Favorable weather brings full granaries across much of the known world. Threshing floors stay busy long after dusk, and grain barges ride low in the water. Landlords and townspeople alike hope the abundance will survive the journey from field to market.",
       "requirements": {
         "min_year": 1400
       },
@@ -20,7 +20,7 @@
     {
       "id": "harvest_failure",
       "title": "Regional Crop Failures",
-      "description": "Bad weather and crop disease strain food supplies and public confidence.",
+      "description": "Bad weather and crop disease strain food supplies and public confidence. Seed grain is drawn from winter stores while anxious households watch the skies. At the market gates, every arriving wagon attracts a crowd.",
       "effect": {
         "treasury": -4,
         "stability": -2,
@@ -32,7 +32,7 @@
     {
       "id": "trade_routes",
       "title": "Trade Routes Expand",
-      "description": "Merchants open new routes, spreading goods and commercial opportunities.",
+      "description": "Merchants open new routes, spreading goods and commercial opportunities. Travellers return with unfamiliar measures, new partners and tales of profitable ports. Old toll stations face competition as merchants weigh safer roads against richer destinations.",
       "effect": {
         "treasury": 7,
         "resources": {
@@ -44,7 +44,7 @@
     {
       "id": "plague_waves",
       "title": "Plague Across the Trade Roads",
-      "description": "Disease travels with merchants and armies, disrupting commerce and public order.",
+      "description": "Disease travels with merchants and armies, disrupting commerce and public order. Shutters close along once-crowded streets, and roadside inns stand quiet. Rumour moves faster than any messenger, leaving magistrates to balance caution against the needs of hungry towns.",
       "effect": {
         "treasury": -5,
         "stability": -4,
@@ -54,7 +54,7 @@
     {
       "id": "renaissance",
       "title": "A Renaissance of Learning",
-      "description": "Patrons support scholars, architects and engineers throughout the world.",
+      "description": "Patrons support scholars, architects and engineers throughout the world. Courtyards fill with the arguments of learned visitors and the sound of stonemasons at work. Reputation now travels with drawings and manuscripts as readily as with a victorious army.",
       "effect": {
         "treasury": -2,
         "stability": 2,
@@ -66,7 +66,7 @@
     {
       "id": "mercenary_market",
       "title": "Mercenary Companies in Demand",
-      "description": "Veteran companies offer their services to rulers preparing for conflict.",
+      "description": "Veteran companies offer their services to rulers preparing for conflict. Weathered captains display their banners outside the city gates. Their followers bring hard experience, but every contract carries a promise that must be paid.",
       "effect": {
         "treasury": -3,
         "manpower": 800,
@@ -78,7 +78,7 @@
     {
       "id": "silver_influx",
       "title": "Silver Reaches the Markets",
-      "description": "New bullion supplies stimulate royal treasuries and long-distance trade.",
+      "description": "New bullion supplies stimulate royal treasuries and long-distance trade. Newly struck coins pass from moneychangers to merchants and onward to distant courts. Prosperity seems close enough to hold, though not every household shares in it.",
       "effect": {
         "treasury": 10,
         "resources": {
@@ -89,7 +89,7 @@
     {
       "id": "religious_tensions",
       "title": "Religious Tensions Rise",
-      "description": "Religious disputes unsettle several courts and towns.",
+      "description": "Religious disputes unsettle several courts and towns. Sermons, petitions and whispered accusations travel between town and countryside. Rulers must decide which voices to shelter, and which divisions they can afford to deepen.",
       "effect": {
         "stability": -3
       }
@@ -97,7 +97,7 @@
     {
       "id": "diplomatic_congress",
       "title": "A Continental Congress",
-      "description": "Envoys convene to negotiate boundaries, trade and the conduct of war.",
+      "description": "Envoys convene to negotiate boundaries, trade and the conduct of war. Behind embroidered screens, envoys compare gifts and carefully measured words. The agreements they carry home may outlast the friendships that made them possible.",
       "effect": {
         "stability": 2,
         "treasury": 2
@@ -106,7 +106,7 @@
     {
       "id": "military_reforms",
       "title": "Military Reforms Spread",
-      "description": "Rulers study new drills, logistics and professional military organization.",
+      "description": "Rulers study new drills, logistics and professional military organization. On training grounds beyond the walls, officers test unfamiliar formations while quartermasters count carts and grain sacks. A disciplined host demands patient work before its first march.",
       "effect": {
         "treasury": -2,
         "manpower": 600,
@@ -118,7 +118,7 @@
     {
       "id": "storm_seasons",
       "title": "Storms at Sea",
-      "description": "A succession of storms delays shipping and damages coastal commerce.",
+      "description": "A succession of storms delays shipping and damages coastal commerce. Harbour ropes strain and merchants study a darkening horizon. Warehouses remain full while distant markets wait for cargo that may arrive late, or never arrive at all.",
       "effect": {
         "treasury": -4,
         "resources": {
@@ -129,7 +129,7 @@
     {
       "id": "urban_growth",
       "title": "Cities Grow in Influence",
-      "description": "Urban guilds and markets gain influence as populations gather in towns.",
+      "description": "Urban guilds and markets gain influence as populations gather in towns. New workshops crowd the lanes beyond old city walls. Guild elders seek influence at court as newcomers press for work, housing and a place in civic life.",
       "effect": {
         "treasury": 6,
         "stability": 1,
@@ -141,7 +141,7 @@
     {
       "id": "border_crisis",
       "title": "A Border Crisis",
-      "description": "Reports of raids and disputed frontiers prompt emergency mobilization.",
+      "description": "Reports of raids and disputed frontiers prompt emergency mobilization. Dust-covered messengers arrive with conflicting accounts of burned fields and missing cattle. Each court calls its preparations defensive, but the frontier hears the tramp of soldiers.",
       "effect": {
         "stability": -2,
         "manpower": 400
@@ -150,7 +150,7 @@
     {
       "id": "printing_press",
       "title": "The Printed Word Spreads",
-      "description": "Cheaper books and pamphlets accelerate the spread of new ideas.",
+      "description": "Cheaper books and pamphlets accelerate the spread of new ideas. Pages once copied by a patient hand now pass swiftly between readers. Authorities discover that a disputed argument can cross a frontier before an order to suppress it.",
       "requirements": {
         "min_year": 1450
       },
@@ -165,7 +165,7 @@
     {
       "id": "oceanic_exchange",
       "title": "Oceanic Exchange",
-      "description": "New maritime connections bring valuable crops, goods and unfamiliar risks.",
+      "description": "New maritime connections bring valuable crops, goods and unfamiliar risks. Ships unload unfamiliar seeds and fragrant cargo alongside stories of distant shores. Opportunity and uncertainty enter the harbour together.",
       "requirements": {
         "min_year": 1500
       },
@@ -180,7 +180,7 @@
     {
       "id": "confessional_conflict",
       "title": "Confessional Conflict",
-      "description": "Religious divisions harden into political disputes and local unrest.",
+      "description": "Religious divisions harden into political disputes and local unrest. Differences once settled within a household now divide councils and neighbourhoods. Every public ceremony becomes a declaration of loyalty.",
       "requirements": {
         "min_year": 1510
       },
@@ -192,7 +192,7 @@
     {
       "id": "standing_armies",
       "title": "The Age of Standing Armies",
-      "description": "Permanent armies become more common, improving readiness but increasing costs.",
+      "description": "Permanent armies become more common, improving readiness but increasing costs. Barracks fill even after the campaigning season ends. The ruler gains a ready force, while accountants discover that peace has acquired a military bill.",
       "requirements": {
         "min_year": 1600
       },
@@ -207,7 +207,7 @@
     {
       "id": "scientific_societies",
       "title": "Scientific Societies Flourish",
-      "description": "Natural philosophers and engineers share discoveries across borders.",
+      "description": "Natural philosophers and engineers share discoveries across borders. Instruments, observations and competing explanations circulate among learned companions. Practical crafts and scholarly curiosity begin to find a common language.",
       "requirements": {
         "min_year": 1650
       },
@@ -222,7 +222,7 @@
     {
       "id": "fiscal_crisis",
       "title": "A European Fiscal Crisis",
-      "description": "Credit tightens and governments struggle to meet their obligations.",
+      "description": "Credit tightens and governments struggle to meet their obligations. Treasurers delay payments while creditors demand firmer assurances. Behind the courtly splendour, servants and soldiers wonder whose wages will be honoured first.",
       "requirements": {
         "min_year": 1700
       },
@@ -234,7 +234,7 @@
     {
       "id": "enlightenment",
       "title": "Enlightenment Debates",
-      "description": "New political and philosophical ideas challenge established institutions.",
+      "description": "New political and philosophical ideas challenge established institutions. Reading rooms and private salons debate the duties of rulers and subjects. Arguments that once belonged to a handful of scholars find a wider, more demanding audience.",
       "requirements": {
         "min_year": 1720
       },
@@ -246,7 +246,7 @@
     {
       "id": "industrial_previews",
       "title": "Early Industrial Innovations",
-      "description": "Mechanized workshops and improved production methods begin to spread.",
+      "description": "Mechanized workshops and improved production methods begin to spread. Workshop owners examine new tools with a mixture of ambition and suspicion. Established masters fear disruption as patrons imagine cheaper and more reliable production.",
       "requirements": {
         "min_year": 1760
       },
@@ -261,7 +261,7 @@
     {
       "id": "revolutionary_wave",
       "title": "Revolutionary Ideas Travel",
-      "description": "Calls for representation and reform unsettle established political orders.",
+      "description": "Calls for representation and reform unsettle established political orders. Petitions swell into gatherings, and gatherings acquire banners of their own. Established authorities discover how quickly calls for reform can become demands for a different order.",
       "requirements": {
         "min_year": 1780
       },

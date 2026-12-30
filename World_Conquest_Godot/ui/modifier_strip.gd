@@ -40,7 +40,10 @@ func refresh() -> void:
  if entity.is_empty():return
  var result:=Native.invoke("modifiers",{"scope":scope,"id":entity})
  var stamp:=JSON.stringify(result.get("modifiers",[]))
- if get_meta("stamp","")==stamp:return
+ if get_meta("stamp","")==stamp:
+  for child in icons.get_children():
+   if child is Button and child.has_meta("modifier"):child.tooltip_text=_tooltip(child.get_meta("modifier"))
+  return
  set_meta("stamp",stamp)
  if scope=="country":heading.text="National modifiers    ·    %d active" % result.get("modifiers",[]).size()
  for child in icons.get_children():icons.remove_child(child);child.queue_free()
@@ -52,8 +55,15 @@ func refresh() -> void:
    button.text=notes[0];button.add_theme_font_size_override("font_size",14)
    button.expand_icon=false;button.add_theme_constant_override("icon_max_width",22)
    button.custom_minimum_size.x=96
-  for key: String in modifier:
-   if key not in ["id","name","icon"]:notes.append(key.replace("_"," ").capitalize()+": "+str(modifier[key]))
-  button.tooltip_text="\n".join(notes);icons.add_child(button)
+  button.set_meta("modifier",modifier.duplicate(true))
+  button.tooltip_text=_tooltip(modifier);icons.add_child(button)
  if icons.get_child_count()==0:
   var empty:=Label.new();_caption(empty);empty.text="No active modifiers";empty.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;empty.custom_minimum_size.x=150;icons.add_child(empty)
+
+func _tooltip(modifier: Dictionary) -> String:
+ var notes:=PackedStringArray([str(modifier.get("name",modifier.get("id","Modifier"))).replace("_"," ").capitalize()])
+ for key: String in modifier:
+  if key in ["expires_day","until_day","end_day"] and modifier[key]!=null:notes.append("Expires: "+preload("res://ui/campaign_date.gd").expires(int(modifier[key]),app.state))
+  elif key=="expires_month" and modifier[key]!=null:notes.append("Expires: "+preload("res://ui/campaign_date.gd").month_deadline(int(modifier[key]),app.state))
+  elif key not in ["id","name","icon"]:notes.append(key.replace("_"," ").capitalize()+": "+str(modifier[key]))
+ return "\n".join(notes)

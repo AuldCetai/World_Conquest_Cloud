@@ -29,6 +29,8 @@ var _missing_image: Label
 var _image: TextureRect
 var _title: Label
 var _title_row: HBoxContainer
+var _local_goods: GridContainer
+var _colonization_odds: Label
 var _population_jump: Button
 var _net_jump: Button
 var _construction_jump: Button
@@ -167,6 +169,22 @@ func show_province(view: Dictionary) -> void:
 	var fishing: Dictionary=view.get("fishing",{})
 	_fish.visible=province.get("water",false) and (fishing.get("reason","").is_empty() or not fishing.get("active",{}).is_empty())
 	_fish.disabled=not fishing.get("reason","").is_empty()
+	var odds:Dictionary=view.get("colonization_goods",{})
+	_colonization_odds.visible=not odds.is_empty()
+	var chance_lines:=PackedStringArray(["Trade good on colonization:"])
+	for good:String in odds:chance_lines.append("%s: %.3f%%" % [good.replace("_"," ").capitalize(),float(odds[good])])
+	_colonization_odds.text="\n".join(chance_lines)
+	_colonization_odds.tooltip_text="98.75% weighted from the eight nearest settled provinces. Gold and Silver share a fixed 1.25% chance. Rolled once when colonization completes."
+	var produced:Array=view.get("local_production",[])
+	var signature:=JSON.stringify(produced)
+	if _local_goods.get_meta("signature","")!=signature:
+		_local_goods.set_meta("signature",signature)
+		for child in _local_goods.get_children():_local_goods.remove_child(child);child.queue_free()
+		for item:Dictionary in produced:
+			var cell:=VBoxContainer.new();cell.size_flags_horizontal=SIZE_EXPAND_FILL;_local_goods.add_child(cell)
+			var value:=Label.new();value.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;value.size_flags_horizontal=SIZE_EXPAND_FILL;value.text="%s: %.2f" % [str(item.good).replace("_"," ").capitalize(),float(item.amount)];cell.add_child(value)
+			var units:=Label.new();units.text=str(item.unit);units.add_theme_font_size_override("font_size",12);cell.add_child(units)
+			cell.tooltip_text="Civilian goods use the existing value economy (gross gold/month). Iron and Saltpeter supply amounts are actual stockpile inputs. Output reflects staffing, weather, control and Authority."
 	_fish.text="Fishing expedition (%d days left)" % maxi(0,int(fishing.active.get("end_day",0))-int(host.state.get("day",0))) if not fishing.get("active",{}).is_empty() else "Fishing expedition"
 	_fish.tooltip_text="5 gold, 90 days. Return with 20-40 gold, 5 prestige or 3 stability.\n"+str(fishing.get("reason",""))
 	var colony: Dictionary=province.get("colonization",{})
@@ -381,6 +399,9 @@ func _ensure_ui() -> void:
 	# The exclusive census next to the pie chart already shows these counts.
 	_cell(population, "Population", "population", true)
 	population.hide()
+	var goods_heading:=Label.new();goods_heading.text="Local production";_pages.Goods.add_child(goods_heading)
+	_local_goods=GridContainer.new();_local_goods.name="LocalProduction";_local_goods.columns=2;_local_goods.size_flags_horizontal=SIZE_EXPAND_FILL;_local_goods.add_theme_constant_override("h_separation",14);_pages.Goods.add_child(_local_goods)
+	_colonization_odds=Label.new();_colonization_odds.name="ColonizationGoodsChances";_colonization_odds.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;_pages.Details.add_child(_colonization_odds)
 	_build_population_panel()
 	_employment=Label.new();_employment.name="Employment";_employment.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	_pages.Society.add_child(_employment)
@@ -765,7 +786,7 @@ func _sync_jobs(jobs: Dictionary) -> void:
 		var done := int(job.get("progress",0))
 		var goal := maxi(1, int(job.get("days", job.get("required_days",1))))
 		var remaining := maxi(0,goal-done)
-		(entry.value as Label).text = "%d day%s left" % [remaining, "" if remaining==1 else "s"]
+		(entry.value as Label).text = preload("res://ui/campaign_date.gd").after(remaining,host.state)
 		(entry.bar as ProgressBar).max_value = goal
 		(entry.bar as ProgressBar).value = done
 		(entry.bar as ProgressBar).tooltip_text = "%s · %d / %d construction days" % [kind,done,goal]
@@ -860,7 +881,11 @@ func _sync_titles(province: Dictionary) -> void:
 	if controller != owner: roles.Ownership[controller] = {"occupation_since": province.get("occupation_since", "Unknown")}
 	for role: String in roles:
 		var entries: Dictionary = roles[role]
-		if _title_cache.get(role) == entries: continue
+		if _title_cache.get(role) == entries:
+			for old_button: Node in _title_rows[role].get_children():
+				if old_button is Button and old_button.has_meta("deadline"):
+					old_button.tooltip_text=str(old_button.get_meta("base_tooltip"))+"\nExpires: "+preload("res://ui/campaign_date.gd").expires(int(old_button.get_meta("deadline")),host.state)
+			continue
 		_title_cache[role] = entries.duplicate(true)
 		var row: HFlowContainer = _title_rows[role]
 		for child: Node in row.get_children():
@@ -885,7 +910,9 @@ func _sync_titles(province: Dictionary) -> void:
 				if dated.has("occupation_since"): button.tooltip_text += "\nOccupied since day " + str(dated.occupation_since)
 				if dated.has("since_day"): button.tooltip_text += "\nSince day " + str(dated.since_day)
 				if role == "Claims": button.tooltip_text += "\n"+["Weak","Standard","Strong"][clampi(int(dated.get("quality",2))-1,0,2)]+" claim"
-				if dated.has("expires_day") and dated.expires_day != null: button.tooltip_text += "\nExpires day " + str(dated.expires_day)
+				if dated.has("expires_day") and dated.expires_day != null:
+					button.set_meta("base_tooltip",button.tooltip_text);button.set_meta("deadline",int(dated.expires_day))
+					button.tooltip_text += "\nExpires: " + preload("res://ui/campaign_date.gd").expires(int(dated.expires_day),host.state)
 				elif role in ["Cores", "Claims"]: button.tooltip_text += "\nNo expiry"
 			button.pressed.connect(func(): nation_focus.emit(tag))
 			button.gui_input.connect(func(event: InputEvent):

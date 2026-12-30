@@ -49,3 +49,6 @@ data/scenarios/japan_1400/road_provinces.json -text whitespace=cr-at-eol
 data/scenarios/japan_1400/roads.json -text whitespace=cr-at-eol
 data/regions/southern/geometry.json -text whitespace=cr-at-eol
 data/regions/frontier/road_joins.json -text whitespace=cr-at-eol
+
+# Shared drawing-cache checksums must survive checkout unchanged.
+data/regions/shared_borders_*.bin.z binary

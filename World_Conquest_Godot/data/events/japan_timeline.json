@@ -18,7 +18,7 @@
       "id": "nanboku_aftermath",
       "date": "1400-01-01",
       "title": "Aftermath of the Nanboku-cho",
-      "description": "The rival courts have reunited. {shogun_ruler} of {shogun} presides over a fragile peace as the people of {nation} return to their fields.",
+      "description": "The rival courts have reunited. {shogun_ruler} of {shogun} presides over a fragile peace as the people of {nation} return to their fields. Abandoned fields are being sown again, and market boats return to familiar landings. Beneath the promise of peace, each great house quietly measures the strength of its neighbours.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/nanboku_aftermath.png",
       "effects": {
@@ -32,7 +32,7 @@
       "id": "epidemic_1428",
       "date": "1428-01-01",
       "title": "The Great Epidemic",
-      "description": "Sickness spreads along the roads of {nation}. {ruler} must organize relief while villages struggle to maintain their harvests.",
+      "description": "Sickness spreads along the roads of {nation}. {ruler} must organize relief while villages struggle to maintain their harvests. Shutters close along the market streets, and travellers find village gates barred. Grain waits in storehouses while families struggle to care for the sick and bring in the harvest.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/epidemic_1428.png",
       "effects": {
@@ -48,7 +48,7 @@
       "id": "waning_authority",
       "date": "1435-01-01",
       "title": "The Shogunate Loses Authority",
-      "description": "The succession around {shogun_ruler} weakens the authority of {shogun}. Powerful samurai retain more of the harvest, while {ruler} struggles to enforce orders.",
+      "description": "The succession around {shogun_ruler} weakens the authority of {shogun}. Powerful samurai retain more of the harvest, while {ruler} struggles to enforce orders. Seals still arrive from the capital, but the men who carry them are kept waiting. In the countryside, retainers count rents and armed followers more carefully than promises from a distant court.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/waning_authority.png",
       "effects": {
@@ -64,7 +64,7 @@
       "id": "kamakura_1439",
       "date": "1439-01-01",
       "title": "The Burning of Kamakura",
-      "description": "Authority in the east has fractured under {shogun_ruler}. Conflict reaches {kamakura_place}; {rival} contests the orders of {shogun}.",
+      "description": "Authority in the east has fractured under {shogun_ruler}. Conflict reaches {kamakura_place}; {rival} contests the orders of {shogun}. Smoke hangs above empty compounds. Couriers bring incompatible accounts of who first defied whom, while families caught between rival banners seek protection wherever they can find it.",
       "kind": "conditional",
       "art": "res://Assets/backgrounds/japan_timeline/kamakura_1439.png",
       "effects": {
@@ -81,7 +81,7 @@
       "id": "kyotoku_1454",
       "date": "1454-01-01",
       "title": "The Kyotoku Incident",
-      "description": "The eastern power {rival}, led by {rival_ruler}, challenges {shogun} and {shogun_ruler}. Rival claims to authority divide the Kanto.",
+      "description": "The eastern power {rival}, led by {rival_ruler}, challenges {shogun} and {shogun_ruler}. Rival claims to authority divide the Kanto. An insult at court has become a quarrel of armed houses. Messengers ride through the night, and even a minor lord must decide whose orders to obey when two masters claim the same authority.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/kyotoku_1454.png",
       "effects": {
@@ -96,7 +96,7 @@
       "id": "edo_1457",
       "date": "1457-01-01",
       "title": "Castle Works at {edo_place}",
-      "description": "The ruler of {site_owner}, {site_ruler}, orders new defenses at {edo_place}. Engineers and carpenters reshape the strategic hill above the bay.",
+      "description": "The ruler of {site_owner}, {site_ruler}, orders new defenses at {edo_place}. Engineers and carpenters reshape the strategic hill above the bay. Carpenters mark timber beside the river while labourers haul stone uphill. The new walls promise safety, but every cart and pair of hands taken to the works is missed in the fields.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/edo_1457.png",
       "effects": {
@@ -110,7 +110,7 @@
       "id": "kansho_famine",
       "date": "1459-01-01",
       "title": "The Kansho Famine",
-      "description": "Failed harvests threaten {nation}. {ruler} opens negotiations for grain while displaced families seek shelter.",
+      "description": "Failed harvests threaten {nation}. {ruler} opens negotiations for grain while displaced families seek shelter. At dawn the grain stalls are crowded, though few sacks remain to be sold. Village headmen arrive with petitions, and temple kitchens stretch their rice with whatever can still be gathered.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/kansho_famine.png",
       "effects": {
@@ -126,7 +126,7 @@
       "id": "onin_1467",
       "date": "1467-01-01",
       "title": "The Onin War",
-      "description": "The coalitions of {southern_a}, led by {southern_a_ruler}, and {southern_b}, led by {southern_b_ruler}, confront each other. {shogun_ruler} cannot contain the struggle. The Sengoku age begins.",
+      "description": "The coalitions of {southern_a}, led by {southern_a_ruler}, and {southern_b}, led by {southern_b_ruler}, confront each other. {shogun_ruler} cannot contain the struggle. The Sengoku age begins. Retinues crowd the streets around fortified mansions. An inheritance dispute has drawn in old grievances, and the capital waits to learn whether the next messenger brings terms or a declaration of battle.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/onin_1467.png",
       "effects": {
@@ -142,7 +142,7 @@
       "id": "yamashiro_1485",
       "date": "1485-01-01",
       "title": "The Yamashiro Assembly",
-      "description": "The people around {site} reject the competing armies of {site_owner}. Local warriors and farmers establish their own council.",
+      "description": "The people around {site} reject the competing armies of {site_owner}. Local warriors and farmers establish their own council. Village spokesmen gather beneath borrowed banners. They have supplied grain and labour to passing armies for years; now they ask whether those who tend the fields might also decide how the province is governed.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/yamashiro_1485.png",
       "effects": {},
@@ -161,7 +161,7 @@
       "id": "kaga_1488",
       "date": "1488-01-01",
       "title": "The Kaga Uprising",
-      "description": "Temple leagues and villagers at {site} challenge {site_owner}. Their new religious community demands a voice in rule.",
+      "description": "Temple leagues and villagers at {site} challenge {site_owner}. Their new religious community demands a voice in rule. Temple bells carry from settlement to settlement. Peasants, priests and local warriors swear common oaths, turning the ties of worship into a challenge that a provincial governor cannot easily dismiss.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/kaga_1488.png",
       "effects": {},
@@ -180,7 +180,7 @@
       "id": "meio_1493",
       "date": "1493-01-01",
       "title": "The Meio Incident",
-      "description": "{southern_a_ruler} of {southern_a} undermines {shogun_ruler}. The title held by {shogun} becomes the prize of a new political settlement.",
+      "description": "{southern_a_ruler} of {southern_a} undermines {shogun_ruler}. The title held by {shogun} becomes the prize of a new political settlement. Behind guarded doors, a new settlement of power is being prepared. Courtiers preserve the language of lawful office even as soldiers determine who will be allowed to exercise it.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/meio_1493.png",
       "effects": {
@@ -196,7 +196,7 @@
       "id": "nankai_1498",
       "date": "1498-01-01",
       "title": "The Nankai Earthquake",
-      "description": "A great earthquake and waves devastate the coast. {ruler} sends relief from {capital} to the damaged communities of {nation}.",
+      "description": "A great earthquake and waves devastate the coast. {ruler} sends relief from {capital} to the damaged communities of {nation}. The ground moves beneath houses and quays. When the sea withdraws, fishermen abandon their boats and call for those still on the shore to follow them uphill.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/nankai_1498.png",
       "effects": {
@@ -211,7 +211,7 @@
       "id": "ningbo_1523",
       "date": "1523-01-01",
       "title": "The Ningbo Incident",
-      "description": "Rival trading parties from {nation} dispute access to the ports of {china}. {china_ruler} tightens restrictions while coastal raiders exploit the confusion.",
+      "description": "Rival trading parties from {nation} dispute access to the ports of {china}. {china_ruler} tightens restrictions while coastal raiders exploit the confusion. In the harbour, competing credentials have become a dispute over who may trade. Merchants shelter their cargo while armed retainers insist that their own seal alone represents legitimate authority.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/ningbo_1523.png",
       "effects": {
@@ -224,7 +224,7 @@
       "id": "famine_1540",
       "date": "1540-01-01",
       "title": "A Year of Hunger",
-      "description": "Scarcity returns to {nation}. {ruler} must balance the needs of the armies against the survival of the villages.",
+      "description": "Scarcity returns to {nation}. {ruler} must balance the needs of the armies against the survival of the villages. The old stores are nearly empty before the new crop is ready. Seed grain is being eaten, pack animals sold, and every demand from the tax collectors now meets a longer silence.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/famine_1540.png",
       "effects": {
@@ -239,7 +239,7 @@
       "id": "european_arrival_1543",
       "date": "1543-01-01",
       "title": "Arrival of {european}",
-      "description": "Ships belonging to {european} reach Japan. {ruler} considers new overseas trade and unfamiliar weapons. Missionary activity may follow in the coming years.",
+      "description": "Ships belonging to {european} reach Japan. {ruler} considers new overseas trade and unfamiliar weapons. Missionary activity may follow in the coming years. Unfamiliar sails draw a crowd to the shore. Interpreters bargain over words as carefully as merchants bargain over cargo, and every lord with a harbour wonders what advantage these strangers might bring.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/european_arrival_1543.png",
       "effects": {
@@ -254,7 +254,7 @@
       "id": "azuchi_1579",
       "date": "1579-01-01",
       "title": "The Azuchi Religious Debate",
-      "description": "Religious communities in {nation} ask {ruler} to arbitrate their dispute. The spread of Christianity gives the debate new urgency.",
+      "description": "Religious communities in {nation} ask {ruler} to arbitrate their dispute. The spread of Christianity gives the debate new urgency. The hall fills with monks, scholars and armed attendants. What begins as a question of doctrine soon touches on patronage, obedience and the right to speak before the ruler.",
       "kind": "conditional",
       "art": "res://Assets/backgrounds/japan_timeline/azuchi_1579.png",
       "effects": {
@@ -270,7 +270,7 @@
       "id": "himeji_1581",
       "date": "1581-01-01",
       "title": "Expansion at {himeji_place}",
-      "description": "{site_ruler} of {site_owner} commissions a stronger fortress at {himeji_place}, drawing skilled builders from the surrounding countryside.",
+      "description": "{site_ruler} of {site_owner} commissions a stronger fortress at {himeji_place}, drawing skilled builders from the surrounding countryside. Fresh-cut beams rise above the old walls. Surveyors trace new approaches through the castle town, while households nearby reckon the burdens and opportunities of a larger garrison.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/himeji_1581.png",
       "effects": {
@@ -284,7 +284,7 @@
       "id": "tensho_1586",
       "date": "1586-01-01",
       "title": "The Tensho Earthquake",
-      "description": "The earth shakes across central Japan. {ruler} receives reports of collapsed houses and damaged roads in {nation}.",
+      "description": "The earth shakes across central Japan. {ruler} receives reports of collapsed houses and damaged roads in {nation}. The shaking ends, but the roads remain crowded with people afraid to return indoors. Reports arrive slowly from districts cut off by broken bridges and fallen slopes.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/tensho_1586.png",
       "effects": {
@@ -299,7 +299,7 @@
       "id": "imjin_1592",
       "date": "1592-01-01",
       "title": "An Expedition to Korea",
-      "description": "{shogun_ruler} of {shogun} prepares an expedition against {korea}, ruled by {korea_ruler}. The campaign depends on unity at home and a viable diplomatic target.",
+      "description": "{shogun_ruler} of {shogun} prepares an expedition against {korea}, ruled by {korea_ruler}. The campaign depends on unity at home and a viable diplomatic target. Harbour officials count transports and provisions while soldiers wait beneath packed banners. Beyond the sea lies a campaign whose distances cannot be measured by the victories won at home.",
       "kind": "conditional",
       "art": "res://Assets/backgrounds/japan_timeline/imjin_1592.png",
       "effects": {
@@ -316,7 +316,7 @@
       "id": "san_felipe_1597",
       "date": "1597-01-01",
       "title": "The San Felipe Crisis",
-      "description": "A foreign shipwreck sharpens fears of outside influence. {ruler} weighs the wealth of {european} against the religious divisions spreading through {nation}.",
+      "description": "A foreign shipwreck sharpens fears of outside influence. {ruler} weighs the wealth of {european} against the religious divisions spreading through {nation}. A ship in distress has brought its cargo, crew and faith into the same uneasy negotiation. Rumours reach the court faster than reliable testimony, and every faction urges a different lesson.",
       "kind": "event",
       "art": "res://Assets/backgrounds/japan_timeline/san_felipe_1597.png",
       "effects": {
@@ -332,7 +332,7 @@
       "id": "end_1603",
       "date": "1603-03-24",
       "title": "The End of an Age",
-      "description": "On24 March1603, {ruler} of {nation} surveys the world shaped by two centuries of conflict. The chronicle closes.",
+      "description": "On24 March1603, {ruler} of {nation} surveys the world shaped by two centuries of conflict. The chronicle closes. The banners and boundaries on the map record only part of what has passed. Families, towns and fields have borne the cost of each decision; the settlements made today will shape the age that follows.",
       "kind": "world",
       "art": "res://Assets/backgrounds/japan_timeline/end_1603.png",
       "effects": {},

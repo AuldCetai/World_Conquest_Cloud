@@ -1,0 +1,19 @@
+{
+  "structural_fields_unchanged": true,
+  "visual_artifacts_rebaked": false,
+  "reason": "Only primary-resource metadata and Area palette changed. Scenery geometry, ownership, market/road data and traffic inputs remain identical. Coarse campaign fingerprints refreshed after comparison.",
+  "check": "passed",
+  "parent": "6364b636",
+  "changed_field_count": 6408,
+  "changed_fields_by_type": {
+    "area_color": 2940,
+    "primary_resource": 3468
+  },
+  "allowed_paths": [
+    "/provinces/<id>/resource",
+    "/areas/<id>/color"
+  ],
+  "comparison": "Recursive equality comparison of every field and list member; any change outside the allowlist fails.",
+  "before_sha256": "5cb10a163270ab90d60ef588a5ac51942b366465111eb63eb9141067bb145229",
+  "after_sha256": "405a195253f6345f4fe64355c7d41a9752461da79ad0bd421e7ccd3bb46cbe5a"
+}

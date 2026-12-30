@@ -729,6 +729,7 @@ func _build_interface() -> void:
 		var button:=_button(focus,kind,func():_act("focus",{"province":selected_province,"focus":kind}),false)
 		button.name="Focus_"+kind;button.toggle_mode=true;button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size=Vector2(74,66)
+		button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;button.clip_text=true;button.add_theme_font_size_override("font_size",14)
 		button.icon=preload("res://ui/economy_style.gd")._icon_texture({"Agriculture":"food","Commerce":"gold","Infrastructure":"development"}[kind],28)
 		button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER;button.vertical_icon_alignment=VERTICAL_ALIGNMENT_TOP
 		button.add_theme_constant_override("icon_max_width",28)
@@ -769,7 +770,7 @@ func _build_interface() -> void:
 		if not building_catalog.has(extra):
 			building_catalog[extra] = japan_catalog[extra]
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
-		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Master Armory":"weapons", "Wineyard": "wine"}
+		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Master Armory":"weapons", "Agricultural Office":"food", "Commercial Office":"gold", "Public Works Office":"courthouse", "Wineyard": "wine"}
 	for kind: String in building_catalog:
 		var definition: Dictionary = building_catalog[kind]
 		var button := BuildingButton.new()
@@ -1357,12 +1358,15 @@ func _setup_map_selected(index: int) -> void:
 	for tag: String in ranked:
 		if options.size() >= 8: break
 		if tag not in options and tag != "Neutral": options.append(tag)
+	for tag: String in Native.read_json("res://data/content/world_systems.json").get("recommended_by_continent",{}).get(str(entry.id),{}).get("Oceania",[]):
+		if tag in eligible and tag not in options:options.append(tag)
 	for tag: String in options:
 		if tag not in eligible: continue
 		var country: Dictionary = _setup_all_countries[tag]
 		var i := country_menu.item_count
 		country_menu.add_item(str(country.get("short_name",country.name)))
 		country_menu.set_item_metadata(i, country)
+		country_menu.get_popup().set_item_tooltip(i,str(country.get("name",tag))+"\nRuler: "+str(country.get("starting_ruler",""))+"\n"+preload("res://ui/nation_content.gd").tooltip(_setup_catalog,country))
 		var flag := preload("res://ui/nation_flag_button.gd").new()
 		flag.icon = _texture(str(country.get("flag_texture", "")))
 		flag.expand_icon = true
@@ -1371,7 +1375,7 @@ func _setup_map_selected(index: int) -> void:
 		flag.nation = country; flag.catalog = _setup_catalog
 		flag.accessibility_name = str(country.get("name",tag))
 		flag.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		flag.name = "Recommended_" + tag; flag.set_meta("continent", "Asia"); recommended_flags.add_child(flag)
+		flag.name = "Recommended_" + tag; flag.set_meta("continent", str(country.get("continent","Asia"))); recommended_flags.add_child(flag)
 		flag.pressed.connect(func(): _choose_setup_tag(tag))
 	# Keep the tab order, but don't send the player into empty categories.
 	for i in recommended_continents.tab_count:
@@ -2046,6 +2050,7 @@ func _show_next_event() -> void:
 		if item.type not in ["jp_choice","jp_outcome"]:
 			view.type = "jp_choice" if item.type in ["choice", "ai_diplomacy"] else "jp_outcome"
 			view.category = "diplomacy" if item.type in ["ai_diplomacy","peace"] else "historical"
+			if not view.get("effect",{}).is_empty():view.effect_tooltip=preload("res://ui/event_effects.gd").block(view.effect)
 			for opt: Dictionary in view.get("options", []):
 				opt.effects = [{"text_en":str(opt.get("outcome",""))}]
 		add_child(event_dialog)
@@ -2169,10 +2174,16 @@ func _render_inspection(province: String) -> void:
 		for button: Button in focus_bar.get_children():
 			var kind:=str(button.name).trim_prefix("Focus_")
 			button.set_pressed_no_signal(view.province.get("development_focus","")==kind)
-			button.text=("Active: " if button.button_pressed else "")+kind
+			button.text=("Active\n" if button.button_pressed else "")+kind
 			button.disabled=view.province.get("owner","")!=state.player_tag or view.province.get("controller",view.province.get("owner",""))!=state.player_tag
 			var budget:float=float(state.countries[state.player_tag].get("budget",{}).get("development",50))
 			var rate:float=(.018+clampf(budget,0,100)*.00055)*(2.2 if button.button_pressed else .22)
+			var office_jobs:=0.
+			var local_buildings:Dictionary=view.province.get("buildings",{})
+			for office:String in ["Agricultural Office","Commercial Office","Public Works Office"]:office_jobs+=1500.*float(local_buildings.get(office,0))
+			var office_name:String={"Agriculture":"Agricultural Office","Commerce":"Commercial Office","Infrastructure":"Public Works Office"}.get(kind,"")
+			var elite:float=float(view.province.get("demographics",{}).get("social_counts",{}).get("Elite",0))
+			if int(local_buildings.get(office_name,0))>0:rate*=1.+.5*minf(1.,elite/maxf(1.,office_jobs))
 			var progress:float=float(view.province.get("development_progress",{}).get(kind,0))
 			var level:int=int(view.province.get("development",{}).get(kind,0))
 			button.tooltip_text="%s development focus\nLevel %d/10 - progress %.1f%%\nAt current Development budget: +%.2f%% per month. About %d months to the next level.\nActive focus receives 2.2x growth; other categories 0.22x."%[kind,level,100*progress,100*rate,maxi(0,ceili((1-progress)/rate))]
@@ -2679,7 +2690,7 @@ func _open_generals() -> void:
 		if skills is Dictionary:
 			for skill: String in skills:
 				abilities.append("%s %s" % [skill.capitalize(),str(skills[skill])])
-		var person_label := _label(body, "%s   ·   Service until day %s" % [leader.get("name",key), leader.get("until_day","Unknown")])
+		var person_label := _label(body, "%s | Service until %s" % [leader.get("name",key), preload("res://ui/campaign_date.gd").expires(int(leader.until_day),state) if leader.get("until_day")!=null else "No fixed end"])
 		if not abilities.is_empty(): person_label.text += "\n" + "    ·    ".join(abilities)
 		person_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		preload("res://ui/character_card.gd").bind_person(person_label,self,str(leader.get("person_id","")))
@@ -3325,6 +3336,7 @@ func _layout_map_overlays() -> void:
 	var mini_width := width
 	if map_catalog.get("id", "") == "japan_1400" and world_map.data != null:
 		mini_width = minf(width, ceilf((mini_height - 12) * world_map.data.world_rect.size.aspect()) + 12)
+	mini_width = minf(map_stage.size.x-64,mini_width*1.5)
 	minimap.position = Vector2(map_stage.size.x - mini_width - 6, map_stage.size.y - mini_height - 6)
 	minimap.size = Vector2(mini_width, mini_height)
 	sidebar.position = Vector2(map_stage.size.x - width - 6, 6)

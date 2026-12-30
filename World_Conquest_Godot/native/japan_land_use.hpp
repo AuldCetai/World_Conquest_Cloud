@@ -8,7 +8,7 @@ namespace wc::jp_land_use {
 // of local building stone, so a wooded ridge can support a working quarry.
 inline bool has_deposit(const std::string& good) {
     return good=="iron" || good=="copper" || good=="silver" || good=="gold" ||
-           good=="gems" || good=="salt" || good=="clay" || good=="stone";
+           good=="gems" || good=="saltpeter" || good=="salt" || good=="clay" || good=="stone";
 }
 
 struct Site {

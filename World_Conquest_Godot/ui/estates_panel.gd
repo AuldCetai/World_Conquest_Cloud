@@ -69,9 +69,10 @@ func refresh() -> void:
 			caption.tooltip_text = str(JAPAN_DESCRIPTIONS.get(kind, kind.capitalize())) + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			if primary_culture != "Japanese": caption.tooltip_text = kind.capitalize() + "\n" + str(flavor.get(kind, "A recognized estate of this nation."))
 			var is_crown: bool=group=="estates" and name=="crown"
-			var stats := VBoxContainer.new()
+			var stats := GridContainer.new()
+			stats.columns=2
 			stats.name = "EstateStats"
-			stats.custom_minimum_size.x = 233
+			stats.custom_minimum_size.x = 168
 			stats.add_theme_constant_override("separation", 4)
 			card.add_child(stats)
 			_stat(stats, "power", "%.1f%%" % estate.get("power",0), "Power: this estate's political influence.")
@@ -82,14 +83,16 @@ func refresh() -> void:
 			if not is_crown:
 				_stat(stats, "embellishment", "%.1f%%" % estate.get("embellishment",10), "Embellishment diverts this estate's power-weighted share of gross province income into its own wealth.")
 				_stat(stats, "wealth", "%.2f" % estate.get("wealth",0), "Private wealth. Disloyal estate wealth can finance larger rebellions.")
-			var slots := VBoxContainer.new()
+			var slots := HBoxContainer.new()
 			slots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			card.add_child(slots)
 			var privileges: Array = estate.get("privileges", [])
 			var country: Dictionary=app.state.countries.get(app.state.player_tag,{})
 			var limit:=maxi(0,4+int(country.get("estate_privilege_slots_bonus",0))+int(estate.get("privilege_slots_bonus",0)))
-			var choose: Button=app._button(slots,"Choose privilege",func():_picker(name,kind,privileges))
+			var choose: Button=app._button(slots,"+",func():_picker(name,kind,privileges))
 			choose.name="ChoosePrivilege"
+			choose.custom_minimum_size=Vector2(32,32)
+			choose.add_theme_font_size_override("font_size",22)
 			choose.tooltip_text="%d / %d privileges. Revoke existing privileges or choose another; extra slots require modifiers." % [privileges.size(),limit]
 			for index in range(privileges.size()):
 				var privilege := str(privileges[index]) if index < privileges.size() else ""
@@ -157,11 +160,6 @@ func _stat(row: Container, kind: String, value: String, description: String) -> 
 	emblem.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	emblem.mouse_filter = Control.MOUSE_FILTER_PASS
 	cell.add_child(emblem)
-	var caption: Label = app._label(cell, kind.capitalize())
-	caption.add_theme_font_size_override("font_size", 15)
-	caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	caption.custom_minimum_size.x = 114
-	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
 	var label: Label = app._label(cell, value)
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	label.autowrap_mode = TextServer.AUTOWRAP_OFF

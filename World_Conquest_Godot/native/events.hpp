@@ -184,7 +184,7 @@ inline void advance(json& world, const json& rules, const json& prices) {
                 for (auto& [tag, country] : world["countries"].items()) if (tag != "Neutral" && facts(geography, tag).territories > 0) {
                     outcome = apply(country, effect, prices, world.at("day"));
                 }
-                event["description"] = event.value("description", std::string{}) + "\n\nWorld-wide effect: " + outcome;
+                event["effect_tooltip"] = "World-wide effect: " + outcome;
                 event["type"] = "notice";
                 event["heading"] = "World Event";
                 events["pending"].push_back(event);

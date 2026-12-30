@@ -1,6 +1,7 @@
 #pragma once
 
 #include "social_status.hpp"
+#include "economy.hpp"
 #include "japan_dutch_settlement.hpp"
 #include "province_index.hpp"
 #include <algorithm>
@@ -150,7 +151,12 @@ inline void monthly_society(json& world, const std::string& tag, const ProvinceI
             if (level.get<int>() >= 10) continue;
             const auto focused = kind == focus;
             auto& track = p["development_progress"][kind];
-            const double advance = (track.is_number() ? track.get<double>() : 0.0) + progress * (focused ? 2.2 : .22);
+            double office_bonus=0.,elite_jobs=0.;
+            for(const auto* office:{"Agricultural Office","Commercial Office","Public Works Office"})elite_jobs+=1500.*economy_detail::num(economy_detail::object(p,"buildings"),office);
+            const double elite=economy_detail::num(economy_detail::object(economy_detail::object(p,"demographics"),"social_counts"),"Elite");
+            const auto office=std::string(kind)=="Agriculture"?"Agricultural Office":std::string(kind)=="Commerce"?"Commercial Office":"Public Works Office";
+            if(economy_detail::num(economy_detail::object(p,"buildings"),office)>0)office_bonus=.5*std::min(1.,elite/std::max(1.,elite_jobs));
+            const double advance = (track.is_number() ? track.get<double>() : 0.0) + progress * (focused ? 2.2 : .22)*(1.+office_bonus);
             track = advance;
             if (advance < 1.0) continue;
             level = level.get<int>() + 1;

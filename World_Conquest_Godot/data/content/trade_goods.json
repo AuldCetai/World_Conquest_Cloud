@@ -17,7 +17,8 @@
     "cotton",
     "dyes",
     "fruit",
-    "saltpeter"
+    "saltpeter",
+    "unknown"
   ],
   "prices": {
     "food": 4,
@@ -48,7 +49,8 @@
     "fish": 5,
     "pearls": 36,
     "wine": 20,
-    "saltpeter": 12
+    "saltpeter": 12,
+    "unknown": 0
   },
   "recipes": {
     "tools": {
@@ -143,7 +145,8 @@
     "fish": "#61a6b0",
     "pearls": "#e6dae4",
     "wine": "#a43c58",
-    "saltpeter": "#d8d1a4"
+    "saltpeter": "#d8d1a4",
+    "unknown": "#85857b"
   },
   "background_yield": {
     "food": 0.1,
@@ -162,7 +165,8 @@
     "cotton": 0.1,
     "dyes": 0.1,
     "livestock": 0.1,
-    "fruit": 0.1
+    "fruit": 0.1,
+    "unknown": 0
   },
   "notes": "Livestock includes horses, cattle, sheep, goats and other domestic animals. Fruit represents fermentable orchard/vine produce; Wine represents alcoholic drinks abstractly. Regional primary resources are approximate gameplay proxies.",
   "descriptions": {
@@ -171,6 +175,7 @@
     "fruit": "Fermentable orchard and vine produce, including grapes, apples, dates and plums.",
     "wine": "Represents alcoholic drinks generally; Fruit-based production is a gameplay abstraction.",
     "livestock": "Domestic livestock generally, including horses, cattle, sheep, goats and other domestic animals.",
-    "saltpeter": "Nitrate for gunpowder. Mined deposits and minor local sources supply firearms and artillery."
+    "saltpeter": "Nitrate for gunpowder. Mined deposits and minor local sources supply firearms and artillery.",
+    "unknown": "Unsurveyed local production. A trade good is established when colonization completes."
   }
 }

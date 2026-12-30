@@ -1,4 +1,4 @@
-PROJECT SENGOKU v297
+PROJECT SENGOKU v298
 30 December 2026 | Not-main / Japan branch
 
 Run
@@ -210,3 +210,36 @@ Country > National Ideas is an isolated experiment. Read EXPERIMENTAL_IDEAS.txt 
 its disable/removal boundary. Its initial balance and the new equipment economy
 need playtesting. Focused correctness evidence is reports/VALIDATION_V297.txt;
 this update does not claim whole-game tick/frame or GT510 performance acceptance.
+
+
+v298: resources, workforce and presentation
+Uncolonized habitable land shows Unknown. The eight nearest settled producers
+weight its eventual primary good (98.75%); Gold and Silver each have 0.625%.
+Inspect Details for current chances. The saved RNG rolls once on completion.
+Six primary Saltpeter locations use regional historical potential in Shandong
+and Huguang; these are approximations, not documented town-level mines in 1400.
+See reports/v298_saltpeter_sources.json. Existing campaigns receive the explicit
+revision-2 resource update; no location IDs, ownership or geography change.
+
+Agricultural, Commercial and Public Works Offices: State buildings, 200 gold,
+365 days, one level, 1,500 Elite workers each. Fully staffed, each adds 50% to
+its matching local development growth. Shared workforce shortages scale output,
+export/army capacity, supply production and the office bonus proportionally.
+Prosperous AI nations consider a State office at the annual construction review.
+The Goods sidebar lists civilian gross value in gold/month, separately from
+actual iron/saltpeter supply units. This retains the current value economy.
+
+Researching a base technology three levels ahead of the least-developed other
+branch costs +20%, then another +20% per further level. Innovations do not count.
+Committed progress remains valid when prices fall; research cannot refund points.
+Every installed non-neutral tag has an explicit starter idea. Eight Oceania
+recommendations, hover details, exact expiry dates, compact Estate statistics,
+Values ornaments and a 50% wider minimap complete this update.
+
+Border drawing uses data/regions/shared_borders_v298.json and its compressed
+sidecar, regenerated offline by tools/rebuild_border_cache_v298.py. Geometry
+fingerprints reject stale caches. Only cross-generation land interfaces changed;
+490,106 segments vs 488,726 (+0.28%). Render-only simplification is at most
+0.01 map unit (0.16 px at 16x); gameplay polygons and adjacency are unchanged.
+Focused correctness evidence: reports/VALIDATION_V298.txt and BASELINE_V298.json.
+This is not a full-game frame/tick or GT510 performance certification.

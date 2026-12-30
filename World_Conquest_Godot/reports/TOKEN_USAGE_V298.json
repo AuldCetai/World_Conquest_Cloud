@@ -1,0 +1,15 @@
+{
+  "version": 298,
+  "textwork": {
+    "input_tokens": null,
+    "cached_input_tokens": null,
+    "output_tokens": null,
+    "reasoning_tokens": null,
+    "status": "Exact per-task telemetry is not exposed in this session; no estimated figures substituted."
+  },
+  "ai_image_generation": {
+    "calls": 0,
+    "tokens": 0
+  },
+  "artwork_work": "One procedural question-mark PNG extending the existing icon family; Values decorations reuse existing PNG assets."
+}

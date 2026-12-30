@@ -446,6 +446,7 @@ func _summary(e: Dictionary) -> PackedStringArray:
 func _describe(e: Dictionary) -> String:
 	var lines := _summary(e)
 	lines.append("Available from %d  ·  %s" % [e.available_from_year,("Automatic innovation" if e.type == "innovation" else "%d research points" % e.research_cost_points)])
+	if float(e.get("specialization_multiplier",1))>1:lines.append("Specialization surcharge: +%.0f%%. This branch is at least three technologies ahead of another group. Advance the other branches to reduce it." % ((float(e.specialization_multiplier)-1)*100))
 	for id: String in _requirements(e):
 		lines.append(("Known    " if id in info.known else "Needs    ") + entries[id].name_en)
 	if e.type == "innovation":

@@ -1,0 +1,89 @@
+V298 | 30 December 2026 | Project Sengoku | Not-main
+Parent: 6364b636 (v297). origin/Not-main fetched before work and before release;
+no additional upstream commits at the latter fetch. Office Universalis untouched.
+
+VALIDATION
+Production C++20/O2/DNDEBUG/static GDExtension rebuilt with existing llvm-mingw.
+Final DLL hash recorded in BASELINE_V298.json.
+tools/regression_v298.cpp: 32 focused native checks, exit 0.
+tools/regression_ui_v298.gd: 29 focused native-GUI checks, 0 failures, exit 0.
+Godot 4.7.2 Compatibility / Intel Iris Xe, 1420x900, disposable profile.
+Editor asset import exit 0. No script/runtime errors in final GUI log. Existing
+Windows root-certificate-store diagnostic remains an environment issue.
+
+Native evidence
+Expanded 12,313-location campaign starts and saves/loads with additive models.
+All 3,462 neutral habitable land provinces use Unknown. Neighbour-weighted odds
+sum to 100%; Gold/Silver each 0.625%, combined 1.25%. Actual colony completion
+assigns owner/core/a real resource; repeat discovery does not consume RNG/reroll.
+Six Saltpeter locations and retirement of former arbitrary deposits verified.
+Every one of 216 non-neutral tags has a starter idea. Half staffing halves output
+without requiring a vacancy display marker. Elite jobs, office cost/level/build
+period and +50% development bonus verified; half staffing gives +25%.
+Prosperous AI funds a State office through the same construction checks.
+Third base-tech lead costs +20%; balancing branches removes surcharge. Progress
+above a falling price remains valid through initialization and never refunds points.
+Generic global-event mechanics remain applied, with numeric effects carried in
+its tooltip rather than appended to the description.
+
+GUI evidence
+Gregorian dates: 1500 is non-leap, 1600 is leap; exact date plus remaining days.
+Nation dropdown hover details and eight Oceania flags. Shared cache has 490,106
+segments. Minimap width matches prior width times 1.5; attached compass retained.
+Two-column local Goods ledger and bounded sidebar; Values' eight decorations load.
+All three State offices appear with raster icons in the State filter.
+Estates have 2x2 icon statistics and horizontal privilege row with plus selector.
+Actual uncolonized inspection shows 0.625% precious-metal chances. A disposable,
+non-Ironman developer reveal was used for this inspection screenshot only.
+Choice effects and generic random probabilities live in tooltips, with no duplicate
+mechanical effect labels in event narrative. Event screenshot is an isolated UI
+fixture, not evidence that an event was fired by campaign scheduling.
+
+MAP / PERFORMANCE SCOPE
+See reports/V298_MAP_COMPARISON.md for identical-camera before/after images.
+At the Ming/frontier interface, the formerly missing outer border now draws.
+Only interfaces between generation packs were replaced: 7,085 new shared segments
+replace 5,705 old records; 488,726 -> 490,106 total (+0.28%). Render simplification
+is <=0.01 map unit / 0.16 px at 16x. Polygon rings and movement links unchanged.
+A full regenerated network would have added about 60%; it was NOT published.
+No graphics budget raised. Prepare/install observations are single isolated runs,
+not a whole-game frame/tick or GT510 performance acceptance claim.
+Area colors now use the Japanese muted palette. Unknown '?' markers render.
+Full campaign comparison finds only primary resource fields and Area colors changed:
+reports/v298_scenery_dependency_proof.json. Existing scenery/traffic geometry is
+unchanged; coarse campaign fingerprints were refreshed after this comparison.
+Scenery dependency preflight passes with zero issues. Cached border geometry
+fingerprints/checksum and runtime IDs validate on actual map load.
+
+DATA / COMPATIBILITY
+No province count, IDs, geography, ownership, population, connections, capitals,
+markets, Areas/Regions membership or save-envelope change. No new campaign needed.
+Optional frontier_goods_version=1 masks currently uncolonized land on load;
+province_resource_overrides persists one-time discoveries. Saltpeter setup revision2
+reclassifies primary resources in existing saves, preserving equipment stocks.
+Sources support regional potential, not town-specific saltpeter mines in 1400.
+
+Three offices: base 200g, 365 days, max one level, 1,500 Elite workers. Construction
+requires free staff; shortages reduce existing building output/bonuses. Office
+staff use the existing Elite census (the estate-bearing social class).
+Civilian good amounts remain gross gold/month in the current value economy;
+iron/saltpeter supply units are labelled separately. No physical civilian inventory
+or new population-needs system is implied.
+Research surcharge: +20% per resulting base-tech lead beginning at three, measured
+against the least advanced other base group. Innovations excluded. Shared AI and
+player investment path; saved partial progress never refunds points.
+
+ART / USAGE
+Zero AI image-generation calls. '?' PNG created procedurally within existing icon
+family; Values reuse menu PNGs. Existing paintings retained.
+reports/TOKEN_USAGE_V298.json records unavailable input/cache/output/reasoning
+telemetry honestly; no token estimates substituted.
+
+REPRODUCE (from World_Conquest_Godot)
+clang++ -std=c++20 -O0 -DNDEBUG -static -I native/vendor tools/regression_v298.cpp -o <temporary.exe>
+Run <temporary.exe> with this directory as cwd.
+engine/Godot.exe --path . --script res://tools/regression_ui_v298.gd -- --smoke
+engine/Godot.exe --path . --script res://tools/probe_map_update_v298.gd -- --smoke [--after]
+The before probe reads the outside-repository checkpoint at
+C:/Riski/.tools/v298_before; use the v297 campaign/resource catalogue there.
+python tools/scenery_cache_manifest.py

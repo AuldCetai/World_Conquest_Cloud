@@ -250,6 +250,8 @@ func _filter_countries(query: String) -> void:
 		if not needle.is_empty() and not terms.to_lower().contains(needle): continue
 		country_list.add_item(title)
 		country_list.set_item_metadata(country_list.item_count - 1, tag)
+		var realm:Dictionary=catalog.countries[tag]
+		country_list.set_item_tooltip(country_list.item_count-1,str(realm.get("name",tag))+"\nRuler: "+str(realm.get("starting_ruler",""))+"\n"+preload("res://ui/nation_content.gd").tooltip(catalog,realm))
 		if tag == selected: country_list.select(country_list.item_count - 1)
 	country_list.disabled = country_list.item_count == 0
 	if country_list.item_count == 0: country_list.text = "No matching countries"

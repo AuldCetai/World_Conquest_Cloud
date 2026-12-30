@@ -46,6 +46,10 @@ const SHAPES := {
 
 static func texture(kind: String) -> Texture2D:
 	if _cache.has(kind): return _cache[kind]
+	var offices:={"Agricultural Office":"res://Assets/ui/goods/food.png","Commercial Office":"res://Assets/ui/goods/gold.png","Public Works Office":"res://Assets/ui/buildings/courthouse.png"}
+	if offices.has(kind):
+		_cache[kind]=load(offices[kind]) as Texture2D
+		return _cache[kind]
 	if not SHAPES.has(kind): return null
 	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 64 64"><defs>'
 	svg += '<linearGradient id="gold" x2="0.35" y2="1"><stop stop-color="#fff5a4"/><stop offset="1" stop-color="#d98f32"/></linearGradient>'

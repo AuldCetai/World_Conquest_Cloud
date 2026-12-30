@@ -14,7 +14,7 @@ static func tooltip(option: Dictionary) -> String:
  if not outcome.is_empty():lines.append(outcome)
  var effects:=block(option.get("effect",{}))
  if not effects.is_empty():lines.append(effects)
- var chance: Dictionary=option.get("chance",{})
+ var chance: Dictionary=option.get("chance",option.get("random_outcome",{}))
  if not chance.is_empty():
   lines.append("Chance: %d%%\n%s\n%s" % [int(chance.get("good_chance_percent",50)),str(chance.get("good_outcome","")),block(chance.get("good_effect",{}))])
   lines.append("Otherwise:\n%s\n%s" % [str(chance.get("other_outcome","")),block(chance.get("other_effect",{}))])

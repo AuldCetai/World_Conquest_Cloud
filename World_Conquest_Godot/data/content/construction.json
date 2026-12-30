@@ -39,6 +39,9 @@
     "Wineyard": 90,
     "Harbor": 90,
     "Academy": 360,
-    "Courthouse": 120
+    "Courthouse": 120,
+    "Agricultural Office": 365,
+    "Commercial Office": 365,
+    "Public Works Office": 365
   }
 }

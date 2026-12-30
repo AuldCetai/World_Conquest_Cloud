@@ -214,9 +214,14 @@ inline void economy_japan_buildings(json& config) {
     }
 }
 
+inline double workforce_available(const json& p,const std::string& kind) {
+    using namespace economy_detail;
+    if(kind=="elite")return num(p,"elite",num(object(object(p,"demographics"),"social_counts"),"Elite"));
+    return num(p,kind);
+}
 inline json labor_used(const json& province,const json& config) {
     using namespace economy_detail;
-    json result={{"urban",0},{"rural",0}};
+    json result={{"urban",0},{"rural",0},{"elite",0}};
     const auto& catalog=object(config,"buildings");
     for (auto it=levels(province).begin();it!=levels(province).end();++it) {
         auto spec=catalog.find(it.key());
@@ -246,8 +251,8 @@ inline void japan_record_vacancies(json& p,const json& config,const std::string&
         needed[kind]=integer(needed,kind)+integer(spec,"workers");
     }
     p.erase("jp_vacancies");
-    for(const auto& kind:{"urban","rural"})if(integer(needed,kind)>integer(p,kind))
-        p["jp_vacancies"][kind]=integer(needed,kind)-integer(p,kind);
+    for(const auto& kind:{"urban","rural","elite"})if(num(needed,kind)>workforce_available(p,kind))
+        p["jp_vacancies"][kind]=int(num(needed,kind)-workforce_available(p,kind));
 }
 
 inline void japan_record_vacancies(json& world,const json& config,const std::string& id) {
@@ -256,7 +261,7 @@ inline void japan_record_vacancies(json& world,const json& config,const std::str
 
 inline bool valid_labor(const json& p,const json& labor,const std::string& kind,bool japan){
     using namespace economy_detail;
-    const auto gap=num(labor,kind)-num(p,kind);
+    const auto gap=num(labor,kind)-workforce_available(p,kind);
     if(gap<=0.)return true;
     const auto& vacancies=object(p,"jp_vacancies");
     const auto& service=object(p,"service_vacancies");
@@ -279,10 +284,10 @@ inline ProductionBasis production_basis(const json& province,const json& config,
         if(spec==catalog.end()) continue;
         double n=num(levels(province).at(key));
         double staffed=n;
-        if(vacancies && num(*spec,"workers")>0){
+        if(num(*spec,"workers")>0){
             const auto group=str(*spec,"workforce","urban");
             const auto required=num(labor,group);
-            if(required>0)staffed*=std::min(1.,num(province,group)/required);
+            if(required>0)staffed*=std::min(1.,workforce_available(province,group)/required);
         }
         gross+=staffed*num(*spec,"output")*production_factor(technology,province,key,*spec);
         // Whole-cent fees must not change how other buildings round half-cents.
@@ -303,7 +308,7 @@ inline double province_gross(const json& p,const json& config,const json& techno
     using namespace economy_detail;
     if(!flag(p,"active",true))return 0.;
     const bool vacancies=p.contains("jp_vacancies") || p.contains("service_vacancies");
-    const auto labor=vacancies?labor_used(p,config):json();
+    const auto labor=labor_used(p,config);
     const auto base=production_basis(p,config,technology,labor);
     return production_gross(base,systems::effect(p,"production"),num(p,"authority",100.),true);
 }
@@ -348,7 +353,7 @@ inline void validate_economy_model(const json& model,bool has_aggregates=false) 
     for(const auto& nation:model["nations"]) require_number(nation,"treasury",-1.e15);
     for(const auto& spec:model["buildings"]) {
         std::string kind=str(spec,"workforce","");
-        if(kind!="urban" && kind!="rural") throw std::invalid_argument("Invalid workforce kind");
+        if(kind!="urban" && kind!="rural" && kind!="elite") throw std::invalid_argument("Invalid workforce kind");
         for(const auto& field:{"workers","output","upkeep","cost","army_capacity","export_capacity","craft_levels"}) require_number(spec,field);
         const auto name=str(spec,"name","");
         const bool self_staffed=name=="Harbor" || (str(model,"map_id","")=="japan_1400" &&
@@ -363,7 +368,7 @@ inline void validate_economy_model(const json& model,bool has_aggregates=false) 
         for(auto it=object(p,"buildings").begin();it!=object(p,"buildings").end();++it)
             if(!model["buildings"].contains(it.key())||!it.value().is_number_integer()||num(it.value())<0) throw std::invalid_argument("Invalid building level");
         json labor=labor_used(p,model);
-        for(const auto& key:{"urban","rural"}) if(!valid_labor(p,labor,key,str(model,"map_id","")=="japan_1400")) throw std::invalid_argument("Insufficient province workforce");
+        for(const auto& key:{"urban","rural","elite"}) if(!valid_labor(p,labor,key,str(model,"map_id","")=="japan_1400")) throw std::invalid_argument("Insufficient province workforce");
     }
     std::map<std::string,double> shares;
     for(const auto& route:model["routes"]) {
@@ -737,6 +742,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         }
         json v={{"name",str(p,"name",it.key())},{"owner",tag},{"region",hub},
             {"urban",integer(p,"urban")},{"rural",integer(p,"rural")},{"buildings",levels(p)},{"active",controlled(p)}};
+        v["elite"]=workforce_available(p,"elite");
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
         if(japan && dutch::founded(p))v["dutch_bonus"]=dutch::bonus(p);
         if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
@@ -1106,7 +1112,7 @@ inline int free_workers(const json& world,const json& config,const std::string& 
         const auto& rule=object(object(config,"buildings"),key);
         if(str(rule,"workforce","")==kind)labor+=num(rule,"workers");
     }
-    return std::max(0,integer(p,kind)-static_cast<int>(labor));
+    return std::max(0,static_cast<int>(workforce_available(p,kind)-labor));
 }
 
 inline bool rice_needs_farm(const json& world,const json& config,const std::string& id) {
@@ -1325,7 +1331,7 @@ inline json construction_previews(const json& world,const json& config,const jso
             {"workers",integer(spec,"workers")},{"workforce",str(spec,"workforce","urban")},
             {"army_capacity",num(spec,"army_capacity")},{"export_capacity",num(spec,"export_capacity")},
             {"craft_bonus",num(spec,"craft_levels")*num(object(config,"rules"),"craft_bonus_per_level")*100.},
-            {"trade_good",str(province,"resource","none")}};
+            {"trade_good",str(province,"resource","none")},{"development_speed",num(spec,"development_speed")},{"development_type",str(spec,"development_type")}};
         if(japan && spec.contains("group")){
             auto& view=previews[building];
             view["group"]=spec.at("group");
@@ -1644,6 +1650,15 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
             investment=construction_start_ready(world,config,base,key,tag,day,construction_rules);
             return investment.value("ok",false);
         };
+        // A prosperous realm funds one staffed State office at the annual
+        // review, using the same construction checks as player orders.
+        if(month%12==0 && balance>=400.) {
+            for(const std::string office:{"Agricultural Office","Commercial Office","Public Works Office"}) {
+                const auto& spec=object(catalog,office);
+                if(!spec.empty() && !integer(built,office) &&
+                   num(object(provinces.at(base),"development"),str(spec,"development_type"))<10 && invest(office))return investment;
+            }
+        }
         // One priority per month. Remaining funds can grow income between
         // investments, so new realms are not locked into upkeep-heavy starts.
         if(month%3==0 || !room || !integer(built,"Barracks")){
@@ -1837,7 +1852,7 @@ inline void validate_economy_state(const json& world,const json& config) {
                 if(!j.contains(field)||!j[field].is_number_integer()||num(j,field)<0) throw std::invalid_argument("Invalid construction clock");
             if(num(j,"days")<1||num(j,"progress")>=num(j,"days")||num(j,"start_day")<1||num(j,"last_day")<num(j,"start_day")) throw std::invalid_argument("Invalid construction progress");
         }
-        for(const auto& kind:{"urban","rural"}) if(!valid_labor(p,labor,kind,str(world,"id","")=="japan_1400")) throw std::invalid_argument("Overbooked economic workforce");
+        for(const auto& kind:{"urban","rural","elite"}) if(!valid_labor(p,labor,kind,str(world,"id","")=="japan_1400")) throw std::invalid_argument("Overbooked economic workforce");
     }
     for(auto it=object(world,"building_projects").begin();it!=object(world,"building_projects").end();++it)
         if(!provinces.contains(it.key())) throw std::invalid_argument("Unknown construction province");

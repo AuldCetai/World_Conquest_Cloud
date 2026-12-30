@@ -129,12 +129,12 @@ public:
    if(text(e,"hook")=="shogunal_coup"&&!shogun.empty()&&a.contains("southern_a")){const auto next=text(a,"southern_a");if(eligible(w,next)&&jp_service::court_member(w,next)){auto& court=w["ronin_court"]["court"];court["title_holder"]=next;court["shogun_person"]=text(obj(w["countries"][next],"household_people"),"ruler");receipt["new_shogun"]=next;}}
    receipt["audience"]=impacted;
    const auto player=text(w,"player_tag");if(eligible(w,player)&&text(e,"hook")!="campaign_end"){
-    const auto title=render(text(e,"title"),labels_before);std::string description=render(text(e,"description"),labels_before);description+="\n\n";
+    const auto title=render(text(e,"title"),labels_before);std::string description=render(text(e,"description"),labels_before);std::string outcome_notes;
     const std::map<std::string,std::string> captions={{"growth_pct","Population growth (%)"},{"production_pct","Production (%)"},{"food_pct","Food production (%)"},{"trade_pp","Trade income (percentage points)"},{"stability","Stability"},{"embellishment","Samurai embellishment (percentage points)"},{"shogun_legitimacy","Current shogunal household legitimacy"},{"fort","Fort level"}};
-    for(const auto& [key,v]:fx.items())description+=captions.at(key)+": "+(v.get<double>()>0?"+":"")+v.dump()+"\n";
-    if(!fx.empty())description+="Timed effects last "+std::to_string(int(num(e,"duration_months",60)))+" months. One-time changes apply immediately.";
+    for(const auto& [key,v]:fx.items())outcome_notes+=captions.at(key)+": "+(v.get<double>()>0?"+":"")+v.dump()+"\n";
+    if(!fx.empty())outcome_notes+="Timed effects last "+std::to_string(int(num(e,"duration_months",60)))+" months. One-time changes apply immediately.";
     if(receipt.contains("conflict_started")&&!receipt.value("conflict_started",false))description+="\nThe political crisis did not produce a legal new war in the current diplomatic situation.";
-    w["events"]["pending"].push_back({{"type","notice"},{"heading",text(e,"kind")=="world"?"World Event":"Event"},{"title",title},{"description",description},{"timeline_id",id},{"timeline_art",text(e,"art")}});
+    w["events"]["pending"].push_back({{"type","notice"},{"heading",text(e,"kind")=="world"?"World Event":"Event"},{"title",title},{"description",description},{"effect_tooltip",outcome_notes},{"timeline_id",id},{"timeline_art",text(e,"art")}});
    }
   }
   if(dirty||int(num(obj(w,"date"),"day"))==1)refresh(w);

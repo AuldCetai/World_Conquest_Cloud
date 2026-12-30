@@ -18,6 +18,8 @@ var render_triangles: Dictionary = {}
 var packed_triangles: Dictionary = {}
 var precise_outlines: Dictionary = {}
 var border_rows := PackedFloat32Array()
+var _shared_border_cache := false
+var use_shared_border_cache := true
 var binary_geometry := false
 var outline_point_count := 0
 var triangle_vertex_count := 0
@@ -119,6 +121,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		var scenery_path := "res://data/regions/visual_scenery.json"
 		if FileAccess.file_exists(scenery_path):
 			decoration = _read_json(scenery_path).get("packs", {})
+	_shared_border_cache = use_shared_border_cache and scenario.get("id","")=="japan_1400" and not scenario.has("configuration") and FileAccess.file_exists("res://data/regions/shared_borders_v298.json")
 	for pack: Dictionary in scenario.get("region_modules", []):
 		if not _append_region(pack, decoration.get(str(pack.get("id","")), {})):
 			errors.append("Invalid region data: " + str(pack.get("id","")))
@@ -128,7 +131,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		return false
 	# Cross-pack edges can refer to a later region (including new coastal seas).
 	# Resolve once every region's immutable geometry IDs have been registered.
-	var authoritative: bool = scenario.get("authoritative_region_borders", false)
+	var authoritative: bool = scenario.get("authoritative_region_borders", false) and not _shared_border_cache
 	if authoritative:
 		# Discard the original Japan cache: the final region owns one globally
 		# noded edge table, including interfaces between geometry generations.
@@ -149,6 +152,7 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		elif border_rows.is_empty():edges.append(row)
 		else:border_rows.append_array(PackedFloat32Array([row[0],row[1],row[2],row[3],all_indices[row[4]],all_indices.get(row[5],-1)]))
 	_pending_region_edges.clear()
+	if _shared_border_cache and not _load_shared_border_cache(): return false
 	if with_background:
 		if scenario.get("id") == "japan_1400":
 			# The landscape normally supplies a better base before anyone reads
@@ -241,7 +245,7 @@ func _append_region(pack: Dictionary, finishing: Dictionary) -> bool:
 		packed_triangles[pid] = vertices
 		_register_bounds(pid,rect)
 	# Match the mainland packed border indices without rebuilding the mainland.
-	_pending_region_edges.append_array(module.render_edges)
+	if not _shared_border_cache: _pending_region_edges.append_array(module.render_edges)
 	module.erase("triangles")
 	module.erase("polygons")
 	module.erase("render_edges")
@@ -685,3 +689,27 @@ func _contains_precise(point: Vector2, ring: PackedFloat64Array) -> bool:
 		if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay) + ax:
 			inside = not inside
 	return inside
+
+func _load_shared_border_cache() -> bool:
+	var book: Dictionary=_read_json("res://data/regions/shared_borders_v298.json")
+	var path:="res://data/regions/shared_borders_v298.bin.z"
+	if book.get("version")!=1 or int(book.get("uncompressed_bytes",0))!=int(book.get("count",0))*24 or book.get("ids",[]).size()!=province_ids.size():
+		errors.append("Invalid shared border drawing cache.");return false
+	for source: String in book.get("sources",{}):
+		if scenery_check.file_hash("res://"+source.replace("\\","/"))!=book.sources[source]:
+			errors.append("Shared border cache is stale. Run tools/rebuild_border_cache_v298.py.");return false
+	if FileAccess.get_sha256(path)!=book.sha256:errors.append("Shared border cache checksum mismatch.");return false
+	var bytes:=FileAccess.get_file_as_bytes(path).decompress(int(book.uncompressed_bytes),FileAccess.COMPRESSION_DEFLATE)
+	if bytes.size()!=int(book.uncompressed_bytes):errors.append("Truncated shared borders.");return false
+	var indices:={}
+	for i in province_ids.size():indices[province_ids[i]]=i
+	for id: String in book.ids:
+		if not indices.has(id):errors.append("Shared border province IDs differ.");return false
+	border_rows=bytes.to_float32_array();edges.clear()
+	if book.ids!=province_ids:
+		for offset in range(0,border_rows.size(),6):
+			var left:=int(border_rows[offset+4]);var right:=int(border_rows[offset+5])
+			if left<0 or left>=book.ids.size() or right>=book.ids.size():errors.append("Invalid shared border index.");return false
+			border_rows[offset+4]=indices[book.ids[left]]
+			border_rows[offset+5]=indices[book.ids[right]] if right>=0 else -1
+	return true

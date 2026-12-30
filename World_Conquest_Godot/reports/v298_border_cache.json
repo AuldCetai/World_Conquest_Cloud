@@ -1,0 +1,11 @@
+{
+  "locations": 12313,
+  "previous_segments": 488726,
+  "drawing_segments": 490106,
+  "new_interface_segments": 7085,
+  "replaced_interface_segments": 5705,
+  "maximum_deviation_at_16x_pixels": 0.16,
+  "geometry_changed": false,
+  "connections_changed": false,
+  "compressed_bytes": 3845532
+}

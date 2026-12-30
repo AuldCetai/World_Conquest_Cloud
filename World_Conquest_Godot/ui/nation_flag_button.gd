@@ -58,6 +58,8 @@ func _make_custom_tooltip(_text: String) -> Object:
 	content.custom_minimum_size.x = 340
 	content.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	content.text = preload("res://ui/nation_content.gd").tooltip(catalog,nation)
+	var starter: Dictionary=preload("res://ui/native_campaign.gd").read_json("res://data/content/national_ideas_experimental.json").get("starters",{})
+	content.text+="\nStarter idea: "+str(starter.get(nation.tag,"Landholders"))
 	box.add_child(content)
 	preload("res://ui/campaign_style.gd").white_tooltip(box)
 	var scroll := ScrollContainer.new()

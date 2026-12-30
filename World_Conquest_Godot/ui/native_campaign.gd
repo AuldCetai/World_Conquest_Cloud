@@ -18,6 +18,7 @@ static func _decode(raw: String) -> Dictionary:
 
 # Godot's frame thread alone submits and collects work. The worker gets a
 # private response and a shallow snapshot of the immutable map layers.
+static var _starter_catalog: Dictionary
 static var _decoded: Dictionary
 static var _decode_task := -1
 
@@ -85,6 +86,9 @@ static func invoke_raw(command: String, arguments: Dictionary = {}) -> String:
 	if not ClassDB.class_exists(NATIVE_CLASS):
 		return JSON.stringify({"ok": false, "message": "The World Conquest C++ library could not be loaded."})
 	var payload = arguments.duplicate()
+	if command == "clan_origins":
+		if _starter_catalog.is_empty():_starter_catalog=read_json("res://data/content/national_ideas_experimental.json").get("starters",{})
+		payload["starter_ideas"]=_starter_catalog
 	payload["command"] = command
 	var raw = ClassDB.class_call_static(NATIVE_CLASS, &"request_json", JSON.stringify(payload))
 	if not raw is String:

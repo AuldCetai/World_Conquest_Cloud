@@ -1,3 +1,19 @@
+v298 | 30 December 2026 | Not-main
+-Exact calendar expiries with remaining days; retained daily tooltip updates.
+-Unknown frontier goods, one saved colonization roll, neighbour-weighted 98.75%
+ plus Gold/Silver 0.625% each; six regionally justified primary Saltpeter sites.
+-Three Elite-staffed State offices (200g/365d/one level/1,500 staff) boost the
+ matching development track by 50% when fully staffed. Building and military
+ supply output scale with local staffing; Goods exposes production in two columns.
+ Prosperous AI can fund these offices through the shared construction checks.
+-All 216 tags have starter ideas; eight Oceania recommendations and hover details.
+-Balanced research prices: +20% per base-tech lead starting at three; falling
+ prices preserve saved progress and never refund points. AI uses the same prices.
+-Cross-generation border-cache repair: +0.28% drawing segments, unchanged polygons,
+ IDs, connections and ownership. Japanese muted hues applied to newer Areas.
+-Values ornaments, compact 2x2 Estate icon statistics/horizontal privileges,
+ 50% wider minimap, narrative event text with mechanics in choice tooltips.
+
 v297 | 30 December 2026 | Not-main
 -Ironman setup option: native developer guards, canonical one-file campaign slot,
  monthly/manual/start/exit saves, persistent rule and validated slot ID.

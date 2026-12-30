@@ -5,6 +5,7 @@ var values: Dictionary
 var axes: Array
 var labels: Array[String] = []
 var buttons: Array[Button] = []
+var ornaments: Array[TextureRect] = []
 var painting: Texture2D
 var _center := Vector2.ZERO
 var _radius := 0.
@@ -39,6 +40,9 @@ func configure(data: Dictionary, definitions: Array) -> void:
 			button.add_theme_stylebox_override(state, style)
 		button.tooltip_text = _effect_tooltip(i)
 		add_child(button); buttons.append(button)
+		var decoration:=TextureRect.new();decoration.name="ValueOrnament";decoration.texture=load("res://Assets/ui/laws/"+["administration","subjects","commerce","conscription","faith","subjects","commerce","administration"][i]+".png") as Texture2D
+		decoration.expand_mode=TextureRect.EXPAND_IGNORE_SIZE;decoration.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED;decoration.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		button.add_child(decoration);ornaments.append(decoration)
 	resized.connect(_layout)
 	_layout()
 
@@ -67,6 +71,9 @@ func _layout() -> void:
 		button.size = Vector2(136, 48)
 		var point := _center + ray * (_radius + 84.) - button.size / 2.
 		button.position = Vector2(clampf(point.x, 10., size.x - button.size.x - 10.), clampf(point.y, 10., size.y - button.size.y - 10.))
+		if i<ornaments.size():
+			var ornament:=ornaments[i];ornament.size=Vector2(26,26)
+			ornament.position=Vector2(button.size.x*.5-13,-15) if i==0 else Vector2(button.size.x*.5-13,button.size.y-11) if i==4 else Vector2(-11,-13) if ray.x<0 else Vector2(button.size.x-15,-13)
 	queue_redraw()
 
 func _draw() -> void:

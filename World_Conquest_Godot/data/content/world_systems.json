@@ -320,5 +320,19 @@
         }
       }
     }
+  },
+  "recommended_by_continent": {
+    "japan_1400": {
+      "Oceania": [
+        "STON",
+        "SPAP",
+        "SFIJ",
+        "SSAM",
+        "SNTH",
+        "SHWA",
+        "SNOO",
+        "SWIR"
+      ]
+    }
   }
 }

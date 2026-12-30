@@ -111,15 +111,11 @@ static func _art(parent: Control, category: String, narrow: bool, chain: String,
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.add_child(picture)
 
-static func _effects(parent: Control, effects: Array, notes: PackedStringArray) -> void:
+static func _effects(_parent: Control, effects: Array, notes: PackedStringArray) -> void:
 	for effect: Dictionary in effects:
 		var text := str(effect.get("text_en",""))
 		if text.is_empty(): continue
-		var color := Ink.IVORY
-		match str(effect.get("tone","")):
-			"positive": color = POSITIVE
-			"negative": color = NEGATIVE
-		_copy(parent,text,16,color)
+		# Mechanical outcomes belong to the choice tooltip, leaving the page to its story.
 		notes.append(text)
 
 static func _choice(host: Control, parent: Control, option: Dictionary, index: int) -> Button:
@@ -168,27 +164,11 @@ static func _choice(host: Control, parent: Control, option: Dictionary, index: i
 		button.tooltip_text = reason
 	_effects(body,option.get("effects",[]),notes)
 	for roll: Dictionary in option.get("random_outcomes",[]):
-		var odds := "%d%%" % int(roll.get("chance_pct",0))
-		var group := HBoxContainer.new()
-		group.add_theme_constant_override("separation",8)
-		body.add_child(group)
-		var chance := Ink.label(group,odds,16,Ink.GOLD)
-		chance.custom_minimum_size.x = 42
-		chance.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var outcome := VBoxContainer.new()
-		outcome.add_theme_constant_override("separation",2)
-		outcome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		group.add_child(outcome)
-		var result := str(roll.get("text_en",""))
-		if not result.is_empty(): _copy(outcome,result,16,Ink.IVORY)
-		notes.append(odds + " " + result)
-		_effects(outcome,roll.get("effects",[]),notes)
+		notes.append("%.1f%%: %s" % [float(roll.get("chance_pct",0)),str(roll.get("text_en",""))])
+		_effects(body,roll.get("effects",[]),notes)
 	var next: Variant = option.get("followup")
-	if next is Dictionary and not next.is_empty():
-		var follow := "Follow-up in %d months  ·  %d%%" % [int(next.get("delay_months",0)),int(next.get("chance_pct",0))]
-		var foot := _copy(body,follow,16,Ink.GOLD)
-		foot.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
-		notes.append(follow)
+	if next is Dictionary and not next.is_empty():notes.append("Follow-up in %d months: %d%%" % [int(next.get("delay_months",0)),int(next.get("chance_pct",0))])
+	if option.has("effect") or option.has("random_outcome"):notes.append(preload("res://ui/event_effects.gd").tooltip(option))
 	button.tooltip_text = "\n".join(notes)
 	button.accessibility_description = "\n".join(notes)
 	return button
@@ -325,6 +305,7 @@ static func populate(host: Control, dialog: AcceptDialog, item: Dictionary, _clo
 		var accept := Button.new()
 		accept.name = "Understood"
 		accept.text = "Continue"
+		accept.tooltip_text=str(item.get("effect_tooltip",""))
 		accept.custom_minimum_size = Vector2(214,46)
 		accept.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		accept.size_flags_vertical = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END

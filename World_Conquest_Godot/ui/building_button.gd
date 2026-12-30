@@ -69,7 +69,7 @@ func set_japan_style(enabled: bool) -> void:
 	visible = enabled or not japan_only
 	if enabled:
 		icon = preload("res://ui/japan_building_icons.gd").texture(building)
-		text = {"Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
+		text = {"Agricultural Office":"Agric. Office","Commercial Office":"Commerce","Public Works Office":"Public Works","Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
 			"Training Ground":"Training","Cannon Foundry":"Foundry","Military Academy":"Mil. Academy",
 			"Archery School":"Archery","Temple School":"Temple","Printing House":"Print Shop",
 			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
@@ -104,6 +104,8 @@ func _make_custom_tooltip(_text: String) -> Object:
 		preload("res://ui/japan_trade_island.gd").quote(panel,view,false,true)
 		return panel
 
+	if float(view.get("development_speed",0))>0:
+		_line(panel,"+%.0f%% local %s development speed when fully staffed. Effect scales with available Elite workers." % [100*float(view.development_speed),str(view.get("development_type",""))],POSITIVE)
 	var limit := int(view.get("max_level",0))
 	if building in ["River Dam","Irrigated Rice"] and (view.get("queued",0)>0 or (limit>0 and view.level>limit)):
 		var busy := int(view.get("queued",0))>0

@@ -1,18 +1,12 @@
 {
   "version": 1,
   "saltpeter_main": [
-    "JPN-000266",
-    "JPN-001066",
-    "JPN-002021",
-    "JPN-002955",
-    "JPN-003897",
-    "JPN-004849",
-    "JPN-005733",
-    "JPN-006709",
-    "JPN-007632",
-    "JPN-011495",
-    "JPN-012491",
-    "JPN-013440"
+    "JPN-000998",
+    "JPN-001079",
+    "JPN-001000",
+    "JPN-001037",
+    "JPN-001038",
+    "JPN-001041"
   ],
   "quality_names": [
     "Common",
@@ -23,5 +17,7 @@
   "output_per_armory": 120,
   "iron_per_weapon": 0.02,
   "saltpeter_per_gunpowder_soldier": 0.003,
-  "monthly_wear": 0.005
+  "monthly_wear": 0.005,
+  "saltpeter_setup_revision": 2,
+  "saltpeter_provenance": "reports/v298_saltpeter_sources.json"
 }

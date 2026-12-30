@@ -150,14 +150,26 @@ class Catalog {
     }
     // Spending occurs only on the active project, retaining the excess and
     // all partial progress on other branches. Diffusion never refunds a cost.
-    static bool invest(json& c,const Row& row) {
+    double balanced_cost(const json& c,const Row& row) const {
+        std::map<string,int> levels;for(const auto& r:rows)if(!r.innovation)levels.try_emplace(r.category,0);
+        for(const auto& id:c.value("technologies",json::array()))if(id.is_string()){const auto* r=lookup(id);if(r&&!r->innovation)++levels[r->category];}
+        int other=1000;for(const auto& [category,n]:levels)if(category!=row.category)other=std::min(other,n);
+        const int lead=levels[row.category]+1-other;
+        return rounded(row.cost*(1.+.2*std::max(0,lead-2)));
+    }
+    double progress_ceiling(const Row& row) const {
+        int count=0;for(const auto& r:rows)if(!r.innovation&&r.category==row.category)++count;
+        return rounded(row.cost*(1.+.2*std::max(0,count-2)));
+    }
+    bool invest(json& c,const Row& row) const {
         auto& study=c.at("jp_research");
         auto& progress=study.at("progress");
         const double bank=num(study,"points");
         const double prior=num(progress,row.id);
-        const double used=std::min(bank,row.cost-prior);
+        const double cost=balanced_cost(c,row);
+        const double used=std::min(bank,std::max(0.,cost-prior));
         study["points"]=rounded(bank-used);
-        if(rounded(prior+used)<row.cost){
+        if(rounded(prior+used)<cost){
             progress[row.id]=rounded(prior+used);
             return false;
         }
@@ -245,7 +257,7 @@ public:
                 throw std::invalid_argument("Invalid saved Japan research project.");
             for(const auto& [id,value]:study.at("progress").items()){
                 const auto* row=lookup(id);
-                if(!row || row->innovation || !value.is_number() || value<0 || value>=row->cost || known[index.at(id)])
+                if(!row || row->innovation || !value.is_number() || value<0 || value>progress_ceiling(*row) || known[index.at(id)])
                     throw std::invalid_argument("Invalid saved Japan research progress.");
             }
             // Rebuild derived sums from IDs. Do not replay stability grants.
@@ -339,6 +351,8 @@ public:
         const auto& study=c.at("jp_research");
         const auto realm=realms(w,false).at(tag);
         const auto stats=rate(c,realm.academies,realm.schools);
+        auto entries=content.at("japan_technologies");
+        for(auto& e:entries)if(const auto* row=lookup(text(e,"id"));row&&!row->innovation){e["base_research_cost_points"]=row->cost;e["research_cost_points"]=balanced_cost(c,*row);e["specialization_multiplier"]=balanced_cost(c,*row)/row->cost;}
         return {{"ok",true},{"tag",tag},{"year",w.at("date").at("year")},{"alive",realm.active},
             {"known",c.at("technologies")},{"active",study.at("active")},{"sponsor",study.at("sponsor")},
             {"points",study.at("points")},{"progress",study.at("progress")},{"monthly_base",monthly_base},
@@ -346,7 +360,7 @@ public:
             {"school_points",stats.schools},{"school_total",realm.schools},{"academy_levels",stats.academies},{"academy_pct",stats.academy_pct()},
             {"sponsor_pct",stats.sponsor},{"technology_pct",stats.tech},
             {"neighbors_known",w.at("jp_research_month").at("neighbors").value(tag,json::array())},
-            {"effects",c.at("jp_tech_effects")},{"entries",content.at("japan_technologies")}};
+            {"effects",c.at("jp_tech_effects")},{"entries",entries}};
     }
 };
 } // namespace wc::japan_tech

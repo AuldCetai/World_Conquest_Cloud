@@ -255,7 +255,7 @@ func _action(parent: Control, key: String, caption: String, target: String = "",
 	var dates := {"festival":"festival_until","elders":"elders_until","designate":"nomination_until","adopt":"nomination_until"}
 	var deadline := int(data.clan.get(dates.get(key,""),0))
 	if dates.has(key) and deadline>int(data.month) and not reason.is_empty():
-		reason+=" Next review in "+_date(deadline)+"."
+		reason+=" Next review in "+preload("res://ui/campaign_date.gd").month_deadline(deadline,app.state)+"."
 	var button := _button(parent,caption+("  ·  %d g" % cost if cost>0 else ""),_execute.bind(key,target),reason,tip)
 	button.name=key
 
@@ -301,7 +301,7 @@ func _education() -> void:
 		var progress := ProgressBar.new()
 		progress.value = 100.0*(12-left)/12.0
 		section.add_child(progress)
-		_text(section,"Graduates in "+_date(int(data.clan.graduation))+" with +1 skill.",15,Ink.MUTED)
+		_text(section,"Graduates in "+preload("res://ui/campaign_date.gd").month_deadline(int(data.clan.graduation),app.state)+" with +1 skill.",15,Ink.MUTED)
 		return
 	var pupils := []
 	var names := []
@@ -349,7 +349,7 @@ func _marriages() -> void:
 	var marriage:=_button(line,"Arrange marriage  ·  35 g",_execute.bind("marry",pick),reason,"A simulated adult relative of this clan will join your household.")
 	marriage.name="marry"
 	_text(line,"Head of house   ·   "+target.lord,15,Ink.MUTED)
-	var terms: String = "Pact until "+_date(int(target.until))+"." if int(target.until)>int(data.month) else reason
+	var terms: String = "Pact until "+preload("res://ui/campaign_date.gd").month_deadline(int(target.until),app.state)+"." if int(target.until)>int(data.month) else reason
 	_text(section,terms if not terms.is_empty() else "+3 legitimacy. A relative from this house will join your court.",15,Ink.GOLD)
 	_text(section,"Ties last ten years and add 2 opinion each January. War ends the pact and costs both houses 5 legitimacy.",14,Ink.MUTED)
 
