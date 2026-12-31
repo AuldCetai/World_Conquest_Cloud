@@ -46,7 +46,7 @@ const SHAPES := {
 
 static func texture(kind: String) -> Texture2D:
 	if _cache.has(kind): return _cache[kind]
-	var offices:={"Agricultural Office":"res://Assets/ui/goods/food.png","Commercial Office":"res://Assets/ui/goods/gold.png","Public Works Office":"res://Assets/ui/buildings/courthouse.png"}
+	var offices:={"Nitrary":"res://Assets/ui/buildings/nitrary.png","Pasture":"res://Assets/ui/buildings/pasture.png","Agricultural Office":"res://Assets/ui/goods/food.png","Commercial Office":"res://Assets/ui/goods/gold.png","Public Works Office":"res://Assets/ui/buildings/courthouse.png"}
 	if offices.has(kind):
 		_cache[kind]=load(offices[kind]) as Texture2D
 		return _cache[kind]

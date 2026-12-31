@@ -1,0 +1,30 @@
+{
+  "scope": "Conservative regional resource-potential approximations in the Taiyuan and Datong coalfields, not estimates of 1400 town output. Neutral land remains Unknown.",
+  "sources": [
+    {
+      "url": "https://www.cambridge.org/core/journals/journal-of-asian-studies/article/abs/revolution-in-the-chinese-iron-and-coal-industries-during-the-northern-sung-9601126-ad/C4ED428E19B0A04C7225BB57822C89DF",
+      "supports": "Research on iron and coal use in North China before 1400."
+    },
+    {
+      "url": "https://pubs.usgs.gov/bul/1871/report.pdf",
+      "supports": "Geological distribution of the Taiyuan/Shanxi coal-bearing formations in North China; geological potential, not dated mining output."
+    }
+  ],
+  "changes": [
+    {
+      "id": "JPN-000995",
+      "name": "Taiyuan",
+      "region": "Shanxi",
+      "before": "clay",
+      "after": "coal"
+    },
+    {
+      "id": "JPN-001071",
+      "name": "Datong",
+      "region": "Shanxi",
+      "before": "fruit",
+      "after": "coal"
+    }
+  ],
+  "coal_colonization_probability_percent": 10
+}

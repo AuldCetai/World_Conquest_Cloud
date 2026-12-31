@@ -1,6 +1,5 @@
 #pragma once
 #include "value_requirements.hpp"
-#include "value_requirements.hpp"
 #include "japan_units.hpp"
 #include "japan_irrigation.hpp"
 #include "japan_land_use.hpp"
@@ -216,7 +215,12 @@ inline void economy_japan_buildings(json& config) {
 
 inline double workforce_available(const json& p,const std::string& kind) {
     using namespace economy_detail;
-    if(kind=="elite")return num(p,"elite",num(object(object(p,"demographics"),"social_counts"),"Elite"));
+    if(kind=="elite") {
+        if(p.contains("elite"))return num(p,"elite");
+        const auto& d=object(p,"demographics");const auto it=d.find("social_counts");
+        if(it!=d.end()&&it->is_binary()){const auto pair=json::from_msgpack(it->get_binary());return num(pair.at(0),"Elite");}
+        return num(object(d,"social_counts"),"Elite");
+    }
     return num(p,kind);
 }
 inline json labor_used(const json& province,const json& config) {
@@ -269,6 +273,22 @@ inline bool valid_labor(const json& p,const json& labor,const std::string& kind,
         (p.contains("levy_cooldown_until") && service.contains(kind) && service.at(kind).is_number_integer() && num(service,kind)>=0 && gap<=num(service,kind));
 }
 
+inline double local_development(const json& p) {
+    using namespace economy_detail;const auto& d=object(p,"development");
+    return num(d,"Agriculture")+num(d,"Commerce")+num(d,"Infrastructure");
+}
+inline double building_upkeep(const json& p,const json& spec) {
+    using namespace economy_detail;
+    return num(spec,"upkeep")+num(spec,"upkeep_per_development")*local_development(p);
+}
+inline double development_office_bonus(const json& p,const std::string& kind) {
+    using namespace economy_detail;const auto& b=object(p,"buildings");double jobs=0.;
+    for(const auto* name:{"Agricultural Office","Commercial Office","Public Works Office"})jobs+=1500.*num(b,name);
+    if(jobs<=0.)return 0.;
+    const auto office=kind=="Agriculture"?"Agricultural Office":kind=="Commerce"?"Commercial Office":"Public Works Office";
+    return num(b,office)>0?.5*std::clamp(workforce_available(p,"elite")/jobs,0.,1.):0.;
+}
+
 // Separate building work (rare changes) from monthly population, weather,
 // authority and occupation. Live finance and the standalone model share both.
 struct ProductionBasis {
@@ -291,8 +311,8 @@ inline ProductionBasis production_basis(const json& province,const json& config,
         }
         gross+=staffed*num(*spec,"output")*production_factor(technology,province,key,*spec);
         // Whole-cent fees must not change how other buildings round half-cents.
-        if(key=="Academy" || key=="River Dam" || key=="Irrigated Rice")fixed_upkeep+=n*num(*spec,"upkeep");
-        else operating+=n*num(*spec,"upkeep");
+        if(key=="Academy" || key=="River Dam" || key=="Irrigated Rice" || num(*spec,"upkeep_per_development")>0)fixed_upkeep+=n*building_upkeep(province,*spec);
+        else operating+=n*building_upkeep(province,*spec);
         capacity+=staffed*num(*spec,"army_capacity"); exports+=staffed*num(*spec,"export_capacity");
         crafts+=staffed*num(*spec,"craft_levels");
     }
@@ -742,7 +762,7 @@ inline json economy_model(const json& world,const json& config,const std::string
         }
         json v={{"name",str(p,"name",it.key())},{"owner",tag},{"region",hub},
             {"urban",integer(p,"urban")},{"rural",integer(p,"rural")},{"buildings",levels(p)},{"active",controlled(p)}};
-        v["elite"]=workforce_available(p,"elite");
+        v["elite"]=workforce_available(p,"elite");v["development"]=object(p,"development");
         if(p.contains("building_order")) v["building_order"]=p["building_order"];
         if(japan && dutch::founded(p))v["dutch_bonus"]=dutch::bonus(p);
         if(japan && p.contains("jp_vacancies"))v["jp_vacancies"]=p.at("jp_vacancies");
@@ -1192,6 +1212,8 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
         }
         return "Requires a sea coast or lake shore.";
     }
+    if(building=="Pasture" && str(p,"terrain","")!="Plains")return "Pastures require Plains terrain.";
+    if(building=="Nitrary" && (str(p,"terrain","")=="Tundra" || str(p,"terrain","")=="Savanna" || str(p,"terrain","")=="Savannah"))return "Nitraries cannot be built in Tundra or Savanna.";
     if(building=="Lumber Camp" && str(p,"vegetation","")!="Forest")
         return "Requires forest vegetation.";
     if(jp_land_use::applies(building)) {
@@ -1211,6 +1233,19 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
             return "Requires fruit or farmland.";
     }
     return "";
+}
+inline json building_visibility(const json& world,const json& config,const json& p,const std::string& id,const std::string& building,const json& spec,const std::string& tag) {
+    using namespace economy_detail;
+    const auto& country=object(object(world,"countries"),tag);
+    for(const auto& tech:spec.value("requires",json::array()))
+        if(!contains_tag(country.value("technologies",json::array()),str(tech)))return {{"visible",false},{"reason","Research "+str(tech)+" first."}};
+    if(!meets_values(country,spec))return {{"visible",false},{"reason","Required national Values are not met."}};
+    auto site=p;site["buildings"][building]=0;
+    const auto reason=japan_site_blocker(world,config,site,id,building);
+    if(!reason.empty())return {{"visible",false},{"reason",reason}};
+    if(building=="Harbor"&&!object(config,"_harbor_sites").contains(id))return {{"visible",false},{"reason","Requires a sea coast."}};
+    if(local_development(p)<num(spec,"minimum_development"))return {{"visible",false},{"reason","Insufficient local development."}};
+    return {{"visible",true},{"reason",""}};
 }
 inline json construction_check(const json& world,const json& config,const std::string& id,const std::string& building,const std::string& tag,const json& construction_rules,bool event_grant=false) {
     using namespace economy_detail;
@@ -1322,16 +1357,17 @@ inline json construction_previews(const json& world,const json& config,const jso
         if(existing.contains(building))operating_province["buildings"][building]=existing.at(building);
         else operating_province["buildings"].erase(building);
         const auto eligibility=construction_check(world,config,id,building,tag,construction_rules);
+        const auto visibility=building_visibility(world,config,province,id,building,spec,tag);
         const auto removal=construction_removal_blocker(world,id,building,tag);
         auto delta=[&](const std::string& key){return economy_money(num(after,key)-num(before,key));};
         previews[building]={{"availability",str(eligibility,"availability",flag(eligibility,"ok")?"ready":"local")},
-            {"eligible",flag(eligibility,"ok")||str(eligibility,"availability","")=="resources"},{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
+            {"visible",flag(visibility,"visible")},{"hidden_reason",str(visibility,"reason","")},{"eligible",flag(eligibility,"ok")||str(eligibility,"availability","")=="resources"},{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
             {"cost",construction_cost(world,tag,building,spec,level+queued)},{"days",construction_term(world,tag,config,building,construction_rules)},
             {"level",level+1+queued},{"gross",delta("gross")},{"upkeep",delta("operating")},{"net",delta("net")},
             {"workers",integer(spec,"workers")},{"workforce",str(spec,"workforce","urban")},
             {"army_capacity",num(spec,"army_capacity")},{"export_capacity",num(spec,"export_capacity")},
             {"craft_bonus",num(spec,"craft_levels")*num(object(config,"rules"),"craft_bonus_per_level")*100.},
-            {"trade_good",str(province,"resource","none")},{"development_speed",num(spec,"development_speed")},{"development_type",str(spec,"development_type")}};
+            {"trade_good",str(province,"resource","none")},{"development_speed",num(spec,"development_speed")},{"development_type",str(spec,"development_type","")}};
         if(japan && spec.contains("group")){
             auto& view=previews[building];
             view["group"]=spec.at("group");
@@ -1588,8 +1624,8 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
     }
     const auto& candidates=quiet?rotation:holdings;
     std::vector<std::string> choices=room?
-        std::vector<std::string>{"Smithy","Market","Farm","Mine","Armory"}:
-        std::vector<std::string>{"Armory","Smithy","Market","Farm","Mine"};
+        std::vector<std::string>{"Smithy","Market","Farm","Mine","Pasture","Nitrary","Armory"}:
+        std::vector<std::string>{"Armory","Smithy","Market","Farm","Mine","Pasture","Nitrary"};
     const bool japan=str(world,"id","")=="japan_1400" && catalog.contains("Barracks");
     if(japan){
         // A single training area lets compound requirements share facilities.
@@ -1645,7 +1681,7 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
         json investment;
         auto invest=[&](const std::string& key){
             const auto& spec=catalog.at(key);
-            if(jobs.contains(key) || surplus<num(spec,"upkeep") ||
+            if(jobs.contains(key) || surplus<building_upkeep(provinces.at(base),spec) ||
                balance<30.+construction_cost(world,tag,key,spec,integer(built,key)))return false;
             investment=construction_start_ready(world,config,base,key,tag,day,construction_rules);
             return investment.value("ok",false);
@@ -1656,7 +1692,7 @@ inline json economy_ai_build_ready(json& world,const json& config,const std::str
             for(const std::string office:{"Agricultural Office","Commercial Office","Public Works Office"}) {
                 const auto& spec=object(catalog,office);
                 if(!spec.empty() && !integer(built,office) &&
-                   num(object(provinces.at(base),"development"),str(spec,"development_type"))<10 && invest(office))return investment;
+                   num(object(provinces.at(base),"development"),str(spec,"development_type",""))<10 && invest(office))return investment;
             }
         }
         // One priority per month. Remaining funds can grow income between

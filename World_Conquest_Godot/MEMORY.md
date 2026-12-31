@@ -1,3 +1,19 @@
+Current update: v299, 31 December 2026
+- Active checkout C:/Riski/Project Sengoku, Not-main. Upstream Australia 00064db7 retained.
+- Shared extraction: native/resource_supply.hpp, used by monthly supplies and Goods.
+ Mine -> Iron, Nitrary -> Saltpeter, Pasture -> Horses; base * (1 + .1*staffed levels)
+ + .01*staffed levels. Horses stockpile only; no new cavalry consumption was requested.
+- Remove saltpeter_value outside primary Saltpeter on start/load. Coal setup revision1
+ adds Taiyuan/Datong; colonies: Coal10%, Gold/Silver .625% each, neighbours88.75%.
+- State office upkeep .05 * total province development, each; matching local +50%
+ growth scales with actual Elite staffing. Packed census must be decoded, not rebuilt.
+- Building visibility is separate from construction affordability and max levels.
+ Check current research/site before retaining a built/queued tile; use current five
+ research branches. Money/staff shortages remain visible disabled.
+- Save envelope remains world-conquest-godot-1. Additive supply_rules_version2 and
+ resource_setup_version1; stocks and existing discoveries retained. No new campaign.
+- Reports/BASELINE_V299 capture focused validation and before/after Coal images.
+
 Current update: v297, 30 December 2026
 - Ironman uses one canonical .wcport per campaign; do not expose dev tools or Save As.
 - Routine diplomatic AI proposals live in events.diplomatic_inbox; only explicit

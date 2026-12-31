@@ -15,7 +15,10 @@
       "max_level": 1,
       "cost": 900,
       "output": 0,
-      "upkeep": 1.25
+      "upkeep": 1.25,
+      "requires": [
+        "JP_AGR_03"
+      ]
     },
     "Irrigated Rice": {
       "group": "economy",
@@ -27,7 +30,10 @@
       "craft_levels": 0,
       "cost": 70,
       "output": 0.66,
-      "upkeep": 0.06
+      "upkeep": 0.06,
+      "requires": [
+        "JP_AGR_03"
+      ]
     },
     "Fishery": {
       "group": "economy",
@@ -67,51 +73,75 @@
       "max_level": 6,
       "cost": 40,
       "output": 0.27,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_01"
+      ]
     },
     "Smithy": {
-      "group": "economy"
+      "group": "economy",
+      "requires": [
+        "JP_IND_01"
+      ]
     },
     "Paper Mill": {
       "group": "economy",
       "max_level": 6,
       "cost": 50,
       "output": 0.34,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_03"
+      ]
     },
     "Mine": {
       "group": "economy",
       "cost": 60,
       "output": 0.44,
-      "upkeep": 0.1
+      "upkeep": 0.1,
+      "requires": [
+        "JP_IND_01"
+      ]
     },
     "Porcelain Kiln": {
       "group": "economy",
       "max_level": 5,
       "cost": 70,
       "output": 0.44,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_03"
+      ]
     },
     "Glassworks": {
       "group": "economy",
       "max_level": 5,
       "cost": 75,
       "output": 0.47,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_03"
+      ]
     },
     "Luxury Weavery": {
       "group": "economy",
       "max_level": 5,
       "cost": 90,
       "output": 0.56,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_03"
+      ]
     },
     "Jeweler": {
       "group": "economy",
       "max_level": 4,
       "cost": 120,
       "output": 0.75,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_IND_04"
+      ]
     },
     "Market": {
       "group": "trade",
@@ -131,7 +161,10 @@
       "cost": 50,
       "output": 0,
       "upkeep": 0,
-      "trade_bonus_pct": 1
+      "trade_bonus_pct": 1,
+      "requires": [
+        "JP_ECO_02"
+      ]
     },
     "Caravan Station": {
       "group": "trade",
@@ -145,7 +178,10 @@
       "cost": 60,
       "output": 0,
       "upkeep": 0,
-      "trade_bonus_pct": 1
+      "trade_bonus_pct": 1,
+      "requires": [
+        "JP_ECO_03"
+      ]
     },
     "Harbor": {
       "group": "trade",
@@ -177,7 +213,10 @@
       "cost": 120,
       "output": 0,
       "upkeep": 0,
-      "trade_bonus_pct": 1
+      "trade_bonus_pct": 1,
+      "requires": [
+        "JP_ECO_04"
+      ]
     },
     "Barracks": {
       "group": "military",
@@ -204,7 +243,10 @@
       "max_level": 4,
       "cost": 60,
       "output": 0,
-      "upkeep": 0.08
+      "upkeep": 0.08,
+      "requires": [
+        "JP_MIL_01"
+      ]
     },
     "Stable": {
       "group": "military",
@@ -342,7 +384,10 @@
       "cost": 90,
       "output": 0,
       "upkeep": 0.18,
-      "research_points": 3
+      "research_points": 3,
+      "requires": [
+        "JP_ADM_02"
+      ]
     },
     "Printing House": {
       "group": "research",
@@ -356,16 +401,25 @@
       "cost": 140,
       "output": 0,
       "upkeep": 0.3,
-      "research_points": 5
+      "research_points": 5,
+      "requires": [
+        "JP_IND_05"
+      ]
     },
     "Academy": {
-      "group": "research"
+      "group": "research",
+      "requires": [
+        "JP_ADM_04"
+      ]
     },
     "Courthouse": {
       "group": "admin",
       "cost": 80,
       "output": 0.4,
-      "upkeep": 0.15
+      "upkeep": 0.15,
+      "requires": [
+        "JP_ADM_03"
+      ]
     },
     "Tax Office": {
       "group": "admin",
@@ -378,7 +432,10 @@
       "max_level": 3,
       "cost": 100,
       "output": 0.45,
-      "upkeep": 0.04
+      "upkeep": 0.04,
+      "requires": [
+        "JP_ADM_03"
+      ]
     },
     "Granary": {
       "group": "admin",
@@ -391,7 +448,10 @@
       "max_level": 5,
       "cost": 60,
       "output": 0.28,
-      "upkeep": 0.03
+      "upkeep": 0.03,
+      "requires": [
+        "JP_AGR_02"
+      ]
     },
     "Post Station": {
       "group": "admin",
@@ -405,7 +465,10 @@
       "cost": 90,
       "output": 0,
       "upkeep": 0,
-      "trade_bonus_pct": 1
+      "trade_bonus_pct": 1,
+      "requires": [
+        "JP_ADM_04"
+      ]
     },
     "Master Armory": {
       "group": "military",
@@ -438,7 +501,8 @@
       "craft_levels": 0,
       "max_level": 1,
       "development_type": "Agriculture",
-      "development_speed": 0.5
+      "development_speed": 0.5,
+      "upkeep_per_development": 0.05
     },
     "Commercial Office": {
       "group": "admin",
@@ -453,7 +517,8 @@
       "craft_levels": 0,
       "max_level": 1,
       "development_type": "Commerce",
-      "development_speed": 0.5
+      "development_speed": 0.5,
+      "upkeep_per_development": 0.05
     },
     "Public Works Office": {
       "group": "admin",
@@ -468,7 +533,39 @@
       "craft_levels": 0,
       "max_level": 1,
       "development_type": "Infrastructure",
-      "development_speed": 0.5
+      "development_speed": 0.5,
+      "upkeep_per_development": 0.05
+    },
+    "Nitrary": {
+      "name": "Nitrary",
+      "workforce": "rural",
+      "workers": 1000,
+      "output": 0,
+      "upkeep": 0.1,
+      "cost": 60,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 0,
+      "group": "military",
+      "requires": [
+        "JP_IND_02"
+      ]
+    },
+    "Pasture": {
+      "name": "Pasture",
+      "workforce": "urban",
+      "workers": 100,
+      "output": 0.24,
+      "upkeep": 0.03,
+      "cost": 35,
+      "army_capacity": 0,
+      "export_capacity": 0,
+      "craft_levels": 1,
+      "group": "economy",
+      "max_level": 5,
+      "requires": [
+        "JP_AGR_01"
+      ]
     }
   },
   "japan_academy": {

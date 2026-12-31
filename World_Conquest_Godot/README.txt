@@ -1,5 +1,5 @@
-PROJECT SENGOKU v298
-30 December 2026 | Not-main / Japan branch
+PROJECT SENGOKU v299
+31 December 2026 | Not-main / Japan branch
 
 Run
 Use Play_Project_Sengoku.cmd in the checkout root, or
@@ -243,3 +243,17 @@ fingerprints reject stale caches. Only cross-generation land interfaces changed;
 0.01 map unit (0.16 px at 16x); gameplay polygons and adjacency are unchanged.
 Focused correctness evidence: reports/VALIDATION_V298.txt and BASELINE_V298.json.
 This is not a full-game frame/tick or GT510 performance certification.
+
+V299 resources and buildings
+Mine supplies Iron; Nitrary supplies Saltpeter; Pasture supplies Horses. Each staffed
+level adds 0.01 monthly supply and +10% to matching primary-resource base supply.
+Horses are stored military supply, not a province resource; consumption is unchanged.
+Nitraries require industrial research and cannot be built in Tundra/Savanna. Pastures
+use Wineyard cost/output/workforce/build duration, require agricultural research and
+Plains terrain; they produce Livestock value as well as military Horses.
+State offices boost the corresponding local development track by 50% when fully
+staffed and charge .05 gold per total local development per office monthly.
+Coal primary locations are Taiyuan/Datong regional approximations. Uncolonized
+land remains Unknown; discovery rolls Coal10%, Gold/Silver .625% each, nearby other
+goods88.75%. Two resource fields changed; no province geometry or ID changes.
+See reports/VALIDATION_V299.txt and reports/V299_MAP_COMPARISON.md.

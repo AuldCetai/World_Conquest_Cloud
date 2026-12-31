@@ -1,3 +1,19 @@
+v299 | 31 December 2026 | Not-main
+-Pasture supplies Horses (confirmed user rule); Nitrary supplies Saltpeter; Mine
+ supplies Iron. Shared monthly extraction and Goods formula: matching base supply
+ times (1 + 10% per staffed level), plus 0.01 per staffed level.
+-Remove old trace Saltpeter values outside primary Saltpeter sites. Add Coal at
+ Taiyuan/Datong as regional potential approximations; colonies roll Coal at 10%.
+-Horses are military stock only, never primary map goods. Current consumption
+ rules unchanged. New raster icons and two new building types.
+-Three State offices improve their matching local development track, use the
+ actual packed Elite census, and cost 0.05 gold per total local development each.
+ Correct development-track tooltips and AI comparisons; refresh upkeep on growth.
+-Hide buildings without researched technology or a suitable site, including
+ existing levels. Retain visible disabled controls for resource shortages.
+-Remove visible gold/month markers from Goods; civilian value economy unchanged.
+-Preserve upstream Australia graphics (00064db7), all IDs/geography and save format.
+
 v298 | 30 December 2026 | Not-main
 -Exact calendar expiries with remaining days; retained daily tooltip updates.
 -Unknown frontier goods, one saved colonization roll, neighbour-weighted 98.75%

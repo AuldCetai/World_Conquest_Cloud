@@ -42,6 +42,8 @@
     "Courthouse": 120,
     "Agricultural Office": 365,
     "Commercial Office": 365,
-    "Public Works Office": 365
+    "Public Works Office": 365,
+    "Pasture": 90,
+    "Nitrary": 60
   }
 }

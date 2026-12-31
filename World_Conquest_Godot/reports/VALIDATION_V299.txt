@@ -1,0 +1,70 @@
+V299 | 31 December 2026 | Project Sengoku | Not-main
+Parent upstream: 00064db7 (Australia graphics), fast-forwarded before this task.
+Remote fetched again before publication: HEAD and origin/Not-main identical.
+Office Universalis and unrelated local license/checkpoint files untouched.
+
+VALIDATION
+Production GDExtension rebuilt C++20/O2/DNDEBUG/static using existing llvm-mingw.
+Final DLL/source SHA256 values recorded in BASELINE_V299.json.
+Native: tools/regression_v299.cpp, 30 focused checks passed, exit 0.
+GUI: tools/regression_ui_v299.gd, 18 focused checks, 0 failures, exit 0.
+Godot 4.7.2 Compatibility / Intel Iris Xe, disposable 1420x900 profile.
+Editor import exit 0. No script/runtime errors in final GUI log; preexisting
+Windows root-certificate-store warning remains an environment diagnostic.
+Scenery dependency manifest preflight: ok=true, issues=[].
+
+CHECKED BEHAVIOR
+- Expanded campaign starts, saves and reloads. No Horse primary goods anywhere.
+- Trace saltpeter_value removed from non-Saltpeter provinces on start/load.
+ Existing primary Saltpeter values and Horse reserves retained.
+- Taiyuan/Datong Coal fields, exact probability sum100%, Coal10%, Gold/Silver
+ .625% each, Horses excluded. Remaining88.75% nearest settled ordinary goods.
+- Mine/Nitrary/Pasture shared extraction formula, off-resource .01 per staffed
+ level; matching base +10% per level; staffing/occupation behavior checked.
+- Pasture Plains-only; Nitrary excludes Tundra, Savanna and Savannah spellings.
+- Current research hides locked buildings even if built; proper research reveals.
+ Actual non-Japan-capital Ming panel hides site/research failures; resource
+ shortages remain visible disabled. Actual office has sufficient Elite staff
+ but insufficient treasury, correctly displaying disabled rather than hiding.
+- Packed Elite census decoded for construction and monthly development. Three
+ offices each add matching local +50% growth when fully staffed, do not spill
+ across provinces. Tooltips use Agriculture/Commerce/Infrastructure correctly.
+- Each office costs .05 gold times total local development monthly; account cache
+ reprices when development changes. No new daily province-wide unpacks.
+- Goods physical supplies share monthly formulas. Visible gold/month markers
+ removed; civilian amounts remain values in the existing monetary economy.
+- Monthly Horse credit is idempotent; read-only supply projection cannot mint stock.
+- New raster icons import and load. Goods sidebar remains viewport-bounded.
+ Screenshots manually inspected. No new scripts/runtime failures.
+
+DATA / SAVE COMPATIBILITY
+No province IDs/count/geometry/ownership/population/links or save-envelope change.
+Two primary-resource fields changed; full recursive comparison recorded in
+v299_scenery_dependency_proof.json. Existing shared borders490106 segments.
+Coal is a regional potential approximation, not measured 1400 town output;
+source evidence in v299_coal_sources.json. Neutral land remains Unknown.
+Existing saves use additive resource_setup_version1 for these two Coal fields,
+supply_rules_version2 and default Horse reserve0; no campaign restart required.
+Other primary resources, discoveries, stocks and saved campaign identity retained.
+Horses are stockpiled military supply only; recruitment/consumption unchanged.
+Pasture copies Wineyard cost/output/workforce/build duration; Plains placement
+replaces botanical Wineyard restrictions. Nitrary uses Mine cost/workers/upkeep,
+60-day build and industrial gate. Three State-office base cost200g,365d,one level,
+1500 Elite staff unchanged.
+
+SCOPE / ART
+No geometry or drawing-workload change, no raised graphics budget. New static
+icons fit existing tiles. This is focused correctness/visual evidence, not a
+whole-game tick/frame or Nvidia GT510 performance benchmark.
+Zero AI image calls. Four procedural PNGs extend the existing outlined icon
+family. Exact input/cache/output/reasoning telemetry unavailable; report has null
+counts rather than estimates: TOKEN_USAGE_V299.json.
+
+REPRODUCE from World_Conquest_Godot
+clang++ -std=c++20 -O0 -DNDEBUG -static -I native/vendor tools/regression_v299.cpp -o <temp.exe>
+Run <temp.exe> with application cwd.
+engine/Godot.exe --path . --script tools/regression_ui_v299.gd -- --smoke
+engine/Godot.exe --path . --script tools/probe_map_update_v299.gd -- --smoke [--after]
+Before-image probe reads C:/Riski/.tools/v299_before/campaign_frontier.json;
+use parent00064db7 campaign there when reproducing. Same current catalog/camera.
+python tools/scenery_cache_manifest.py

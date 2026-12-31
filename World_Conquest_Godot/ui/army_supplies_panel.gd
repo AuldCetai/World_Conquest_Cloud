@@ -9,6 +9,7 @@ func refresh() -> void:
  app._label(self,"Army equipment & monthly supplies").add_theme_font_size_override("font_size",23)
  app._label(self,"Soldiers: %.0f   |   Weapon coverage: %.1f%%   |   Equipment effectiveness: %.1f%%"%[s.get("men",0),100*float(s.get("coverage",1)),100*float(s.get("effectiveness",1))]).autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
  app._label(self,"Iron: %.2f reserve / +%.2f monthly\nSaltpeter: %.2f reserve / +%.2f supply / %.2f demand monthly"%[c.get("weapon_iron",0),s.get("iron_income",0),c.get("weapon_saltpeter",0),s.get("saltpeter_income",0),s.get("saltpeter_demand",0)])
+ app._label(self,"Horses: %.2f reserve / +%.2f monthly"%[c.get("weapon_horses",0),s.get("horse_income",0)]).tooltip_text="Military horse supply from Pastures and Livestock provinces. Stored for future use; recruitment and consumption rules are unchanged."
  app._label(self,"Smithies %.0f   |   Armories %.0f   |   Gun workshops %.0f\nLast month: %.0f weapons made   |   Stored for future armies: %.0f"%[s.get("smithies",0),s.get("armories",0),s.get("gun_workshops",0),s.get("weapons_created",0),s.get("reserve",0)])
  var stock:Array=c.get("weapon_stock",[0,0,0]);var mix:Array=s.get("quality_mix",[0,0,0])
  for i in 3:app._label(self,"%s weapons: %.0f total / %.0f in army mix"%[["Common","Service","Fine"][i],stock[i],mix[i]])

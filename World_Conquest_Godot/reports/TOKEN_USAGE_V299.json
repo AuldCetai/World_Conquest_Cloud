@@ -1,0 +1,16 @@
+{
+  "version": 299,
+  "text_work": {
+    "input_tokens": null,
+    "cached_input_tokens": null,
+    "output_tokens": null,
+    "reasoning_tokens": null,
+    "status": "Exact task telemetry unavailable; no estimates substituted."
+  },
+  "image_generation": {
+    "ai_tool_calls": 0,
+    "image_tokens": null,
+    "procedural_raster_icons": 4,
+    "note": "Four offline raster icons extend existing icon family. Screenshots are renderer captures, not AI generation."
+  }
+}

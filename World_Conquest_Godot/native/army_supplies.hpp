@@ -5,6 +5,7 @@
 #include <map>
 #include "japan_units.hpp"
 #include "economy.hpp"
+#include "resource_supply.hpp"
 namespace wc::army_supplies {
 using json=nlohmann::json;
 inline double n(const json& j,const char* k,double d=0){auto i=j.find(k);return i!=j.end()&&i->is_number()?i->get<double>():d;}
@@ -27,10 +28,16 @@ inline void initialize(json& w,const json& rules,bool fresh=false){
   w["saltpeter_setup_revision"]=revision;
   if(!fresh&&w.contains("log"))w["log"].push_back("Saltpeter production updated to the installed historical regional distribution.");
  }
- if(fresh){
-  for(auto& p:w["provinces"])if(!p.value("water",false)&&!p.value("impassable",false)&&p.value("habitable",false)&&!p.contains("saltpeter_value"))p["saltpeter_value"]=(p.value("terrain",std::string{})=="Hills"||p.value("terrain",std::string{})=="Mountains")?.03:.005;
+ // Remove legacy trace deposits on both new campaigns and existing saves.
+ for(auto& p:w["provinces"]) {
+  if(p.value("resource",std::string{})=="saltpeter")p["saltpeter_value"]=n(p,"saltpeter_value",1.5);
+  else p.erase("saltpeter_value");
  }
- for(auto& p:w["provinces"])if(!p.value("water",false)&&!p.value("impassable",false)&&p.value("habitable",false)&&!p.contains("saltpeter_value"))p["saltpeter_value"]=(p.value("terrain",std::string{})=="Hills"||p.value("terrain",std::string{})=="Mountains")?.03:.005;
+ for(auto& c:w["countries"].items())if(c.key()!="Neutral") {
+  if(!c.value().contains("weapon_horses"))c.value()["weapon_horses"]=0.;
+  if(!c.value()["weapon_horses"].is_number()||!std::isfinite(c.value()["weapon_horses"].get<double>())||n(c.value(),"weapon_horses")<0)throw std::invalid_argument("Invalid horse reserve.");
+ }
+ w["supply_rules_version"]=2;
  if(!w.contains("weapon_resource_overrides"))w["weapon_resource_overrides"]=json::object();
  for(const auto& id:rules.value("saltpeter_main",json::array()))if(w["provinces"].contains(id.get<std::string>())){const auto& p=w["provinces"][id.get<std::string>()];if(p.contains("resource_before_saltpeter"))w["weapon_resource_overrides"][id.get<std::string>()]=p.value("resource",std::string{});}
  w["weapons_model_version"]=1;
@@ -39,14 +46,14 @@ inline void monthly(json& w,const json& economy=json::object()){
  if(!w.contains("weapons_model_version"))return;
  const auto& rules=o(w,"weapons_rules");
  const int stamp=int(n(o(w,"date"),"year"))*12+int(n(o(w,"date"),"month"));if(int(n(w,"weapons_last_month",-1))==stamp)return;w["weapons_last_month"]=stamp;
- struct Row{double iron=0,salt=0,smith=0,armory=0,guns=0,men=0,gunmen=0,effective_smith=0,effective_armory=0,effective_guns=0;};std::map<std::string,Row> rows;
+ struct Row{double iron=0,salt=0,horses=0,smith=0,armory=0,guns=0,men=0,gunmen=0,effective_smith=0,effective_armory=0,effective_guns=0;};std::map<std::string,Row> rows;
  for(const auto& p:w["provinces"]){const auto owner=p.value("owner",std::string{});if(p.value("controller",owner)!=owner||p.value("water",false)||p.value("impassable",false))continue;auto& r=rows[owner];const auto& b=o(p,"buildings");const auto labor=economy.empty()?json::object():wc::labor_used(p,economy);
   auto staffing=[&](const char* name){const auto& spec=o(o(economy,"buildings"),name);const auto kind=spec.value("workforce",std::string("urban"));const double needed=n(labor,kind.c_str());return n(spec,"workers")>0&&needed>0?std::min(1.,wc::workforce_available(p,kind)/needed):1.;};
   r.effective_smith+=n(b,"Smithy")*staffing("Smithy");r.effective_armory+=n(b,"Armory")*staffing("Armory")+2*n(b,"Master Armory")*staffing("Master Armory");r.effective_guns+=n(b,"Gunsmith")*staffing("Gunsmith")+n(b,"Cannon Foundry")*staffing("Cannon Foundry");
-  r.iron+=(p.value("resource",std::string{})=="iron"?2.:0.)+.1*n(b,"Mine")*staffing("Mine");r.salt+=n(p,"saltpeter_value",p.value("resource",std::string{})=="saltpeter"?1.5:0.)*(1.+.5*n(b,"Mine")*staffing("Mine"));r.smith+=n(b,"Smithy");r.armory+=n(b,"Armory")+2*n(b,"Master Armory");r.guns+=n(b,"Gunsmith")+n(b,"Cannon Foundry");}
+  const auto supply=resource_supply::monthly(p,economy);r.iron+=supply.iron;r.salt+=supply.saltpeter;r.horses+=supply.horses;r.smith+=n(b,"Smithy");r.armory+=n(b,"Armory")+2*n(b,"Master Armory");r.guns+=n(b,"Gunsmith")+n(b,"Cannon Foundry");}
  for(const auto& a:o(o(w,"military"),"armies")){auto& r=rows[a.value("owner",std::string{})];for(const auto& unit:a.value("regiments",json::array())){const auto men=n(unit,"men");r.men+=men;const auto type=unit.value("unit",std::string{});if(japan_units::firearm(type)||japan_units::battery(type))r.gunmen+=men;}}
  for(auto& item:w["countries"].items()){auto& c=item.value();if(!c.contains("weapon_stock"))continue;const auto& r=rows[item.key()];auto& stock=c["weapon_stock"];
-  c["weapon_iron"]=n(c,"weapon_iron")+r.iron;c["weapon_saltpeter"]=n(c,"weapon_saltpeter")+r.salt;
+  c["weapon_horses"]=n(c,"weapon_horses")+r.horses;c["weapon_iron"]=n(c,"weapon_iron")+r.iron;c["weapon_saltpeter"]=n(c,"weapon_saltpeter")+r.salt;
   if(item.key()!=w.value("player_tag",std::string{}))c["weapon_quality_target"]=(r.armory>=3||r.guns>=2)?2:1;
   const int desired=std::clamp(int(n(c,"weapon_quality_target",1)),0,2);const int grade=desired==2&&(r.armory>=3||r.guns>=2||n(c,"value_weapon_quality")>0)?2:desired>0&&(r.armory+r.guns)>0?1:0;
   const double potential=(r.effective_smith*n(rules,"output_per_smithy",80)+r.effective_armory*n(rules,"output_per_armory",120)+r.effective_guns*100)*(1.+n(o(c,"idea_effects"),"weapon_output"));const double metal=std::max(.0001,n(rules,"iron_per_weapon",.02))*(grade+1);const double made=std::min(potential,n(c,"weapon_iron")/metal);
@@ -57,7 +64,7 @@ inline void monthly(json& w,const json& economy=json::object()){
   double used=0,quality=0;json mix=json::array({0.,0.,0.});for(int i=2;i>=0;--i){const double amount=std::min(stock[i].get<double>(),std::max(0.,r.men-used));mix[i]=amount;used+=amount;quality+=amount*(.9+i*.1);}
   const double coverage=r.men>0?std::min(1.,used/r.men):1.,q=used>0?quality/used:1.,ammo=ammo_need>0?ammo_used/ammo_need:1.;
   c["weapon_ammo_ratio"]=ammo;c["weapon_effectiveness"]=std::clamp((.25+.75*coverage)*q,.2,1.15);
-  c["army_supplies"]={{"men",r.men},{"iron_income",r.iron},{"saltpeter_income",r.salt},{"saltpeter_demand",ammo_need},{"weapons_created",made},{"smithies",r.smith},{"armories",r.armory},{"gun_workshops",r.guns},{"coverage",coverage},{"effectiveness",c["weapon_effectiveness"]},{"quality_mix",mix},{"grade",grade},{"reserve",std::max(0.,stock[0].get<double>()+stock[1].get<double>()+stock[2].get<double>()-r.men)}};
+  c["army_supplies"]={{"men",r.men},{"horse_income",r.horses},{"horse_reserve",c["weapon_horses"]},{"iron_income",r.iron},{"saltpeter_income",r.salt},{"saltpeter_demand",ammo_need},{"weapons_created",made},{"smithies",r.smith},{"armories",r.armory},{"gun_workshops",r.guns},{"coverage",coverage},{"effectiveness",c["weapon_effectiveness"]},{"quality_mix",mix},{"grade",grade},{"reserve",std::max(0.,stock[0].get<double>()+stock[1].get<double>()+stock[2].get<double>()-r.men)}};
  }
 }
 } // namespace wc::army_supplies

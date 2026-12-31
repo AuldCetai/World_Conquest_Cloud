@@ -770,7 +770,7 @@ func _build_interface() -> void:
 		if not building_catalog.has(extra):
 			building_catalog[extra] = japan_catalog[extra]
 	var icons := {"Farm": "food", "Mine": "iron", "Market": "gold", "Fort": "weapons", "Smithy": "tools", "Weavery": "cloth",
-		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Master Armory":"weapons", "Agricultural Office":"food", "Commercial Office":"gold", "Public Works Office":"courthouse", "Wineyard": "wine"}
+		"Paper Mill": "paper", "Porcelain Kiln": "porcelain", "Luxury Weavery": "fine_cloth", "Glassworks": "glass", "Jeweler": "jewelry", "Armory": "weapons", "Master Armory":"weapons", "Agricultural Office":"food", "Commercial Office":"gold", "Public Works Office":"courthouse", "Nitrary":"nitrary", "Pasture":"pasture", "Wineyard": "wine"}
 	for kind: String in building_catalog:
 		var definition: Dictionary = building_catalog[kind]
 		var button := BuildingButton.new()

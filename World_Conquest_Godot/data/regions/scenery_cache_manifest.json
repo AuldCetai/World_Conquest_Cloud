@@ -5,7 +5,7 @@
   "groups": {
     "regional_scenery": {
       "inputs": {
-        "data/scenarios/japan_1400/campaign_frontier.json": "405a195253f6345f4fe64355c7d41a9752461da79ad0bd421e7ccd3bb46cbe5a",
+        "data/scenarios/japan_1400/campaign_frontier.json": "add2577f9fc8d6b038842c9bd94a687ecab3c472f74f9a4b9598583ba5bec135",
         "data/scenarios/japan_1400/polygons_current.json": "578f1cd27897298e4addbbf6b3b7f3ff11306598f1060ba0591fca487122aa0e",
         "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
         "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
@@ -29,14 +29,14 @@
         "data/regions/ryukyu/scenery.json": "ad8be0473f494be6efe56c7b86c5da23b5e522819d8fb4b3316c66cbce4ba020"
       },
       "outputs": {
-        "data/regions/visual_scenery.json": "ed751c516e5f00ce24a72339e0eb28758137c880090736a32c72b4a421aa54de",
+        "data/regions/visual_scenery.json": "9d2db4fd7040d468564492d3a9d057ccab9d7d86149d0a465a8b1e12db36fa63",
         "data/regions/ming/carts.bin": "f92180c1a9c527f691f2ae2307ffd37962b897de0e697df649dd78da95d9310d"
       },
       "repair": "Run tools/rebuild_visual_scenery.py --apply --snapshot <outside-folder> after final map edits."
     },
     "overland_markets": {
       "inputs": {
-        "data/scenarios/japan_1400/campaign_frontier.json": "405a195253f6345f4fe64355c7d41a9752461da79ad0bd421e7ccd3bb46cbe5a",
+        "data/scenarios/japan_1400/campaign_frontier.json": "add2577f9fc8d6b038842c9bd94a687ecab3c472f74f9a4b9598583ba5bec135",
         "data/regions/ryukyu/geometry.json": "bf720097deaf2b607cd8539fc464bae26d9b0ee0099b9fa90dacbca7d1d2f68f",
         "data/regions/korea/geometry.json": "b1ce1d4de2813ad603605c5c94200bfaed38a348813485b8d62f2121c69c9e59",
         "data/regions/ming/geometry.json": "c3fc129c04f7926c4729eb5cfdb1e3c68b8c066e4192ccec9379f7ce7d34da13",

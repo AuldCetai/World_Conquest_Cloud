@@ -19,5 +19,6 @@
   "saltpeter_per_gunpowder_soldier": 0.003,
   "monthly_wear": 0.005,
   "saltpeter_setup_revision": 2,
-  "saltpeter_provenance": "reports/v298_saltpeter_sources.json"
+  "saltpeter_provenance": "reports/v298_saltpeter_sources.json",
+  "supply_rules_version": 2
 }

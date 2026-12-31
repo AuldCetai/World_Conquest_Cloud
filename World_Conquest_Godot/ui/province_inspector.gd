@@ -174,7 +174,7 @@ func show_province(view: Dictionary) -> void:
 	var chance_lines:=PackedStringArray(["Trade good on colonization:"])
 	for good:String in odds:chance_lines.append("%s: %.3f%%" % [good.replace("_"," ").capitalize(),float(odds[good])])
 	_colonization_odds.text="\n".join(chance_lines)
-	_colonization_odds.tooltip_text="98.75% weighted from the eight nearest settled provinces. Gold and Silver share a fixed 1.25% chance. Rolled once when colonization completes."
+	_colonization_odds.tooltip_text="88.75% weighted from the eight nearest settled provinces. Coal has 10%. Gold and Silver share a fixed 1.25% chance. Rolled once when colonization completes."
 	var produced:Array=view.get("local_production",[])
 	var signature:=JSON.stringify(produced)
 	if _local_goods.get_meta("signature","")!=signature:
@@ -183,8 +183,8 @@ func show_province(view: Dictionary) -> void:
 		for item:Dictionary in produced:
 			var cell:=VBoxContainer.new();cell.size_flags_horizontal=SIZE_EXPAND_FILL;_local_goods.add_child(cell)
 			var value:=Label.new();value.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART;value.size_flags_horizontal=SIZE_EXPAND_FILL;value.text="%s: %.2f" % [str(item.good).replace("_"," ").capitalize(),float(item.amount)];cell.add_child(value)
-			var units:=Label.new();units.text=str(item.unit);units.add_theme_font_size_override("font_size",12);cell.add_child(units)
-			cell.tooltip_text="Civilian goods use the existing value economy (gross gold/month). Iron and Saltpeter supply amounts are actual stockpile inputs. Output reflects staffing, weather, control and Authority."
+			var units:=Label.new();units.text=str(item.unit) if str(item.unit)!="gold/month" else "";units.visible=not units.text.is_empty();units.add_theme_font_size_override("font_size",12);cell.add_child(units)
+			cell.tooltip_text="Civilian goods use the existing value economy (gross gold/month). Iron, Saltpeter and Horses supply amounts are actual stockpile inputs. Output reflects staffing, weather, control and Authority."
 	_fish.text="Fishing expedition (%d days left)" % maxi(0,int(fishing.active.get("end_day",0))-int(host.state.get("day",0))) if not fishing.get("active",{}).is_empty() else "Fishing expedition"
 	_fish.tooltip_text="5 gold, 90 days. Return with 20-40 gold, 5 prestige or 3 stability.\n"+str(fishing.get("reason",""))
 	var colony: Dictionary=province.get("colonization",{})
@@ -214,11 +214,11 @@ func show_province(view: Dictionary) -> void:
 		var charter: Dictionary = province.get("dutch_settlement",{})
 		var settled := bool(charter.get("founded",false))
 		var caption := "Dutch port" if settled else "Trade Island %d/%d mo" % [charter.get("months",0),view.island_wait]
-		_island_trade.text = "%s  ·  %+.2f gold/month" % [caption,view.dutch_trade-view.island_upkeep]
+		_island_trade.text = "%s  ·  %+.2f" % [caption,view.dutch_trade-view.island_upkeep]
 		_island_trade.tooltip_text = "Dutch trade %+.2f  ·  Upkeep −%.2f\n%s  ·  %d residents, including %d merchants\nTrade enters national income while controlled. Upkeep is included above. Figures precede national modifiers." % [view.dutch_trade,view.island_upkeep,"Founders" if settled else "Pledged",view.dutch_residents,view.dutch_merchants]
 	_harbor_goods.visible = inhabited and view.has("harbor_goods")
 	if _harbor_goods.visible:
-		_harbor_goods.text = "Harbor  ·  Level %d/10\nFish %.3f  ·  Pearls %.3f  ·  Net %+.2f gold/month" % [province.buildings.Harbor,view.harbor_goods.fish,view.harbor_goods.pearls,view.harbor_net]
+		_harbor_goods.text = "Harbor  ·  Level %d/10\nFish %.3f  ·  Pearls %.3f  ·  Net %+.2f" % [province.buildings.Harbor,view.harbor_goods.fish,view.harbor_goods.pearls,view.harbor_net]
 		_harbor_goods.tooltip_text = "Income is included in local production. Each level adds 0.30 export capacity and 0.12 percentage points to the craft trade bonus before its cap."
 	if inhabited:
 		var urban: Variant = province.get("urban")

@@ -18,7 +18,8 @@
     "dyes",
     "fruit",
     "saltpeter",
-    "unknown"
+    "unknown",
+    "coal"
   ],
   "prices": {
     "food": 4,
@@ -50,7 +51,9 @@
     "pearls": 36,
     "wine": 20,
     "saltpeter": 12,
-    "unknown": 0
+    "unknown": 0,
+    "coal": 6,
+    "horses": 8
   },
   "recipes": {
     "tools": {
@@ -146,7 +149,9 @@
     "pearls": "#e6dae4",
     "wine": "#a43c58",
     "saltpeter": "#d8d1a4",
-    "unknown": "#85857b"
+    "unknown": "#85857b",
+    "coal": "#373c43",
+    "horses": "#b98a53"
   },
   "background_yield": {
     "food": 0.1,
@@ -176,6 +181,18 @@
     "wine": "Represents alcoholic drinks generally; Fruit-based production is a gameplay abstraction.",
     "livestock": "Domestic livestock generally, including horses, cattle, sheep, goats and other domestic animals.",
     "saltpeter": "Nitrate for gunpowder. Mined deposits and minor local sources supply firearms and artillery.",
-    "unknown": "Unsurveyed local production. A trade good is established when colonization completes."
-  }
+    "unknown": "Unsurveyed local production. A trade good is established when colonization completes.",
+    "coal": "A mineral fuel extracted from coal-bearing deposits.",
+    "horses": "Military horse supply produced by Pastures. Not a province primary trade good."
+  },
+  "military_goods": [
+    "iron",
+    "saltpeter",
+    "horses"
+  ],
+  "starting_coal": [
+    "JPN-000995",
+    "JPN-001071"
+  ],
+  "resource_setup_version": 1
 }

@@ -82,7 +82,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 298}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 299}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -109,7 +109,12 @@ public:
         if(command=="open_diplomatic_message")return record(campaign_notifications::open(state));
         if(command=="national_ideas")return national_ideas::view(state,player);
         if(command=="choose_national_idea")return record(national_ideas::choose(state,player,in.value("idea",std::string{})));
-        if(command=="army_supplies")return {{"ok",true},{"country",state["countries"][player]},{"supply",state["countries"][player].value("army_supplies",json::object())}};
+        if(command=="army_supplies") {
+            auto report=state["countries"][player].value("army_supplies",json::object());resource_supply::Output projected;
+            for(const auto& p:state["provinces"])if(p.value("owner",std::string{})==player){const auto flow=resource_supply::monthly(p,economy_rules);projected.iron+=flow.iron;projected.saltpeter+=flow.saltpeter;projected.horses+=flow.horses;}
+            report["iron_income"]=projected.iron;report["saltpeter_income"]=projected.saltpeter;report["horse_income"]=projected.horses;
+            return {{"ok",true},{"country",state["countries"][player]},{"supply",report}};
+        }
         if(command=="weapon_policy"){const int quality=in.value("quality",1);if(quality<0||quality>2)return fail("Unknown weapon quality.");state["countries"][player]["weapon_quality_target"]=quality;return good("Weapon production priority changed.");}
         if(command=="ruler_general"){
             auto& c=state["countries"][player];const auto who=systems::text(systems::obj(c,"household_people"),"ruler");auto& persons=state["people"]["records"];
@@ -406,7 +411,7 @@ private:
     japan_tech::Catalog japanese_research;
     jp_events::Catalog japanese_events;
     japan_timeline::Catalog historical_timeline;
-    json weapons_rules_,idea_rules_;
+    json weapons_rules_,idea_rules_,goods_rules_;
     json economy_rules, construction_rules, content_rules, nation_rules, war_rules, event_rules, prices, systems_rules, battle_rules, country_rules;
     static json good(const std::string& message) { return {{"ok", true}, {"message", message}}; }
     static json fail(const std::string& message) { return {{"ok", false}, {"message", message}}; }
@@ -458,7 +463,7 @@ private:
         japanese_events.configure(japan && in.contains("japan_events_json") ? exact_input(in,"japan_events") : json(),
                                   japan && in.contains("frontier_events_json") ? exact_input(in,"frontier_events") : json());
         if(japanese_events.enabled())event_rules["japan_catalog_active"]=true;
-        prices = exact_input(in, "goods_rules").at("prices");
+        goods_rules_=exact_input(in,"goods_rules");prices=goods_rules_.at("prices");
         if(japan && economy_rules.contains("japan_harbor")){
             auto spec=economy_rules.at("japan_harbor");
             double output=0.;
@@ -634,7 +639,7 @@ private:
         expansion::seed(incoming,economy_rules);
         peace_initialize(incoming);
         state = std::move(incoming);
-        army_supplies::initialize(state,weapons_rules_,true);frontier_goods::initialize(state);army_supplies::monthly(state,economy_rules);
+        army_supplies::initialize(state,weapons_rules_,true);frontier_goods::initialize(state,goods_rules_);army_supplies::monthly(state,economy_rules);
         national_ideas::initialize(state,idea_rules_);national_ideas::daily(state);
         set_date();
         systems::weather_month(state,month_index(),1,true);
@@ -895,7 +900,7 @@ private:
                 }
             }
         }
-        army_supplies::initialize(restored,weapons_rules_);frontier_goods::initialize(restored);national_ideas::initialize(restored,idea_rules_);
+        army_supplies::initialize(restored,weapons_rules_);frontier_goods::initialize(restored,goods_rules_);national_ideas::initialize(restored,idea_rules_);
         state = std::move(restored);
         set_date();
         japanese_research.initialize(state);

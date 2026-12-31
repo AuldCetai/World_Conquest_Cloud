@@ -1,0 +1,10 @@
+{
+  "changed_fields": [
+    "/provinces/JPN-000995/resource",
+    "/provinces/JPN-001071/resource"
+  ],
+  "geometry_ownership_population_connections_unchanged": true,
+  "visual_artifacts_rebaked": false,
+  "reason": "Only two primary resource values changed. Coarse campaign fingerprints refreshed after full recursive comparison.",
+  "check": "passed"
+}

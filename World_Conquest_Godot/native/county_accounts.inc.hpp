@@ -40,7 +40,7 @@ class CountyAccounts {
         std::string resource;
         std::array<double,4> tech{};
         bool vacancies=false;
-        int urban_needed=0,rural_needed=0,elite_needed=0,bonus=0;
+        int urban_needed=0,rural_needed=0,elite_needed=0,development=0,bonus=0;
         double staffed_elite=0;
         int staffed_urban=0,staffed_rural=0;
         json local_gaps,service_gaps;
@@ -96,7 +96,7 @@ public:
         const bool fresh=!s.contribution.count;
         if(p.contains("service_vacancies")&&!p.contains("levy_cooldown_until"))
             throw std::invalid_argument("Missing provincial service date.");
-        const bool staff_changed=workforce_available(p,"elite")!=s.staffed_elite || understaffed!=s.vacancies || (understaffed ?
+        const bool staff_changed=(s.elite_needed>0 && (workforce_available(p,"elite")!=s.staffed_elite || local_development(p)!=s.development)) || understaffed!=s.vacancies || (understaffed ?
             (s.staffed_urban!=urban || s.staffed_rural!=rural || s.local_gaps!=object(p,"jp_vacancies") ||
              s.service_gaps!=object(p,"service_vacancies")) : (urban<s.urban_needed || rural<s.rural_needed));
         // Compare an exact, self-delimiting encoding of both values, including
@@ -115,7 +115,7 @@ public:
             if(!valid_labor(p,labor,"urban",true)||!valid_labor(p,labor,"rural",true))
                 throw std::invalid_argument("Insufficient province workforce");
             s.base=production_basis(p,config,tech,labor);
-            s.urban_needed=integer(labor,"urban");s.rural_needed=integer(labor,"rural");s.elite_needed=integer(labor,"elite");s.staffed_elite=workforce_available(p,"elite");
+            s.urban_needed=integer(labor,"urban");s.rural_needed=integer(labor,"rural");s.elite_needed=integer(labor,"elite");s.staffed_elite=s.elite_needed>0?workforce_available(p,"elite"):0.;s.development=int(local_development(p));
             s.construction=comparison;s.resource=resource;s.tech=effects;s.vacancies=understaffed;
             if(understaffed){
                 s.staffed_urban=urban;s.staffed_rural=rural;

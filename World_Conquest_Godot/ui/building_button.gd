@@ -5,7 +5,7 @@ const NEGATIVE := Color("#ff9386")
 const GOODS := {
 	"Farm": "Food", "Mine": "Iron", "Smithy": "Tools", "Weavery": "Cloth",
 	"Paper Mill": "Paper", "Porcelain Kiln": "Porcelain", "Luxury Weavery": "Fine cloth",
-	"Glassworks": "Glass", "Jeweler": "Jewelry", "Wineyard": "Wine",
+	"Glassworks": "Glass", "Jeweler": "Jewelry", "Wineyard": "Wine", "Pasture":"Livestock", "Nitrary":"Saltpeter",
 }
 
 var building: String
@@ -23,7 +23,7 @@ static var _shortage_box: StyleBoxFlat
 static var _counter_box: StyleBoxFlat
 
 func update_availability(view: Dictionary, category_visible: bool) -> void:
-	var shown: bool = category_visible and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
+	var shown: bool = category_visible and bool(view.get("visible",true)) and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
 	var blocked: bool = not view.get("can_build",false)
 	var short: bool = view.get("availability","") == "resources"
 	var queued := int(view.get("queued",0))
@@ -69,7 +69,7 @@ func set_japan_style(enabled: bool) -> void:
 	visible = enabled or not japan_only
 	if enabled:
 		icon = preload("res://ui/japan_building_icons.gd").texture(building)
-		text = {"Agricultural Office":"Agric. Office","Commercial Office":"Commerce","Public Works Office":"Public Works","Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
+		text = {"Pasture":"Pasture","Nitrary":"Nitrary","Agricultural Office":"Agric. Office","Commercial Office":"Commerce","Public Works Office":"Public Works","Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
 			"Training Ground":"Training","Cannon Foundry":"Foundry","Military Academy":"Mil. Academy",
 			"Archery School":"Archery","Temple School":"Temple","Printing House":"Print Shop",
 			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
@@ -104,6 +104,8 @@ func _make_custom_tooltip(_text: String) -> Object:
 		preload("res://ui/japan_trade_island.gd").quote(panel,view,false,true)
 		return panel
 
+	if building in ["Mine","Nitrary","Pasture"]:
+		_line(panel,"+0.01 %s supply per staffed level; +10%% per level to the province's base %s supply." % [{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building],{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building]],POSITIVE)
 	if float(view.get("development_speed",0))>0:
 		_line(panel,"+%.0f%% local %s development speed when fully staffed. Effect scales with available Elite workers." % [100*float(view.development_speed),str(view.get("development_type",""))],POSITIVE)
 	var limit := int(view.get("max_level",0))
