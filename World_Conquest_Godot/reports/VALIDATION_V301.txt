@@ -1,0 +1,68 @@
+V301 | 31 December 2026 | Project Sengoku | Local Not-main update
+Production native revision301 rebuilt C++20/O2/DNDEBUG/static with llvm-mingw.
+Final DLL/source hashes in BASELINE_V301.json. v300 fixes and pending Nitrary
+balance follow-up preserved. No GitHub publication requested in this task.
+
+FOCUSED CHECKS
+- tools/regression_resources_v301.cpp:12 native checks passed,exit0.
+- tools/regression_tooltips_v301.gd:20 checks,0 failures,exit0 (headless).
+- tools/regression_resources_ui_v301.gd:15 checks,0 failures,exit0.
+Total47 focused checks. No unrelated full suite run.
+Godot4.7.2 Compatibility / Intel Iris Xe, disposable1420x900 profile.
+Editor import exit0. Changed Army Resources script parse check passed. Final logs
+contain no script/runtime errors; preexisting Windows root-certificate-store
+warning remains environmental. No whole-game performance or GT510 claim.
+
+NATIVE EVIDENCE
+Merchant capacity remains1 at1 and90000000 residents; explicit capacity3 retained.
+Shared route/task subtraction remains; obsolete next_population summary removed.
+Zero-population guard for eliminated countries is preserved. Existing capacity-loss
+logic ends excess assignments/pauses routes, preserving persons and route policies.
+No population grants are transferred into saved base capacity.
+Nitrary builds with no technologies, rejects Tundra/Savanna/Savannah, retains
+.50 upkeep and max3. Read-only supply reports leave all state/stock unchanged.
+Each Iron/Saltpeter/Horse source sum equals monthly input; Iron source separates
+base2, staffed deposit bonus and .01 Mine output. Occupied producers excluded.
+Recorded Iron use matches actual monthly manufacture. No manufacturing formulas,
+resource consumption rates or weapon-quality rules changed.
+
+TOOLTIPS
+Default Control, Tree and dropdown tooltip text passes shared display formatting.
+All six custom-tooltip factories are marked for the same precision policy, including
+rows added dynamically. Tests cover rounding/carry/near-zero/signed/scientific
+values, multipliers/ratios, no-space separators, dates, version IDs, asset paths,
+BBCode metadata and numeric lists. Ordinary text/calc values remain unchanged.
+Formatting reuses the existing presentation draw/input hooks and bounded2048-entry
+cache; no daily global tooltip scan. No simulation input or save-value rounding.
+
+UI EVIDENCE
+Actual expanded Ming campaign shows1 Merchant. Nitrary is available without research.
+Building tooltips place physical military production after ordinary net/upkeep.
+Army resource/readiness/weapon/production tables have aligned four-column themed
+cells, usable scrolling height and source tooltips. Every resource projection read
+is non-crediting. Current inputs are separated from last recorded use/equipment
+review; unrecorded older use displays ?. Largest12 province contributors listed
+with remaining sources aggregated; all source rows are available in the native
+report. Stock tooltips describe inputs/uses, without inventing transaction history.
+Technology detail and hover summaries include Allow Gunsmith lvl3 and Pasture lvl5;
+Nitrary is no longer an industrial research unlock. Buildings without a fixed cap
+show lvl1+ instead of an invented cap. All other construction requirements apply.
+Screenshots v301_army_resources.png and v301_technology_unlocks.png inspected. An
+initial collapsed scroll area was corrected and the GUI test now checks usable
+height, not only the presence of table nodes.
+Active legacy trade-network regression fixture updated to grant its second
+Merchant explicitly; its broad multi-map run was not part of this focused pass.
+
+COMPATIBILITY
+No province geometry/IDs/counts/ownership/population/links/artwork change. No map
+before/after images needed. Save envelope world-conquest-godot-1 retained; optional
+report fields are additive. Source arrays are transient on-demand API results.
+Reload/restart application to install the new binary/rules. No new campaign needed.
+Zero AI image calls. Token input/cache/output/reasoning counters unavailable:
+TOKEN_USAGE_V301.json records null counts honestly.
+
+REPRODUCE from application directory
+clang++ -std=c++20 -O0 -DNDEBUG -static -I native/vendor tools/regression_resources_v301.cpp -o <temp.exe>
+Run <temp.exe>.
+engine/Godot.exe --headless --path . --script tools/regression_tooltips_v301.gd
+engine/Godot.exe --path . --script tools/regression_resources_ui_v301.gd -- --smoke

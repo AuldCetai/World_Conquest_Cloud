@@ -68,4 +68,4 @@ func _make_custom_tooltip(_text: String) -> Object:
 	scroll.add_child(box)
 	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.set_script(preload("res://ui/bounded_tooltip.gd"))
-	return scroll
+	return preload("res://ui/tooltip_numbers.gd").panel(scroll)

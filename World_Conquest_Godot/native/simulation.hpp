@@ -39,6 +39,7 @@
 #include "bluewater.hpp"
 #include "southern.hpp"
 #include "army_supplies.hpp"
+#include "army_supply_report.hpp"
 #include "local_production.hpp"
 #include "national_ideas.hpp"
 #include "campaign_notifications.hpp"
@@ -82,7 +83,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 299}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 301}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -109,12 +110,7 @@ public:
         if(command=="open_diplomatic_message")return record(campaign_notifications::open(state));
         if(command=="national_ideas")return national_ideas::view(state,player);
         if(command=="choose_national_idea")return record(national_ideas::choose(state,player,in.value("idea",std::string{})));
-        if(command=="army_supplies") {
-            auto report=state["countries"][player].value("army_supplies",json::object());resource_supply::Output projected;
-            for(const auto& p:state["provinces"])if(p.value("owner",std::string{})==player){const auto flow=resource_supply::monthly(p,economy_rules);projected.iron+=flow.iron;projected.saltpeter+=flow.saltpeter;projected.horses+=flow.horses;}
-            report["iron_income"]=projected.iron;report["saltpeter_income"]=projected.saltpeter;report["horse_income"]=projected.horses;
-            return {{"ok",true},{"country",state["countries"][player]},{"supply",report}};
-        }
+        if(command=="army_supplies")return {{"ok",true},{"country",state["countries"][player]},{"supply",army_supplies::report(state,economy_rules,player)}};
         if(command=="weapon_policy"){const int quality=in.value("quality",1);if(quality<0||quality>2)return fail("Unknown weapon quality.");state["countries"][player]["weapon_quality_target"]=quality;return good("Weapon production priority changed.");}
         if(command=="ruler_general"){
             auto& c=state["countries"][player];const auto who=systems::text(systems::obj(c,"household_people"),"ruler");auto& persons=state["people"]["records"];
@@ -451,6 +447,10 @@ private:
             content_rules["japan_technologies"]=std::move(graph.at("entries"));
             content_rules["japan_land_borders"]=std::move(graph.at("land_borders"));
         }
+        economy_rules["_technology_names"]=json::object();
+        for(const auto& entry:content_rules.value("japan_technologies",json::array()))
+            economy_rules["_technology_names"][entry.at("id").get<std::string>()]=entry.value("name_en",std::string{});
+        if(in.contains("fishery_sites"))for(const auto& id:in.at("fishery_sites"))economy_rules["_fishery_sites"][id.get<std::string>()]=true;
         japanese_research.configure(content_rules,japan);
         if(japan && economy_rules.contains("japan_academy"))
             economy_rules["buildings"]["Academy"]=economy_rules.at("japan_academy");

@@ -10,6 +10,7 @@ var _icon_token := ""
 func setup(host: Control) -> void:
 	app = host
 	name = "UpgradeRoad"
+	clip_text = true
 	text = "Upgrade Road"
 	set_meta("japan_index", 100)
 	custom_minimum_size = Vector2(86,58)

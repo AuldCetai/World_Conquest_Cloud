@@ -35,7 +35,7 @@ inline std::string create_agent(json& w, const std::string& tag, const std::stri
 inline void refresh(json& w,const std::string& only="",bool agents_only=false){
  auto& records=w["people"]["records"];
  auto& jobs=w["actors"]["tasks"];
- // Preserve the oldest ongoing assignments if a loss of population reduces the corps.
+ // Preserve the oldest ongoing assignments when the available corps size shrinks.
  std::map<std::string,std::vector<std::pair<int,std::string>>> merchant_jobs;
  for (const auto& job : jobs.items()) {
   const auto& task = job.value();
@@ -48,7 +48,7 @@ inline void refresh(json& w,const std::string& only="",bool agents_only=false){
   std::sort(assignments.begin(),assignments.end());
   for (std::size_t i = limit; i < assignments.size(); ++i) {
    jobs.erase(assignments[i].second);
-   state_finance::log(w,tag,"Merchant assignment ended after the country's population fell below its requirement.");
+   state_finance::log(w,tag,"Merchant assignment ended because it exceeds the available Agent Corps capacity.");
   }
  }
  std::map<std::string_view,std::map<std::string_view,int>> busy;

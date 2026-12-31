@@ -1,4 +1,4 @@
-PROJECT SENGOKU v299
+PROJECT SENGOKU v301
 31 December 2026 | Not-main / Japan branch
 
 Run
@@ -257,3 +257,37 @@ Coal primary locations are Taiyuan/Datong regional approximations. Uncolonized
 land remains Unknown; discovery rolls Coal10%, Gold/Silver .625% each, nearby other
 goods88.75%. Two resource fields changed; no province geometry or ID changes.
 See reports/VALIDATION_V299.txt and reports/V299_MAP_COMPARISON.md.
+
+Nitrary balance follow-up: upkeep 0.50 gold per month per level; maximum level 3.
+
+V300 building eligibility fix
+All nations use the same construction checks. The extra basic-building technology
+locks introduced in v299 are reverted to the earlier catalogue. Established advanced
+unlocks and Nitrary/Pasture requirements remain. Research messages show names.
+Fisheries require a physical sea coast or a mapped lake; exploration links do not
+qualify. Dams/paddies require installed surveyed river plans, with a completed dam
+for paddies. Terrain, vegetation, local capacity and staffing checks still apply.
+Foreign territories show completed buildings only, with read-only controls/tooltips.
+Building filters retain a fixed sidebar/portrait size. Long tile names are clipped,
+with the complete name in the tooltip. Nitrary upkeep .50/level/month, cap3 retained.
+Rebuild physical fishery metadata with tools/prepare_fishery_sites.py; the staged
+regional finishing pipeline also refreshes it. No province geography was changed.
+See reports/VALIDATION_V300.txt and v300_ming_buildings.png/v300_foreign_buildings.png.
+
+V301 resources and tooltip precision
+Merchant capacity comes from the base Agent Corps and explicit bonuses, not
+population. Existing routes/tasks share this pool and follow existing capacity-loss
+rules when over the limit. No persons or saved route policies are deleted.
+Army Supplies now presents themed tables for resources, equipment readiness,
+weapon grades and production. Hover amounts for source provinces, staffed building
+contributions or recorded consumption. Monthly input is a current projection;
+last use/equipment allocation refers to the previous monthly review. Older reviews
+without consumption records show ? until the next monthly supply review.
+Tooltip numbers have at most two decimal places. Default, custom, tree and dropdown
+tooltips share display formatting; simulation precision and editable values stay
+unchanged. Dates, identifiers, paths and BBCode metadata are preserved.
+Technology effects list building unlocks from the actual catalogue and show the
+maximum level (or 1+ where no fixed cap exists). Local site/workforce requirements
+still apply. Military-resource output appears after ordinary building benefits.
+Nitrary requires no technology; Tundra/Savanna exclusions, .50 upkeep and max3 remain.
+See reports/VALIDATION_V301.txt and reports/v301_army_resources.png.

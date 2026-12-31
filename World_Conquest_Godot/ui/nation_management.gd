@@ -33,6 +33,7 @@ func configure(host: Control, tag: String) -> void:
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.add_child(body)
 		bodies[section] = body
+		if section=="Military":body.size_flags_vertical=Control.SIZE_EXPAND_FILL
 		if section == "Technology" and host.map_catalog.get("id","") == "japan_1400":
 			body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			host.resized.connect(_size_technology)

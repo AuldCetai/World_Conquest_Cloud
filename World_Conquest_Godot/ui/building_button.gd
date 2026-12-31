@@ -23,10 +23,10 @@ static var _shortage_box: StyleBoxFlat
 static var _counter_box: StyleBoxFlat
 
 func update_availability(view: Dictionary, category_visible: bool) -> void:
-	var shown: bool = category_visible and bool(view.get("visible",true)) and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
-	var blocked: bool = not view.get("can_build",false)
-	var short: bool = view.get("availability","") == "resources"
-	var queued := int(view.get("queued",0))
+	var shown: bool = category_visible and bool(view.get("visible",false)) and (view.get("eligible",false) or view.get("queued",0)>0 or int(view.get("level",1))>1)
+	var blocked: bool = bool(view.get("read_only",false)) or not view.get("can_build",false)
+	var short: bool = not view.get("read_only",false) and view.get("availability","") == "resources"
+	var queued := 0 if view.get("read_only",false) else int(view.get("queued",0))
 	var level := int(view.get("built", int(view.get("level",1))-1-queued))
 	var remaining := maxi(0, int(view.get("days_left",view.get("days",0))))
 	var stamp := [shown,blocked,short,level,queued,remaining if queued>0 else 0]
@@ -75,6 +75,7 @@ func set_japan_style(enabled: bool) -> void:
 			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		clip_text = true
 		custom_minimum_size = Vector2(86,58)
 		add_theme_font_size_override("font_size",12)
 		add_theme_constant_override("icon_max_width",34)
@@ -97,15 +98,17 @@ func _make_custom_tooltip(_text: String) -> Object:
 	if view.is_empty():
 		_line(panel, building)
 		_line(panel, "Select a province to see construction details.")
-		return panel
+		return preload("res://ui/tooltip_numbers.gd").panel(panel)
 
+	if view.get("read_only",false):
+		_line(panel,"%s - %d completed" % [building,int(view.get("built",0))])
+		_line(panel,"View only. This province belongs to another nation.")
+		return preload("res://ui/tooltip_numbers.gd").panel(panel)
 	if building == "Artificial Island":
 		panel.custom_minimum_size.x = minf(390,get_window().get_visible_rect().size.x-50)
 		preload("res://ui/japan_trade_island.gd").quote(panel,view,false,true)
-		return panel
+		return preload("res://ui/tooltip_numbers.gd").panel(panel)
 
-	if building in ["Mine","Nitrary","Pasture"]:
-		_line(panel,"+0.01 %s supply per staffed level; +10%% per level to the province's base %s supply." % [{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building],{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building]],POSITIVE)
 	if float(view.get("development_speed",0))>0:
 		_line(panel,"+%.0f%% local %s development speed when fully staffed. Effect scales with available Elite workers." % [100*float(view.development_speed),str(view.get("development_type",""))],POSITIVE)
 	var limit := int(view.get("max_level",0))
@@ -124,7 +127,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 		_line(panel,str(view.reason),NEGATIVE)
 		var blocker := str(view.get("removal_blocker",""))
 		_line(panel, "Right-click to remove a completed level." if blocker.is_empty() else "Cannot remove · "+blocker,Color.WHITE if blocker.is_empty() else NEGATIVE)
-		return panel
+		return preload("res://ui/tooltip_numbers.gd").panel(panel)
 	var level_text := "%s · Level %d" % [building,view.level]
 	if limit>0: level_text += " / %d" % limit
 	if limit>0 and view.level>limit:
@@ -215,6 +218,8 @@ func _make_custom_tooltip(_text: String) -> Object:
 		_line(panel, "+%.2f market export capacity · trade income varies by route" % view.export_capacity)
 	if float(view.craft_bonus) > 0:
 		_line(panel, "+%.2f percentage points of craft trade bonus before the regional cap." % view.craft_bonus)
+	if building in ["Mine","Nitrary","Pasture"]:
+		_line(panel,"+0.01 %s supply per staffed level; +10%% per level to the province's base %s supply." % [{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building],{"Mine":"Iron","Nitrary":"Saltpeter","Pasture":"Horses"}[building]],POSITIVE)
 	var allowed := bool(view.can_build)
 	_line(panel, "Can build here" if allowed else "Cannot build here · " + str(view.reason), POSITIVE if allowed else NEGATIVE)
 	var removal := str(view.get("removal_blocker", ""))
@@ -222,7 +227,7 @@ func _make_custom_tooltip(_text: String) -> Object:
 		_line(panel, "Right-click to remove a completed level.")
 	else:
 		_line(panel, "Cannot remove · " + removal, NEGATIVE)
-	return panel
+	return preload("res://ui/tooltip_numbers.gd").panel(panel)
 
 
 func _line(panel: VBoxContainer, title: String, color := Color.WHITE) -> void:

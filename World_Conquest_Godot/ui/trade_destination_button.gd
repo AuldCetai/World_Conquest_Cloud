@@ -11,4 +11,4 @@ func _init() -> void:
 	add_theme_font_size_override("font_size", 19)
 
 func _make_custom_tooltip(_for_text: String) -> Object:
-	return View.potential_control(forecast)
+	return preload("res://ui/tooltip_numbers.gd").panel(View.potential_control(forecast))

@@ -7,16 +7,15 @@
 
 namespace wc::trade_merchants {
 using json = nlohmann::json;
-inline constexpr long long people_per_merchant = 150000;
 
 // agent_capacity stores the original corps size, including permanent decisions.
-// Population and route occupancy are derived, never added to the saved base.
+// Route occupancy is derived; population never adds capacity to the saved base.
 inline int capacity(const json& country) {
     const auto population = country.value("merchant_population", 0LL);
     if (population <= 0) return 0;
     const auto corps = country.find("agent_capacity");
     const auto base = corps == country.end() ? 1 : corps->value("merchant", 1);
-    return static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(), base + population / people_per_merchant));
+    return static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(), std::max(0,base)));
 }
 
 inline int route_capacity(const json& world, const std::string& tag) {
@@ -41,6 +40,6 @@ inline void update_summary(json& country, int assigned) {
     summary["routes"] = routes;
     summary["available"] = std::max(0, limit - routes - assigned);
     summary["population"] = pop;
-    summary["next_population"] = pop <= 0 ? 1LL : (pop / people_per_merchant + 1) * people_per_merchant;
+    summary.erase("next_population");
 }
 } // namespace wc::trade_merchants

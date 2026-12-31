@@ -241,8 +241,8 @@ func show_province(view: Dictionary) -> void:
 			_put(key, _number(economy.get(key), 2))
 		if not reuse_sections or prior.get("buildings") != province.get("buildings"):
 			_sync_buildings(province.get("buildings", {}))
-		if not reuse_sections or prior_jobs != view.get("jobs", {}):
-			_sync_jobs(view.get("jobs", {}))
+		if not reuse_sections or prior_jobs != view.get("jobs", {}) or prior.get("owner") != province.get("owner"):
+			_sync_jobs(view.get("jobs", {}) if host==null or province.get("owner","")==host.state.get("player_tag","") else {})
 		var demographics: Dictionary = province.get("demographics", {})
 		if not reuse_sections or prior.get("demographics", {}) != demographics:
 			_cultures.show()
@@ -348,12 +348,13 @@ func _ensure_ui() -> void:
 	_tabs.add_theme_font_size_override("font_size", 14)
 	_tabs.get_tab_bar().add_theme_font_size_override("font_size", 14)
 	_tabs.get_tab_bar().scrolling_enabled = false
+	_tabs.use_hidden_tabs_for_min_size = true
 	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(_tabs)
 	for section: String in ["Details", "Buildings", "Society", "Goods", "Recruitment"]:
 		var scroll := ScrollContainer.new()
 		scroll.name = section
-		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
 		scroll.custom_minimum_size.y = 72
 		_tabs.add_child(scroll)
 		var content := VBoxContainer.new()
@@ -493,6 +494,8 @@ func buildings_selected() -> bool:
 
 func building_preview(building: String) -> Dictionary:
 	var preview: Dictionary = _last_view.get("building_previews", {}).get(building, {})
+	if not preview.is_empty() and host!=null and _last_view.get("province",{}).get("owner","")!=host.state.get("player_tag",""):
+		return preview
 	# Only some special structures carry their own timer. Standard quotes
 	# describe the next level, whose duration can differ from work underway.
 	var job: Dictionary = _last_view.get("jobs",{}).get(building,{})

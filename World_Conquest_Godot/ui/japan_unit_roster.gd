@@ -60,12 +60,12 @@ class UnitTip:
 class UnitLabel extends Label:
 	var tip: UnitTip
 	func _make_custom_tooltip(_text: String) -> Object:
-		return tip.draw() if tip else null
+		return preload("res://ui/tooltip_numbers.gd").panel(tip.draw()) if tip else null
 
 class UnitButton extends Button:
 	var tip: UnitTip
 	func _make_custom_tooltip(_text: String) -> Object:
-		return tip.draw() if tip else null
+		return preload("res://ui/tooltip_numbers.gd").panel(tip.draw()) if tip else null
 
 static func display_name(military: Dictionary, id: String) -> String:
 	for unit: Dictionary in military.get("unit_roster", []):

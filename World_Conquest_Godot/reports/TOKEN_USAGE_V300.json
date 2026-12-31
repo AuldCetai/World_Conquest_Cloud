@@ -1,0 +1,15 @@
+{
+  "version": 300,
+  "textwork": {
+    "input_tokens": null,
+    "cached_input_tokens": null,
+    "output_tokens": null,
+    "reasoning_tokens": null,
+    "status": "Exact task telemetry unavailable; no estimated figures substituted."
+  },
+  "ai_image_generation": {
+    "calls": 0,
+    "tokens": 0
+  },
+  "screenshots": "Native renderer captures, not generated artwork."
+}

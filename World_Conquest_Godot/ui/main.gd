@@ -670,8 +670,8 @@ func _build_interface() -> void:
 	sidebar = ScrollContainer.new()
 	world_map.set_meta("inspector", sidebar)
 	sidebar.name = "SelectionSidebar"
-	sidebar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sidebar.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sidebar.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	sidebar.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sidebar.custom_minimum_size.x = 426
 	map_stage.add_child(sidebar)
 	var sidebar_content := VBoxContainer.new()
@@ -1650,6 +1650,7 @@ func _message(message: String) -> void:
 
 
 func _building_action(kind: String, remove: bool) -> void:
+	if _province_inspector._last_view.get("province",{}).get("owner","")!=state.get("player_tag",""): return
 	if kind == "Artificial Island":
 		preload("res://ui/japan_trade_island.gd").review(self,remove)
 	elif kind == "Irrigated Rice" and not remove:
@@ -2843,7 +2844,7 @@ func _open_military(body: VBoxContainer = null) -> void:
 	if body == null:
 		_open_nation_management("Military")
 		return
-	var pages:=TabContainer.new();body.add_child(pages)
+	var pages:=TabContainer.new();pages.size_flags_vertical=Control.SIZE_EXPAND_FILL;body.add_child(pages)
 	var armies_page:=VBoxContainer.new();armies_page.name="Armies";pages.add_child(armies_page)
 	var pools := Native.invoke("ronins")
 	if pools.get("ronin_available",false):
@@ -2885,6 +2886,9 @@ func _open_army_commands() -> void:
 
 func _filter_buildings(category:String) -> void:
 	_building_category = category
+	var own: bool = _province_inspector._last_view.get("province",{}).get("owner","")==state.get("player_tag","")
+	_irrigation.visible = own and category in ["all","economy"] and _irrigation._show.visible
+	_mine_sites.visible = own and category in ["all","economy"] and _mine_sites._show.visible
 	_road_builder.category_visible = category in ["all","admin"]
 	_road_builder.sync()
 	for child in _building_grid.get_children():

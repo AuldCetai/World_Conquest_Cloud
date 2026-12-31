@@ -64,7 +64,7 @@ inline void monthly(json& w,const json& economy=json::object()){
   double used=0,quality=0;json mix=json::array({0.,0.,0.});for(int i=2;i>=0;--i){const double amount=std::min(stock[i].get<double>(),std::max(0.,r.men-used));mix[i]=amount;used+=amount;quality+=amount*(.9+i*.1);}
   const double coverage=r.men>0?std::min(1.,used/r.men):1.,q=used>0?quality/used:1.,ammo=ammo_need>0?ammo_used/ammo_need:1.;
   c["weapon_ammo_ratio"]=ammo;c["weapon_effectiveness"]=std::clamp((.25+.75*coverage)*q,.2,1.15);
-  c["army_supplies"]={{"men",r.men},{"horse_income",r.horses},{"horse_reserve",c["weapon_horses"]},{"iron_income",r.iron},{"saltpeter_income",r.salt},{"saltpeter_demand",ammo_need},{"weapons_created",made},{"smithies",r.smith},{"armories",r.armory},{"gun_workshops",r.guns},{"coverage",coverage},{"effectiveness",c["weapon_effectiveness"]},{"quality_mix",mix},{"grade",grade},{"reserve",std::max(0.,stock[0].get<double>()+stock[1].get<double>()+stock[2].get<double>()-r.men)}};
+  c["army_supplies"]={{"men",r.men},{"horse_income",r.horses},{"horse_reserve",c["weapon_horses"]},{"iron_income",r.iron},{"saltpeter_income",r.salt},{"saltpeter_demand",ammo_need},{"weapons_created",made},{"iron_used",made*metal},{"saltpeter_used",ammo_used},{"weapon_wear",r.men*std::clamp(n(rules,"monthly_wear",.005),0.,1.)+losses*.8},{"smithies",r.smith},{"armories",r.armory},{"gun_workshops",r.guns},{"coverage",coverage},{"effectiveness",c["weapon_effectiveness"]},{"quality_mix",mix},{"grade",grade},{"reserve",std::max(0.,stock[0].get<double>()+stock[1].get<double>()+stock[2].get<double>()-r.men)}};
  }
 }
 } // namespace wc::army_supplies

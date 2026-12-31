@@ -1203,12 +1203,13 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
     if(building=="Artificial Island" && !object(config,"_harbor_sites").contains(id))
         return "Requires a sea coast. Inland lakes cannot host a trading island.";
     if(building=="Fishery"){
+        if(config.contains("_fishery_sites"))return object(config,"_fishery_sites").contains(id)?"":"Requires a sea coast or lake shore.";
         if(object(config,"_harbor_sites").contains(id))return "";
         const auto& provinces=object(world,"provinces");
         auto neighbors=p.find("neighbors");
         if(neighbors!=p.end() && neighbors->is_array())for(const auto& key:*neighbors) {
             const auto& adjacent=object(provinces,str(key));
-            if(flag(adjacent,"water") || str(adjacent,"terrain","")=="Lake")return "";
+            if(str(adjacent,"terrain","")=="Lake")return "";
         }
         return "Requires a sea coast or lake shore.";
     }
@@ -1220,7 +1221,7 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
         const auto site=japan_land_site(p,id);
         if(building=="Mine" && site.no_space)
             return "No space for a mining camp between the settlement and the shore.";
-        if(building=="Mine" && !site.quarry && !jp_land_use::has_deposit(str(p,"resource","")))
+        if(building=="Mine" && !site.quarry && !(site.name==nullptr && (str(p,"terrain","")=="Hills" || str(p,"terrain","")=="Mountains")) && !jp_land_use::has_deposit(str(p,"resource","")))
             return "Requires a mineral deposit or exposed stone in uplands or high mountains.";
         if(site.name && integer(levels(p),building)>=site.cap(building))
             return std::string(site.name)+" limit reached ("+std::to_string(site.cap(building))+").";
@@ -1234,11 +1235,21 @@ inline std::string japan_site_blocker(const json& world,const json& config,const
     }
     return "";
 }
+inline std::string building_research_blocker(const json& country,const json& config,const json& spec) {
+    using namespace economy_detail;
+    for(const auto& tech:spec.value("requires",json::array()))
+        if(!contains_tag(country.value("technologies",json::array()),str(tech)))
+            return "Research "+str(object(config,"_technology_names"),str(tech),"the required technology")+" first.";
+    return "";
+}
 inline json building_visibility(const json& world,const json& config,const json& p,const std::string& id,const std::string& building,const json& spec,const std::string& tag) {
     using namespace economy_detail;
+    // Foreign inspection reports completed structures, irrespective of the observer's research.
+    if(owner(p)!=tag)return {{"visible",num(levels(p),building)>0},{"read_only",true},{"reason","Completed building. View only."}};
+    if(!habitable(p))return {{"visible",false},{"reason","Construction requires inhabitable land."}};
     const auto& country=object(object(world,"countries"),tag);
-    for(const auto& tech:spec.value("requires",json::array()))
-        if(!contains_tag(country.value("technologies",json::array()),str(tech)))return {{"visible",false},{"reason","Research "+str(tech)+" first."}};
+    const auto research=building_research_blocker(country,config,spec);
+    if(!research.empty())return {{"visible",false},{"reason",research}};
     if(!meets_values(country,spec))return {{"visible",false},{"reason","Required national Values are not met."}};
     auto site=p;site["buildings"][building]=0;
     const auto reason=japan_site_blocker(world,config,site,id,building);
@@ -1260,10 +1271,8 @@ inline json construction_check(const json& world,const json& config,const std::s
     const auto spec=catalog.find(building);
     if(spec==catalog.end())return fail("Unknown building.");
     if(!meets_values(object(object(world,"countries"),tag),*spec))return fail("Required national Values are not met.","values");
-    if(spec->contains("requires") && spec->at("requires").is_array())for(const auto& tech:spec->at("requires")) {
-        const auto& known=object(object(world,"countries"),tag).value("technologies",json::array());
-        if(std::find(known.begin(),known.end(),tech)==known.end())return fail("Research "+tech.get<std::string>()+" first.","technology");
-    }
+    const auto research=building_research_blocker(object(object(world,"countries"),tag),config,*spec);
+    if(!research.empty())return fail(research,"technology");
     if(object(object(world,"building_projects"),id).contains(building)) return fail("This building is already under construction.","busy");
     if(spec->contains("group")){
         if(str(world,"id","")!="japan_1400")return fail("This building belongs to the Japan campaign.");
@@ -1361,7 +1370,7 @@ inline json construction_previews(const json& world,const json& config,const jso
         const auto removal=construction_removal_blocker(world,id,building,tag);
         auto delta=[&](const std::string& key){return economy_money(num(after,key)-num(before,key));};
         previews[building]={{"availability",str(eligibility,"availability",flag(eligibility,"ok")?"ready":"local")},
-            {"visible",flag(visibility,"visible")},{"hidden_reason",str(visibility,"reason","")},{"eligible",flag(eligibility,"ok")||str(eligibility,"availability","")=="resources"},{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
+            {"visible",flag(visibility,"visible")},{"read_only",flag(visibility,"read_only")},{"built",level},{"hidden_reason",str(visibility,"reason","")},{"eligible",flag(eligibility,"ok")||str(eligibility,"availability","")=="resources"},{"can_build",flag(eligibility,"ok")},{"reason",str(eligibility,"message","")},{"removal_blocker",removal},
             {"cost",construction_cost(world,tag,building,spec,level+queued)},{"days",construction_term(world,tag,config,building,construction_rules)},
             {"level",level+1+queued},{"gross",delta("gross")},{"upkeep",delta("operating")},{"net",delta("net")},
             {"workers",integer(spec,"workers")},{"workforce",str(spec,"workforce","urban")},

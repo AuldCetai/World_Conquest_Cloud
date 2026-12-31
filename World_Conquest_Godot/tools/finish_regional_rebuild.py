@@ -1,4 +1,4 @@
-﻿"""Finish a staged regional rebuild with current visual/cache/selector builders."""
+"""Finish a staged regional rebuild with current visual/cache/selector builders."""
 import argparse
 import copy
 import json
@@ -32,6 +32,8 @@ def finish(root, tag, snapshot):
         pack['sha256'] = sha(root/pack['geometry'].removeprefix('res://'))
     save(root/CAMPAIGN,world)
     print('Stage settlement bindings complete',flush=True)
+    from prepare_fishery_sites import main as fishery_sites
+    fishing=fishery_sites(root)
     import frontier_bridges
     old = frontier_bridges.DISTRICTS
     frontier_bridges.DISTRICTS = root/'data/regions/frontier'
@@ -64,7 +66,7 @@ def finish(root, tag, snapshot):
         previews.prepare(entry)
     finally:previews.ROOT=old
     print('Stage selector atlas complete',flush=True)
-    return {'scenery':scenery,'shipping':fleet,'bridges':len(bridges['bridges']),'updated_trade_routes':updated_trade_routes,
+    return {'fishing':fishing,'scenery':scenery,'shipping':fleet,'bridges':len(bridges['bridges']),'updated_trade_routes':updated_trade_routes,
             'generated_missing_settlements':created,'cache_ready':True}
 
 

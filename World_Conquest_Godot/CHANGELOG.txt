@@ -1,3 +1,28 @@
+v301 | 31 December 2026 | Local Not-main update
+-Remove population-derived Merchant slots; preserve explicit Agent Corps bonuses
+ and shared route/task capacity. Retire obsolete population-threshold tooltips.
+-Army Resources uses themed tables and per-amount source/consumption tooltips.
+ On-demand resource/facility breakdowns do not mutate stock or daily simulation.
+-Tooltip presentation capped at two decimals across default/custom/tree/dropdown
+ controls; exact calculations, dates, IDs and action payloads remain unchanged.
+-Technology effects show actual building unlocks and their level caps. Move
+ military production under ordinary building bonuses in hover details.
+-Nitrary no longer requires technology; exclusions/upkeep/level cap retained.
+
+v300 | 31 December 2026 | Local Not-main update
+-Shared building eligibility across every tag; restore legacy basic-building
+ starting availability after v299's added gates. Retain advanced research unlocks.
+-Research blockers show technology names; foreign construction choices replaced
+ by read-only completed buildings. Guard both click and right-click actions.
+-Fishery eligibility uses physical coastline/lake geometry, not exploration links.
+ Keep surveyed-river/dam prerequisites; permit upland quarries outside DEM coverage.
+-Fixed-size building categories and portraits, inner page scrolling, clipped tile
+ labels. Existing Nitrary upkeep .50 per level and maximum3 retained.
+-No province geometry/ID/ownership/population or save-envelope change.
+
+v299 follow-up | 31 December 2026
+-Nitrary: 0.50 gold monthly upkeep per level, maximum level 3.
+
 v299 | 31 December 2026 | Not-main
 -Pasture supplies Horses (confirmed user rule); Nitrary supplies Saltpeter; Mine
  supplies Iron. Shared monthly extraction and Goods formula: matching base supply

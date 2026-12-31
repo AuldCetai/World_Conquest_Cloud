@@ -4,6 +4,7 @@ var names: Dictionary = {}
 var cache: Dictionary = {}
 var tokens := RegEx.new()
 var jargon := RegEx.new()
+const Numbers=preload("res://ui/tooltip_numbers.gd")
 const Locale=preload("res://ui/localization.gd")
 var host: Control
 var pending: Dictionary = {}
@@ -33,7 +34,9 @@ func _source(object: Object, slot: String, current: String) -> String:
 	var rows: Dictionary=object.get_meta("english_sources",{})
 	var previous: Dictionary=rows.get(slot,{})
 	var original: String=str(previous.get("original",current)) if current==previous.get("shown") else current
-	rows[slot]={"original":original,"shown":text(original)};object.set_meta("english_sources",rows)
+	var shown:=text(original)
+	if slot.begins_with("tooltip") or (slot=="text" and object is Node and Numbers.content(object)):shown=Numbers.text(shown)
+	rows[slot]={"original":original,"shown":shown};object.set_meta("english_sources",rows)
 	return str(rows[slot].shown)
 
 func text(raw: String) -> String:
@@ -103,6 +106,13 @@ func _attach(node: Node) -> void:
 			node.visibility_changed.connect(_window_visibility.bind(node))
 		_queue(node)
 
+func _input(event:InputEvent) -> void:
+	if not event is InputEventMouseMotion or not is_instance_valid(host):return
+	var hovered:Control=host.get_viewport().gui_get_hovered_control()
+	while hovered!=null:
+		if not hovered.tooltip_text.is_empty():_queue(hovered)
+		hovered=hovered.get_parent_control()
+
 func _window_visibility(window: Window) -> void:
 	if window.visible:return
 	# Shared system-font atlases can grow while a popup is open. Refresh cached
@@ -143,6 +153,9 @@ func _sync(node: Node) -> void:
 			var original: String=node.get_item_text(i)
 			var shown:=_source(node,"item/"+str(i),original)
 			if shown!=original:node.set_item_text(i,shown)
+			var tip:String=node.get_item_tooltip(i)
+			var formatted:=_source(node,"tooltip/item/"+str(i),tip)
+			if formatted!=tip:node.set_item_tooltip(i,formatted)
 	if node is TabContainer:
 		for i in node.get_tab_count():
 			var original: String=node.get_tab_title(i);var shown:=_source(node,"tab/"+str(i),original)

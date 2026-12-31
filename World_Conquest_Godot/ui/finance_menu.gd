@@ -97,7 +97,7 @@ class IncomeCard extends PanelContainer:
 		_open_tip.add_theme_constant_override("separation", 6)
 		panel.add_child(_open_tip)
 		_fill_tip()
-		return panel
+		return preload("res://ui/tooltip_numbers.gd").panel(panel)
 
 	func _fill_tip() -> void:
 		for child in _open_tip.get_children():

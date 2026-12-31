@@ -1,0 +1,15 @@
+{
+  "version": 301,
+  "textwork": {
+    "input_tokens": null,
+    "cached_input_tokens": null,
+    "output_tokens": null,
+    "reasoning_tokens": null,
+    "status": "Exact per-task telemetry unavailable; no estimated figures substituted."
+  },
+  "ai_image_generation": {
+    "calls": 0,
+    "tokens": 0
+  },
+  "artwork": "Existing theme assets reused; two native screenshots, no generated images."
+}

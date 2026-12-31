@@ -17,6 +17,7 @@ const EFFECTS := {"agriculture_output_pct":"Agricultural output","army_attack_pc
 	"tax_income_pct":"Tax income","trade_income_pct":"Trade income","unlock_matchlock_units":"Matchlock units",
 	"unrest_points":"Local unrest"}
 
+var building_catalog:Dictionary={}
 var app: Control
 var selected := ""
 var country := ""
@@ -47,6 +48,11 @@ var pending := false
 
 func configure(host: Control) -> void:
 	app = host
+	var building_rules:=Native.read_json("res://data/content/trade_type_1.json")
+	building_catalog=building_rules.get("buildings",{}).duplicate(true)
+	for key:String in building_rules.get("japan_buildings",{}):
+		var entry:Dictionary=building_catalog.get(key,{}).duplicate(true)
+		entry.merge(building_rules.japan_buildings[key],true);building_catalog[key]=entry
 	name = "JapanTechnology"
 	country = app.state.player_tag
 	theme = S.make_theme()
@@ -435,12 +441,28 @@ func _effect_value(key: String, amount: float) -> String:
 	if key.begins_with("unlock_"): return "Unlocked"
 	return ("+" if amount > 0 else "") + String.num(amount,2) + ("%" if key.ends_with("_pct") else "")
 
+func _building_unlocks(id:String) -> PackedStringArray:
+	var lines:=PackedStringArray()
+	for building:String in building_catalog:
+		var spec:Dictionary=building_catalog[building]
+		if id not in spec.get("requires",[]):continue
+		var maximum:=int(spec.get("max_level",0))
+		var title:String={"Yari School":"Spear School","Wineyard":"Vineyard"}.get(building,building)
+		var line:="Allow %s lvl %s" % [title,str(maximum) if maximum>0 else "1+ (no fixed cap)"]
+		var others:=PackedStringArray()
+		for other:String in spec.get("requires",[]):
+			if other!=id and entries.has(other):others.append(entries[other].name_en)
+		if not others.is_empty():line+="; also requires "+" + ".join(others)
+		lines.append(line)
+	return lines
+
 func _summary(e: Dictionary) -> PackedStringArray:
 	var lines := PackedStringArray([e.name_en,e.description_en])
 	for j in [1,2,3]:
 		var key := str(e.get("effect_%d_key"%j,""))
 		if key.is_empty(): continue
 		lines.append("%s    %s" % [EFFECTS.get(key,key.capitalize()),_effect_value(key,float(e["effect_%d_value"%j]))])
+	lines.append_array(_building_unlocks(e.id))
 	return lines
 
 func _describe(e: Dictionary) -> String:
@@ -570,6 +592,9 @@ func _select(id: String, focus := false, refreshed := false) -> void:
 		var row := _row(details)
 		_flex(_text(row,EFFECTS.get(key,key.capitalize()),14))
 		_text(row,_effect_value(key,amount),14,S.POSITIVE,true)
+	for unlock:String in _building_unlocks(id):
+		var benefit:=_text(details,unlock,13,S.GOLD)
+		benefit.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	for unlock in _training_unlocks(id):
 		var benefit := _text(details,unlock,13,S.GOLD)
 		benefit.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

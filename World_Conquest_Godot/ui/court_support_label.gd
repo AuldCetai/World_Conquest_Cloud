@@ -24,4 +24,4 @@ func _make_custom_tooltip(_text: String) -> Object:
   line.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
   line.add_theme_color_override("font_color",Color("#79d88b") if amount>0 else Color("#ef8888"))
   box.add_child(line)
- return panel
+ return preload("res://ui/tooltip_numbers.gd").panel(panel)

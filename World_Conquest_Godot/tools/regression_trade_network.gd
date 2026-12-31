@@ -170,7 +170,7 @@ func run_market(ctx: Dictionary) -> void:
 	check(not Native.invoke("trade_policy",{"market":ctx.target,"manual":true,"shares":{}}).get("ok",true),"foreign market policy is rejected")
 	var candidate: Dictionary=initial.market.candidates[key]
 	check(not candidate.active and candidate.forecast_requires_merchant and candidate.forecast_profit>0 and candidate.forecast_player_profit>0,"inactive route has conditional node/player forecast")
-	check(int(summary(ctx).max)==1 and int(summary(ctx).population)==149999,"149999 population has one merchant")
+	check(int(summary(ctx).max)==1 and int(summary(ctx).population)==149999,"Base capacity has one merchant")
 	if not ok(policy(ctx,{ctx.target:100}),"first manual route activates"): return
 	var active := finance()
 	check(active.market.forecast.routes[key].active and int(summary(ctx).routes)==1 and int(summary(ctx).available)==0,"one active route consumes exactly one merchant")
@@ -189,7 +189,10 @@ func run_market(ctx: Dictionary) -> void:
 		if tasks[id].owner==ctx.player: ok(Native.invoke("agent_task",{"action":"cancel","task":id}),"merchant task cancels")
 	world=fixture(ctx,150000)
 	if not load_fixture(ctx,world): return
-	check(int(summary(ctx).max)==2 and int(summary(ctx).population)==150000,"150000 population supplies the second merchant")
+	check(int(summary(ctx).max)==1 and int(summary(ctx).population)==150000,"Population increase does not add a merchant")
+	world.countries[ctx.player].agent_capacity.merchant=2
+	if not load_fixture(ctx,world):return
+	check(int(summary(ctx).max)==2,"Explicit Agent Corps bonus adds a second merchant")
 	ok(policy(ctx,{ctx.target:100}),"route occupies first slot")
 	ok(Native.invoke("agent_task",{"type":"market_attraction","target":ctx.province}),"task simultaneously occupies second slot")
 	check(int(summary(ctx).routes)==1 and int(summary(ctx).tasks)==1 and int(summary(ctx).available)==0,"one task plus one route exhaust exactly two shared slots")
@@ -199,13 +202,13 @@ func run_market(ctx: Dictionary) -> void:
 	ok(Native.invoke("load",restore),"raw campaign save/load restores route and task")
 	check(int(summary(ctx).routes)==1 and int(summary(ctx).tasks)==1,"restored assignments still share capacity")
 	world=save_state()
-	world.provinces[ctx.province].rural=int(world.provinces[ctx.province].rural)-1
+	world.countries[ctx.player].agent_capacity.merchant=1
 	if load_fixture(ctx,world):
-		check(int(summary(ctx).max)==1 and int(summary(ctx).tasks)==1 and int(summary(ctx).routes)==0,"population loss preserves task and pauses over-cap route")
+		check(int(summary(ctx).max)==1 and int(summary(ctx).tasks)==1 and int(summary(ctx).routes)==0,"Explicit capacity loss preserves task and pauses over-cap route")
 		check(save_state().economy.preferences[ctx.source].shares[ctx.target]==100,"capacity loss preserves the player's saved route policy")
 	if ctx.scenario!="japan_1400":
 		check(finance().market.candidates.values().all(func(row): return float(row.get("road_bonus_rate",0))==0),"map without physical road data never receives phantom bonus")
-	results.append({"scenario":ctx.scenario,"source":ctx.source,"merchant_boundary":[149999,150000]})
+	results.append({"scenario":ctx.scenario,"source":ctx.source,"population_independent":[149999,150000]})
 
 func run_road_cash(ctx: Dictionary) -> void:
 	var adapter: Dictionary = Native.read_json("res://data/content/trade_road_routes.json").maps.japan_1400.routes["kyoto|tosaminato"]

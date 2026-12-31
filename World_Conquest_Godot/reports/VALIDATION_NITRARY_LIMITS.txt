@@ -1,0 +1,9 @@
+31 December 2026 | Project Sengoku | v299 balance follow-up
+Nitrary upkeep: 0.50 gold/month per completed level. Maximum level: 3.
+Data-only change; no native binary rebuild or map/graphics changes required.
+Existing completed levels are not silently deleted; cap blocks further building.
+Five focused native checks passed, exit0: upkeep at levels1/3, fourth level
+rejection, shared sidebar preview cap, third level still constructible.
+Test: tools/regression_nitrary_limits.cpp, C++20/O0/DNDEBUG/static.
+Run from application directory. No unrelated suite or performance benchmark run.
+Changed data SHA256: e44bfe70233891948568a5846d4b37d05ad280200095bcaa27804e16b9c934a6

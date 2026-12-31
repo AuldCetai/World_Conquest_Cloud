@@ -1,0 +1,57 @@
+V300 | 31 December 2026 | Project Sengoku | Local Not-main working copy
+Native revision300. Production C++20/O2/DNDEBUG/static GDExtension rebuilt.
+No GitHub upload requested for this fix; this report describes local files.
+
+FOCUSED VALIDATION
+- tools/regression_buildings_v300.cpp: 12 focused native checks passed, exit0.
+- Full offline audit: 528132 building/site combinations across all12003 habitable
+ land provinces, no constraint failures. Counts v300_building_site_audit.json.
+ Includes all44 building definitions, current coastal catalogue and river surveys.
+- tools/regression_building_ui_v300.gd: 14 checks,0 failures,exit0.
+- tools/regression_nitrary_limits.cpp: existing five Nitrary checks passed,exit0.
+- Changed Python source compilation passed.
+- Final GUI log has no script/runtime errors. Existing Windows root certificate
+ store diagnostic remains environmental. Godot4.7.2 Compatibility / Intel Iris Xe,
+ disposable1420x900 profile. No player saves written by the test.
+
+BEHAVIOR
+Identical construction eligibility for Ming/Japanese actors under matched research
+and local conditions. No special Ming bypass. The21 gates added to preexisting
+basic buildings in v299 were reverted to their earlier definitions, preserving
+advanced unlocks (e.g. Gunsmith/Armory) and new Nitrary/Pasture gates. Research and
+site checks remain enforced in the native build action for AI and player alike.
+Actual Ming UI hides unresearched Gunsmith and unsurveyed waterworks, and displays
+available basic workshops. Missing research uses names rather than raw JP IDs.
+Dam/paddy visibility requires a surveyed river site; paddies also require a dam.
+Forest/Plains/Nitrary exclusions checked; full site audit checks these constraints.
+Physical fisheries:2923 eligible locations, including299 mapped lake locations;
+coast and lake sets overlap. Derived from maintained province polygons and drawn
+lakes. Generic exploration/water connections no longer count as shoreline.
+New derived metadata is refreshed by staged regional finish; Python scripts compiled.
+Unsuitable structures are not newly placed. No existing completed structures are
+silently removed, nor are researched technologies or ongoing research reset.
+
+Foreign views expose completed buildings only, even when observer lacks research.
+Controls disabled; tooltips show completed level instead of next-build price.
+Construction helpers/projects hidden; right-click cannot dispatch a build/remove
+request or open a trade-island review. Native ownership checks remain in place.
+Every building category preserves actual sidebar and portrait rectangles. Visible
+tiles remain bounded; long names clip within fixed tiles. Screenshots inspected:
+v300_ming_buildings.png and v300_foreign_buildings.png.
+Nitrary .50 gold/month/level and cap3 remain effective.
+
+COMPATIBILITY / SCOPE
+No geography/province IDs/count/ownership/population/links altered. No map paintings
+or rendering layers changed, so no map before/after comparison required. Existing
+save envelope world-conquest-godot-1 retained; runtime eligibility metadata is
+rebound from installed rules on start/load. No campaign restart required, but
+restart application/load campaign to install the new binary/rules.
+This is isolated correctness/layout evidence, not a whole-game performance or
+GT510 frame/tick benchmark. Zero AI art calls. Exact text-token counters unavailable:
+TOKEN_USAGE_V300.json.
+
+REPRODUCE from application directory
+clang++ -std=c++20 -O0 -DNDEBUG -static -I native/vendor tools/regression_buildings_v300.cpp -o <temp.exe>
+Run <temp.exe>. Outputs reports/v300_building_site_audit.json.
+engine/Godot.exe --path . --script tools/regression_building_ui_v300.gd -- --smoke
+python tools/prepare_fishery_sites.py
