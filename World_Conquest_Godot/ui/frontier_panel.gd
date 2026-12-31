@@ -4,7 +4,6 @@ extends VBoxContainer
 const Native = preload("res://ui/native_campaign.gd")
 var host
 var _target := ""
-var _cancel := false
 var _stamp := []
 var _decline := false
 var _terms: Label
@@ -63,7 +62,8 @@ func reset(enabled: bool) -> void:
 	_target=""
 	_decline=false
 	_open=enabled
-	_expeditions.visible=enabled and legacy_compacts
+	legacy_compacts=false
+	_expeditions.hide()
 	_weather.hide()
 	_plots.hide()
 	hide()
@@ -71,9 +71,16 @@ func reset(enabled: bool) -> void:
 func update_reports(state: Dictionary) -> void:
 	if not _open:return
 	var jobs: Array=state.get("frontier_expeditions",[])
-	var title := "Expeditions" if jobs.is_empty() else "Expeditions %d/2" % jobs.size()
+	legacy_compacts=not jobs.is_empty()
+	_expeditions.visible=legacy_compacts
+	if not legacy_compacts:
+		_plots.hide()
+		_target=""
+		_stamp.clear()
+		hide()
+	var title := "Expeditions %d/2" % jobs.size()
 	_expeditions.text=title
-	var lines := PackedStringArray(["Find a neutral district or review a local compact."])
+	var lines := PackedStringArray(["Review or withdraw a local compact from an earlier campaign."])
 	for row: Dictionary in jobs:
 		lines.append("%s   ·   %s" % [row.name, row.reason if row.paused else "%d months left" % row.remaining])
 	_expeditions.tooltip_text="\n".join(lines)
@@ -114,14 +121,6 @@ func _menu() -> void:
 	for row: Dictionary in view.active:
 		_plots.add_item("%s   ·   %s" % [row.name, "Paused" if row.paused else "%d months left" % row.remaining])
 		_plots.set_item_metadata(_plots.item_count-1,row.province)
-	_plots.add_separator("Nearby settlements")
-	if view.get("sites",[]).is_empty():
-		_plots.add_item("Select a neutral frontier district for terms.")
-		_plots.set_item_disabled(_plots.item_count-1,true)
-	for row: Dictionary in view.get("sites",[]):
-		_plots.add_item("%s   ·   %s   ·   %.2f gold" % [row.name,row.via.capitalize(),row.cost])
-		_plots.set_item_metadata(_plots.item_count-1,row.province)
-		_plots.set_item_tooltip(_plots.item_count-1,"%s   ·   %d months   ·   %.2f gold each month" % [row.source_name,row.months,row.monthly] if row.available else row.reason)
 	_plots.reset_size()
 	var dims := _plots.size
 	var pos := _expeditions.global_position
@@ -133,7 +132,7 @@ func refresh(province: Dictionary) -> void:
 		hide()
 		return
 	var district:=str(province.get("id",""))
-	var is_site: bool=province.get("region_pack","") in ["frontier","southern"] and province.get("owner","")=="Neutral"
+	var is_site: bool=host.state.get("frontier_expeditions",[]).any(func(job: Dictionary) -> bool: return job.get("province","")==district)
 	var loss:=int(province.get("storm_damage",0))
 	visible=is_site or loss>0
 	_warning.visible=loss>0
@@ -162,34 +161,28 @@ func refresh(province: Dictionary) -> void:
 	var row: Dictionary=answer.quote
 	_decline=false
 	_target=district
-	_cancel=row.active
-	var usable: bool=row.available or row.active
-	_progress.visible=row.active
-	_sign.disabled=not usable
-	_sign.visible=not row.source.is_empty()
+	if not row.get("active",false):
+		_target=""
+		_stamp.clear()
+		hide()
+		return
+	_progress.show()
+	_sign.disabled=false
 	_result.add_theme_color_override("font_color",Color("#89381e") if not row.reason.is_empty() else Color("#27542e"))
-	_sign.tooltip_text="Withdraw the expedition. Paid expenses and growth stay in place." if row.active else "Supply a permanent settlement. The existing community keeps its population, faith and culture. Establish a core separately."
-	if row.active:
-		_terms.text="%s   ·   %s from %s\n%d of %d months   ·   %.2f gold/month   ·   +%d residents" % ["Paused" if row.paused else "Expedition",row.via.capitalize(),row.source_name,row.progress,row.months,row.monthly,row.growth]
-		_progress.max_value=row.months
-		_progress.value=row.progress
-		_sign.text="Withdraw expedition"
-		_result.text=row.reason if row.paused else "Local compact in %d paid months." % row.remaining
-	else:
-		_terms.text="Local compact   ·   %d residents" % row.population
-		if not row.source.is_empty():
-			_terms.text+="\n%s via %s   ·   %d months\n%.2f gold/month   ·   +%d residents/month" % [row.via.capitalize(),row.source_name,row.months,row.monthly,row.growth]
-		_sign.text="Colonize   ·   %.2f gold upfront" % row.cost
-		_result.text=row.reason if not row.available else "Total %.2f gold. A core requires a separate project." % (row.cost+row.months*row.monthly)
-		if not usable:_sign.tooltip_text=row.reason
+	_sign.tooltip_text="Withdraw the expedition. Paid expenses and growth stay in place."
+	_terms.text="%s   ·   %s from %s\n%d of %d months   ·   %.2f gold/month   ·   +%d residents" % ["Paused" if row.paused else "Expedition",row.via.capitalize(),row.source_name,row.progress,row.months,row.monthly,row.growth]
+	_progress.max_value=row.months
+	_progress.value=row.progress
+	_sign.text="Withdraw expedition"
+	_result.text=row.reason if row.paused else "Local compact in %d paid months." % row.remaining
 
 func _commit() -> void:
 	if _target.is_empty() or _target!=host.selected_province:return
-	if _cancel and not _decline:
+	if not _decline:
 		_decline=true
 		_sign.text="Confirm withdrawal"
 		return
 	_sign.disabled=true
 	_stamp.clear()
-	await host._act("settlement_cancel" if _cancel else "settlement_start",{"province":_target})
+	await host._act("settlement_cancel",{"province":_target})
 	if not host.selected_province.is_empty(): host._render_inspection(host.selected_province)

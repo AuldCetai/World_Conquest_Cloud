@@ -60,6 +60,9 @@ inline void growth_reserves(json& w,int month,const json& economy_config){
   c["manpower_capacity"]=int(num(c,"manpower_capacity"))-before+manpower::population_capacity(p,c);refresh_social_status(p);report["manpower_month"]=month;report["gross_natural"]=report["natural"];report["natural"]=int(num(report,"natural"))-gain;report["manpower_diverted"]=gain;p["jp_population"]=report;if(province_ram::packed(p))province_ram::pack_report(p["jp_population"]);
  }
 }
+#include "ming_council.inc.hpp"
+#include "ming_reserves.inc.hpp"
+
 // Read-only projection, requested by the court UI; ordinary snapshots retain the
 // last settlement and do not scan provinces. The monthly settlement uses this
 // same calculation, so opening a tooltip cannot consume tributary growth.
@@ -69,7 +72,18 @@ inline json mandate_projection(const json& w){
  double authority=0;int count=0;for(const auto& p:obj(w,"provinces"))if(text(p,"owner")==holder&&state_finance::land(p)){authority+=num(p,"authority");++count;}
  json parts={{"Legitimate emperor",legitimacy>=75?.25+(legitimacy-75)*.01:-.25},{"Effective provincial Authority",count&&authority/count>=60?(authority/count-50)*.01:0.},{"Loyal tributaries",0.},{"Growing tributaries",0.}};
  for(const auto& [tag,s]:obj(obj(w,"nation"),"subjects").items())if(text(s,"overlord")==holder&&text(s,"kind")=="tributary"){
-  const auto& subject=obj(obj(w,"countries"),tag);if(military_detail::opinion(w,tag,holder)>=50)parts["Loyal tributaries"]=num(parts,"Loyal tributaries")+.05;
+  const auto& subject=obj(obj(w,"countries"),tag);
+  if(commissions::internal(w,tag)){
+   if(num(subject,"governed_territories")<=0)continue;
+   const double pressure=num(military_detail::subject_liberty(w,tag),"value");
+   const auto& seat=obj(obj(w,"provinces"),text(subject,"capital"));
+   const bool challenged=pressure>50. || (!seat.empty() && military_detail::controller(seat)!=tag);
+   const char* cause=challenged?"Withholding or occupied districts":"Provincial cooperation";
+   parts[cause]=num(parts,cause)+(challenged?-.035:pressure<=35?.035:.015);
+   if(commissions::crisis(w,tag))parts["Jingnan succession struggle"]=-.15;
+   continue;
+  }
+  if(military_detail::opinion(w,tag,holder)>=50)parts["Loyal tributaries"]=num(parts,"Loyal tributaries")+.05;
   const int size=int(num(subject,"governed_territories")),old=int(num(obj(m,"tributary_provinces"),tag,size));if(size>old)parts["Growing tributaries"]=num(parts,"Growing tributaries")+.1*(size-old);
  }
  int lost_wall=0;std::set<std::string> keys;
@@ -85,6 +99,7 @@ inline json mandate_projection(const json& w){
 inline void month(json& w,int month){
  auto& m=w["mandate_state"];if(!m.is_object()||num(m,"last_month",-1)>=month)return;m["last_month"]=month;const auto holder=text(m,"holder");
  if(num(obj(obj(w,"countries"),holder),"governed_territories")<=0)return;
+ const military_detail::MilitaryPlanningIndex command_index(w);
  const auto projection=mandate_projection(w);
  for(const auto key:{"monthly_gain","breakdown","unheld_wall_keys"})m[key]=projection[key];
  m["value"]=std::clamp(num(m,"value")+num(projection,"monthly_gain"),0.,100.);
@@ -92,12 +107,9 @@ inline void month(json& w,int month){
 }
 inline json mandate_view(const json& w,const std::string& tag){if(!mandate_effects::access(w,tag))return json::object();auto v=ming::mandate(w);if(v.empty())return v;const auto& m=obj(w,"mandate_state");v["mandate"]=num(m,"value");v["effects"]=mandate_effects::view(w,text(m,"holder"));v["reforms"]=num(m,"reforms");v["monthly_gain"]=num(m,"monthly_gain");v["breakdown"]=obj(m,"breakdown");v["unheld_wall_keys"]=num(m,"unheld_wall_keys");v["tributaries"]=json::array();for(const auto& [who,s]:obj(obj(w,"nation"),"subjects").items())if(text(s,"overlord")==text(m,"holder")&&text(s,"kind")=="tributary")v["tributaries"].push_back(who);v["reform_options"]=rules(w).value("reforms",json::array());v["can_reform"]=text(m,"holder")==tag&&num(m,"value")>=75&&num(m,"reforms")<7;return v;}
 inline json reform(json& w,const std::string& tag,int tier){auto& m=w["mandate_state"];if(text(m,"holder")!=tag||tier!=int(num(m,"reforms"))+1||tier<1||tier>7||num(m,"value")<75)return systems::result(false,"Only the Emperor may enact the next reform, for 75 Mandate.");m["value"]=num(m,"value")-75;m["reforms"]=tier;
- if(tier==7){std::set<std::string> integrate;for(const auto& [who,s]:obj(obj(w,"nation"),"subjects").items())if(text(s,"overlord")==tag&&ming::realm(w,who))integrate.insert(who);
-  for(auto& p:w["provinces"])if(integrate.count(text(p,"owner"))){const auto old=text(p,"owner");p["owner"]=tag;if(text(p,"controller")==old)p["controller"]=tag;p["cores"][tag]={{"since_day",w["day"]},{"expires_day",nullptr}};}
-  for(auto& a:w["military"]["armies"])if(integrate.count(text(a,"owner")))a["owner"]=tag;
-  for(const auto& who:integrate)w["nation"]["subjects"].erase(who);military_reconcile_capitals(w);
- }
+ // Final reform harmonises the registers. Local governments retain
+ // their lands and forces. The law bonus and liberty effect are live.
  country_law_effects(w,tag);systems::refresh_religion(w);return systems::result(true,"Imperial reform enacted.");}
-inline void ai(json& w,const std::string& tag){if(tag==text(w,"player_tag"))return;if(text(obj(w,"mandate_state"),"holder")==tag&&num(obj(w,"mandate_state"),"value")>=85)reform(w,tag,int(num(obj(w,"mandate_state"),"reforms"))+1);
+inline void ai(json& w,const std::string& tag){if(tag==text(w,"player_tag"))return;reserve_ai(w,tag);commission_ai(w,tag);if(text(obj(w,"mandate_state"),"holder")==tag&&num(obj(w,"mandate_state"),"value")>=85)reform(w,tag,int(num(obj(w,"mandate_state"),"reforms"))+1);
  if(text(obj(w["countries"][tag],"reforms"),"1")!="fishing_mechanism")return;for(const auto& [id,p]:obj(w,"provinces").items())if(p.value("water",false)&&fishing_block(w,tag,id).empty()){fish(w,tag,id);break;}}
 }

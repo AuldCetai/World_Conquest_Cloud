@@ -86,6 +86,7 @@ var _groves: Node2D
 var _merchant_seas: Node2D
 var _terra_incognita: MeshInstance2D
 var _islands: MeshInstance2D
+var _ice_label: Node2D
 var _island_hydro: Node2D
 var _shore: Node2D
 var _ocean_life: Node2D
@@ -306,6 +307,7 @@ func _begin_scenario(candidate: MapData) -> void:
 	_merchant_seas = null
 	_terra_incognita = null
 	_islands = null
+	_ice_label = null
 	_island_hydro = null
 	_shore = null
 	_ocean_life = null
@@ -507,6 +509,8 @@ func _begin_scenario(candidate: MapData) -> void:
 						piece.material = parent.material
 						parent.add_child(piece)
 					cursor += span
+			_ice_label = preload("res://map/penguinland.gd").new()
+			_islands.add_child(_ice_label)
 			_island_hydro.configure(data)
 			_shore.configure(_terra_incognita)
 			_ocean_life.configure(data)
@@ -550,6 +554,7 @@ func _set_passage_view(mode: String) -> void:
 	if _islands != null:
 		var region_view := Rect2(-offset/zoom,size/zoom)
 		_islands.update_camera(region_view,zoom)
+		_ice_label.set_chart(region_view,zoom)
 		_island_hydro.update_camera(region_view,zoom)
 		_shore.set_camera(region_view,zoom,mode,visual_effects_enabled)
 		_ocean_life.set_motion_enabled(visual_effects_enabled and show_locations and mode in _shore.NATURAL)
@@ -915,7 +920,14 @@ func apply_state(state: Dictionary) -> void:
 			overlay_layer.rebuild_country_centers()
 	if visibility_changed:
 		fog_layer.queue_redraw()
-	_apply_scenery(state,visibility_changed,owners_changed and not local,development_changed)
+	var roads_changed: bool = _japan and data.update_road_settlements(state, transfers, owners_changed)
+	if roads_changed and _frontier_trade != null: _frontier_trade.refresh_settlements()
+	var traffic_changed := false
+	if _merchant_seas != null and state.has("historic_lanes") and data.historic_lanes != state.historic_lanes:
+		data.historic_lanes = state.historic_lanes if framed else state.historic_lanes.duplicate()
+		traffic_changed = true
+	_apply_scenery(state,visibility_changed or roads_changed,owners_changed and not local,development_changed)
+	if traffic_changed: _merchant_seas.refresh(data,harbor_layer.levels,true)
 	if _japan and _preview.visible:
 		if visibility_changed or not changed.is_empty() or training_changed or projects_changed:
 			_preview.show_at(_preview._id, _preview._point)

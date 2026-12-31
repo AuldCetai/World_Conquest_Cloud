@@ -52,3 +52,7 @@ data/regions/frontier/road_joins.json -text whitespace=cr-at-eol
 
 # Shared drawing-cache checksums must survive checkout unchanged.
 data/regions/shared_borders_*.bin.z binary
+
+# Province and bridge bindings are indexed by their exact source checksums.
+map/road_settlements.bin binary
+data/scenarios/japan_1400/bridges.json -text whitespace=cr-at-eol

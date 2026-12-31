@@ -1,6 +1,6 @@
 extends Node2D
 var motion_enabled := true
-## Decorative shipping under the campaign fog. All routes, courses and
+## Merchant traffic under the campaign fog. All routes, courses and
 ## sailing times are baked offline. There is no per-frame CPU simulation.
 const ART = preload("res://map/merchant_art.gd")
 const DETAIL = preload("res://map/japan_closeup.gd")
@@ -15,9 +15,11 @@ var ribbons: MeshInstance2D
 var _status: Image
 var _available: ImageTexture
 var _last_ports: Dictionary = {}
+var _last_lanes: Dictionary = {}
 var _mode := ""
 var _zoom := -1.
 var open_routes := 0
+var trading_routes := 0
 
 func setup(data) -> void:
 	name = "MerchantSeaways"
@@ -115,6 +117,9 @@ func _convoys(bounds: AABB) -> MultiMesh:
 				# Visiting hulls share the same lanes on inter-regional legs.
 				if route.id=="hakata" and direction==1: kind = 0
 				if route.id=="kume" and direction==1: kind = 2
+				# Reserve alternating berths for laden carriers on longer runs.
+				# The shader admits them only while merchants use this pair.
+				if boat % 2 == 1 and not str(route.get("pair","")).is_empty(): kind += 4
 				sailings.append(Color(row,pos,kind,route.laps[direction]))
 	var ships := MultiMesh.new()
 	ships.transform_format = MultiMesh.TRANSFORM_2D
@@ -156,7 +161,10 @@ func _rig() -> ArrayMesh:
 	return result
 
 func refresh(data, levels: Dictionary, sight: bool) -> void:
-	if not _available or (not sight and levels==_last_ports): return
+	if not _available: return
+	var lanes: Dictionary = data.historic_lanes if "historic_lanes" in data else {}
+	if not sight and levels==_last_ports and lanes==_last_lanes: return
+	_last_lanes = lanes.duplicate()
 	_last_ports = levels.duplicate()
 	var all_seen := true
 	for i in range(1,seas.size()):
@@ -166,13 +174,22 @@ func refresh(data, levels: Dictionary, sight: bool) -> void:
 	# Open ocean outside the surveyed sea cells requires a revealed chart.
 	_status.set_pixel(0,0,Color.WHITE if all_seen else Color.BLACK)
 	open_routes = 0
+	trading_routes = 0
 	for i in routes.size():
 		var connected := true
 		for endpoint: String in [routes[i]["from"],routes[i].to]:
 			if endpoint in ["west","china"]: continue
 			if not levels.has(endpoint): connected = false
-		_status.set_pixel(i,1,Color.WHITE if connected else Color.BLACK)
-		if connected: open_routes += 1
+		# Coastal traffic within one market keeps sailing between visible
+		# ports. Inter-market services also need an open native link.
+		var pair := str(routes[i].get("pair",""))
+		var state := 1 if pair.is_empty() else int(lanes.get(pair,0))
+		var a := str(routes[i]["from"])
+		var b := str(routes[i].to)
+		if not connected or lanes.has("!" + (a+"|"+b if a<b else b+"|"+a)): state = 0
+		_status.set_pixel(i,1,Color(1.0 if state >= 2 else (0.625 if state == 1 else 0.0),0,0))
+		if state > 0: open_routes += 1
+		if state >= 2: trading_routes += 1
 	_available.update(_status)
 	visible = open_routes>0
 

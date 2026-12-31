@@ -240,7 +240,12 @@ public:
         if(command=="character")return modifier_view::person(state,in.value("person",std::string{}));
         if(command=="modifiers")return {{"ok",true},{"modifiers",modifier_view::rows(state,in.value("scope",std::string("country")),in.value("id",player))}};
         if(command=="fishing_expedition")return record(expansion::fish(state,player,id));
-        if(command=="mandate_status"){auto v=expansion::mandate_view(state,player);if(!v.empty()){const auto projection=expansion::mandate_projection(state);for(const auto key:{"monthly_gain","breakdown","unheld_wall_keys"})v[key]=projection[key];}return {{"ok",true},{"mandate",v}};}
+        if(command=="imperial_call")return record(expansion::imperial_call(state,player,in.value("type","")));
+        if(command=="ming_commission")return record(expansion::commission(state,player,in.value("country",""),in.value("order","")));
+        if(command=="mandate_status"){auto v=expansion::mandate_view(state,player);if(!v.empty()){
+            const military_detail::MilitaryPlanningIndex command_index(state);
+            v["reserves"]=expansion::imperial_reserves(state,player);
+            v["provincial_book"]=expansion::provincial_book(state,player);const auto projection=expansion::mandate_projection(state);for(const auto key:{"monthly_gain","breakdown","unheld_wall_keys"})v[key]=projection[key];}return {{"ok",true},{"mandate",v}};}
         if(command=="mandate_reform")return record(expansion::reform(state,player,in.value("tier",0)),true);
         if(command=="imperial_court")return jp_service::court_view(state,player);
         if(command=="imperial_order")return record(jp_service::court_order(state,player,in.value("action",std::string{})),true);
@@ -593,19 +598,44 @@ private:
             std::map<std::string,int> holdings;
             for(const auto& p:incoming.at("provinces"))if(military_detail::national_land(p))++holdings[province_owner(p)];
             const auto shogun=jp_shogunate::holder(incoming);
+            // The Nanjing guard is backed by training sites in the five
+            // largest other directly administered towns. Their upkeep and
+            // loss on occupation use the regular provincial building ledger.
+            if(ming::realm(incoming,ming::throne) && holdings[ming::throne]>=50){
+                std::vector<std::pair<int,std::string>> towns;
+                const auto seat=military_detail::capital(incoming,ming::throne);
+                for(const auto& [id,p]:incoming.at("provinces").items())
+                    if(id!=seat && province_owner(p)==ming::throne && military_detail::national_land(p)
+                        && military_detail::number(p,"urban")>0)
+                        towns.emplace_back(-military_detail::number(p,"urban"),id);
+                std::sort(towns.begin(),towns.end());
+                for(size_t i=0;i<std::min<size_t>(towns.size(),5);++i){
+                    auto& town=incoming["provinces"][towns[i].second];
+                    if(military_detail::level(town,"Barracks")>0)continue;
+                    town["buildings"]["Barracks"]=1;
+                    town["building_order"].push_back("Barracks");
+                }
+            }
             for(const auto& [tag,c]:incoming.at("countries").items()) {
                 if(military_detail::neutral(tag))continue;
                 const auto site=military_detail::capital(incoming,tag);
                 if(site.empty())continue;
                 auto& p=incoming["provinces"][site];
-                const int size=jp_shogunate::opening_regiments(holdings[tag],tag==shogun);
+                const bool district=ming::member(c) && holdings[tag]>=50;
+                const int size=district?commissions::companies(tag):jp_shogunate::opening_regiments(holdings[tag],tag==shogun);
                 opening_regiments[tag]=size;
                 const int current=military_detail::level(p,"Barracks");
-                const int needed=tag==shogun ? 1 : std::max(1,size-2);
+                const int needed=district ? 3 : tag==shogun ? 1 : std::max(1,size-2);
                 if(current>=needed)continue;
                 p["buildings"]["Barracks"]=needed;
                 if(!current)p["building_order"].push_back("Barracks");
             }
+        }
+        // Respect altered starts in the editor even if they have fewer posts.
+        if(ming::realm(incoming,ming::throne)){
+            const military_detail::CapitalScope districts(incoming);
+            for(auto& [tag,n]:opening_regiments)if(ming::realm(incoming,tag))
+                n=std::min(n,std::max(1,military_detail::force_capacity(incoming,tag)/200-1));
         }
         military_initialize(incoming,&opening_regiments);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
@@ -1030,11 +1060,7 @@ private:
                     jp_service::court_ai(state,tag);
                     jp_service::ai(state,tag);
                 }
-                const auto reforms=economy_detail::object(state,"mandate_state").value("reforms",0);
                 expansion::ai(state,tag);
-                // The last imperial reform absorbs subject lands here.
-                if(reforms==6 && economy_detail::object(state,"mandate_state").value("reforms",0)==7)
-                    ownership=ProvinceOwners(provinces);
                 if(ownership.owned(tag).empty())continue;
                 const ContactScope contacts(state,ownership.entries());
                 ai_country_month(state,nation_rules,content_rules,economy_rules,tag,month,&ownership.owned(tag));country_ai_laws(state,tag);country_ai_reforms(state,tag);state_finance::ai(state,tag,0);people::ai(state,tag);actors::ai(state,content_rules,tag);mobilization::ai(state,tag,&ownership.owned(tag),economy_rules);
@@ -1108,7 +1134,13 @@ private:
             state["nation"]["rebellions"][province]["army_id"] = army;
             log("Rebellion in " + province + ".");
         }
-        actors::daily(state);
+        if(actors::daily(state,economy_rules)){
+            accounts_={};
+            sight_inputs_.clear();
+            systems::refresh_religion(state);
+            state_finance::refresh_if_needed(state);
+            economy_refresh_trade_route_usage(state,economy_rules,true,live_accounts());
+        }
         country_annual_reforms(state);
         national_ideas::daily(state);
         if(state.at("date").at("day")==1)army_supplies::monthly(state,economy_rules);
@@ -1234,7 +1266,7 @@ private:
             result["province"]["weather_effects"]=province_ram::weather_view(p);
         }
         if(frontier_goods::land(p)&&economy_detail::owner(p)=="Neutral")result["colonization_goods"]=frontier_goods::chances(state,p);
-        result["colonize"]={{"reason",actors::block(state,player,"colonize",id)},{"available",systems::num(systems::obj(systems::obj(state["countries"][player],"agent_summary"),"adventurer"),"available")>0}};
+        result["colonize"]=settlers::quote(state,player,id);
         result["fishing"]={{"reason",expansion::fishing_block(state,player,id)},{"active",systems::obj(systems::obj(state,"fishing_expeditions"),player)}};
         result["project_actions"]={{"core",nation_project_availability(state,nation_rules,player,id,"core",state.at("day"))},
                                    {"claim",nation_project_availability(state,nation_rules,player,id,"claim",state.at("day"))}};
@@ -1328,7 +1360,7 @@ private:
                 result[id] = level >= 5 ? "#1d4ed8" : level >= 3 ? "#60a5fa" : level >= 1 ? "#fbbf24" : "#9ca3af";
             } else if (mode == "Roads") {
                 const int grade=japan_roads::level(p);
-                result[id]=grade==2?"#a568d5":grade==1?"#e1ac36":japan_roads::paved(p)?"#63b5ce":"#977550";
+                result[id]=!japan_roads::connected(state,p)?"#596579":grade==2?"#a568d5":grade==1?"#e1ac36":japan_roads::paved(p)?"#63b5ce":"#977550";
             } else if (mode == "Authority") {
                 const double a=p.value("authority",0.);result[id]=a>=80?"#15803d":a>=60?"#65a30d":a>=40?"#eab308":a>=20?"#f97316":"#b91c1c";
             } else if (mode == "Unrest") {

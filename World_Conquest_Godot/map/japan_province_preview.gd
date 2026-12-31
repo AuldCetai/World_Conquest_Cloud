@@ -146,13 +146,15 @@ func refresh() -> void:
 			sites.append(title)
 	if p.has("ming_wall"):
 		var wall: Dictionary = p.ming_wall
-		var rank := int(wall.strength)+int(wall.gate)
-		sites.append("Great Wall   ·   "+str(wall.name)+("   ·   Gate" if wall.gate else ""))
+		var rank:=int(map._ming_heritage.wall_ratings.get(_id,-1)) if map._ming_heritage!=null else -1
+		sites.append("Northern frontier   ·   "+str(wall.name)+("   ·   Gate" if wall.gate else ""))
 		if sight==2:
-			if tag!=controller or not map.forts.completed.has(_id):
-				sites.append("No wall bonus   ·   Occupied or missing fort")
+			if rank<0:
+				sites.append("Inactive post   ·   Requires an intact, guarded Fort under local control")
+			elif rank==0:
+				sites.append("Beacon post   ·   No extended wall defenses")
 			else:
-				sites.append("Intact defense   −%d%% losses   ·   −%d%% siege speed" % [rank*3,rank*10])
+				sites.append("Frontier defense   −%d%% losses   ·   −%d%% siege speed" % [rank*3,rank*10])
 				sites.append("Siege defense halved without supply")
 				sites.append("Sabotage disables the wall bonus")
 		for marker: Dictionary in map.overlay_layer.tactical_records:

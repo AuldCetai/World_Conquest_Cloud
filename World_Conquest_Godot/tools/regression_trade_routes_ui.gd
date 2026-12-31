@@ -60,7 +60,11 @@ func verify() -> void:
 	check(trade._picker.item_count == 2,"all editable source centres listed")
 	check(trade._selected == "alpha","current route initially selected")
 	check(trade._pool.text.contains("2 / 2") and trade._pool.text.contains("0 free"),"shared pool includes tasks and routes")
-	check(trade._pool.tooltip_text.contains("170000") and trade._pool.tooltip_text.contains("300000"),"population and next threshold use native summary")
+	check(trade._pool.tooltip_text.contains("Population grants no extra merchants") and not trade._pool.tooltip_text.contains("300000"),"Merchant slots use the Agent Corps rules")
+	var voyage := row("malacca",10.0)
+	voyage.merge({"historic_name":"Strait passage","historic_status":"Open","historic_ports":"Port A to Port B","historic_freight_pct":8.0,"historic_risk_pct":3.0})
+	var voyage_tip: String=View.potential_tooltip(voyage)
+	check(voyage_tip.contains("Strait passage") and voyage_tip.contains("Port A to Port B") and voyage_tip.contains("8%") and voyage_tip.contains("3.0%"),"Voyage includes ports and discounts in its forecast")
 	var inactive_tip: String = trade._row_buttons.beta.tooltip_text
 	check(inactive_tip.contains("+25.00") and inactive_tip.contains("+100.00"),"inactive hover distinguishes player share from node profit")
 	check(inactive_tip.contains("3.00%") and inactive_tip.contains("10.00 / 20.00"),"inactive hover includes live paved-road bonus and extent")

@@ -9,14 +9,16 @@ uniform bool motion_enabled = true;
 uniform float clock_override = -1.;
 varying vec2 location;
 varying float strength;
+varying float laden;
 void vertex() {
 	location = VERTEX;
 	float open = texelFetch(available,ivec2(int(round(COLOR.b*255.)),1),0).r;
 	float seen = texelFetch(available,ivec2(int(round(COLOR.g*sea_divisor)),0),0).r;
-	strength = COLOR.r*open*seen;
+	laden = step(.85,open);
+	strength = COLOR.r*step(.5,open)*seen;
 }
 void fragment() {
-	float hour = (clock_override < 0. ? (motion_enabled ? TIME : 0.) : clock_override)/3600.;
+	float hour = motion_enabled ? (clock_override < 0. ? TIME : clock_override)/3600. : 0.;
 	float near = smoothstep(.5,4.,view_zoom);
 	vec2 ripple = texture(pattern, location/66. - vec2(5.,-2.)*hour).rg-.5;
 	float d = abs(UV.y + (.16-.16*chart)*ripple.g);
@@ -36,10 +38,11 @@ void fragment() {
 		float border = (1.-smoothstep(.0,stroke+width,rim))*min(1.,.18/width);
 		float dash = smoothstep(.44,.99,.5+.5*cos(t*TAU/79.));
 		float running = (1.-smoothstep(.0,.028+width,abs(d-.32+.05*ripple.g)))*dash;
-		float gold = .78*border + .36*running + .09*band;
-		float fill = band*(.36+.14*pearl);
+		float gold = mix(.36,.93,laden)*border + mix(.22,.74,laden)*running + .065*band;
+		float fill = band*(mix(.24,.54,laden)+.14*pearl);
 		opacity = fill+gold*(1.-fill);
-		tint = mix(vec3(.073,.60,.67),vec3(1.,.83,.47),gold/max(.001,opacity));
+		vec3 edge = mix(vec3(.68,.94,.92),vec3(1.,.82,.38),laden);
+		tint = mix(vec3(.064,.51,.61),edge,gold/max(.001,opacity));
 	}
 	COLOR = vec4(tint,opacity*strength);
 }

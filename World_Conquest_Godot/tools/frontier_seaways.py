@@ -5,7 +5,10 @@ All navigation, fog-cell lookup and safety audits happen off line.
 """
 import argparse
 import base64
+import hashlib
 import json
+import struct
+import zlib
 from pathlib import Path
 import tempfile
 
@@ -15,61 +18,64 @@ from scipy.interpolate import CubicSpline
 
 import merchant_seaways as sea
 import merchant_fleet as fleet
-from ming_survey import project, unproject
+from ming_survey import project
 from prepare_japan_harbors import port_bounds
 
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'data/regions/frontier/merchant_fleet.bin'
+PASSAGE_INDEX = OUT.with_name('merchant_passages.json')
 
 
 class Chart(sea.Pilot):
     def __init__(self, data, world):
-        # Rebuild hazards with today's full coastline. The original Korean
-        # chart treats all of Ming as shrouded and has no Russian islands.
+        # The WKB chart preserves island holes inside the large ocean cells.
+        # The simplified render rings cannot be used for pilotage.
         base = data / 'scenarios/japan_1400'
-        self.ids, self.piers, self.cells = [], {}, {}
-        land, sea_cells = [], []
-        provinces = world['provinces']
+        catalog = data / 'regions/seaways/water_geometry.json.z'
+        water = json.loads(zlib.decompress(catalog.read_bytes()))
+        assert set(water) == {k for k,p in world['provinces'].items() if p['water']}
+        self.ids = list(water)
+        self.cells = geo.from_wkb(list(water.values()))
+        self.seas = geo.STRtree(self.cells)
+        geo.prepare(self.cells)
+        self.ocean = geo.union_all(self.cells,grid_size=.0001)
+        geo.prepare(self.ocean)
         harbors = sea.read(base/'harbors.json')['harbors']
         tracks = [(base/'fishing_routes.bin').read_bytes()[40:]]
-        for layer in [None, *world['region_modules']]:
-            path = data.parent / layer['geometry'].removeprefix('res://') if layer else base/'polygons.json'
-            chart = sea.read(path)
-            if layer:
-                harbors.extend(chart.get('harbors', []))
-                tracks.extend(base64.b64decode(b) for b in chart.get('fishing_tracks', {}).values())
-            for pid, rings in chart['polygons'].items():
-                for ring in rings:
-                    if len(ring) < 3:
-                        continue
-                    part = geo.Polygon(ring).buffer(0)
-                    if provinces[pid]['water']:
-                        self.ids.append(pid)
-                        sea_cells.append(part)
-                    else:
-                        land.append(part)
-        self.seas = geo.STRtree(sea_cells)
+        for layer in world['region_modules']:
+            if layer['id'] in ('seaways','bluewater'):
+                continue
+            chart = sea.read(data.parent / layer['geometry'].removeprefix('res://'))
+            harbors.extend(chart.get('harbors', []))
+            tracks.extend(base64.b64decode(b) for b in chart.get('fishing_tracks', {}).values())
+        self.piers = {p['province']:p['point'] for p in harbors}
         opening = sea.read(data/'content/trade_type_1.json')['japan_opening_harbors']
-        for pier in harbors:
-            pid = pier['province']
-            if opening.get(pid) or provinces[pid]['buildings'].get('Harbor'):
-                self.piers[pid] = pier['point']
-                self.cells[pid] = provinces[pid].get('sea_id')
-            land.append(port_bounds(pier)[0])
+        self.opening = {k for k in self.piers if opening.get(k) or world['provinces'][k]['buildings'].get('Harbor')}
+        hazards = [port_bounds(pier)[0] for pier in harbors]
         for track in np.frombuffer(b''.join(tracks), '<f4').reshape(-1,97,2):
-            land.append(geo.Polygon(track[:-1]).buffer(1.7,quad_segs=3))
-        unknown = sea.read(data/'regions/frontier/unknown_lands.json')
-        # Use the same triangles as the visible silhouette. This preserves holes.
-        triangles = np.asarray(unknown['triangles']).reshape(-1,3,2)
-        land.extend(geo.polygons(triangles))
-        self.land = geo.union_all(land)
-        geo.prepare(self.land)
-        reefs = []
-        for ring in geo.get_rings(geo.get_parts(self.land)):
+            hazards.append(geo.Polygon(track[:-1]).buffer(1.7,quad_segs=3))
+        self.hazards = geo.STRtree(hazards)
+        reefs = list(hazards)
+        for ring in geo.get_rings(geo.get_parts(self.ocean)):
             points = geo.get_coordinates(ring)
             reefs.extend(geo.LineString(points[i:i+48]) for i in range(0,len(points)-1,47))
         self.reefs = geo.STRtree(reefs)
+
+    def sea_zones(self, xy, station):
+        # The two tracks can straddle a zone boundary. Assign visibility
+        # on the actual GPU positions after the lateral offsets are baked.
+        return [[0.,'']]
+
+    def assign(self, points):
+        cells = np.full(len(points),-1,dtype=np.int32)
+        for start in range(0,len(points),20000):
+            xy = points[start:start+20000]
+            i, j = self.seas.query(geo.points(xy))
+            valid = geo.intersects_xy(self.cells[j],*xy[i].T)
+            cells[start+i[valid]] = j[valid]
+        assert cells.min()>=0, ('Shipping sample outside water',points[cells<0][:3])
+        return cells
 
     def smooth(self, name, guides):
         if name in {v[0] for v in sea.VOYAGES}:
@@ -83,17 +89,6 @@ class Chart(sea.Pilot):
         distance = fleet.cumulative(np.linalg.norm(np.diff(spline(u),axis=0),axis=1))
         d = np.linspace(0,distance[-1],1+int(np.ceil(distance[-1]/2.3)))
         return spline(np.interp(d,distance,u)).round(4)
-
-    def voyage(self, args):
-        row = self.route(*args)
-        # Uncharted areas remain subject to the all-seas guard. Frontier
-        # harbors share the outer-water visibility cell in this campaign.
-        if args[0] not in {v[0] for v in sea.VOYAGES}:
-            cell = self.cells.get(row['from']) or self.cells.get(row['to'])
-            for zone in row['sea_zones']:
-                if not zone[1]:
-                    zone[1] = cell
-        return row
 
 
 # Geographic navigation marks in east longitude, north latitude. The four
@@ -150,6 +145,43 @@ VOYAGES = [
 
 
 
+# Coastal pilot stations, in longitude and latitude. Riverine centres use a
+# harbour in their own market. Turns, hulls and sight cells are audited below.
+PASSAGES = [
+    ('zhejiang',3988,2872,2,[(122.05,29.52),(122.14,29.29),(122.03,28.86),(121.82,28.33)]),
+    ('min_yue',3360,3716,2,[(118.96,24.65),(118.58,24.16),(117.71,23.5),(116.51,22.61),(115.76,22.54)]),
+    ('champa',5708,7737,3,[(109.69,17.75),(111.05,17.23),(110.55,15.53),(109.79,14.26)]),
+    ('pahang',7743,12633,3,[(109.78,12.11),(109.14,10.45),(107.1,8.35),(105.02,6.42),(103.76,4.24)]),
+    ('khmer_gulf',7773,12515,1,[(104.43,10.04),(103.68,9.78),(102.68,10.77),(101.79,12.21)]),
+    ('siam',12496,11031,2,[(100.73,12.77),(100.53,11.28),(100.65,9.24),(101.23,7.19)]),
+    ('arakan',11970,11017,1,[(91.55,22.29),(91.42,21.6),(91.86,20.72),(92.68,20.14)]),
+    ('irrawaddy',12349,12691,2,[(96.32,16.22),(96.19,14.01),(95.73,11.21),(96.15,8.05),(97.27,5.49)]),
+    ('bengal',11998,12697,3,[(88.68,21.41),(89.29,18.38),(90.73,14.7),(91.45,10.67),(92.58,7.22),(95.13,5.89)]),
+    ('pasai',12691,11030,2,[(97.46,5.39),(98.4,5.29),(99.63,4.42),(100.94,3.04),(101.99,2.1)]),
+    ('karimata',12960,13517,3,[(104.39,1.34),(105.81,1.17),(107.76,-.07),(108.49,-1.47),(109.08,-3.56),(110.58,-5.58),(111.94,-6.57)]),
+    ('sunda',12908,13486,2,[(106.12,-3.76),(106.55,-4.23),(106.89,-5.25),(106.86,-5.91)]),
+    ('clove',13475,13590,3,[(123.39,-4.79),(124.93,-4.19),(125.61,-3.18),(126.2,-2.68),(126.51,-1.74),(126.65,.21),(127.09,.79)]),
+    ('makassar',13405,13325,2,[(119.16,-5.28),(118.29,-4.57),(117.28,-2.72),(116.59,-1.93)]),
+    ('sabah',13002,7434,2,[(118.43,5.94),(118.86,6.52),(119.63,6.84),(120.48,6.59)]),
+    ('natuna',12653,12988,2,[(103.79,3.21),(106.88,4.27),(109.97,4.51),(113.08,5.07),(114.82,5.27)]),
+    ('tenasserim',12373,12548,1,[(97.45,15.77),(97.48,14.62),(97.35,12.98),(97.29,11.95),(98.08,11.08)]),
+    ('kedah',11029,12634,1,[(100.03,5.65),(99.98,5.12),(100.33,4.42),(100.63,3.68)]),
+    ('patani',11031,12625,1,[(101.43,7.14),(102.18,6.85),(103.18,6.16),(103.62,4.79)]),
+    ('riau',11030,12664,1,[(102.25,2.01),(102.58,1.83),(102.84,1.62)]),
+    ('gulf_of_martaban',12349,12301,1,[(96.47,16.33),(96.78,16.34),(96.95,16.59),(97.03,16.89)]),
+    ('banda',13590,13621,2,[(127.14,.6),(126.89,-1.01),(127.52,-2.11),(130.12,-2.45),(131.49,-3.3),(130.26,-4.41)]),
+    ('madura',13481,13405,2,[(113.58,-6.69),(115.54,-6.14),(117.29,-6.12),(119.12,-5.62)]),
+    ('flores',13405,13475,2,[(119.16,-5.79),(120.11,-6.68),(121.89,-6.67),(123.17,-5.88),(123.38,-5.08)]),
+    ('java_sea',13486,13516,1,[(107.04,-5.83),(108.73,-5.81),(110.35,-5.95),(111.41,-6.56)]),
+    ('hainan_east',1356,1176,1,[(111.23,19.74),(111.27,19.44),(110.99,18.86),(110.71,18.62)]),
+    ('ningbo',1580,3988,2,[(122.03,31.12),(122.83,30.68),(122.78,29.94),(122.34,29.51)]),
+    ('fuzhou_coast',3892,1007,2,[(120.88,27.39),(120.91,27.13),(120.66,26.68),(120.06,26.06)]),
+    ('canton',3716,5020,1,[(115.59,22.43),(115.31,22.32),(114.88,22.38),(114.56,22.33)]),
+    ('rakhine',11017,12274,1,[(92.78,19.74),(93.36,18.94),(93.81,17.79),(94.33,17.1)]),
+    ('lamuri',12697,12720,2,[(94.99,5.55),(94.82,5.15),(95.12,4.35),(95.95,3.82),(96.51,3.49)]),
+    ('santubong',13116,12988,1,[(110.48,2.01),(110.83,3.09),(112.91,4.59),(114.66,5.09)]),
+]
+
 # Replace the old horizon placeholders with operating Ming ports. Terminals
 # share open water with the original pilot marks, except the Taiwan Strait
 # which now turns north toward the southern Fujian coast.
@@ -167,10 +199,13 @@ def passages():
             end = 3892
         yield name,start,end,kind,way
     yield from VOYAGES
+    yield from PASSAGES
 
 
 def build(world, chart):
-    rows = [chart.voyage(v) for v in passages()]
+    rows = [chart.route(*v) for v in passages()]
+    for r in rows[len(rows)-len(PASSAGES):]:
+        assert {r['from'],r['to']} <= chart.opening, r['id']
     sea.divide_channels(rows)
     max_turn = 0.
     for row in rows:
@@ -197,17 +232,48 @@ def build(world, chart):
         try:
             fleet.ROOT, fleet.SRC = base, base/'routes.json'
             fleet.SRC.write_text(json.dumps(dict(schema=1,routes=rows)),encoding='utf8')
-            return fleet.compile_fleet()
+            return bind(chart,world,*fleet.compile_fleet())
         finally:
             fleet.ROOT, fleet.SRC = original
 
+
+def bind(chart, world, blob, header):
+    n, ni = header['vertices'], header['indices']
+    payload = bytearray(blob[12+struct.unpack_from('<I',blob,8)[0]:])
+    vertices = np.frombuffer(payload,'<f4',count=2*n).reshape(-1,2)
+    colors = np.frombuffer(payload,'<f4',count=4*n,offset=16*n).reshape(-1,4)
+    tracks = np.frombuffer(payload,'<f4',offset=32*n+4*ni).reshape(-1,4)
+    cells = chart.assign(np.vstack([vertices,tracks[:,:2]]))
+    used, indices = np.unique(cells,return_inverse=True)
+    assert len(used)<256
+    colors[:,1] = (indices[:n]+1)/255.
+    tracks[:,3] = indices[n:]+1+np.modf(tracks[:,3])[0]
+    for route in header['routes']:
+        a,b = (world['provinces'][route[k]]['market'] for k in ('from','to'))
+        assert a in world['market_centres'] and b in world['market_centres']
+        route['pair'] = '|'.join(sorted((a,b))) if a!=b else ''
+    header.update(seas=['']+[chart.ids[i] for i in used],sea_divisor=255,
+                  sha256=hashlib.sha256(payload).hexdigest())
+    meta = json.dumps(header,separators=(',',':'),ensure_ascii=True).encode()
+    return b'WCFLEET1'+struct.pack('<I',len(meta))+meta+payload, header
+
+
+def passage_index(rows,provinces):
+    entries=[]
+    for row in rows:
+        meta={k:row[k] for k in ('id','from','to')}
+        meta['origin']=provinces[meta['from']]['market']
+        meta['destination']=provinces[meta['to']]['market']
+        entries.append(json.dumps(meta, separators=(',',':')))
+    return '[\n  '+',\n  '.join(entries)+'\n]\n'
 
 def check(chart, blob, header):
     n = 2*len(header['routes'])
     samples = np.frombuffer(blob[-n*header['columns']*16:],dtype='<f4').reshape(n,header['columns'],4)
     lines = geo.linestrings(samples[:,:,:2])
     assert geo.is_simple(lines).all()
-    assert not geo.intersects(chart.land,lines).any()
+    assert geo.contains(chart.ocean,lines).all()
+    assert chart.hazards.query(lines,predicate='intersects').size==0
     coast = min(chart.widths(row[:,:2]).min() for row in samples)
     passing = min(a.distance(b) for a,b in zip(lines[::2],lines[1::2]))
     # Only neighbouring routes need an exact pairwise distance check.
@@ -231,11 +297,17 @@ def main():
     chart = Chart(ROOT/'data',world)
     blob, header = build(world,chart)
     check(chart,blob,header)
+    index = passage_index(header['routes'],world['provinces']).encode()
     if args.check:
+        if PASSAGE_INDEX.read_bytes()!=index:
+            raise ValueError('Rebuild frontier/merchant_passages.json')
         if OUT.read_bytes()!=blob:
             raise ValueError('Rebuild frontier/merchant_fleet.bin')
     else:
         OUT.write_bytes(blob)
+        PASSAGE_INDEX.write_bytes(index)
+        from scenery_cache_manifest import refresh
+        refresh(ROOT, ('merchant_shipping',))
 
 
 if __name__ == '__main__':

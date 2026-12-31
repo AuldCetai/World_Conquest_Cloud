@@ -224,11 +224,26 @@ inline bool fort(const json& p) {
 }
 // A captured Fort still works as an ordinary fort. The frontier network
 // requires local command, an intact post, and a loyal controlling force.
-inline int ming_wall_rating(const json& w,const json& p) {
+// A negative result means the post cannot serve. Zero denotes a guarded
+// beacon, still visible to its defenders but without an extended wall.
+inline int ming_wall_post(const json& w,const json& p) {
     const auto& wall=object(p,"ming_wall");
     if(wall.empty() || !ming::member(p) || !fort(p) || controller(p)!=province_owner(p) ||
-       neutral(province_owner(p)) || number(p,"agent_fort_weakened_until",-1)>day(w))return 0;
-    return std::clamp(number(wall,"strength",1),1,3)+(wall.value("gate",false)?1:0);
+       neutral(province_owner(p)) || !land(p) || number(p,"urban")+number(p,"rural")<=0 ||
+       number(p,"agent_fort_weakened_until",-1)>day(w))return -1;
+    const auto& guard=object(object(w,"military"),"garrisons");
+    const auto unit=guard.find(str(p,"id"));
+    if(unit!=guard.end() && (str(*unit,"owner",controller(p))!=controller(p) || men(*unit)<=0))return -1;
+    // Yang, Zhang & Li (2024), doi:10.1186/s40494-024-01198-1.
+    // The survey describes the eventual footprint. The first longer works
+    // appeared in the northeast. Sector grades cap the later improvements.
+    const int year=number(object(w,"date"),"year",number(w,"start_year",1400));
+    const int phase=year>=1567?3:year>=1522?2:year>=1465 ||
+                    (year>=1436&&str(wall,"name")=="Liaoxi Watch")?1:0;
+    return std::min(phase,std::clamp(number(wall,"strength",1),1,3))+int(wall.value("gate",false));
+}
+inline int ming_wall_rating(const json& w,const json& p) {
+    return std::max(0,ming_wall_post(w,p));
 }
 inline bool value_economy(const json& w) {return str(w,"economy_mode","trade_type_1")!="legacy";}
 inline int government_manpower(const json& country) {
@@ -971,6 +986,7 @@ inline json subject_liberty(const json& world,const std::string& tag){
         {"Relative income",25.*income(c)/std::max(1.,income(o))},
         {"Relative army strength",30.*strength(world,tag)/std::max(200.,strength(world,lord))},
         {"Relations with overlord",-relation_opinion*.1},{"Tributary autonomy",str(contract,"kind","")=="tributary"?20.:0.}};
+    if(commissions::internal(world,tag))commissions::liberty(world,tag,parts);
     double total=0.;for(const auto& part:parts)total+=part.get<double>();
     return {{"value",std::round(std::clamp(total,0.,100.)*100.)/100.},{"breakdown",parts}};
 }
@@ -1248,6 +1264,11 @@ inline void military_initialize(json& w,const std::map<std::string,int>* opening
                 const int size=opening_regiments && opening_regiments->count(c.key()) ? opening_regiments->at(c.key()) : 3;
                 const auto key=create(w,c.key(),cap,"infantry",size);
                 if(c.key()==shogun)m["armies"][key]["name"]="Shogunal Guard";
+                else if(ming::member(c.value())){
+                    const auto title=str(c.value(),"short_name",c.key());
+                    m["armies"][key]["name"]=c.key()==ming::throne?"Imperial Guard":
+                        c.key()=="JM01"?"Yan Household Guard":title.ends_with(" Guard")?title:title+" Guard";
+                }
             }
         }
         m["initial_armies_seeded"]=true;

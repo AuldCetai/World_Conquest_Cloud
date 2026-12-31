@@ -40,6 +40,12 @@ var uncharted_bounds := Rect2()
 var _uncharted_cells := {}
 var island_batches := PackedInt32Array()
 var visibility: Dictionary = {}
+var road_chart := {}
+var historic_lanes: Dictionary = {}
+var _road_voids := {}
+var _road_ledger := false
+var _road_transfer := false
+var road_epoch := 0
 var _deferred_background := ""
 var background: Texture2D:
 	get:
@@ -126,6 +132,9 @@ func load_files(map_path: String, polygon_path: String, with_background: bool = 
 		if not _append_region(pack, decoration.get(str(pack.get("id","")), {})):
 			errors.append("Invalid region data: " + str(pack.get("id","")))
 			return false
+	if scenario.get("id","") == "japan_1400" and not _read_road_chart():
+		errors.append("Missing or stale land road survey. Run tools/prepare_road_settlements.py.")
+		return false
 	if not _apply_frontier_tracks():
 		errors.append("The frontier tracks do not match the regional road survey.")
 		return false
@@ -486,6 +495,48 @@ func is_water(id: String) -> bool:
 	var province: Dictionary = provinces.get(id, {})
 	return bool(province.get("water", false)) or str(province.get("terrain", "")) in ["Sea Zone", "Ocean"]
 
+# Authored ownership is only a preview. Live roads use the public territorial
+# snapshot and sparse census exceptions. Never infer settlement from the
+# controller, a colony in progress, resources, or a remembered upgrade.
+func _read_road_chart() -> bool:
+	var file := FileAccess.open("res://map/road_settlements.bin",FileAccess.READ)
+	if file == null or file.get_buffer(4).get_string_from_ascii() != "RSET": return false
+	var size := file.get_32()
+	if size < 1 or size > 16000000: return false
+	var raw := file.get_buffer(file.get_length()-8).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+	if raw.size() != size: return false
+	var chart: Variant = JSON.parse_string(raw.get_string_from_utf8())
+	if not chart is Dictionary or not chart.has_all(["sources","slots","strips","meshes","ming","bridges","carts","markets"]): return false
+	for path: String in chart.sources:
+		if not scenery_check.safe_path(path) or not scenery_check.matches_hash(path,chart.sources[path]): return false
+	road_chart = chart
+	return true
+
+func update_road_settlements(state: Dictionary, _transfers: PackedStringArray, _owners_changed: bool) -> bool:
+	var dirty := _road_transfer
+	_road_transfer = false
+	if state.has("road_voids"):
+		var ledger: Dictionary = state.road_voids
+		if not _road_ledger or (not is_same(ledger,_road_voids) and ledger != _road_voids):
+			dirty = true
+			_road_voids = ledger if state.has("map_frame") else ledger.duplicate()
+		_road_ledger = true
+	if dirty: road_epoch += 1
+	return dirty
+
+func road_settled(id: String) -> bool:
+	var p: Dictionary = provinces.get(id,{})
+	if p.get("owner","Neutral") in ["","Neutral"] or not p.get("habitable",true) or p.get("water",false) or p.get("impassable",false):
+		return false
+	if _road_ledger: return not _road_voids.has(id)
+	return int(p.get("urban",0)) + int(p.get("rural",0)) > 0
+
+func road_link(index: int) -> bool:
+	if index < 0: return false
+	for id: String in road_chart.slots[index]:
+		if not road_settled(id): return false
+	return true
+
 func set_province_control(id: String, field: String, value: String) -> bool:
 	if not provinces.has(id):
 		return false
@@ -495,6 +546,8 @@ func set_province_control(id: String, field: String, value: String) -> bool:
 	if is_same(row, scenario.get("provinces", {}).get(id)):
 		row = row.duplicate()
 		provinces[id] = row
+	if field == "owner" and (row.get(field,"") in ["","Neutral"]) != (value in ["","Neutral"]):
+		_road_transfer = true
 	row[field] = value
 	return true
 

@@ -17,6 +17,8 @@ func configure(data, ambient: Dictionary = {}) -> void:
 	_bounds = Rect2(Vector2.ZERO,data.map_size)
 	_routes_path = ROUTES if data.scenario.get("id","") == "japan_1400" else str(ambient.get("cart_routes",""))
 	_route_provinces = ambient.get("cart_provinces",[]).duplicate()
+	if data.scenario.get("id","") == "japan_1400":
+		_route_provinces = data.road_chart.carts.duplicate()
 	_members.clear()
 	loads = 0
 	visible = false
@@ -38,9 +40,12 @@ func refresh_sight() -> void:
 		var shown := true
 		if i < _route_provinces.size():
 			for pid: String in _route_provinces[i]:
-				shown = shown and int(_data.visibility.get(pid,0)) == 2
+				if int(_data.visibility.get(pid,0)) != 2 or (_routes_path == ROUTES and not _data.road_settled(pid)):
+					shown = false
+					break
 		var member := _members[i]
 		member.a = 1. if shown else 0.
+		_members[i] = member
 		multimesh.set_instance_custom_data(i,member)
 
 # Only called at first close zoom. An instance references a waypoint row, a

@@ -3,6 +3,7 @@ extends Node2D
 ## between camera changes. All locations are read from the campaign survey.
 const DIR := "res://data/regions/ming/"
 const STRIDE := 128.
+const MERLON_STEP := .72
 var _data
 var _tiles := {}
 var _areas: Array = []
@@ -15,7 +16,9 @@ var _towers: Array = []
 var _patrols: Array = []
 var _phase := 0.
 var _timer := 0.
-var _forts := {}
+var wall_ratings := {}
+var _wall_phase := 0
+var _early_posts := {}
 var gates: Dictionary = {}
 var monuments: Dictionary = {}
 var engineering := preload("res://map/ming_imperial_works.gd").new()
@@ -34,14 +37,28 @@ func configure(data) -> void:
 	for span: Dictionary in frontier.walls:
 		var strip := PackedVector2Array()
 		for q: Array in span.path: strip.append(Vector2(q[0],q[1]))
-		span.line = strip
+		# Split once at district boundaries. A garrison can only light or
+		# patrol its own section of the surveyed path.
+		span.sections = []
+		span.strip = strip
+		var distances:=PackedFloat32Array([0.])
 		var rect := Rect2(strip[0],Vector2.ZERO)
-		var arc := PackedFloat32Array([0.])
+		var pid := ""
+		var start := 0
 		for j in range(1,strip.size()):
 			rect = rect.expand(strip[j])
-			arc.append(arc[-1]+strip[j].distance_to(strip[j-1]))
-		span.arc = arc
-		span.frame = rect.grow(6.)
+			distances.append(distances[-1]+strip[j-1].distance_to(strip[j]))
+			var district: String = data.pick(strip[j-1].lerp(strip[j],.5),false)
+			if district!=pid:
+				if j-1>start: span.sections.append(_section(strip.slice(start,j),pid,start))
+				pid=district
+				start=j-1
+		span.distances=distances
+		span.sections.append(_section(strip.slice(start),pid,start))
+		span.frame = rect.grow(8.)
+		for tower: Dictionary in span.towers:
+			if not _early_posts.has(tower.pid) or int(tower.kind)>int(_early_posts[tower.pid].kind):
+				_early_posts[tower.pid]=tower
 		_areas.append(span)
 	var approaches := {}
 	for region: Dictionary in data.modules:
@@ -59,12 +76,24 @@ func configure(data) -> void:
 		_tiles[key].append(s)
 		if int(s.slot)>=16: monuments[s.title]=s
 
+func _section(line: PackedVector2Array, pid: String, first: int) -> Dictionary:
+	var arc:=PackedFloat32Array([0.])
+	for i in range(1,line.size()):arc.append(arc[-1]+line[i-1].distance_to(line[i]))
+	return {"line":line,"arc":arc,"pid":pid,"first":first}
+
 func apply_state(state: Dictionary) -> void:
-	if state.has("date") and engineering.update_year(int(state.date.get("year",1400))):
+	var changed:=false
+	if state.has("date"):
+		var year:=int(state.date.get("year",1400))
+		var phase:=int(year>=1436)+int(year>=1465)+int(year>=1522)+int(year>=1567)
+		changed=engineering.update_year(year) or phase!=_wall_phase
+		_wall_phase=phase
+	if state.has("ming_wall_ratings") and wall_ratings!=state.ming_wall_ratings:
+		wall_ratings=state.ming_wall_ratings.duplicate()
+		changed=true
+	if changed:
 		queue_redraw()
 		_live.queue_redraw()
-	if not state.has("settlement_buildings"): return
-	_forts = state.settlement_buildings
 
 func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, mode: String) -> void:
 	var visible_rect := Rect2(-shift/zoom,viewport_size/zoom)
@@ -131,10 +160,56 @@ func _sync_process() -> void:
 	set_process(visible and _live.visible and (not _towers.is_empty() or not _nearby.is_empty() or not _patrols.is_empty() or not engineering.local_sites.is_empty()))
 
 func _rampart(span: Dictionary) -> void:
-	var line: PackedVector2Array = span.line
-	var radius := .39+.078*float(span.grade)
-	var base := Color("#6a5139") if span.earth else Color("#4b4842")
-	var walk := Color("#c59b63") if span.earth else Color("#b7aa8a")
+	# Yang, Zhang & Li (2024). The opening line is a chain of isolated
+	# beacons and pass compounds. Only the northeast gains early curtains.
+	var extended:bool=_wall_phase>=2 or (_wall_phase==1 and span.name=="Liaoxi Watch")
+	var earth:=bool(span.earth) or _wall_phase<3 or (_wall_phase==3 and int(span.grade)<3)
+	if extended:
+		# Width follows the surveyed fabric and era. Military gate bonuses
+		# must not widen one district and expose a joint at its border.
+		var grade:=mini(int(span.grade),maxi(1,_wall_phase-1))
+		var first:=-1
+		for section: Dictionary in span.sections:
+			if int(wall_ratings.get(section.pid,0))>0:
+				if first<0:first=int(section.first)
+				if _lod>=2 and section.arc[-1]>4.:_patrols.append(section)
+			elif first>=0:
+				_curtain(span,first,section.first,grade,earth)
+				first=-1
+		if first>=0:_curtain(span,first,span.strip.size()-1,grade,earth)
+	for tower: Dictionary in span.towers:
+		if not wall_ratings.has(tower.pid):continue
+		if not extended and _early_posts[tower.pid]!=tower:continue
+		var at:=Vector2(tower.at[0],tower.at[1])
+		if not _frame.has_point(at):continue
+		var kind:=int(tower.kind)
+		if not extended and kind==2:
+			_pass_works(at,float(tower.angle))
+		_sprite(at,tower.angle,[1.78,2.38,3.55][kind],(33 if earth else 30)+kind)
+		_towers.append(tower)
+
+func _pass_works(at: Vector2, angle: float) -> void:
+	# Short rammed-earth wings leave the road under the gate unobstructed.
+	draw_set_transform(at,angle)
+	for side in [-1,1]:
+		var wing:=PackedVector2Array([Vector2(side*1.1,0),Vector2(side*4.2,0),Vector2(side*5.8,-.72)])
+		draw_polyline(wing,Color("#423428a8"),1.55,true)
+		draw_polyline(wing,Color("#8b663c"),1.2,true)
+		draw_polyline(wing,Color("#e0bd79"),.68,true)
+		if _lod>=2:
+			for j in 6:
+				var post:=Vector2(side*(2.15+.37*j),-.31)
+				draw_line(post,post+Vector2(0,-.34),Color("#563c27"),.16)
+	draw_set_transform(Vector2.ZERO)
+
+func _curtain(span: Dictionary, first: int, last: int, grade: int, earth: bool) -> void:
+	# A stroke ends at a surveyed break or an inactive section. Keep its
+	# joins, paving and shadows continuous over friendly district borders.
+	var line: PackedVector2Array = span.strip
+	if first!=0 or last!=line.size()-1:line=line.slice(first,last+1)
+	var radius := .29+.11*float(grade)
+	var base := Color("#6a5139") if earth else Color("#4b4842")
+	var walk := Color("#c59b63") if earth else Color("#b7aa8a")
 	draw_set_transform(Vector2(.28,.49))
 	draw_polyline(line,Color("#2a211e45"),radius*3.4,true)
 	draw_polyline(line,Color("#2a211ea9"),radius*2.35,true)
@@ -144,29 +219,21 @@ func _rampart(span: Dictionary) -> void:
 	if _lod>=1:
 		draw_polyline(line,base,radius*1.22,true)
 		draw_polyline(line,walk.darkened(.13),radius*.94,true)
-	var arc: PackedFloat32Array = span.arc
-	if _lod>=2:
-		_patrols.append(span)
-		var along := 0.
-		for j in range(1,line.size()):
-			var a := line[j-1]
-			var b := line[j]
-			var step := a.direction_to(b)
-			var n := step.orthogonal()*radius*.87
-			if not _frame.has_point(a): along = arc[j]; continue
-			while along<arc[j]:
-				var c := a+step*(along-arc[j-1])
-				draw_line(c+n-step*.14,c+n+step*.14,walk.lightened(.35),.20)
-				draw_line(c-n-step*.14,c-n+step*.14,walk.darkened(.20),.20)
-				if _lod>=3: draw_line(c-n*.56,c+n*.56,Color("#694e3559"),.04)
-				along+=.72
-	for tower: Dictionary in span.towers:
-		var at := Vector2(tower.at[0],tower.at[1])
-		if not _frame.has_point(at):continue
-		var slot := 33 if span.earth else 30
-		var kind := int(tower.kind)
-		_sprite(at,tower.angle,[1.78,2.38,3.55][kind],slot+kind)
-		_towers.append(tower)
+	if _lod<2 or _wall_phase<3:return
+	# Start each visible edge at the next multiple of a fixed distance
+	# along the original survey. Culling and fog never move the pattern.
+	var arc: PackedFloat32Array = span.distances
+	for j in range(first+1,last+1):
+		var a: Vector2 = span.strip[j-1]
+		if not _frame.has_point(a):continue
+		var b: Vector2 = span.strip[j]
+		var step := a.direction_to(b)
+		var n := step.orthogonal()*radius*.87
+		for tooth in range(ceili(arc[j-1]/MERLON_STEP),ceili(arc[j]/MERLON_STEP)):
+			var c := a+step*(tooth*MERLON_STEP-arc[j-1])
+			draw_line(c+n-step*.14,c+n+step*.14,walk.lightened(.35),.20)
+			draw_line(c-n-step*.14,c-n+step*.14,walk.darkened(.20),.20)
+			if _lod>=3: draw_line(c-n*.56,c+n*.56,Color("#694e3559"),.04)
 
 func _plume(p: Vector2, age: float, scale: float, ink: Color) -> void:
 	for j in 8:
@@ -193,7 +260,7 @@ func _moving() -> void:
 	for tower: Dictionary in _towers:
 		var p := Vector2(tower.at[0],tower.at[1])
 		var pid: String = tower.pid
-		if int(_forts.get(pid,{}).get("Fort",0))<1 or _data.controller(pid)!=_data.owner(pid) or int(_data.visibility.get(pid,0))!=2:continue
+		if not wall_ratings.has(pid) or int(_data.visibility.get(pid,0))!=2:continue
 		var t := _phase+p.x*.18
 		if int(tower.kind)==0:
 			var pulse := .15+.045*sin(t*7.)+.026*cos(t*13.)

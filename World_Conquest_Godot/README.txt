@@ -1,6 +1,11 @@
 PROJECT SENGOKU v301
 31 December 2026 | Not-main / Japan branch
 
+Local update on v301
+See MING_AND_FRONTIERS.md for the Mandate council, frontier defenses, roads,
+settlers and trade. Existing campaigns keep their armies. Start a new game
+to use the revised opening forces. The launcher and save folder are unchanged.
+
 Run
 Use Play_Project_Sengoku.cmd in the checkout root, or
 World_Conquest_Godot/Play_World_Conquest.cmd. Open project.godot with the

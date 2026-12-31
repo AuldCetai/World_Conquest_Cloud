@@ -246,15 +246,27 @@ func verify_finance_controls(app) -> bool:
 	if choices.is_empty():
 		return finance_failure("No owned market available")
 	var hub: String = choices[0]
-	var destinations: Array = data.market.centres.keys().filter(func(target): return target != hub)
+	# In the current Finance dialog only the Trade Routes tab owns the
+	# picker. Some historical markets only have a subset of destinations.
+	var ledger=app._finance_route_tab
+	if not is_instance_valid(ledger):
+		return finance_failure("Missing Trade Routes ledger")
+	var tabs: TabContainer=ledger.get_parent()
+	tabs.current_tab=tabs.get_tab_idx_from_control(ledger)
+	await process_frame
+	await process_frame
+	var destinations: Array=[]
+	for row: Dictionary in app._trade_destinations(data.market,hub):
+		if row.get("candidate_available",false) and not row.get("blocked",false):
+			destinations.append(row.id)
 	if destinations.is_empty():
 		return finance_failure("No export destination available")
 	var target: String = destinations[0]
-	for index in app._finance_menu._picker.item_count:
-		if app._finance_menu._picker.get_item_metadata(index) == hub:
-			app._finance_menu._picker.select(index)
+	for index in ledger._picker.item_count:
+		if ledger._picker.get_item_metadata(index) == hub:
+			ledger._picker.select(index)
 			break
-	if not await click_ui_button(app._finance_menu._edit_button):
+	if not await click_ui_button(ledger._edit_button):
 		return finance_failure("Edit Trade Routes button did not receive a GUI click")
 	if not is_instance_valid(app._trade_routes_menu):
 		return finance_failure("Edit Trade Routes did not open the route editor")

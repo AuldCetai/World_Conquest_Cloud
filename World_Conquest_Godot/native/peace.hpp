@@ -144,7 +144,7 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
         double available=totals.value("net",0.);
         const auto& nation=economy_detail::object(w,"nation");
         const auto& subject=economy_detail::object(economy_detail::object(nation,"subjects"),tag);
-        if(!subject.empty())available-=std::max(0.,std::trunc(totals.value("gross",0.)*(nation_rules.value("vassal_income_share",.1)*(subject.value("kind",std::string{})=="tributary"?1.25:1.))));
+        if(!subject.empty() && !military_detail::disloyal_subject(w,tag))available-=std::max(0.,std::trunc(totals.value("gross",0.)*commissions::levy(w,tag,subject,nation_rules)));
         for(const auto& leader:economy_detail::object(nation,"leaders"))if(leader.value("owner",std::string{})==tag&&!leader.value("retired",false))available-=nation_rules.value("general_monthly_upkeep",2.);
         for(const auto& obligation:military_detail::array(military_detail::object(w,"peace"),"obligations"))
             if(obligation.value("payer",std::string{})==tag&&obligation.value("remaining",0)>0)available-=obligation.value("amount",0.);
@@ -281,7 +281,20 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
             }
             staged["countries"][recipient].erase("overlord");staged["countries"][recipient].erase("subject_kind");
             for(auto& c:staged["countries"].items())if(str(object(object(staged["nation"],"subjects"),c.key()),"overlord")==recipient)c.value()["overlord"]=recipient;
+            // The seal changes hands, but taxes already collected and local
+            // orders remain attached to the districts for the rest of the year.
+            auto previous=std::move(staged["mandate_state"]);
             staged["mandate_state"]={{"holder",recipient},{"value",75.},{"reforms",0},{"last_month",month_index},{"tributary_provinces",json::object()}};
+            auto& mandate=staged["mandate_state"];
+            if(previous.contains("call_until"))mandate["call_until"]=previous["call_until"];
+            for(const auto field:{"commissions","call_contributors"}){
+                for(const auto& [district,entry]:object(previous,field).items()){
+                    const auto& contract=object(object(staged["nation"],"subjects"),district);
+                    if(str(contract,"overlord")==recipient && str(contract,"kind")=="tributary" &&
+                       entry.value("term",-1)==contract.value("since_day",0))
+                        mandate[field][district]=entry;
+                }
+            }
             country_law_effects(staged,payer);country_law_effects(staged,recipient);
             event(staged,recipient+" received the Mandate of Heaven; imperial reforms reset, Mandate 75.");
         }

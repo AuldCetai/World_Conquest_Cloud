@@ -29,7 +29,8 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 status = texture(province_state, vec2((province_index + .5) / province_count, .5)).rgb;
+	int key = int(round(province_index));
+	vec3 status = texelFetch(province_state, ivec2(key % int(province_count), key / int(province_count)), 0).rgb;
 	float edge = mix(abs(UV.x), length(UV), round_cap);
 	// Subpixel grit and mortar should converge on their average coverage
 	// rather than alternate between a dark and a light sample as we pan.

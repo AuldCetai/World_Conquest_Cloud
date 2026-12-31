@@ -188,8 +188,16 @@ func _refresh() -> void:
 		if kind=="explore":quote=Native.invoke("actors",{"target":destination}).get("options",{}).get(kind,{})
 		var reason:=str(quote.get("reason","Choose a destination."))
 		var details:=str(spec.get("description",""))+"\nBase gold: %s. Base duration: %s days." % [spec.get("gold",0),spec.get("days",0)]
-		if kind in ["build_spy_network","colonize"]:details=str(spec.get("description",""))+"\nBase gold: %s. Ongoing assignment; recall to release the agent." % spec.get("gold",0)
-		if available<=0:reason="No available "+app._agent_role_name(role)+"."
+		if kind=="build_spy_network":details=str(spec.get("description",""))+"\nBase gold: %s. Ongoing assignment; recall to release the agent." % spec.get("gold",0)
+		if kind=="colonize":
+			var terms: Dictionary=quote.get("settlement",{})
+			details=str(spec.get("description",""))
+			if terms.has("required"):details+="\nSettlers  %d / %d" % [terms.sent,terms.required]
+			if terms.has("days"):details+="  ·  ~%d days by %s via %s" % [terms.days,"sea" if terms.sea else "land",terms.source_name]
+			if terms.has("cost"):details+="\n%.2f gold at dispatch" % terms.cost
+			if terms.has("paid"):details+="\nPaid %.2f gold" % terms.paid
+			if terms.get("active",false) and not str(terms.reason).is_empty():reason="Paused. "+str(terms.reason)
+		if available<=0 and reason.is_empty():reason="No available "+app._agent_role_name(role)+"."
 		if destination.is_empty():reason="Choose a destination."
 		if kind == "explore":
 			exploration_picker.tooltip_text = exploration_picker.text

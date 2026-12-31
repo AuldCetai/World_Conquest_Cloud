@@ -1556,7 +1556,7 @@ func _open_map(entry: Dictionary, response: Dictionary, candidate: WCWorldMap.Ma
 	_imperial_button.text = ""
 	_imperial_button.tooltip_text = "Mandate of Heaven · Emperor, command seats and sworn vassals" if ming and not court_member else "Approach the Emperor, review court support and petition for the shogunate."
 	_weather_button.visible = japan
-	_frontier_panel.reset(japan and map_catalog.get("region_modules", []).any(func(p: Dictionary):return p.id=="frontier")) # Keep storm reports; legacy compact controls stay hidden.
+	_frontier_panel.reset(japan and map_catalog.get("region_modules", []).any(func(p: Dictionary):return p.id=="frontier")) # Keep storm reports and any expeditions from older saves.
 	_sync_weather_button()
 	_sync_border_button()
 	var building_grid := _building_grid
@@ -1678,7 +1678,11 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 			if command in ["culture_status", "state_religion"]: _nation_panel.invalidate("Estates")
 			if command in ["enact_law","reform","government"]: _nation_panel.invalidate("Society")
 			if command in ["enact_law", "imperial_order"]: _nation_panel.invalidate("Country")
-			if command == "imperial_order": _nation_panel.invalidate("Finance")
+			if command in ["imperial_order","ming_commission","imperial_call"]: _nation_panel.invalidate("Finance")
+			if command in ["ming_commission","imperial_call"]:
+				_nation_panel.invalidate("Military")
+				_nation_panel.invalidate("Diplomacy")
+				_nation_panel.invalidate("Country")
 			if command == "research":
 				if map_catalog.get("id","") == "japan_1400":
 					_nation_panel.invalidate("Finance")

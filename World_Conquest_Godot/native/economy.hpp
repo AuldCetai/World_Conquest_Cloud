@@ -176,6 +176,7 @@ inline void require_number(const json& p,const std::string& k,double low=0.) {
         throw std::invalid_argument("Invalid economic number: "+k);
 }
 } // namespace economy_detail
+#include "historic_trade.inc.hpp"
 
 // Python's round(x,2) rounds the exact binary value, not x*100 rounded first.
 // The 53-bit binary significand times100 fits uint64_t; this also works on MSVC
@@ -569,7 +570,8 @@ inline json economy_forecast(const json& model,json* owner_totals=nullptr,const 
         row["accepted"]=accepted;row["returned"]=returned;row["profit"]=profit;
         const double base_factor=economy_route_base_factor(route,regions);
         row["base_factor"]=base_factor;row["base_profit"]=accepted*(base_factor-1.);
-        for(const auto& [key,value]:route.items())if(key.rfind("road_",0)==0)row[key]=value;
+        for(const auto& [key,value]:route.items())if(key.rfind("road_",0)==0||key.rfind("historic_",0)==0)row[key]=value;
+        if(flag(route,"historic_sea"))row["historic_trading"]=accepted>0.;
         row["road_bonus_income"]=japan ? accepted*(num(row,"factor")-base_factor)
             : accepted*std::max(0.,base_factor-1.)*std::clamp(num(route,"road_bonus_rate"),0.,.05);
         row["merchant_owner"]=str(route,"merchant_owner","");row["merchant_limited"]=limited.count(it.key())!=0;
@@ -798,6 +800,10 @@ inline json economy_model(const json& world,const json& config,const std::string
         for(auto it=object(pref,"shares").begin();it!=object(pref,"shares").end();++it) destinations.insert(it.key());
         const auto prefix=source+">";
         for(auto it=overrides.begin();it!=overrides.end();++it) if(it.key().rfind(prefix,0)==0) destinations.insert(it.key().substr(prefix.size()));
+        if(historic_trade::enabled(world))for(const auto& leg:historic_trade::links){
+            if(source==leg.a)destinations.insert(leg.b);
+            if(source==leg.b)destinations.insert(leg.a);
+        }
         for(const auto& target:destinations) {
             if(target==source||!centres.count(target)) continue;
             const auto& q=provinces.at(centres.at(target));
@@ -837,6 +843,7 @@ inline json economy_model(const json& world,const json& config,const std::string
             route["merchant_capacity"]=merchant_capacity.at(tag);
         }else if(tag=="Neutral")route["merchant_capacity"]=0;
         route.update(trade_road_bonus(world,config,a,b,centres.at(a),centres.at(b)));
+        historic_trade::connect(world,route);
     }
     return data;
 }
@@ -873,7 +880,10 @@ inline json economy_route_candidates(const json& world,const json& config,const 
                 {"blocked",at_war(world,tag,owner(q))||!controlled(p)||!controlled(q)}};
             for(const auto field:{"direction_bonus","transport_cost","risk"})if(object(overrides,id).contains(field))route[field]=overrides.at(id).at(field);
             if(object(model,"routes").contains(id))route=object(model,"routes").at(id);
-            route.update(trade_road_bonus(world,config,source,target,centre,str(target_definition,"centre","")));
+            else {
+                route.update(trade_road_bonus(world,config,source,target,centre,str(target_definition,"centre","")));
+                historic_trade::connect(world,route);
+            }
             const auto& current=object(object(forecast,"routes"),id);
             const double offered=flag(route,"blocked")?0.:std::min(num(regions.at(source),"pool"),num(regions.at(source),"export_capacity"));
             const double other=std::max(0.,incoming[target]-num(current,"offered"));
@@ -940,6 +950,18 @@ inline std::string economy_trade_usage_signature(const json& world) {
             }
         }
     }
+    if(historic_trade::enabled(world)){
+        add(std::to_string(historic_trade::wind(world)));
+        // The canal can change the best destination without a change of wind.
+        add(integer(object(world,"date"),"year")>=1415?"canal":"relay");
+        const auto& ps=object(world,"provinces");
+        for(const auto& link:historic_trade::links)if(*link.from){
+            for(const auto* id:{link.from,link.to}){
+                const auto& p=object(ps,id);
+                if(historic_trade::port(p)){add(owner(p));seat_owners.insert(owner(p));}else add("-");
+            }
+        }
+    }
     const auto& countries=object(world,"countries");const auto& state=object(world,"economy");
     const auto& potential=object(state,"trade_route_potential");
     for(const auto& tag:seat_owners)if(countries.contains(tag)) {
@@ -960,6 +982,7 @@ inline void economy_apply_trade_route_usage(json& world,const json& market) {
         country["trade_routes_used"]=integer(usage,tag);
         trade_merchants::update_summary(country,tasks[tag]);
     }
+    historic_trade::record_lanes(world,market);
     world["economy"]["trade_route_potential"]=object(object(market,"forecast"),"merchant_potential");
     world["economy"]["trade_usage_signature"]=economy_trade_usage_signature(world);
 }

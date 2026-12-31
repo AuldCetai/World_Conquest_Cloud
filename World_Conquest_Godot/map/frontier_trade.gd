@@ -51,6 +51,7 @@ void fragment() {
 
 var motion_enabled := true
 var _fingerprint := ""
+var _data
 var _file: FileAccess
 var _cells := {}
 var _meshes := {}
@@ -63,6 +64,7 @@ var _zoom := -1.
 
 
 func configure(data) -> void:
+	_data = data
 	name = "FrontierTrade"
 	hide()
 	_fingerprint = ""
@@ -128,15 +130,37 @@ func _include(key: Vector2i) -> void:
 		arrays[Mesh.ARRAY_VERTEX] = raw.slice(0,n*8).to_vector2_array()
 		arrays[Mesh.ARRAY_TEX_UV] = raw.slice(n*8,n*16).to_vector2_array()
 		arrays[Mesh.ARRAY_COLOR] = raw.slice(n*16,n*32).to_color_array()
-		arrays[Mesh.ARRAY_INDEX] = raw.slice(n*32).to_int32_array()
+		var faces := raw.slice(n*32).to_int32_array()
+		var bands: Array = _data.road_chart.markets["%d,%d"%[key.x,key.y]]
+		var kept := PackedInt32Array()
+		for i in bands.size():
+			var leg: Array = bands[i]
+			if not _data.road_settled(leg[1]) or not _data.road_settled(leg[2]): continue
+			var end := int(bands[i+1][0]) if i+1 < bands.size() else faces.size()
+			kept.append_array(faces.slice(int(leg[0]),end))
+		if kept.is_empty():
+			_meshes[key] = null
+			return
+		arrays[Mesh.ARRAY_INDEX] = kept
 		var surface := ArrayMesh.new()
 		surface.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 		_meshes[key] = surface
-	_shown.append(_meshes[key])
+	if _meshes[key] != null: _shown.append(_meshes[key])
+
+
+func refresh_settlements() -> void:
+	if _file == null: return
+	_meshes.clear()
+	_shown.clear()
+	for key: Vector2i in _cells:
+		if _window.has_point(key): _include(key)
+	visible = not _shown.is_empty()
+	queue_redraw()
 
 
 func set_camera(zoom: float,offset: Vector2,viewport: Vector2,mode: String) -> void:
 	if mode != "Markets" or zoom <= .08:
+		_window = Rect2i()
 		if visible: hide()
 		return
 	if _file == null:

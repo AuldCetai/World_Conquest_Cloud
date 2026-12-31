@@ -373,6 +373,20 @@
       "kind": "planner",
       "implementation": "expansion::ai uses shared fishing eligibility and 90-day resolver"
     },
+    "army_supplies": {"kind": "interface", "implementation": "Read-only army_supplies::report. All countries resolve supply monthly."},
+    "weapon_policy": {"kind": "planner", "implementation": "army_supplies::monthly chooses a feasible target from armories and gun producers."},
+    "national_ideas": {"kind": "interface", "implementation": "Read-only national_ideas::view."},
+    "choose_national_idea": {"kind": "planner", "implementation": "national_ideas::daily chooses the first available offer using choose."},
+    "open_diplomatic_message": {"kind": "interface", "implementation": "Player inbox navigation in campaign_notifications::open."},
+    "ruler_general": {"kind": "planner", "implementation": "Retained leadership policy. AI uses its ordinary appointed generals and keeps its ruler out of the field."},
+    "imperial_call": {
+      "kind": "planner",
+      "implementation": "expansion::reserve_ai uses the same pooled surplus, annual lock and costs as the imperial player."
+    },
+    "ming_commission": {
+      "kind": "planner",
+      "implementation": "expansion::commission_ai prioritizes relief, frontier musters and audits with the same annual resolver as the court."
+    },
     "mandate_reform": {
       "kind": "planner",
       "implementation": "expansion::ai purchases the next reform at 85 Mandate with the shared resolver"

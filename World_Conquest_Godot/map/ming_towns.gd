@@ -20,10 +20,12 @@ var _atlas: Texture2D
 var _side := 0
 var _cols := 0
 var mesh_builds := 0
+var _epoch := -1
 
 func configure(data) -> void:
 	_roads = Roads.new()
 	_roads.data = data
+	_epoch = -1
 	name = "MingTowns"
 	hide()
 	_tiles.clear()
@@ -92,7 +94,7 @@ func set_camera(zoom: float, shift: Vector2, viewport_size: Vector2, mode: Strin
 			if _shown.has(key):
 				next[key] = _shown[key]
 			else:
-				var batch := _read_cell(_tiles[key])
+				var batch := _read_cell(_tiles[key], _missing(key))
 				if not batch.is_empty(): next[key] = batch
 	_shown = next
 	_lanes = next_lanes
@@ -111,7 +113,19 @@ func _read_atlas() -> void:
 	var image := Image.create_from_data(n,n,true,Image.FORMAT_RGBA8,book.get_buffer(book.get_length()-8))
 	_atlas = ImageTexture.create_from_image(image)
 
-func _read_cell(row: Array) -> Array:
+# The dry roads are streamed with their planks, piers and deck. Cull
+# complete face intervals so the picker sees the exact same network.
+func _missing(key: Vector2i) -> PackedInt32Array:
+	var skipped := PackedInt32Array()
+	var bands: Array = _roads.data.road_chart.ming.get("%d,%d"%[key.x,key.y],[])
+	for i in bands.size():
+		var strip: Array = bands[i]
+		if _roads.data.road_settled(strip[1]) and _roads.data.road_settled(strip[2]): continue
+		skipped.append(int(strip[0]))
+		skipped.append(int(bands[i+1][0]) if i+1 < bands.size() else int(_tiles[key][2]))
+	return skipped
+
+func _read_cell(row: Array, skipped: PackedInt32Array) -> Array:
 	var v := int(row[1])
 	var k := int(row[2])
 	var n := int(row[3])
@@ -130,15 +144,32 @@ func _read_cell(row: Array) -> Array:
 		arrays[Mesh.ARRAY_VERTEX] = raw.slice(0,v*8).to_vector2_array()
 		arrays[Mesh.ARRAY_COLOR] = raw.slice(v*8,v*24).to_color_array()
 		arrays[Mesh.ARRAY_INDEX] = raw.slice(v*24,v*24+k*4).to_int32_array()
+		if not skipped.is_empty():
+			var faces: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+			var kept := PackedInt32Array()
+			var end := 0
+			for i in range(0,skipped.size(),2):
+				kept.append_array(faces.slice(end,skipped[i]))
+				end = skipped[i+1]
+			kept.append_array(faces.slice(end))
+			if kept.is_empty(): return [null,raw.slice(v*24+k*4).to_float32_array(),lines,skipped]
+			arrays[Mesh.ARRAY_INDEX] = kept
 		lines.vertices = arrays[Mesh.ARRAY_VERTEX]
 		lines.indices = arrays[Mesh.ARRAY_INDEX]
 		mesh = ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},Mesh.ARRAY_FLAG_USE_2D_VERTICES)
 		mesh_builds+=1
-	return [mesh,raw.slice(v*24+k*4).to_float32_array(),lines]
+	return [mesh,raw.slice(v*24+k*4).to_float32_array(),lines,skipped]
 
 func apply_road_snapshot(state: Dictionary, sight: bool) -> void:
 	if _roads.apply_snapshot(state,sight): queue_redraw()
+	if _epoch == _roads.data.road_epoch: return
+	_epoch = _roads.data.road_epoch
+	for key: Vector2i in _shown:
+		var skipped := _missing(key)
+		if _shown[key][3] != skipped:
+			_shown[key] = _read_cell(_tiles[key],skipped)
+			queue_redraw()
 
 func paved(id: String) -> bool:
 	return _roads.paved(id)

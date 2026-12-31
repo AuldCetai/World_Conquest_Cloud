@@ -2173,8 +2173,8 @@
         "name": "Colonize",
         "role": "adventurer",
         "days": 180,
-        "gold": 150,
-        "description": "Move settlers from owned provinces. Competing Adventurers can settle the same land. The leading country gains control and a core when its settlers reach twice the original native population.",
+        "gold": 30,
+        "description": "Move rural residents from a controlled province. The first country to meet the local settler target gains control and a core. Existing residents keep their culture and religion.",
         "sea_range": 500
       },
       "market_attraction": {

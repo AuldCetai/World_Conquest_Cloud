@@ -1,6 +1,15 @@
 #pragma once
 #include "japan_roads.hpp"
 namespace wc::japan_roads {
+inline bool connected(const json& w,const json& p){
+    if(!settled(p))return false;
+    const auto& ps=military_detail::object(w,"provinces");
+    for(const auto& id:military_detail::travel_neighbors(p))
+        if(id.is_string() && ps.contains(id.get_ref<const std::string&>()) &&
+           !military_detail::object(p,"ferry_neighbors").contains(id.get_ref<const std::string&>()) &&
+           settled(ps.at(id.get_ref<const std::string&>())))return true;
+    return false;
+}
 inline json quote(const json& w,const std::string& tag,const std::string& id){
     using namespace military_detail;
     const auto& p=object(object(w,"provinces"),id);
@@ -21,6 +30,7 @@ inline json quote(const json& w,const std::string& tag,const std::string& id){
     std::string reason;
     if(str(p,"owner")!=tag)reason="You do not own this province.";
     else if(controller(p)!=tag)reason="Restore control before upgrading the roads.";
+    else if(!connected(w,p))reason="A road requires inhabited, governed land on both sides of a land connection.";
     else if(current==2)reason="These roads are already at the highest level.";
     else if(real(country,"treasury")<price)reason="Insufficient gold for this upgrade.";
     return {{"ok",true},{"province",id},{"level",current},{"next_level",next},{"can_upgrade",reason.empty()},
@@ -51,7 +61,7 @@ inline void plan(json& w,const std::string& tag,const std::vector<std::string>& 
         if(next>2 || controller(p)!=tag || !land(p) || real(nation,"treasury")<state_finance::price(w,tag,cost(next))*3.)continue;
         const int value=state_finance::development(p)+static_cast<int>(travel_neighbors(p).size())+
             (id==str(nation,"capital")?8:0)+(next==1?4:0);
-        if(value>score){best=id;score=value;request=next;}
+        if(value>score && connected(w,p)){best=id;score=value;request=next;}
     }
     if(!best.empty())purchase(w,tag,best,request);
 }

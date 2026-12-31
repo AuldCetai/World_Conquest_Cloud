@@ -13,7 +13,7 @@ class MapTransport {
     using json = nlohmann::json;
     static constexpr const char* layers[] = {
         "visibility", "territory_owner", "territory_controller", "mine_limits",
-        "settlement_development", "settlement_buildings", "road_upgrades", "map_markers", "map_overlay", "weather_codes"
+        "settlement_development", "settlement_buildings", "road_upgrades", "road_voids", "historic_lanes", "ming_wall_ratings", "map_markers", "map_overlay", "weather_codes"
     };
     json previous = json::object();
     std::uint64_t frame = 0;

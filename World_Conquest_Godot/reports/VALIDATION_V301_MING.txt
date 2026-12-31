@@ -1,0 +1,111 @@
+Project Sengoku | Ming and the frontiers
+Local Not-main changes based on v301 at 75e913e6
+Windows x64, MSVC C++20, Godot 4.7.2, OpenGL Compatibility, RTX 4060 Ti
+Native build passed. The AI integration registry validated 107 commands.
+The port revision stays at 301. Some regression filenames use v302 to
+distinguish the new cases from the original release.
+
+Focused suites completed with 896 native checks and 330 Godot checks.
+Counts are assertions in the listed fixtures. Subcases and reruns are
+excluded from the total. No failures remained in the final runs.
+
+C++ tests in tools/                                checks
+regression_ming_council --campaign                     61
+regression_ming_reserves --campaign                    28
+regression_ming_stress                                564
+regression_ming_wall_v302                              15
+regression_historic_trade                              74
+regression_road_logic                                  34
+regression_frontier_stress_v302                        55
+regression_settlers_v302                               26
+regression_v263                                        27
+regression_resources_v301                              12
+
+Godot tests in tools/ with -- --smoke
+regression_ming_council_ui                             33
+regression_ming_council_ui --governor                  30
+regression_ming_wall_ui_v302                           24
+regression_historic_market_ui                          11
+regression_trade_routes_ui (fixture mode)              34
+regression_monsoon_seaways (rendered)                 138
+regression_road_settlements                            17
+regression_settlers_ui_v302                             8
+regression_resources_ui_v301 (rendered)                15
+regression_tooltips_v301                               20
+
+Compile the C++ fixtures separately with an x64 Developer Command Prompt.
+Run in the project directory with /std:c++20 /utf-8 /bigobj /EHsc /DNDEBUG
+and /I native\vendor. For Godot tests use a disposable profile and a working
+copy for screenshots. Use the bundled engine with --path . --audio-driver
+Dummy --script res://tools/<suite>.gd -- --smoke. Supply --qa-output with
+an absolute folder using the equals form for images. The resource UI suite
+waits for frame_post_draw and timed out in headless mode. The full rendered
+rerun passed. The trade fixture uses the v301 explicit agent capacity rule.
+
+Additional checks
+- Built a clean v301 simulation separately and created a disposable Ming save.
+  Loaded it with updated code. Ownership matched across all 12,313 records.
+  The treasury and army count matched. The sixteen districts appeared.
+  Issued a charge, saved and reloaded. All 365 days of the order remained.
+- Simulated the expanded campaign as JASH from 1 Jan 1400 to 1 Jan 1401
+  with benchmark_ocean_sim.gd --days=365 --max-speed, seed 235. The production
+  worker and incremental map replies completed 365 days and two events in
+  130.52 s during parallel checks. The worst update took 4.12 s on entry
+  into February. This measures a headless simulation, without rendering.
+- Two 60-day single-day batch trials at v301 completed in 27.10 and 22.64 s.
+  Two with this DLL took 17.94 and 16.05 s. Startup took 2.64 and 2.38 s
+  versus 1.45 and 1.55 s before the changes. Concurrent load varied. Month
+  boundaries remain expensive. These are local timings, not hardware targets.
+  Compared two extra 60-day saves recursively. The only differing field was
+  state.ideas_run_seed. No claim of identical outcomes beyond that interval.
+- Checked all 95 posts, occupation, relief of occupation, sabotage and control.
+  Jumped to four construction phases. Checked peace with and without transfer
+  of the Mandate, existing commitments and renewal after 365 days. No second
+  collection on succession. Checked occupied seats, staffing, full reserves,
+  zero and partial headroom, order permissions, AI and a disputed succession.
+- Used a slow legacy expedition at 79/80 paid months. Verified validation,
+  completion and resource discovery. Direct legacy launches refused. Tested
+  concurrent sourcing, interruptions, a contested colony and coastal access.
+- Checked 17,915 road bindings, 543 bridges in the fixture and 18 source hashes.
+  Baked fleet reproduces byte-for-byte. 107 passages, 214 tracks, 83 sight
+  cells. Minimum sampled coast clearance 5.55 map units, passing clearance
+  6.93, other lanes 12.78, maximum turn 5.54 degrees. Tested animation,
+  disabled motion, fog cutoffs and closure on rendered pixels.
+- Verified 59 sea and eight land links. Exercised 1,416 direction/month
+  quotes and the 1415 opening. The live Nanjing to Dongnae UI commission
+  occupied one merchant, suspension released it and automation resumed.
+- Reviewed the Ming court at 1024x768 and 1920x1080 and map captures at
+  Juyong, Jiayu, Kapuas, Malacca, the southern seas and Antarctica.
+
+Limits
+The late historical phases were tested by date changes. A full multi-century
+campaign, every possible edited map, every old player save, all input devices
+and low-end GPU performance remain unverified. Financial and military values
+are balance choices for this build. The original v301 baseline is preserved.
+
+Integrated launcher check
+The existing smoke fixture still looked for a picker inside the Budget tab.
+Updated it to select the Trade Routes ledger and an actual eligible destination.
+The full smoke test passed including setup, events, speed controls, day 36
+save/load and continuation to day 37, overlays, construction, move and stop,
+war and peace, Finance, manual comma-decimal input and automatic exports.
+The direct checkout probe initially lacked five locally imported textures.
+The launcher's prepare_assets.ps1 rebuilt them. Repeated rendered court,
+market and settlement checks finished without resource errors.
+
+Great Wall visual follow-up
+Run tools/regression_wall_pixels.gd with -- --smoke using the GPU renderer.
+The test uses the real map and a transparent viewport to isolate the static
+wall. It switches construction phases on a disposable map. At maximum zoom,
+44 of 90 district joins showed background pixels in the 1465 rendering before
+the repair. Four of 33 camera moves also shifted the pattern. Contiguous
+active spans now share one stroke and use distances along the survey. Local
+patrols retain their own routes. Gameplay and the survey files are unchanged.
+
+945 rendered frames passed. Checked 14 opening passes, both early northeast
+stretches in 1436 and the entire 33-strip survey in 1465, 1522 and 1567,
+with a second 1567 run at 5x zoom. All 90 district joins and 249 tower
+centers had coverage in the three full phases. All 19 surveyed interruptions
+remained open. Each of the 87 districts with a tower was hidden separately.
+No stray connections or panning failures. The 24 wall UI checks also passed.
+The visual review includes live terrain screenshots of each of the 33 strips.

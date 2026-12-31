@@ -452,6 +452,8 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["settlement_development"] = json::object();
         result["mine_limits"] = json::object();
         result["road_upgrades"] = json::object();
+        result["road_voids"] = json::object();
+        result["ming_wall_ratings"] = json::object();
         result["settlement_layout_seed"] = world.value("settlement_layout_seed", 0u);
     }
     const auto& seen_owners=object(s,"seen_owners");
@@ -462,8 +464,8 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         const json::object_t::value_type* source;
         const std::string* owner=nullptr;
         const std::string* controller=nullptr;
-        int visibility=0,road=0,mines=0,development=0;
-        bool inhabited=false;
+        int visibility=0,road=0,mines=0,development=0,wall=-1;
+        bool inhabited=false,road_void=false;
         json buildings;
     };
     std::vector<ViewRow> rows;
@@ -505,8 +507,10 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             if(!flag(p,"habitable"))continue;
             row.inhabited=true;
             if(render_japanese_settlements){
+                row.road_void=*row.owner!="Neutral" && num(p,"urban")+num(p,"rural")<=0.;
                 row.road=japan_roads::level(p);
                 row.mines=japan_land_site(p,id).mines;
+                if(p.contains("ming_wall"))row.wall=military_detail::ming_wall_post(world,p);
                 const auto& dev=object(p,"development");
                 row.development=static_cast<int>(num(dev,"Agriculture")+num(dev,"Commerce")+num(dev,"Infrastructure"));
             }
@@ -528,6 +532,8 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
     auto* development_view=render_japanese_settlements?&result["settlement_development"].get_ref<json::object_t&>():nullptr;
     auto* mines=render_japanese_settlements?&result["mine_limits"].get_ref<json::object_t&>():nullptr;
     auto* roads=render_japanese_settlements?&result["road_upgrades"].get_ref<json::object_t&>():nullptr;
+    auto* voids=render_japanese_settlements?&result["road_voids"].get_ref<json::object_t&>():nullptr;
+    auto* walls=render_japanese_settlements?&result["ming_wall_ratings"].get_ref<json::object_t&>():nullptr;
     sim_jobs::parallel_for(render_japanese_settlements?7:4,1,[&](std::size_t begin,std::size_t end){
         for(auto layer=begin;layer<end;++layer)switch(layer){
             case 0: for(const auto& r:rows)owners.emplace_hint(owners.end(),r.source->first,*r.owner);break;
@@ -536,7 +542,11 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
             case 3: for(auto& r:rows)if(!r.buildings.empty())settlements.emplace_hint(settlements.end(),r.source->first,std::move(r.buildings));break;
             case 4: for(const auto& r:rows)if(r.inhabited)development_view->emplace_hint(development_view->end(),r.source->first,r.development);break;
             case 5: for(const auto& r:rows)if(r.mines>0)mines->emplace_hint(mines->end(),r.source->first,r.mines);break;
-            case 6: for(const auto& r:rows)if(r.road)roads->emplace_hint(roads->end(),r.source->first,r.road);break;
+            case 6: for(const auto& r:rows){
+                if(r.road)roads->emplace_hint(roads->end(),r.source->first,r.road);
+                if(r.road_void)voids->emplace_hint(voids->end(),r.source->first,true);
+                if(r.wall>=0)walls->emplace_hint(walls->end(),r.source->first,r.wall);
+            }break;
         }
     });
     if(render_japanese_settlements)result["weather_codes"]=std::move(weather_codes);
@@ -593,6 +603,7 @@ inline json intelligence_view(const json& world,const std::string& observer="",b
         result["armies"].push_back(std::move(view));
     }
     add_travel_views(world,result["armies"],in_view);
+    if(render_japanese_settlements)result["historic_lanes"]=historic_trade::visible_lanes(world,in_view);
     return result;
 }
 

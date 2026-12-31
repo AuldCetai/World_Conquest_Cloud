@@ -5,7 +5,7 @@ struct SupplyLine {
     int links=0;
     int improved=0;
     std::string capital_id;
-    bool via_ferry=false;
+    bool off_road=false;
     double morale_gain()const{return ratio>0.? .02*ratio : .003;}
     double rate()const{return ratio*3.;}
     json view()const{
@@ -59,7 +59,8 @@ public:
                         if(!entry->second)continue;
                     }
                     const double ferry=japan_roads::ferry_cost(source,neighbor,p);
-                    const double candidate=ferry>0.?cost+ferry:cost+.5/outgoing+.5/japan_roads::delivery(p);
+                    const bool off_road=ferry>0. || !japan_roads::settled(source) || !japan_roads::settled(p);
+                    const double candidate=cost+(off_road?std::max(1.,ferry):.5/outgoing+.5/japan_roads::delivery(p));
                     if(costs.count(neighbor) && candidate>=costs[neighbor]-1e-8)continue;
                     costs[neighbor]=candidate;
                     const auto& prev=table.at(id);
@@ -70,13 +71,13 @@ public:
                     // Count each upgraded district only when the route actually uses
                     // its roads, including the first road after a sea crossing.
                     int improved=prev.improved;
-                    if(ferry>0.){
+                    if(off_road){
                         if(prev.links==0)improved=0;
                     }else{
-                        if(prev.via_ferry && japan_roads::level(source)>0)++improved;
+                        if(prev.off_road && japan_roads::level(source)>0)++improved;
                         if(japan_roads::level(p)>0)++improved;
                     }
-                    table[neighbor]={strength,hops,improved,city,ferry>0.};
+                    table[neighbor]={strength,hops,improved,city,off_road};
                     open.emplace(candidate,neighbor);
                 }
             }

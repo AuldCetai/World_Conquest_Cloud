@@ -73,7 +73,7 @@ func configure(data) -> void:
 		var plan: Dictionary = region.get("road_mesh",{})
 		var use_mesh: bool = not plan.is_empty() and FileAccess.get_sha256(plan.path) == plan.sha256
 		if use_mesh:
-			baked.append({"plan":plan,"file":FileAccess.open(plan.path,FileAccess.READ)})
+			baked.append({"id":region.id,"plan":plan,"file":FileAccess.open(plan.path,FileAccess.READ)})
 		for id: String in paths:
 			if not data.provinces.has(id): continue
 			if not province_ids.has(id): province_ids.append(id)
@@ -102,9 +102,10 @@ func configure(data) -> void:
 		var indices:=file.get_buffer(index_count*4).to_int32_array()
 		if records.size()!=count*6 or indices.size()!=index_count:continue
 		var shoulder:=str(section.name)=="shoulders"
+		_assign_links(records, data.road_chart.meshes.japan[section.name])
 		_append_roads(ribbons, records, indices, shoulder)
 		for batch: Dictionary in baked:
-			_append_clipped(batch.file,batch.plan,section.name,records,indices)
+			_append_clipped(batch.file,batch.plan,section.name,records,indices,batch.id)
 		count = records.size() / 6
 		index_count = indices.size()
 		var vertices:=PackedVector2Array()
@@ -149,14 +150,17 @@ func configure(data) -> void:
 
 # Reuse the two mainland batches and their hit tests. Module indices are
 # local, so a new island chain cannot shift the ownership of an older road.
-func _append_clipped(file: FileAccess, plan: Dictionary, layer: String, records: PackedFloat32Array, indices: PackedInt32Array) -> void:
+func _assign_links(records: PackedFloat32Array, links: Array) -> void:
+	for i in links.size():
+		records[i*6+4] = _road_state.link_start + int(links[i])
+
+func _append_clipped(file: FileAccess, plan: Dictionary, layer: String, records: PackedFloat32Array, indices: PackedInt32Array, region: String) -> void:
 	var section: Array = plan[layer]
 	file.seek(int(section[0]))
 	var points := file.get_buffer(int(section[1])*24).to_float32_array()
 	var faces := file.get_buffer(int(section[2])*4).to_int32_array()
 	var start := records.size()/6
-	for i in range(4,points.size(),6):
-		points[i] = _road_state.indices[plan.ids[int(points[i])]]
+	_assign_links(points, _data.road_chart.meshes[region][layer])
 	for i in faces.size(): faces[i] += start
 	records.append_array(points)
 	indices.append_array(faces)
@@ -166,8 +170,11 @@ func _append_clipped(file: FileAccess, plan: Dictionary, layer: String, records:
 func _append_roads(roads: Dictionary, records: PackedFloat32Array, indices: PackedInt32Array, shoulder: bool) -> void:
 	var radius := .295 * .5 + (SHOULDER if shoulder else 0.)
 	for id: String in roads:
-		var province: int = _road_state.indices[id]
-		for strip: Array in roads[id]:
+		var keys: Array = _data.road_chart.strips.get(id,[])
+		var first: int = keys.size() - roads[id].size()
+		for j in roads[id].size():
+			var strip: Array = roads[id][j]
+			var province: int = _road_state.link_start + int(keys[first+j])
 			for i in strip.size():
 				var v: Array = strip[i]
 				var k := records.size() / 6
@@ -203,7 +210,7 @@ func _index_strips() -> void:
 	for i in range(0, _pick_indices.size(), 3):
 		var row := _pick_indices[i]*6
 		if _pick_rows[row+5] < .5:
-			_pick_groups[int(_pick_rows[row+4])].append(i)
+			_pick_groups[_road_state.owner_index(int(_pick_rows[row+4]))].append(i)
 
 func _center_at(a: int, b: int) -> Vector2:
 	var u := _pick_rows[a+2]
@@ -223,7 +230,11 @@ func road_at(world_position: Vector2, tolerance: float) -> String:
 			if not found.is_empty() or not _border_roads.has(province): return found
 			if not is_visible_in_tree() or not _road_state.selectable(province): return ""
 			# Test only the clicked province's short connectors. No world index.
-			for path: Array in _border_roads[province]:
+			var keys: Array = _data.road_chart.strips[province]
+			var first: int = keys.size() - _border_roads[province].size()
+			for j in _border_roads[province].size():
+				if not _road_state.shown(_road_state.link_start+int(keys[first+j])): continue
+				var path: Array = _border_roads[province][j]
 				var prev := Vector2(path[0][0], path[0][1])
 				for i in range(1, path.size()):
 					var next := Vector2(path[i][0], path[i][1])
@@ -243,6 +254,7 @@ func road_at(world_position: Vector2, tolerance: float) -> String:
 			continue
 		for offset: int in _pick_groups[i]:
 			var a := _pick_indices[offset]*6
+			if not _road_state.shown(int(_pick_rows[a+4])): continue
 			var b := _pick_indices[offset+1]*6
 			var c := _pick_indices[offset+2]*6
 			var left_a := _pick_rows[a+2] < 0.
@@ -286,9 +298,15 @@ func _prepare_atlas(digest: String, roads: Dictionary) -> void:
 	var bytes := source.get_length()-source.get_position()
 	if bytes <= 0 or bytes%36 != 0: return
 	var rows := source.get_buffer(bytes).to_float32_array()
+	var atlas: Array = _data.road_chart.meshes.japan.atlas
+	for i in atlas.size():
+		rows[i*9+8] = (_road_state.link_start + int(atlas[i]))*4 + int(rows[i*9+8])%4
 	for id: String in roads:
-		var province: int = _road_state.indices[id]
-		for strip: Array in roads[id]:
+		var keys: Array = _data.road_chart.strips.get(id,[])
+		var first: int = keys.size() - roads[id].size()
+		for j in roads[id].size():
+			var strip: Array = roads[id][j]
+			var province: int = _road_state.link_start + int(keys[first+j])
 			# One visibility threshold across a land network, including
 			# shared approaches. Only isolated short quay roads fade sooner.
 			var tier := 3 if roads[id].size()==1 and float(strip[-1][4]) < 8. else 2
@@ -309,7 +327,8 @@ func _prepare_atlas(digest: String, roads: Dictionary) -> void:
 	for i in count:
 		var line := i*9
 		var p := int(rows[line+8])
-		var color := Color(float(p>>8)/255.,float(p&255)/255.,0.,1.)
+		var code := p >> 2
+		var color := Color(float(code>>8)/255.,float(code&255)/255.,float((p&3)*2)/255.,1.)
 		for end in 2:
 			var j := line+4*end
 			var k := 4*i+2*end
@@ -318,7 +337,7 @@ func _prepare_atlas(digest: String, roads: Dictionary) -> void:
 			normals[k] = Vector2(rows[j+2],rows[j+3])
 			normals[k+1] = -normals[k]
 			colors[k] = color
-			colors[k+1] = Color(color.r,color.g,1.,1.)
+			colors[k+1] = Color(color.r,color.g,color.b+1./255.,1.)
 		var offset := i*6
 		var base := i*4
 		indices[offset] = base

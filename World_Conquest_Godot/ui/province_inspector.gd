@@ -188,14 +188,30 @@ func show_province(view: Dictionary) -> void:
 	_fish.text="Fishing expedition (%d days left)" % maxi(0,int(fishing.active.get("end_day",0))-int(host.state.get("day",0))) if not fishing.get("active",{}).is_empty() else "Fishing expedition"
 	_fish.tooltip_text="5 gold, 90 days. Return with 20-40 gold, 5 prestige or 3 stability.\n"+str(fishing.get("reason",""))
 	var colony: Dictionary=province.get("colonization",{})
-	_colony_status.visible=not colony.is_empty()
+	var terms: Dictionary=view.get("colonize",{})
+	var active: bool=terms.get("active",false)
+	var reason:=str(terms.get("reason",""))
+	_colonize.visible=province.get("owner","")=="Neutral" and not province.get("water",false) and not province.get("impassable",false) and province.get("habitable",true)
+	_colonize.disabled=not terms.get("available",false)
+	_colonize.text="Settlement paused" if active and not reason.is_empty() else "Settlers en route" if active else "Send settlers"
+	if terms.has("cost"):_colonize.text+="  ·  %.2f gold" % terms.cost
+	_colony_status.visible=_colonize.visible
 	var lines:=PackedStringArray()
-	for tag: String in colony.get("settlers",{}):lines.append("%s: %d settlers" % [tag,colony.settlers[tag]])
-	if not colony.is_empty():lines.append("Required to establish control: %d" % colony.get("required",maxi(100,2*int(colony.get("native_population",0)))))
+	if terms.has("required"):
+		var title:="Settlers  %d / %d" % [terms.sent,terms.required]
+		if terms.has("days") and (not active or reason.is_empty()):title+="  ·  ~%d days" % terms.days
+		lines.append(title)
+	if terms.has("source_name"):
+		lines.append("%s via %s" % ["Sea" if terms.sea else "Land",terms.source_name])
+	if terms.has("donor_name") and terms.source!=terms.donor:lines.append("Settlers from %s" % terms.donor_name)
+	if terms.has("paid"):lines.append("Paid %.2f gold" % terms.paid)
+	for tag: String in colony.get("settlers",{}):
+		if tag!=host.state.player_tag:
+			lines.append("%s  ·  %d settlers" % [host.state.countries.get(tag,{}).get("short_name",tag),colony.settlers[tag]])
+	if not reason.is_empty():lines.append(reason)
 	_colony_status.text="\n".join(lines)
-	_colonize.visible=province.get("owner","")=="Neutral" and not province.get("water",false) and not province.get("impassable",false)
-	_colonize.disabled=not view.get("colonize",{}).get("available",false) or not str(view.get("colonize",{}).get("reason","")).is_empty()
-	_colonize.tooltip_text="Assign one Adventurer. Settlers leave your provinces and compete for control; the leading country needs twice the original native population. Free Subjects, Modernization and Free Market increase colonizing power.\n"+str(view.get("colonize",{}).get("reason",""))
+	_colonize.tooltip_text="One Adventurer leads rural settlers. The first realm to reach the target gains control and a core. Local culture and faith remain.\nCosts are paid once at dispatch. Terrain and sea travel increase costs and travel time. Commissioned expeditions and national values can shorten the estimate.\nRecall through Adventurers. Arrivals stay and costs are not refunded."
+	if not reason.is_empty():_colonize.tooltip_text+="\n"+reason
 	var inhabited: bool = not bool(province.get("water", false)) and bool(province.get("habitable", true))
 	_sync_shortcuts(view, inhabited and not details_only)
 	for row: Control in _inhabited_rows: row.visible = inhabited

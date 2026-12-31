@@ -1,3 +1,15 @@
+Working changes based on Not-main v301 (75e913e6)
+- See MING_AND_FRONTIERS.md and reports/VALIDATION_V301_MING.txt. No change
+  to port revision, campaign IDs or save location. Review BASELINE_V301_MING.json
+  alongside the original v301 baseline. No other branch was updated.
+- Internal Ming jurisdiction uses the existing subject contract, region and
+  current Mandate holder. Preserve the active term on peaceful title transfers.
+  Do not fold district forces into the crown. Distinguish foreign tribute.
+- Roads, shipping and the wall combine a survey with live state. Refresh all
+  dependent data as in REGIONAL_REBUILD_PIPELINE.txt before a native rebuild.
+- Keep the single Adventurer settlement action for new orders. Old compacts
+  may still be inspected, withdrawn and completed on their agreed terms.
+
 Current update: v301, 31 December 2026 (local working copy)
 - Merchants: native/trade_merchants.hpp capacity uses explicit agent_capacity only;
  no population thresholds/extra slots. Zero-population realms retain the existing

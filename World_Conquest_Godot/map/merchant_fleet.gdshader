@@ -30,7 +30,7 @@ void vertex() {
 	vec2 uv = UV-vec2(0.,2.*part);
 	int row = int(INSTANCE_CUSTOM.x);
 	float seed = INSTANCE_CUSTOM.y;
-	float style = INSTANCE_CUSTOM.z;
+	float style = mod(INSTANCE_CUSTOM.z,4.);
 	hull_beam = part==1. ? (style==1. ? 32. : (style==3. ? 41. : 38.)) : 0.;
 	pennant = step(7.5,part);
 	float laps = INSTANCE_CUSTOM.w;
@@ -39,7 +39,9 @@ void vertex() {
 	float drive = hour*laps + seed + .000092*laps*sin(breeze);
 	float progress = fract(drive);
 	vec4 origin = lookup(row,progress);
-	float show = texelFetch(available,ivec2(row/2,1),0).r *
+	float service = texelFetch(available,ivec2(row/2,1),0).r;
+	float laden = step(.85,service);
+	float show = step(INSTANCE_CUSTOM.z>=4. ? .85 : .5,service) *
 		texelFetch(available,ivec2(int(round(origin.w)),0),0).r;
 	// Discard unavailable voyages as degenerate geometry before computing
 	// rigging and courses. All vertices on this ship share the same origin.
@@ -73,7 +75,7 @@ void vertex() {
 		float trim = .56*across+.025*sin(swell);
 		float fullness = .87+.10*dot(heading,air)+.045*sin(breeze);
 		float ink = .93+.062*cos(seed*35.);
-		light = vec4(ink,ink,ink,show*origin.z);
+		light = vec4(vec3(ink)*mix(vec3(1.),vec3(1.09,1.04,.91),laden),show*origin.z);
 		patch_uv = uv;
 		if (wake>.5) {
 			VERTEX = center + right*((2.*uv.x-1.)*(1.64+2.6*uv.y))*size;
@@ -93,7 +95,7 @@ void vertex() {
 			vec2 mast = center - heading*((style==1. ? 2. : 6.)*.045*size);
 			VERTEX = mast + windward*cast*u + crosswind*(eddy+(2.*uv.x-1.)*halfwidth);
 			vec3 dye = style==3. ? vec3(1.,.75,.27) : (style==0. ? vec3(.13,.41,.42) : vec3(.83,.22,.115));
-			light.rgb = dye*(.92+.19*fold);
+			light.rgb = mix(dye,vec3(1.,.69,.13),laden)*(.92+.19*fold);
 			light.a *= smoothstep(4.,12.,view_zoom);
 		} else {
 			// Native design dimensions are 192 by 256. Bows face negative Y.

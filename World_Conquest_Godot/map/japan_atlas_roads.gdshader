@@ -10,18 +10,20 @@ varying float strength;
 
 void vertex(){
 	float id = round(COLOR.r*255.)*256.+round(COLOR.g*255.);
-	float tier = mod(id,4.);
-	province = (floor(id/4.)+.5)/province_count;
+	float flags = round(COLOR.b*255.);
+	float tier = floor(flags*.5);
+	province = id;
 	float start = tier < 1. ? .62 : (tier < 2. ? 1.15 : (tier < 3. ? 1.75 : 2.62));
 	strength = smoothstep(start,start+.85,zoom)*(1.-smoothstep(3.35,5.7,zoom));
 	strength *= 1.-tier*.105;
-	side = COLOR.b*2.-1.;
+	side = mod(flags,2.)*2.-1.;
 	float extent = (1.86+.15*min(zoom,3.3)-tier*.13)*sqrt(strength);
 	VERTEX += UV * (extent/max(.01,zoom));
 }
 
 void fragment(){
-	vec3 status = texture(province_state,vec2(province,.5)).rgb;
+	int key = int(round(province));
+	vec3 status = texelFetch(province_state, ivec2(key % int(province_count),key / int(province_count)),0).rgb;
 	float d = abs(side);
 	float core = 1.-smoothstep(.20,.64,d);
 	float alpha = 1.-smoothstep(.54,.99,d);

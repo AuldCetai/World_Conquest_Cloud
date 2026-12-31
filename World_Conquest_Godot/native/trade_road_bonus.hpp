@@ -31,17 +31,30 @@ inline nlohmann::json trade_road_bonus(const nlohmann::json& world,const nlohman
     if(!routes.contains(key))return result;
     const auto& route=routes.at(key);
     if(!route.value("available",false)){result["road_reason"]=route.value("reason",std::string{"no_connected_road"});return result;}
-    const double total=route.value("total_length",0.);
-    if(!std::isfinite(total)||total<=0)return result;
     const bool japan=id=="japan_1400";
-    double paved=0.,post=0.,imperial=0.;
+    const auto lengths=route.find("province_lengths");
+    if(lengths==route.end()||!lengths->is_object()||lengths->empty()){
+        result["road_reason"]="missing_section";return result;
+    }
+    if(!route.contains("total_length")||!route.at("total_length").is_number())return result;
+    const double total=route.at("total_length").get<double>();
+    if(!std::isfinite(total)||total<=0)return result;
+    double paved=0.,post=0.,imperial=0.,surveyed=0.;
     const auto& provinces=world.at("provinces");
-    for(const auto& [province,length]:route.at("province_lengths").items()) {
-        if(!provinces.contains(province)||!length.is_number())continue;
+    for(const auto& [province,length]:lengths->items()) {
+        if(!provinces.contains(province)){
+            if(japan){result["road_reason"]="missing_section";return result;}
+            continue;
+        }
         const auto& p=provinces.at(province);
-        const double distance=length.get<double>();
-        if(!std::isfinite(distance)||distance<=0)continue;
+        const double distance=length.is_number()?length.get<double>():0.;
+        if(!std::isfinite(distance)||distance<=0){
+            if(japan){result["road_reason"]="invalid_section";return result;}
+            continue;
+        }
         if(japan) {
+            surveyed+=distance;
+            if(!japan_roads::settled(p)){result["road_reason"]="unsettled_section";return result;}
             if(japan_roads::paved(p))paved+=distance;
             const int tier=japan_roads::level(p);
             if(tier==1)post+=distance;
@@ -56,13 +69,26 @@ inline nlohmann::json trade_road_bonus(const nlohmann::json& world,const nlohman
     const double fraction=paved/total,paving=fraction>0?.01+.04*fraction:0.;
     double rate=paving;
     if(japan) {
+        // Mixed routes include their sea distance in the surveyed total.
+        // Allow the summed rounding error of the individual map lengths.
+        double sea=0.;
+        if(route.contains("sea_leg")){
+            const auto& leg=route.at("sea_leg");
+            if(!leg.contains("length")||!leg.at("length").is_number()){
+                result["road_reason"]="invalid_section";return result;
+            }
+            sea=leg.at("length").get<double>();
+        }
+        if(!std::isfinite(sea)||sea<0.||std::abs(surveyed+sea-total)>.001){
+            result["road_reason"]="invalid_section";return result;
+        }
         // Each physical segment counts once, regardless of who owns it.
         // Tier 2 supersedes tier 1 and both also qualify for ordinary paving.
         const double high=std::clamp(imperial/total,0.,fraction);
         const double low=std::clamp(post/total,0.,fraction-high);
         const double extra=low*japan_roads::extra_trade(1)+high*japan_roads::extra_trade(2);
         rate=std::min(.50,paving+extra);
-        result["road_sea_length"]=route.contains("sea_leg")?route.at("sea_leg").value("length",0.):0.;
+        result["road_sea_length"]=sea;
         result.update({{"road_post_fraction",low},{"road_imperial_fraction",high},
             {"road_paving_bonus_percent",paving*100.},{"road_upgrade_bonus_percent",extra*100.}});
     }

@@ -1,4 +1,5 @@
 extends VBoxContainer
+signal refreshed(data: Dictionary)
 const Native=preload("res://ui/native_campaign.gd")
 const Style=preload("res://ui/mandate_style.gd")
 var _score: Label
@@ -102,7 +103,7 @@ func configure(app: Control, mandate: Dictionary, dialog: AcceptDialog, _show_pa
 			lock.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
 			lock.add_theme_color_override("font_color",Style.GOLD if next else Style.MUTED)
 		button.tooltip_text=("Completed. Effects are active." if enacted else "Requires previous reform, 75 Mandate and the imperial title.")+effects
-		if tier==7:button.tooltip_text+="\nPeacefully incorporates Chinese subjects and their armies; existing province IDs remain unchanged."
+		if tier==7:button.tooltip_text+="\nUnified registers reduce Liberty Desire by 6 points in each imperial district. Local treasuries and armies remain separate."
 		if index<mandate.get("reform_options",[]).size()-1:
 			var link:=ColorRect.new()
 			link.name="ReformConnection%d" % (tier+1)
@@ -129,7 +130,7 @@ func _update_score(mandate: Dictionary) -> void:
 	_score.tooltip_text="Mandate %s by %+.2f per month at current conditions." % [direction,gain]
 	for key: String in mandate.get("breakdown",{}):
 		_score.tooltip_text+="\n%s: %+.2f / month" % [key,mandate.breakdown[key]]
-	_score.tooltip_text+="\nLegitimacy below 75: -0.25/month; 75+: +0.25 plus 0.01 per point above 75.\nAverage Authority below 60: no gain; 60+: (Authority - 50) x 0.01/month.\nEach tributary with opinion 50+: +0.05/month; each new tributary province: +0.10 once."
+	_score.tooltip_text+="\nLegitimacy below 75: -0.25/month; 75+: +0.25 plus 0.01 per point above 75.\nAverage Authority below 60: no gain; 60+: (Authority - 50) x 0.01/month.\nExternal tributaries at 50+ opinion add 0.05 per month and 0.10 once per new province.\nInternal districts add 0.035 at up to 35% Liberty Desire or 0.015 up to 50%. Withholding or occupied districts cost 0.035."
 	_score.tooltip_text+="\nGreat Wall key provinces outside imperial or subject control: %d (-0.05 each)." % int(mandate.get("unheld_wall_keys",0))
 	_score.tooltip_text+="\nPositive entries increase Mandate; negative entries reduce it. Total is limited to 0-100.\nTributary growth is counted once at the next monthly settlement."
 	var effects: Dictionary=mandate.get("effects",{})
@@ -142,11 +143,12 @@ func _refresh_score() -> void:
 	var data: Dictionary=Native.invoke("mandate_status").get("mandate",{})
 	if not data.is_empty():
 		_update_score(data)
+		refreshed.emit(data)
 		for tier: int in range(1,8):
 			var button:=get_node_or_null("MandateReform%d" % tier) as Button
 			if button!=null:button.disabled=not data.get("can_reform",false) or tier!=int(data.get("reforms",0))+1
 func _process(_delta: float) -> void:
-	if not is_instance_valid(_host) or not is_visible_in_tree():return
+	if not is_instance_valid(_host) or not get_parent().is_visible_in_tree():return
 	var day:=int(_host.state.get("day",0))
 	if day==_last_day:return
 	_last_day=day

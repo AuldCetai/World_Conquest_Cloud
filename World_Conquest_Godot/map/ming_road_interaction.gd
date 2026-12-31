@@ -90,7 +90,7 @@ func apply_snapshot(state: Dictionary, sight: bool) -> bool:
 	return changed
 
 func _visible(id: String) -> bool:
-	return not _seen or int(data.visibility.get(id,0))==2
+	return data.road_settled(id) and (not _seen or int(data.visibility.get(id,0))==2)
 
 func upgrade_level(id: String) -> int:
 	return int(_levels.get(id,0)) if _visible(id) else 0

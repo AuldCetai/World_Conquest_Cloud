@@ -61,7 +61,7 @@
         "data/regions/southern/geometry.json": "4e4a878ad2c024a8d15011e8bca58cb6f24081c025234b473372341dbbf6a3de"
       },
       "outputs": {
-        "data/regions/frontier/merchant_fleet.bin": "93be6a9be62c95e77a72d2cc7c86c7fdbd9306a8cd9e14cd02ded4f8b6602703"
+        "data/regions/frontier/merchant_fleet.bin": "9eecf47244946db08d70ac9573ed437de381fed6d5bfb122df15a45a63e1ce3d"
       },
       "repair": "Rebind fleet sight cells with tools/remap_fleet_zones.py as part of the regional rebuild."
     },

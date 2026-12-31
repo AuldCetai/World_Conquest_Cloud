@@ -172,7 +172,10 @@ inline std::string block(const json& w,const std::string& tag,const std::string&
    if(!border)return "Choose a district or sea zone adjoining the known map.";
   }else if(!intelligence_explored(w,target,tag))return "Explore the province first.";
 
-  if(type=="colonize"){if(owner!="Neutral")return "Requires uncolonized land.";if(settlers::source(w,tag,p).empty())return "Requires adjacent controlled land or a controlled Harbor within overseas expedition range.";}
+  if(type=="colonize"){
+   const auto q=settlers::quote(w,tag,target);
+   return q.value("active",false)?"Settlers already assigned here.":text(q,"reason");
+  }
   else if(type=="improve_claim"){if(owner==tag||!nation_detail::title(p,"claims",tag,static_cast<int>(num(w,"day"))))return "Requires your existing unexpired foreign claim.";if(num(obj(obj(p,"claims"),tag),"quality",2)>=3)return "Claim is already strong.";}
   else if(type=="undermine_fort"){if(owner==tag||owner=="Neutral"||!military_detail::war(w,tag,owner)||num(obj(p,"buildings"),"Fort")<=0)return "Requires an enemy fort during war.";}
   else if(type=="frontier_expedition"){if(owner!="Neutral"||!frontier::member(p))return "Choose a neutral frontier district.";}
@@ -190,17 +193,23 @@ inline json start(json& w,const std::string& tag,const std::string& type,const s
  for(const auto& raw:w["countries"][tag]["agent_pool"][role])if(living(w,raw)&&!busy.count(raw)){id=raw;break;}
  if(id.empty() && role=="merchant") id=create_agent(w,tag,role);
  if(id.empty())return systems::result(false,"No available "+role+".");
- const double expansion=(type=="explore"||type=="colonize")?std::clamp(num(w["countries"][tag],"expansion_speed",.1),.1,1.):1.;
- const int duration=std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(expansion*(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role)))))));
+ const auto colony=type=="colonize"?settlers::quote(w,tag,target):json{};
+ const double expansion=type=="explore"?std::clamp(num(w["countries"][tag],"expansion_speed",.1),.1,1.):1.;
+ const int duration=type=="colonize"?int(num(colony,"days")):std::max(1,static_cast<int>(std::ceil(num(spec,"days")/(expansion*(1+.08*num(obj(w["people"]["records"][id],"skills"),skill(role)))))));
  const auto key="task-"+std::to_string(w["actors"]["next_id"].get<int>());w["actors"]["next_id"]=w["actors"]["next_id"].get<int>()+1;
  w["actors"]["tasks"][key]={{"id",key},{"owner",tag},{"person",id},{"role",role},{"type",type},{"target",target},{"start_day",w["day"]},{"end_day",static_cast<int>(num(w,"day"))+duration},{"target_owner",text(obj(obj(w,"provinces"),target),"owner")}};
  if(agent_operations::operation(type))w["countries"][tag]["spy_networks"][target]=std::max(0.,num(obj(w["countries"][tag],"spy_networks"),target)-(type=="assassinate_ruler"?50.:20.));
  if(type=="assassinate_ruler")w["actors"]["tasks"][key]["target_person"]=text(obj(w["countries"][target],"household_people"),"ruler");
- auto& c=w["countries"][tag];c["treasury"]=state_finance::money(num(c,"treasury")-state_finance::price(w,tag,num(spec,"gold")));refresh(w,tag);return systems::result(true,"Agent assigned for "+std::to_string(duration)+" days.");
+ if(type=="colonize")settlers::pin(w["actors"]["tasks"][key],colony);
+ const double charge=type=="colonize"?num(colony,"cost"):state_finance::price(w,tag,num(spec,"gold"));
+ auto& c=w["countries"][tag];c["treasury"]=state_finance::money(num(c,"treasury")-charge);refresh(w,tag);
+ if(type=="colonize")return systems::result(true,"Settlers dispatched. Estimated time to control is "+std::to_string(duration)+" days.");
+ return systems::result(true,"Agent assigned for "+std::to_string(duration)+" days.");
 }
 inline json cancel(json& w,const std::string& tag,const std::string& id){auto& tasks=w["actors"]["tasks"];if(!tasks.contains(id)||text(tasks[id],"owner")!=tag)return systems::result(false,"Unknown assignment.");if(text(tasks[id],"type")=="frontier_expedition"){w["frontier_expeditions"].erase(text(tasks[id],"target"));if(w["frontier_expeditions"].empty())w.erase("frontier_expeditions");}tasks.erase(id);refresh(w,tag);return systems::result(true,"Assignment cancelled; agent is available. Costs are not refunded.");}
-inline void daily(json& w){
- auto& model=w["actors"];if(num(model,"last_day",-1)>=num(w,"day"))return;model["last_day"]=w["day"];auto& tasks=model["tasks"];
+inline bool daily(json& w,const json& economy=json{}){
+ auto& model=w["actors"];if(num(model,"last_day",-1)>=num(w,"day"))return false;model["last_day"]=w["day"];auto& tasks=model["tasks"];
+ bool ownership_changed=false;
  for(auto it=tasks.begin();it!=tasks.end();){const auto& t=it.value();const auto tag=text(t,"owner"),type=text(t,"type"),target=text(t,"target");auto& c=w["countries"][tag];const bool intrigue=agent_operations::operation(type),foreign=type=="improve_relations"||type=="build_spy_network"||intrigue;
   bool valid=living(w,text(t,"person"))&&num(c,"governed_territories")>0;
   if(!foreign)valid=valid&&obj(w,"provinces").contains(target)&&text(w["provinces"][target],"owner")==text(t,"target_owner");
@@ -209,7 +218,13 @@ inline void daily(json& w){
   if(foreign)valid=valid&&num(obj(obj(w,"countries"),target),"governed_territories")>0&&(intrigue||type=="build_spy_network"||!military_detail::war(w,tag,target));
   if(type=="assassinate_ruler")valid=valid&&text(t,"target_person")==text(obj(w["countries"][target],"household_people"),"ruler");
   if(!valid){state_finance::log(w,tag,"Agent assignment cancelled: target or actor is no longer eligible.");it=tasks.erase(it);continue;}
-  if(type=="colonize"){const bool done=settlers::tick(w,tag,target);if(done){it=tasks.erase(it);continue;}++it;continue;}
+  if(type=="colonize"){
+   if(settlers::tick(w,tag,target,it.value(),economy)){
+    ownership_changed|=province_owner(w["provinces"][target])==tag;
+    it=tasks.erase(it);continue;
+   }
+   ++it;continue;
+  }
   if(type=="frontier_expedition"){++it;continue;}
   if(type=="build_spy_network"){
    auto& network=c["spy_networks"][target];network=std::min(100.,(network.is_number()?network.get<double>():0.)+(1.+.15*num(obj(w["people"]["records"][text(t,"person")],"skills"),"military"))/30.);++it;continue;
@@ -242,7 +257,16 @@ inline void daily(json& w){
   }
   const auto place=type=="explore"?text(w["provinces"][target],"name",target):target;
   state_finance::log(w,tag,"Completed: "+text(rules(w)["tasks"][type],"name")+" at "+place+".");it=tasks.erase(it);
- }refresh(w,"",true);
+ }
+ // A competitor may have been processed earlier on this same day.
+ if(ownership_changed)for(auto it=tasks.begin();it!=tasks.end();){
+  if(text(it.value(),"type")=="colonize"&&province_owner(obj(obj(w,"provinces"),text(it.value(),"target")))!="Neutral"){
+   state_finance::log(w,text(it.value(),"owner"),"A competing settlement gained control. Adventurer recalled.");
+   it=tasks.erase(it);
+  }else ++it;
+ }
+ refresh(w,"",true);
+ return ownership_changed;
 }
 inline std::string decision_geography(const json& w,const std::string& tag,const json& spec){
  if(!campaign_options::allows(w,spec))return "Disabled by the campaign Formables setting.";
@@ -290,7 +314,79 @@ inline json decision(json& w,const json& content,const std::string& tag,const st
  if(spec.contains("formed_color")){c["color"]=spec["formed_color"];c["formed_color"]=spec["formed_color"];}
  if(id=="form_russia"){c["formed_nation"]="RUSS";c["name"]="Russia";c["short_name"]="Russia";}
  refresh(w,tag);return systems::result(true,text(spec,"name")+" enacted.");}
-inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();for(auto& opt:options.items())opt.value()["reason"]=block(w,tag,opt.key(),target);for(auto& item:decisions.items()){item.value()["visible"]=decision_geography(w,tag,item.value()).empty();item.value()["reason"]=decision_block(w,tag,item.key());}return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"advisor_candidates",people::advisor_candidates(w,tag)},{"advisor_pool_limit",3},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions},{"spy_network",num(obj(c,"spy_networks"),target)}};}
+inline json view(const json& w,const std::string& tag,const std::string& target){const auto& c=w["countries"][tag];json persons=json::object(),tasks=json::object(),options=rules(w)["tasks"],decisions=obj(obj(w,"country_rules"),"decisions");for(const auto& id:array(c,"court_people"))if(living(w,id))persons[id.get<std::string>()]=people::view_person(w,w["people"]["records"][id.get<std::string>()]);for(const auto& t:obj(obj(w,"actors"),"tasks").items())if(text(t.value(),"owner")==tag)tasks[t.key()]=t.value();
+ for(auto& opt:options.items()){
+  if(opt.key()=="colonize"){
+   auto q=settlers::quote(w,tag,target);
+   opt.value()["reason"]=q.value("active",false)?"Settlers already assigned here.":text(q,"reason");
+   opt.value()["settlement"]=std::move(q);
+  }else opt.value()["reason"]=block(w,tag,opt.key(),target);
+ }
+ for(auto& item:decisions.items()){item.value()["visible"]=decision_geography(w,tag,item.value()).empty();item.value()["reason"]=decision_block(w,tag,item.key());}return {{"ok",true},{"persons",persons},{"employed",array(c,"employed_advisors")},{"advisor_candidates",people::advisor_candidates(w,tag)},{"advisor_pool_limit",3},{"summary",obj(c,"agent_summary")},{"tasks",tasks},{"options",options},{"decisions",decisions},{"spy_network",num(obj(c,"spy_networks"),target)}};}
+// Review the realm's own frontier during its normal monthly planning slot.
+// A global province-ID sweep can take decades to reach southern neighbors.
+inline bool ai_settlement(json& w,const std::string& tag){
+ const auto& c=obj(obj(w,"countries"),tag);
+ if(tag==text(w,"player_tag")||tag=="Neutral"||text(w,"id")!="japan_1400"||
+    num(obj(obj(c,"agent_summary"),"adventurer"),"available")<1||
+    num(c,"bankrupt_until",-1)>num(w,"day"))return false;
+ const double reserve=25.+3.*std::max(0.,-num(obj(c,"last_economy_report"),"net"));
+ const double budget=num(c,"treasury")-reserve;
+ if(budget<num(settlers::rules(w),"gold",30))return false;
+ for(const auto& t:obj(obj(w,"actors"),"tasks"))
+    if(text(t,"owner")==tag&&text(t,"type")=="colonize")return false;
+ const auto& ps=obj(w,"provinces");
+ const auto* owned=ContactScope::owned(w,tag);
+ ProvinceIds fallback;
+ if(!owned){fallback=owned_province_ids(ps,tag);owned=&fallback;}
+ if(owned->empty())return false;
+ const auto& chart=intelligence_detail::state(w,tag);
+ const auto& shared=array(obj(w,"starting_shared_charts"),text(obj(w,"starting_chart_groups"),tag));
+ const auto home=text(obj(ps,text(c,"capital")),"region");
+ const auto& linked=array(obj(w,"initial_visibility"),home);
+ auto charted=[&](const std::string& id,const json& p){
+    if(chart.value("initialized",false))return intelligence_explored(w,id,tag);
+    const auto region=text(p,"region");
+    return !w.value("terra_incognita",false)||(!home.empty()&&(region==home||has(linked,region)))||has(shared,id);
+ };
+ const std::size_t month=std::size_t(num(w,"day"))/28;
+ std::vector<std::string> candidates;
+ std::set<std::string> seen;
+ auto consider=[&](const std::string& id,const json& p){
+    if(candidates.size()<12&&settlers::eligible(p)&&seen.emplace(id).second)candidates.push_back(id);
+ };
+ for(std::size_t i=0;i<std::min<std::size_t>(32,owned->size())&&candidates.size()<12;++i){
+    const auto& origin=ps.at(owned->at((month*31+i)%owned->size()));
+    if(!settlers::controls(origin,tag))continue;
+    const auto& borders=array(origin,"neighbors");
+    for(const auto& edge:borders)if(edge.is_string()){
+       const auto& id=edge.get_ref<const std::string&>();
+       consider(id,obj(ps,id));
+    }
+    if(!origin.value("coastal",false)||num(obj(origin,"buildings"),"Harbor")<1)continue;
+    for(const auto& edge:borders)if(edge.is_string()){
+       const auto& sea=obj(ps,edge.get_ref<const std::string&>());
+       if(!sea.value("water",false))continue;
+       const auto& shores=array(sea,"neighbors");
+       for(std::size_t j=0;j<std::min<std::size_t>(12,shores.size())&&candidates.size()<12;++j){
+          const auto& ref=shores[(month*11+j)%shores.size()];if(!ref.is_string())continue;
+          const auto& id=ref.get_ref<const std::string&>();const auto& p=obj(ps,id);
+          if(settlers::eligible(p)&&p.value("coastal",false)&&settlers::distance(p,origin)<=num(settlers::rules(w),"sea_range",500.)&&charted(id,p))consider(id,p);
+       }
+    }
+ }
+ std::string best;
+ double score=std::numeric_limits<double>::max();
+ for(const auto& id:candidates){
+    const auto terms=settlers::quote(w,tag,id);
+    if(!terms.value("available",false)||num(terms,"cost")>budget)continue;
+    const auto& donor=ps.at(text(terms,"donor"));
+    if(3.*(num(terms,"required")-num(terms,"sent"))>num(donor,"rural"))continue;
+    const double value=num(terms,"days")+2.*num(terms,"cost");
+    if(value<score){score=value;best=id;}
+ }
+ return !best.empty()&&start(w,tag,"colonize",best).value("ok",false);
+}
 inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(w,"player_tag"))return;auto& c=w["countries"][tag];if(decision_block(w,tag,"form_japan").empty())decision(w,content,tag,"form_japan");if(num(c,"treasury")>500)for(const auto& dec:obj(obj(w,"country_rules"),"decisions").items())if((dec.key()=="expand_agent_corps"||dec.key()=="form_russia"||dec.value().contains("formed_tag"))&&decision_block(w,tag,dec.key()).empty()){decision(w,content,tag,dec.key());break;}
  if(array(c,"employed_advisors").size()<3&&num(c,"treasury")>100)for(const auto& id:array(c,"court_people"))if(living(w,id)&&has(w["people"]["records"][id.get<std::string>()]["roles"],"advisor")&&!has(array(c,"employed_advisors"),id)){advisor(w,tag,"employ",id);break;}
  if(num(obj(obj(c,"agent_summary"),"adventurer"),"available")>0&&num(c,"treasury")>200){
@@ -300,6 +396,7 @@ inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(
   }
  }
  for(auto it=w["actors"]["tasks"].begin();it!=w["actors"]["tasks"].end();++it)if(text(it.value(),"owner")==tag&&text(it.value(),"type")=="build_spy_network"&&num(obj(c,"spy_networks"),text(it.value(),"target"))>=65){w["actors"]["tasks"].erase(it);refresh(w,tag);break;}
+ if(ai_settlement(w,tag))return;
  int reviewed=0;const auto& ps=obj(w,"provinces");auto it=ps.begin();if(!ps.empty())std::advance(it,static_cast<int>(num(w,"day"))%ps.size());
  for(int n=0;n<64&&n<static_cast<int>(ps.size());++n){if(it==ps.end())it=ps.begin();const auto id=it.key();++it;
   // Eliminate impossible locations before running the full task validator.
@@ -310,10 +407,10 @@ inline void ai(json& w,const json& content,const std::string& tag){if(tag==text(
   const bool colony=owner=="Neutral";
   const bool claim=!home && obj(p,"claims").contains(tag);
   const bool fort=!home && !colony && num(obj(p,"buildings"),"Fort")>0;
-  if(!home && !colony && !claim && !fort)continue;
-  for(const auto type:{"lower_unrest","convert","market_attraction","local_supply","infrastructure","improve_claim","undermine_fort","colonize"}){
+  if(!home && !claim && !fort)continue;
+  for(const auto type:{"lower_unrest","convert","market_attraction","local_supply","infrastructure","improve_claim","undermine_fort"}){
    const std::string_view job(type);
-   if(job=="colonize"?!colony:job=="improve_claim"?!claim:job=="undermine_fort"?!fort:!home)continue;
+   if(job=="improve_claim"?!claim:job=="undermine_fort"?!fort:!home)continue;
    const auto role=text(rules(w)["tasks"][type],"role");if(num(obj(obj(c,"agent_summary"),role),"available")<=0)continue;
    if(block(w,tag,type,id).empty()&&start(w,tag,type,id).at("ok"))return;
   }

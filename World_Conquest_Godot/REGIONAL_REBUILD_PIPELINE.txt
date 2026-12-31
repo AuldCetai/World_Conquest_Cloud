@@ -103,3 +103,12 @@ must call the same visual finishing stage before selector generation.
 The v265 sea merger and v273 shared-border tools likewise need matching complete
 saved inputs. Current base geometry remains polygons_current.json plus the
 campaign's region_modules. Keep Legacy and local checkpoints out of release ZIPs.
+
+After road, cart, port or regional scenery changes on the expanded campaign
+1. Run python tools/prepare_road_settlements.py after the final road survey.
+2. Run python tools/frontier_seaways.py after final ports, fog and sea cells.
+3. Run python tools/prepare_historic_trade.py, then tools/build_native.cmd.
+4. Use --check on the two shipping/trade generators and verify the scenery
+   cache manifest. See MING_AND_FRONTIERS.md for dependencies and tests.
+No runtime Python step is required. Keep bridge JSON and the binding binary
+byte-stable across checkouts.

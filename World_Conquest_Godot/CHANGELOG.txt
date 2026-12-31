@@ -1,3 +1,14 @@
+Not-main | Ming and the frontiers | Based on v301
+- Give the throne and its sixteen local jurisdictions separate forces, budgets,
+  annual orders and a single annual requisition from cooperating districts.
+  Align frontier defenses with staged construction and local control.
+- Limit roads to settled districts. Move settlers from real households and
+  reserve people for concurrent expeditions. Keep existing progress on load.
+- Connect the animated fleet to market conditions, actual harbors, seasonal
+  costs and fog. Mark Antarctica with a fading Penguinland inscription.
+- Fix repeat collections after succession, early rejection of old expedition
+  saves, broken road discounts and the 1415 canal refresh.
+
 v301 | 31 December 2026 | Local Not-main update
 -Remove population-derived Merchant slots; preserve explicit Agent Corps bonuses
  and shared route/task capacity. Retire obsolete population-threshold tooltips.

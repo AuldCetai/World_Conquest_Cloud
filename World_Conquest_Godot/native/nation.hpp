@@ -386,7 +386,7 @@ inline double nation_tribute_ready(json& world,const json& rules,const std::stri
     auto receipt="tribute:"+std::to_string(month)+":"+tag;if(n["receipts"].contains(receipt))return 0.;n["receipts"][receipt]=month;
     if(!n["subjects"].contains(tag)||military_detail::disloyal_subject(world,tag))return 0.;const auto& contract=n["subjects"][tag];auto target=str(contract,"overlord","");
     if(!known(world,target)||!known(world,tag))return 0.;auto& c=world["countries"][tag];
-    double share=num(rules,"vassal_income_share",.1)*(str(contract,"kind","")=="tributary"?1.25:1.);
+    const double share=commissions::levy(world,tag,contract,rules);
     double amount=std::min(std::max(0.,num(c,"treasury")),std::max(0.,economy_money(gross_income*share)));
     c["treasury"]=economy_money(num(c,"treasury")-amount);auto& lord=world["countries"][target];lord["treasury"]=economy_money(num(lord,"treasury")+amount);return amount;
 }

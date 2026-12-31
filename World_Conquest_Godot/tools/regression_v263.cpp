@@ -51,9 +51,12 @@ int main()try {
  c["treasury"]=10000;c["expansion_speed"]=.1;
  check(!wc::actors::start(w,tag,"frontier_expedition",target).value("ok",false),"Direct expedition reservations are refused");
  const auto quote=wc::frontier_settlement::survey(w,json::object(),tag,target);
- check(quote.value("available",false),"Neutral frontier is eligible");
- check(quote.at("months").get<int>()>=50,"Settlement takes ten times its base period without policy");
- check(wc::frontier_settlement::launch(w,json::object(),tag,target,1).value("ok",false),"Contract commissions an Adventurer");
+ check(!quote.value("available",false),"Legacy compact no longer offers settlement");
+ check(!wc::frontier_settlement::launch(w,json::object(),tag,target,1).value("ok",false),"New orders require settlers");
+ check(wc::actors::start(w,tag,"frontier_expedition",target,true).value("ok",false),"Reconstruct an earlier compact");
+ auto& job=w["frontier_expeditions"][target];job=wc::frontier_settlement::terms(district,false);
+ job.update({{"owner",tag},{"source",home},{"via","land"},{"last_month",1},{"commission_speed",.1},{"months",50},{"progress",8}});
+ check(wc::frontier_settlement::survey(w,json::object(),tag,target).at("remaining")==42,"Old contracts retain their paid progress");
  check(wc::systems::num(c["agent_summary"]["adventurer"],"available")==0,"Contract holds agent busy");
  check(wc::frontier_settlement::cancel(w,tag,target).value("ok",false),"Contract recall succeeds");
  check(wc::systems::num(c["agent_summary"]["adventurer"],"available")==1,"Contract recall releases agent");

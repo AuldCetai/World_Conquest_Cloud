@@ -24,6 +24,7 @@ var _upgrades: Dictionary = {}
 var _buildings: Dictionary = {}
 var _has_local_lanes := false
 var _signature := ""
+var _displayed := {}
 var _vertices := PackedVector2Array()
 var _uv := PackedVector2Array()
 var _colors := PackedColorArray()
@@ -139,6 +140,7 @@ func apply_changes(state: Dictionary, roads: Dictionary, lanes: Dictionary) -> v
 
 func _update_styles() -> void:
 	styles.clear()
+	_displayed.clear()
 	var visible_ids := PackedStringArray()
 	for row: Dictionary in records:
 		var province := str(row.province)
@@ -155,7 +157,8 @@ func _update_styles() -> void:
 				kind = "imperial" if tier >= 2 else "post"
 		styles[province] = kind
 		var local_ready: bool = row.get("lane_kind", "intercity") != "local" or not _has_visibility or not _buildings.get(province, {}).is_empty()
-		if sight > 0 and local_ready:
+		if sight > 0 and local_ready and _data.road_link(int(_data.road_chart.bridges.get(row.id,-1))):
+			_displayed[row.id] = true
 			visible_ids.append(str(row.id) + ":" + kind)
 	var signature := "|".join(visible_ids)
 	if signature == _signature and mesh_builds > 0:
@@ -418,8 +421,7 @@ func _rebuild() -> void:
 	displayed_bridges = 0
 	for row: Dictionary in records:
 		var province := str(row.province)
-		if _has_visibility and int(_visibility.get(province, 0)) == 0: continue
-		if row.get("lane_kind", "intercity") == "local" and _has_visibility and _buildings.get(province, {}).is_empty(): continue
+		if not _displayed.has(row.id): continue
 		var kind := bridge_style(province)
 		var plan: Dictionary = _plans.get(row.id, {})
 		if plan.get("kind") != kind:
@@ -464,7 +466,7 @@ func _rebuild() -> void:
 func debug_stats() -> Dictionary:
 	var counts := {"wood":0,"timber":0,"mixed":0,"stone":0,"post":0,"imperial":0}
 	for row: Dictionary in records:
-		if not _has_visibility or int(_visibility.get(row.province, 0)) > 0:
+		if _displayed.has(row.id):
 			counts[bridge_style(row.province)] += 1
 	return {"active":active,"visible":visible,"bridges":bridge_count,"displayed":displayed_bridges,
 		"styles":counts,"mesh_builds":mesh_builds,"triangles":triangle_count,"vertices":_vertex_count,"deck_builds":deck_builds,

@@ -376,6 +376,9 @@ func _build_row(record: Dictionary, index: int) -> void:
 	body.add_child(destination)
 	_row_buttons[id] = destination
 	var state := "BLOCKED" if record.get("blocked", false) else "PAUSED · merchant limit" if record.get("merchant_limited", false) else "ACTIVE" if record.get("active", false) else "Inactive"
+	if record.has("historic_freight_pct"):
+		destination.text = "◆ " + destination.text
+		destination.tooltip_text += "\n◆ Historical corridor in service."
 	destination.text += "  · " + state
 	var editor := SpinBox.new()
 	editor.name = "ExportShare"
