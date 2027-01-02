@@ -1,0 +1,74 @@
+PROJECT SENGOKU v303 | 2 January 2027 | Not-main
+Parent: 6b22314b. Japan branch only; Office Universalis unchanged.
+
+Implemented
+- Nation selector atlas restored and rebaked from the installed setup. Its
+  selector_basis validates the depicted ownership, names, terrain, religion,
+  resources, countries and map extent; unrelated gameplay values no longer
+  invalidate it. Exact polygon/regional geometry checks remain in force.
+- Direct centered PNG governing emblems: Imperial Court with Kanji, Mandate
+  with a distinct jade/gold heavenly emblem. No generated map geometry.
+- Orders/Rebellions lists risk and uprising progress; active rows show the
+  remaining continuous occupation time and progress toward enforcement.
+- Nation Management/Military/Revolts lists unrest, faction, demands and progress.
+  Nationalists have no Grant demands action. Estate and peasant concessions
+  use the shared authoritative simulation command.
+
+Revolt model
+- Disloyal estate priority, selected by disloyalty x power among active estates
+  except Crown; only that estate spends wealth on extra regiments. Otherwise
+  foreign-core nationalists, otherwise peasants. Nationalists prefer the last
+  recorded sovereign with a valid core, falling back to saved-RNG core choice.
+- Existing 360-day continuous occupation requirement retained. Nationalist
+  success restores occupied provinces to its beneficiary, never Neutral.
+  Returning a province to the beneficiary also peacefully disbands its rebels.
+- Estate demands are a new privilege, or taxation relief when no privilege
+  remains. Fulfilling demands through the existing controls ends the faction.
+  Successful estates gain 20 power for 3650 days. Peasant success always also
+  caps taxation at 50% for 3650 days. Player, AI and income calculations obey
+  the effective cap. Successful factions cost 25 stability and 10 legitimacy
+  once across their linked provinces.
+- Suppression requires dead/disbanded rebel troops AND reoccupation. Origin
+  province loses 10% of its settlement Urban/Rural population, plus an extra
+  5% of original Elite for estate-led revolts. Workforce shortfalls and social
+  profiles are refreshed. Leading estate loses ten power once after its linked
+  uprising is fully quelled. Recent Rebellion grants local unrest -10/1825 days.
+- Rebels use an explicit infantry progression one researched rank below the
+  highest available rank, with Peasant Levy as the floor.
+- Sovereignty history follows ownership only, never military control. Existing
+  capital behavior is preserved. Snapshot watch reuses the player province
+  index where available; UI reads published state without extra daily requests.
+
+Focused evidence
+- tools/regression_revolts_v303.cpp: 39 checks, zero failures, exit 0.
+  Classification and last-owner preference; one-estate funding; researched
+  unit rank; nationalist non-negotiation and restoration; voluntary return;
+  privilege settlement, power expiry and peasant tax caps; dead-army/occupation
+  distinction; suppression population/workforce/modifier effects; linked-faction
+  penalty applied once; daily spawn event; legacy model upgrade; sovereign
+  history; real full campaign start/save/load; public snapshot/concession/budget.
+- tools/regression_revolts_ui_v303.gd: 24 checks, zero failures, exit 0.
+  All four atlas modes and major capital picks; unrelated gameplay changes
+  accepted while stale ownership/geometry rejected; final native snapshot;
+  centered emblems; empty and active Rebellions tab; active enforcement bar;
+  Military subtab, usable progress layout, estate concession and no nationalist
+  concession; final native screenshot.
+- Changed GDScript load probe passed before UI checks; final GUI run reparsed
+  the final files. Python preview baker compiles and completed successfully.
+- Production native library rebuilt with C++20/O2/static linkage and installed.
+
+Compatibility and limits
+Save envelope world-conquest-godot-1 retained; no new campaign required. Typed
+revolt model 2 is an explicit additive upgrade of legacy revolt records, retaining
+army IDs and occupation timers. No province IDs, geometry, setup/admin revision,
+map demographics or starting ownership changed. Geographic revisions remain291.
+GUI row evidence uses labelled synthetic revolt rows in a disposable campaign;
+actual outcomes and save/load use native helpers and a full campaign fixture.
+No long-run balance, full-game performance or GT510 acceptance claim.
+Environment: Windows x64, Godot 4.7.2 Compatibility, Intel Iris Xe. Disposable
+v303 profile. Existing Windows root-certificate-store warning remains; final
+GUI run has no application script errors. No player saves or preferences touched.
+
+Screenshots inspected
+reports/v303_atlas_before.png, reports/v303_atlas_after.png,
+reports/v303_revolts.png. No upload requested in this task.

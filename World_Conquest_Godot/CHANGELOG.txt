@@ -1,3 +1,14 @@
+v303 | 2 January 2027 | Atlas and typed rebellions
+- Restore the nation atlas and validate its depicted setup separately from
+  unrelated gameplay fields. Geometry and regional checksums remain mandatory.
+- Center new governing emblems: Imperial Court (Kanji) and Mandate of Heaven.
+- Orders/Rebellions and Military/Revolts show provincial risk, progress,
+  active demands and remaining continuous-occupation time.
+- Replace neutralization with nationalist restoration, estate demands or
+  peasant concessions. Suppression requires dead rebels plus reoccupation.
+- Preserve old campaign IDs and save envelope; explicitly upgrade legacy revolt
+  records without replacing their armies or occupation timers. See validation.
+
 Not-main | Ming and the frontiers | Based on v301
 - Give the throne and its sixteen local jurisdictions separate forces, budgets,
   annual orders and a single annual requisition from cooperating districts.

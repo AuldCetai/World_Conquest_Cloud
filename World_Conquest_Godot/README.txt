@@ -1,7 +1,7 @@
-PROJECT SENGOKU v302
+PROJECT SENGOKU v303
 2 January 2027 | Not-main / Japan branch
 
-Orders, diplomacy and peace update on v302
+Atlas and typed rebellions update on v303
 See MING_AND_FRONTIERS.md for the Mandate council, frontier defenses, roads,
 settlers and trade. Existing campaigns keep their armies. Start a new game
 to use the revised opening forces. The launcher and save folder are unchanged.

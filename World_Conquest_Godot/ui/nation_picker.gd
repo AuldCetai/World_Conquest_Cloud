@@ -55,7 +55,7 @@ func _preview_matches(entry: Dictionary) -> bool:
 	# Match the cache preflight, including the single final LF/CRLF difference
 	# on v289 polygons_current.json. All other changes still reject the preview.
 	var validator := SceneryValidator.new()
-	if preview.is_empty() or not validator.matches_hash(entry.map, preview.get("map_sha256", "")):
+	if preview.is_empty() or (preview.get("selector_basis",{})!=_selector_basis() if preview.has("selector_basis") else not validator.matches_hash(entry.map, preview.get("map_sha256", ""))):
 		return false
 	if not validator.matches_hash(entry.polygons, preview.get("polygons_sha256", "")):
 		return false
@@ -64,6 +64,21 @@ func _preview_matches(entry: Dictionary) -> bool:
 		if path.is_empty() or not validator.matches_hash(path, region.get("sha256", "")):
 			return false
 	return true
+
+func _selector_basis() -> Dictionary:
+	var result: Dictionary={"provinces":{},"countries":{},"world_rect":catalog.get("world_rect",[0,0,catalog.get("width",0),catalog.get("height",0)])}
+	for id: String in catalog.provinces:
+		var p: Dictionary=catalog.provinces[id]
+		var row: Dictionary={"religions":p.get("demographics",{}).get("religions",{})}
+		for key: String in ["owner","name","x","y","terrain","resource","water","habitable","impassable"]:
+			if p.has(key):row[key]=p[key]
+		result.provinces[id]=row
+	for id: String in catalog.countries:
+		var c: Dictionary=catalog.countries[id];var row: Dictionary={}
+		for key: String in ["name","short_name","color","capital","capital_province","region_pack","playable"]:
+			if c.has(key):row[key]=c[key]
+		result.countries[id]=row
+	return result
 
 func _province_uv(province: Dictionary) -> Vector2:
 	# World coordinates can be negative. Only normalized points enter the atlas.

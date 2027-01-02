@@ -166,6 +166,14 @@ def japan_label_sites(picks, rows, targets, field, reduction):
             result[tag] = sites[:10]
     return result
 
+def selector_basis(world):
+    pkeys=('owner','name','x','y','terrain','resource','water','habitable','impassable')
+    ckeys=('name','short_name','color','capital','capital_province','region_pack','playable')
+    return {'provinces':{k:{**{f:p[f] for f in pkeys if f in p},'religions':p.get('demographics',{}).get('religions',{})} for k,p in world['provinces'].items()},
+            'countries':{k:{f:c[f] for f in ckeys if f in c} for k,c in world['countries'].items()},
+            'world_rect':world_rect(world)}
+
+
 def prepare(scenario):
     source = ROOT / scenario['map'].removeprefix('res://')
     polygons = ROOT / scenario['polygons'].removeprefix('res://')
@@ -231,6 +239,7 @@ def prepare(scenario):
     picks.save(folder / 'pick.png', optimize=True)
     manifest = {'schema': 2, 'size': size, 'border_scope': 'country_exterior',
                 'country_border_segments': len(exterior), 'country_points': country_pick_points(world, picks, rows),
+                'selector_basis': selector_basis(world),
                 'map_sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'polygons_sha256': hashlib.sha256(polygons.read_bytes()).hexdigest(), 'locations': rows}
     if japan:

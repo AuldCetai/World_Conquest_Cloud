@@ -1033,7 +1033,7 @@ inline json economy_totals(const json& world,const json& config,const std::strin
     }
     const auto& supplied=country.contains("budget")?object(country,"budget"):object(country,"budgets");
     const auto& defaults=world.contains("budget_defaults")?object(world,"budget_defaults"):object(world,"default_budgets");
-    auto budget=[&](const std::string& k,double d) {return num(supplied,k,num(defaults,k,d));};
+    auto budget=[&](const std::string& k,double d) {const double value=num(supplied,k,num(defaults,k,d));return k=="taxation"&&num(country,"revolt_tax_cap_until")>num(world,"day")?std::min(value,num(country,"revolt_tax_cap",50.)):value;};
     const auto& gov=object(country,"government");
     const auto& tech=tech_effects(world,tag);
     // Tax research affects domestic revenue only. Trade is credited to

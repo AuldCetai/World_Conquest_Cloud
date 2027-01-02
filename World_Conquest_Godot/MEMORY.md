@@ -324,3 +324,26 @@ v302 orders and peace
 - Upstream road survey checks require exact bytes. Existing bridges.json had a
   local CRLF checkout; restored identical HEAD blob, with no geographic changes.
 - Never replace road survey checksums or rebuild geometry to bypass line endings.
+
+
+v303 typed revolts and atlas
+- Keep selector_basis in prepare_campaign_previews.py synchronized with
+  nation_picker.gd. It represents the depicted atlas fields, not every gameplay
+  value. Never bypass polygon/regional geometry hashes to fix a stale preview.
+- Typed revolt model 2 lives in native/rebellions.inc.hpp. Explicit additive
+  migration preserves legacy army IDs/timers; no geography/new campaign change.
+- Estate revolt priority: highest disloyalty x power among active non-Crown
+  estates, then nationalist foreign core, then peasants. Only leader wealth funds
+  extra regiments. Nationalists prefer previous sovereign with an active core.
+- Record sovereign history only on actual ownership transfers, never occupation.
+- Grant demands and automatic settlements share native settlement logic; power
+  bonuses/tax caps expire after 3650 days. Peasant settlements always cap tax50.
+- Rebel infantry uses the documented researched ladder minus one rank, Peasant
+  Levy floor. This is a deliberate interpretation of best available minus one.
+- Defeat alone is insufficient while control remains rebel. Suppression applies
+  ten percent settlement Urban/Rural loss plus five percent original Elite for
+  estate-led revolts, recent unrest -10/1825 days, estate power -10 once on full faction suppression.
+- Revolt snapshots reuse the player province index where available. UI reads
+  published snapshot only; it must not request simulation work during an advance.
+- Rebellion row changes do not trigger the Orders one-shot completion autopause.
+- Keep Office Universalis untouched. No upload was requested for this task.

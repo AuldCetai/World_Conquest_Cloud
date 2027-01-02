@@ -83,7 +83,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 302}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 303}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){
@@ -187,6 +187,7 @@ public:
             auto* accounts=in.value("compact",false)?live_accounts():nullptr;
             auto market = economy_snapshot(state, economy_rules, true,accounts);
             auto finance = economy_totals(state, economy_rules, player, economy_detail::object(market.at("owners"), player),-1.,nullptr,true);
+            finance["revolt_tax_cap"]=economy_detail::num(state["countries"][player],"revolt_tax_cap_until")>economy_detail::num(state,"day")?economy_detail::num(state["countries"][player],"revolt_tax_cap",50.):100.;
             if (in.value("compact", false)) {
                 if(accounts){
                     auto counties=accounts->view(player);
@@ -285,11 +286,13 @@ public:
             p["development_focus"] = focus;
             return good("Development focus changed.");
         }
+        if(command=="revolt_concede"){auto change=revolt::concede(state,nation_rules,player,id,int(state["day"]));if(change.value("ok",false))accounts_={};return record(change,true);}
         if (command == "budget") {
             auto& budget = state["countries"][player]["budget"];
             const auto name = in.at("kind").get<std::string>();
             if (!budget.contains(name)) return fail("Unknown budget category.");
-            budget[name] = std::clamp(in.at("value").get<int>(), 0, 100);
+            const int cap=name=="taxation"&&economy_detail::num(state["countries"][player],"revolt_tax_cap_until")>economy_detail::num(state,"day")?int(economy_detail::num(state["countries"][player],"revolt_tax_cap",50.)):100;
+            budget[name] = std::clamp(in.at("value").get<int>(), 0, cap);
             return good("Budget changed.");
         }
         if (command == "build") return record(construction_start(state, economy_rules, id,
@@ -424,7 +427,10 @@ private:
     }
 
     json record(json change,bool trade_dirty=false) {
-        if(change.value("ok",false))estate_quests::advance(state);
+        if(change.value("ok",false)){
+            if(!economy_detail::object(economy_detail::object(state,"nation"),"rebellions").empty()){auto outcomes=revolt::resolve(state,nation_rules,int(state["day"]),economy_rules);if(!outcomes.empty()){accounts_={};player_land_.reset();sight_inputs_.clear();}}
+            estate_quests::advance(state);
+        }
         if(change.value("ok",false)&&state.contains("governance_finance")){state_finance::refresh_if_needed(state);if(state.contains("people")){people::ensure_active(state);actors::refresh(state);economy_refresh_trade_route_usage(state,economy_rules,trade_dirty,live_accounts());}}
         if (change.contains("message")) {
             const auto& history=state.at("log");
@@ -639,7 +645,7 @@ private:
         }
         military_initialize(incoming,&opening_regiments);
         if (!war_rules.empty()) military_configure_war(incoming, war_rules);
-        nation_initialize(incoming, nation_rules);
+        nation_initialize(incoming, nation_rules);revolt::upgrade(incoming,nation_rules);
         // Chinese regional commands begin as tributaries of the Ming Emperor.
         // Opening setup only; existing diplomatic contracts survive save/load.
         if (incoming.at("id") == "japan_1400" && ming::realm(incoming,ming::throne)) {
@@ -877,7 +883,7 @@ private:
             arriving_armies[tag]=military_detail::create(restored,tag,capital,"infantry",size);
         }
         if (!war_rules.empty()) military_configure_war(restored, war_rules);
-        nation_initialize(restored, nation_rules);
+        nation_initialize(restored, nation_rules);revolt::upgrade(restored,nation_rules);revolt::maintain(restored,int(restored["day"]));
         nation_normalize_unrest(restored);
         const bool systems_upgrade=!restored.contains("world_systems");
         systems::initialize(restored,systems_rules);
@@ -1130,7 +1136,7 @@ private:
         for (const auto& event : nation_daily_ready(state, nation_rules, next)) {
             if (event.at("type") != "rebellion") continue;
             const auto province = event.at("province").get<std::string>();
-            const auto army = military_detail::create(state, "Neutral", province, "infantry", event.at("regiments"));
+            const auto army = military_detail::create(state, "Neutral", province, event.value("unit",std::string{"militia"}), event.at("regiments"));
             state["nation"]["rebellions"][province]["army_id"] = army;
             log("Rebellion in " + province + ".");
         }
@@ -1157,8 +1163,9 @@ private:
             }
         }
         ai_tactical_capabilities(state,state.at("player_tag"));
-        const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next);
-        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="secession") {
+        const auto rebellion_results=nation_resolve_rebellions_ready(state, nation_rules, next,economy_rules);
+        if(!rebellion_results.empty()){accounts_={};player_land_.reset();sight_inputs_.clear();}
+        for(const auto& outcome:rebellion_results)if(outcome.value("type",std::string{})=="national_restoration") {
             active_realms.reset();
             military_reconcile_capitals(state);
             systems::refresh_religion(state);
@@ -1425,6 +1432,7 @@ private:
         types["hud_monthly_change"] = hud_monthly::view(state, player);
         if(state.contains(frontier_settlement::key))
             types[frontier_settlement::key]=frontier_settlement::view(state,economy_rules,player,{},false).at("active");
+        types["rebellion_watch"]=revolt::view(state,player,player_land_?&*player_land_:nullptr);
         types["war_banners"] = war_banners(state,player);
         types["developer"]=economy_detail::object(state,"developer");
         types["difficulty"]=state.value("difficulty",std::string{"Normal"});

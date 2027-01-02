@@ -1020,8 +1020,11 @@ inline std::string ally_reason(const json& w,const std::string& ally,const std::
 inline void military_reconcile_capitals(json& w) {
     using namespace military_detail;
     std::map<std::string,std::pair<double,std::string>> best;
-    const auto& provinces=object(w,"provinces");
-    for(const auto& item:provinces.items())if(land(item.value())) {
+    auto& provinces=w["provinces"];
+    for(auto& item:provinces.items())if(land(item.value())) {
+        auto& p=item.value();const auto current=str(p,"owner"),prior=str(p,"sovereignty_owner",current);
+        if(prior!=current&&!neutral(prior))p["previous_owner"]=prior;
+        if(!p.contains("sovereignty_owner")||prior!=current)p["sovereignty_owner"]=current;
         double development=0.;for(const auto& value:object(item.value(),"development"))if(value.is_number())development+=value.get<double>();
         const auto tag=str(item.value(),"owner");auto found=best.find(tag);
         if(found==best.end()||development>found->second.first)best[tag]={development,item.key()};

@@ -427,9 +427,11 @@ inline json nation_monthly(json& world,const json& rules,const std::string& tag,
     nation_initialize(world,rules);return nation_monthly_ready(world,rules,tag,month,gross_income);
 }
 
+#include "rebellions.inc.hpp"
 inline json nation_daily_ready(json& world,const json& rules,int day) {
     using namespace nation_detail;auto events=nation_cancel_invalid_projects(world);auto& n=world.at("nation");
     if(day<=integer(n,"last_day"))return events;n["last_day"]=day;
+    revolt::upgrade(world,rules);revolt::maintain(world,day);
     for(auto it=n["projects"].begin();it!=n["projects"].end();) {
         auto& j=it.value();auto id=str(j,"province",""),tag=str(j,"owner",""),kind=str(j,"kind","");auto& p=world["provinces"][id];
         if(kind=="core"&&!controlled(p)){++it;continue;}
@@ -503,6 +505,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
             const auto& input=entry->second;
             auto& unrest_value=p["unrest"];
             const double current=num(unrest_value);
+            if(num(p,"recent_rebellion_until")>0&&num(p,"recent_rebellion_until")<=day){p.erase("recent_rebellion_until");p.erase("ai_unrest");if(p.contains("modifiers"))p["modifiers"].erase("recent_rebellion");}
             const auto previous=progress_by_province.find(id);
             const double progress=previous==progress_by_province.end()?0.:num(*previous);
             const bool occupied=!controlled(p),rebelling=rebellions.contains(id);
@@ -523,7 +526,7 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
                 const double acceptance=cultural_unrest(*input.country,object(object(p,"demographics"),"cultures"));
                 target=std::clamp((title(p,"cores",tag,day)?0.:35.)+input.exhaustion+
                     input.stability+input.taxes+input.estates+input.research+acceptance+
-                    (occupied?15.:0.)+num(p,"religious_unrest")-std::min(15.,indexed_garrisons(stationed,id,tag)*3.),0.,100.);
+                    (occupied?15.:0.)+num(p,"religious_unrest")-(num(p,"recent_rebellion_until")>day?10.:0.)-std::min(15.,indexed_garrisons(stationed,id,tag)*3.),0.,100.);
                 if(quiet){
                     uint32_t hash=2166136261u;
                     for(unsigned char c:id)hash=(hash^c)*16777619u;
@@ -546,10 +549,10 @@ inline json nation_daily_ready(json& world,const json& rules,int day) {
         if(row.action==Row::neutral){nation_clear_neutral_province(world,id,p);continue;}
         if(row.action==Row::progress){n["rebel_progress"][id]=row.value;continue;}
         const auto& tag=owner(p);
-        const int regiments=systems::rebel_regiments(countries.at(tag),std::clamp(2+static_cast<int>(development(p)/5.),3,10));
-        n["rebellions"][id]={{"owner",tag},{"start_day",day},{"army_id",nullptr},{"occupation_since",nullptr}};
-        n["rebel_progress"][id]=0.;
-        events.push_back({{"type","rebellion"},{"province",id},{"owner",tag},{"regiments",regiments}});
+        auto rebellion=revolt::make(world,rules,tag,id,day);
+        const int regiments=integer(rebellion,"regiments");const auto unit=str(rebellion,"unit","militia");
+        n["rebellions"][id]=std::move(rebellion);n["rebel_progress"][id]=0.;
+        events.push_back({{"type","rebellion"},{"province",id},{"owner",tag},{"regiments",regiments},{"unit",unit}});
     }
     for(auto& leader:n["leaders"])if(day>=integer(leader,"until_day"))leader["retired"]=true;
     for(auto it=n["assignments"].begin();it!=n["assignments"].end();) {
@@ -632,31 +635,10 @@ inline void nation_record_combat_tradition(json& world,const std::string& tag,in
 }
 
 // Connect spawned armies by setting nation.rebellions[province].army_id. The
-// military module handles their combat. This pass resolves defeat/secession;
+// military module handles their combat. This pass resolves suppression and faction demands;
 // an unconnected rebellion event remains pending instead of vanishing.
-inline json nation_resolve_rebellions_ready(json& world,const json& rules,int day) {
-    using namespace nation_detail;json events=json::array();auto& rebels=world.at("nation")["rebellions"];
-    for(auto it=rebels.begin();it!=rebels.end();) {
-        auto& r=it.value();const auto id=it.key();if(!world["provinces"].contains(id)){it=rebels.erase(it);continue;}
-        auto& p=world["provinces"][id];auto tag=str(r,"owner","");
-        if(owner(p)=="Neutral"){++it;nation_clear_neutral_province(world,id,p);continue;}
-        if(!r.contains("army_id")||r["army_id"].is_null()){++it;continue;}
-        auto army=str(r["army_id"]);const auto& armies=object(object(world,"military"),"armies");auto ai=armies.find(army);
-        double men=0.;if(ai!=armies.end()){if(ai->contains("regiments"))for(const auto& reg:(*ai)["regiments"])men+=num(reg,"men");else men=num(*ai,"men");}
-        bool occupied=str(p,"controller",owner(p))=="Neutral";
-        if(occupied){if(!r.contains("occupation_since")||r["occupation_since"].is_null())r["occupation_since"]=day;}else r["occupation_since"]=nullptr;
-        if(men<=0.) {
-            if(occupied)p["controller"]=owner(p);p["unrest"]=std::max(0.,num(p,"unrest")-30.);
-            events.push_back({{"type","rebellion_defeated"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
-        }
-        if(occupied&&day-integer(r,"occupation_since")>=integer(rules,"rebellion_secession_days",360)) {
-            if(str(world,"id","")=="japan_1400")p["jp_seceded_from"]=tag;
-            p["owner"]="Neutral";p["controller"]="Neutral";p["unrest"]=0.;world["nation"]["rebel_progress"].erase(id);refresh_social_status(p);auto& a=world["military"]["armies"][army];a["status"]="disbanded";a["men"]=0;a["regiments"]=json::array();
-            events.push_back({{"type","secession"},{"province",id},{"owner",tag}});it=rebels.erase(it);continue;
-        }
-        ++it;
-    }
-    return events;
+inline json nation_resolve_rebellions_ready(json& world,const json& rules,int day,const json& economy=json{}) {
+    return revolt::resolve(world,rules,day,economy);
 }
 inline json nation_resolve_rebellions(json& world,const json& rules,int day) {
     nation_initialize(world,rules);return nation_resolve_rebellions_ready(world,rules,day);

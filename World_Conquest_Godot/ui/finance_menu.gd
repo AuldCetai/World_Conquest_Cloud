@@ -124,6 +124,7 @@ class IncomeCard extends PanelContainer:
 
 
 func setup(finance: Dictionary, budget: Dictionary, rows: Array[Dictionary], markets: Array[Dictionary], selected_market: String = "", merchant: Dictionary = {}) -> void:
+	set_meta("tax_cap",finance.get("revolt_tax_cap",100))
 	_building = true
 	if is_instance_valid(_debounce):
 		_debounce.stop()
@@ -340,7 +341,7 @@ func _build_budgets(budget: Dictionary) -> void:
 		var slider := HSlider.new()
 		slider.name = "BudgetSlider"
 		slider.min_value = 0
-		slider.max_value = 100
+		slider.max_value = minf(100,float(get_meta("tax_cap",100))) if kind=="taxation" else 100
 		slider.step = 1
 		slider.custom_minimum_size = Vector2(120, 30)
 		slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL

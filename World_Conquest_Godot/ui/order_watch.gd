@@ -5,10 +5,10 @@ const Art = preload("res://ui/campaign_style.gd")
 const Plates = preload("res://ui/imperial_controls.gd")
 const Training = preload("res://ui/japan_training.gd")
 const Keys = preload("res://ui/keybindings.gd")
-const TABS := ["All", "Build", "Recruit", "March"]
-const SYMBOLS := ["culture", "development", "manpower", "army"]
-const PAGE := ["", "Buildings", "Recruitment", ""]
-const COLORS := ["", "#dfb765", "#8cccaf", "#82bfdb"]
+const TABS := ["All", "Build", "Recruit", "March", "Rebellions"]
+const SYMBOLS := ["culture", "development", "manpower", "army", "army"]
+const PAGE := ["", "Buildings", "Recruitment", "", "Details"]
+const COLORS := ["", "#dfb765", "#8cccaf", "#82bfdb", "#e99478"]
 var app: Control
 var handle := Button.new()
 var body := Art.frame("strip")
@@ -113,7 +113,7 @@ func _caption() -> void:
 	title += "   ▴" if body.visible else "   ▾"
 	handle.text = title
 	handle.add_theme_color_override("font_color", Color("#ffb496") if issues else Art.INK)
-	handle.tooltip_text = "Orders  ·  %s\nConstruction, training and marches. Days to the next expected result.\nSelect a row to go to its location." % Keys.caption("orders")
+	handle.tooltip_text = "Orders  ·  %s\nConstruction, training, marches and rebellions. Days to the next expected result.\nSelect a row to go to its location." % Keys.caption("orders")
 
 func _add(key: String, kind: int, title: String, province: String, days: int, progress: float, reason := "", waiting := false, army := "", quantity := 1) -> void:
 	var blocked := not waiting and not reason.is_empty()
@@ -156,6 +156,14 @@ func _read(view: Dictionary) -> void:
 		_add("m/" + str(unit.id), 3, title, target, -1 if days == null else int(days),
 			float(route.get("progress",0)), "March interrupted." if route.get("paused",false) else "",false,str(unit.id))
 
+	for row: Dictionary in view.get("rebellion_watch",[]):
+		var remaining:=int(row.get("enforce_days",-1))
+		var fraction:=clampf(1.0-float(remaining)/360.0,0,1) if row.active and remaining>=0 else (0.0 if row.active else float(row.progress)/100.)
+		_add("v/"+str(row.province),4,preload("res://ui/revolts_panel.gd").title(app,row),str(row.province),remaining,fraction)
+		_orders[-1]["revolt_progress"]=float(row.progress);_orders[-1]["active_revolt"]=bool(row.active)
+		_orders[-1]["revolt_demand"]=str(row.get("demand","Above 55 unrest, rebellion progress grows daily. At 100%, rebels rise."))
+		if row.active and remaining>=0:_orders[-1]["revolt_demand"]+="\nEnforcement in %d days of continued occupation."%remaining
+
 func refresh(view: Dictionary, generation: int) -> void:
 	if view.get("id","") != "japan_1400":
 		hide()
@@ -174,6 +182,7 @@ func refresh(view: Dictionary, generation: int) -> void:
 	if watch.button_pressed and _day >= 0 and _day < int(view.day):
 		for key: String in previous:
 			var old: Dictionary = previous[key]
+			if int(old.kind)==4:continue
 			var current: Dictionary = _by_key.get(key,{})
 			if current.is_empty() or current.quantity < old.quantity or (current.blocked and not old.blocked):
 				watch.set_pressed_no_signal(false)
@@ -204,7 +213,7 @@ func _row(index: int) -> Button:
 	marks.name = "Marks"
 	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	line.add_child(marks)
-	for kind in range(1,4): marks.add_child(Art.icon(SYMBOLS[kind],21))
+	for kind in range(1,5): marks.add_child(Art.icon(SYMBOLS[kind],21))
 	var info := VBoxContainer.new()
 	info.name = "Info"
 	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -236,7 +245,7 @@ func _row(index: int) -> Button:
 	return button
 
 func _render() -> void:
-	var counts := [_orders.size(),0,0,0]
+	var counts := [_orders.size(),0,0,0,0]
 	var shown: Array[Dictionary] = []
 	var issues := 0
 	for entry: Dictionary in _orders:
@@ -253,7 +262,8 @@ func _render() -> void:
 	empty.text = ["No active orders. Use Build, Recruit or send a field army to another province.",
 		"No construction in progress. Select a province and open Buildings.",
 		"No units in training. Choose Recruitment in a province you control.",
-		"No armies on the move. Select an army and right-click its destination."][_selected]
+		"No armies on the move. Select an army and right-click its destination.",
+		"No active revolts or provinces with high unrest."][_selected]
 	summary.text = "%d listed   ·   %d held   ·   Select to locate" % [shown.size(),issues]
 	shown.sort_custom(func(a: Dictionary,b: Dictionary) -> bool:
 		if a.blocked != b.blocked: return a.blocked
@@ -266,7 +276,7 @@ func _render() -> void:
 		button.show()
 		button.set_meta("order_id",entry.id)
 		var place := _location(entry.province)
-		var status := "%dd" % entry.eta if entry.eta>=0 else ("Queue" if entry.waiting else "Held")
+		var status := (("%dd"%entry.eta if entry.eta>=0 else "Active") if entry.get("active_revolt",false) else "%.1f%%"%float(entry.get("revolt_progress",0))) if entry.kind==4 else ("%dd" % entry.eta if entry.eta>=0 else ("Queue" if entry.waiting else "Held"))
 		var color := Color("#ed9479") if entry.blocked else Color(COLORS[entry.kind])
 		var line := button.get_node("Line")
 		for emblem in line.get_node("Marks").get_children(): emblem.visible = emblem.get_index()+1 == entry.kind
@@ -277,7 +287,7 @@ func _render() -> void:
 		var bar: ColorRect = button.get_node("Progress")
 		bar.anchor_right = entry.progress
 		bar.color = color
-		var hint := ["", "Days until construction finishes.", "Days until the next regiment, at current supply.", "Estimated days to destination or contact. Bar shows the current leg."][entry.kind] as String
+		var hint := ["", "Days until construction finishes.", "Days until the next regiment, at current supply.", "Estimated days to destination or contact. Bar shows the current leg.",str(entry.get("revolt_demand",""))][entry.kind] as String
 		if entry.blocked: hint = entry.reason
 		if entry.waiting: hint = "Waiting for a free training slot."
 		button.tooltip_text = "%s · %s · %s\n%s" % [entry.title,place,status,hint]

@@ -870,6 +870,9 @@ func _build_interface() -> void:
 	_frontier_panel.add_actions(status_row)
 	_imperial_button = _button(status_row, "Imperial Court", _open_imperial_court)
 	_imperial_button.name = "ImperialCourtButton"
+	_imperial_button.text=""
+	_imperial_button.icon_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	_imperial_button.vertical_icon_alignment=VERTICAL_ALIGNMENT_CENTER
 	status_row.move_child(_imperial_button, mapmode_menu.get_index()+1)
 	_imperial_button.icon = preload("res://ui/governing_art.gd").icon("imperial")
 	_imperial_button.expand_icon = true
@@ -1672,7 +1675,7 @@ func _act(command: String, payload: Dictionary = {}) -> void:
 		_message(response.get("message", response.get("reason", "")))
 	if response.get("ok", false):
 		if is_instance_valid(_nation_panel):
-			if command in ["formation","split_army","merge_armies","assign_general","hire_general","replenish","stop_move"]:
+			if command in ["revolt_concede","formation","split_army","merge_armies","assign_general","hire_general","replenish","stop_move"]:
 				_nation_panel.invalidate("Military")
 			if command in ["culture_status","foreign_estate","estate_action","enact_law"]: _nation_panel.invalidate("Finance")
 			if command in ["culture_status", "state_religion"]: _nation_panel.invalidate("Estates")
@@ -2857,6 +2860,7 @@ func _open_military(body: VBoxContainer = null) -> void:
 	if pools.get("mercenary_available",false):
 		var mercenaries:=preload("res://ui/ronin_panel.gd").new();pages.add_child(mercenaries);mercenaries.configure(self,"mercenary")
 	var supply_page:=preload("res://ui/army_supplies_panel.gd").new();pages.add_child(supply_page);supply_page.configure(self)
+	var revolts:=preload("res://ui/revolts_panel.gd").new();pages.add_child(revolts);revolts.configure(self)
 	_open_military_overview(armies_page)
 
 func _open_military_overview(body: VBoxContainer) -> void:
