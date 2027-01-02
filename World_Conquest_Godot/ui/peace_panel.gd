@@ -8,12 +8,23 @@ var host: Control
 var target: String
 var message: Label
 var _syncing := false
+var _draft_key := ""
+var _committed := false
 
 func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptDialog) -> void:
 	name = "PeaceOfferBuilder"
 	theme=Style.make_theme()
+	for kind: String in ["Label","Button","CheckBox","LineEdit","SpinBox"]:
+		for state: String in ["font_color","font_hover_color","font_pressed_color","font_focus_color"]:theme.set_color(state,kind,Color("#fff5dc"))
+		theme.set_font_size("font_size",kind,16)
+		theme.set_font("font",kind,ThemeDB.fallback_font)
 	add_theme_constant_override("separation",10)
 	host = app; target = opponent; result = data
+	var war_id: String=""
+	for war: Dictionary in host.state.military.wars:
+		if (war.a==host.state.player_tag and war.b==target) or (war.b==host.state.player_tag and war.a==target):war_id=str(war.get("declaration_id",war.get("start_day",0)))
+	_draft_key=str(host._campaign_generation)+":"+target+":"+war_id
+	tree_exiting.connect(_remember)
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 20)
 	add_child(columns)
@@ -24,7 +35,7 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 		columns.add_child(side)
 		var heading:=Style.panel("header");side.add_child(heading)
 		heading.add_child(Style.label("Demands" if payer == target else "Concessions",23,Style.GOLD,true))
-		host._label(side, str(host.state.countries.get(payer, {}).get("name", payer)))
+		_paper_label(side,str(host.state.countries.get(payer, {}).get("name", payer)))
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		scroll.custom_minimum_size = Vector2(350, 280)
@@ -48,7 +59,7 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 			row.add_child(spin); fields[field] = spin
 			host._button(row, "Max", func(): spin.value = spin.max_value)
 			spin.value_changed.connect(func(_value): _sync_limits(payer))
-		host._label(list, "Monthly payments: %d months" % int(result.limits[payer].payment_months))
+		_paper_label(list,"Monthly payments: %d months" % int(result.limits[payer].payment_months))
 		var receiver: String = host.state.player_tag if payer == target else target
 		var maps := CheckBox.new()
 		maps.name = "DemandMaps"
@@ -68,6 +79,11 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 		tributary.disabled = not str(host.state.countries.get(payer, {}).get("overlord", "")).is_empty() or not str(host.state.countries.get(receiver, {}).get("overlord", "")).is_empty()
 		var subjects:=_section(list,"Subject demands")
 		subjects.add_child(tributary); fields.tributary = tributary
+		var vassal:=CheckBox.new();vassal.name="Vassalization";vassal.text="Vassalization - 90 war score"
+		vassal.tooltip_text="The conceding independent nation becomes the proposer's vassal. Existing subjects cannot be vassalized."
+		vassal.disabled=tributary.disabled;subjects.add_child(vassal);fields.vassalization=vassal
+		tributary.toggled.connect(func(on: bool):if on:vassal.button_pressed=false)
+		vassal.toggled.connect(func(on: bool):if on:tributary.button_pressed=false)
 		for tag: String in result.get("subjects", {}).get(payer, {}):
 			var spec: Dictionary = result.subjects[payer][tag]
 			var release := CheckBox.new()
@@ -96,7 +112,15 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 			check.text = "Release eligible nations"
 			fields.release_all = check; fields.liberate = cores.dormant.keys(); reconquest.add_child(check)
 		_sync_limits(payer)
-	message = host._label(self, "730-day truce")
+	_restore_draft()
+	for payer: String in widgets:
+		var fields: Dictionary=widgets[payer]
+		for key: String in ["gold","reparations"]:fields[key].value_changed.connect(func(_value: float):_remember())
+		for key: String in ["tributary","vassalization","demand_maps","take_mandate"]:fields[key].toggled.connect(func(_on: bool):_remember())
+		for key: String in ["provinces","return_cores","release_subjects"]:
+			for id: String in fields[key]:fields[key][id].toggled.connect(func(_on: bool):_remember())
+		if fields.has("release_all"):fields.release_all.toggled.connect(func(_on: bool):_remember())
+	message = _paper_label(self,"730-day truce")
 	message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var actions := HBoxContainer.new()
 	add_child(actions)
@@ -107,6 +131,8 @@ func configure(app: Control, opponent: String, data: Dictionary, dialog: AcceptD
 		var commit := Native.invoke("peace_commit", {"offer": prepare()})
 		message.text = str(commit.get("message", commit.get("explanation", "")))
 		if commit.get("ok", false):
+			_committed=true
+			var drafts: Dictionary=host.get_meta("peace_drafts",{});drafts.erase(_draft_key);host.set_meta("peace_drafts",drafts)
 			host._render_state(Native.invoke("snapshot"))
 			host._peace_completed(target)
 			dialog.queue_free())
@@ -130,9 +156,12 @@ func prepare() -> Dictionary:
 		terms.reparations = int(fields.reparations.value)
 		terms.months = int(result.limits[payer].payment_months) if terms.reparations > 0 else 0
 		terms.tributary = fields.tributary.button_pressed
+		terms.vassalization=fields.vassalization.button_pressed
 		terms.demand_maps = fields.demand_maps.button_pressed
 		terms.take_mandate = fields.take_mandate.button_pressed
+		terms.liberate=[]
 		for key: String in ["provinces", "return_cores", "release_subjects"]:
+			terms[key]=[]
 			for selected: String in fields[key]:
 				if fields[key][selected].button_pressed: terms[key].append(selected)
 		if fields.has("release_all") and fields.release_all.button_pressed: terms.liberate = fields.liberate
@@ -147,3 +176,27 @@ func _section(parent: Control, title: String, expanded := false) -> VBoxContaine
 	var body:=VBoxContainer.new();column.add_child(body);body.visible=expanded
 	toggle.toggled.connect(func(open: bool):body.visible=open)
 	return body
+
+func _remember() -> void:
+	if _committed or not is_instance_valid(host) or widgets.is_empty():return
+	var drafts: Dictionary=host.get_meta("peace_drafts",{})
+	drafts[_draft_key]=prepare().duplicate(true)
+	host.set_meta("peace_drafts",drafts)
+
+func _restore_draft() -> void:
+	var draft: Dictionary=host.get_meta("peace_drafts",{}).get(_draft_key,{})
+	for payer: String in widgets:
+		var terms: Dictionary=draft.get("concessions",{}).get(payer,{})
+		var fields: Dictionary=widgets[payer]
+		for key: String in ["gold","reparations"]:fields[key].value=float(terms.get(key,0))
+		for key: String in ["tributary","vassalization","demand_maps","take_mandate"]:fields[key].button_pressed=bool(terms.get(key,false)) and not fields[key].disabled
+		for key: String in ["provinces","return_cores","release_subjects"]:
+			for id: String in fields[key]:fields[key][id].button_pressed=id in terms.get(key,[])
+		if fields.has("release_all"):fields.release_all.button_pressed=not terms.get("liberate",[]).is_empty()
+		_sync_limits(payer)
+
+func _paper_label(parent: Control, caption: String) -> Label:
+	var label: Label=host._label(parent,caption)
+	label.add_theme_color_override("font_color",Color("#302d29"))
+	label.add_theme_color_override("font_shadow_color",Color.TRANSPARENT)
+	return label

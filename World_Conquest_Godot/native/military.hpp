@@ -1641,7 +1641,7 @@ inline json military_retreat(json& w,const std::string& tag,const std::string& k
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(!as.contains(key)||str(as[key],"owner")!=tag)return result(false,"Unknown army.");auto& a=as[key];const auto status=str(a,"status");if(status!="engaged"&&status!="sieging")return result(false,str(w,"id")=="japan_1400"?"Only an army in a battle or siege can withdraw.":"Retreat is available after Dusk in battle or siege.");const auto p=physical(a);std::string target;
     for(const auto& n:travel_neighbors(w["provinces"][p]))if(n.is_string()){const auto q=n.get<std::string>();if(allowed(w,q,tag)&&!war(w,tag,controller(w["provinces"][q]))){if(target.empty()||q<target)target=q;}}
     const auto origin=str(object(a,"movement"),"source");if(!origin.empty()&&allowed(w,origin,tag)&&!war(w,tag,controller(w["provinces"][origin])))target=origin;
-    if(target.empty())return result(false,"No safe adjacent retreat destination.");dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);
+    if(target.empty()){const int returned=disband_trapped(w,a);return result(true,"Army disbanded: no safe retreat. "+std::to_string(returned)+" manpower returned.");}dispatch(w,a,p,target,json::array(),true);event(w,str(a,"name",key)+" is withdrawing to "+target);
     if(str(w,"id")=="japan_1400" && status=="engaged"){
         // A voluntary withdrawal leaves the line now and has no rally bonus.
         a["routed_from"]=str(object(object(w["military"],"battles"),p),"id",p);
@@ -1662,6 +1662,10 @@ inline json military_merge(json& w,const std::string& tag,const std::vector<std:
     using namespace military_detail;military_initialize(w);auto& as=w["military"]["armies"];if(keys.size()<2)return result(false,"Select at least two stationary armies.");
     std::set<std::string> seen;std::string province;
     for(const auto& key:keys){if(!seen.insert(key).second||!as.contains(key)||str(as[key],"owner")!=tag||str(as[key],"status")!="stationed")return result(false,"Merge requires distinct stationary armies you control.");const auto p=str(as[key],"province");if(province.empty())province=p;if(p!=province||controller(w["provinces"][p])!=tag)return result(false,"Armies must be in the same controlled province.");}
+    for(const auto& key:keys){const auto& a=as[key];
+        if(!str(a,"ronin_company").empty()||!str(a,"mercenary_company").empty())return result(false,"Ronin and mercenary armies cannot be merged.");
+        for(const auto& r:array(a,"regiments"))if(!str(r,"ronin_company").empty()||!str(r,"mercenary_company").empty())return result(false,"Ronin and mercenary armies cannot be merged.");
+    }
     std::string family,ronin_leader;
     for(const auto& key:keys)for(const auto& r:array(as[key],"regiments")){
         const auto& company=object(object(object(w,"ronin_court"),"companies"),str(r,"ronin_company"));

@@ -2295,6 +2295,7 @@ func _update_army_selection(update_map := true) -> void:
 			_army_inspector.show_selection([])
 			_sync_sidebar_visibility()
 	for button: Button in _army_order_buttons: button.disabled = not can_order
+	if can_order:_army_inspector.refresh_actions()
 	if update_map: world_map.set_armies(state.armies)
 
 

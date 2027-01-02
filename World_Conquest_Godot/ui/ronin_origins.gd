@@ -11,6 +11,10 @@ func configure(host: Control, army: String) -> void:
 		button.name=str(contract.id);button.icon=app.world_map.data.flag(str(contract.origin))
 		button.expand_icon=true;button.add_theme_constant_override("icon_max_width",40);button.custom_minimum_size=Vector2(52,36)
 		button.tooltip_text=str(contract.origin_name)+" retainers · "+str(contract.contract)+("\nRight-click to inspect the restoration pledge." if contract.contract=="promise" else "\nPaid service. Commander cannot be changed.")
+		if contract.contract=="promise":
+			button.mouse_entered.connect(func():_highlight(str(contract.id)))
+			button.mouse_exited.connect(_clear_highlight)
+			button.tree_exiting.connect(_clear_highlight)
 		button.gui_input.connect(func(event: InputEvent):
 			if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_RIGHT and contract.contract=="promise":
 				button.accept_event();_show_targets(str(contract.id)))
@@ -26,3 +30,14 @@ func _show_targets(company: String) -> void:
 		app._button(body,str(province.name),func():app._select_province(str(province.id));app.world_map.focus_province(str(province.id));body.get_meta("dialog").queue_free())
 	if response.get("provinces",[]).is_empty():app._label(body,"No surviving origin cores.")
 	preload("res://ui/popup_layout.gd").show_body(body)
+
+func _highlight(company: String) -> void:
+	var response:=Native.invoke("ronin_targets",{"army":army_id,"company":company})
+	var ids: Array[String]=[]
+	for province: Dictionary in response.get("provinces",[]):ids.append(str(province.id))
+	app.world_map.highlight_layer.restoration_ids=ids
+	app.world_map.highlight_layer.queue_redraw()
+func _clear_highlight() -> void:
+	if not is_instance_valid(app) or not is_instance_valid(app.world_map):return
+	app.world_map.highlight_layer.restoration_ids.clear()
+	app.world_map.highlight_layer.queue_redraw()

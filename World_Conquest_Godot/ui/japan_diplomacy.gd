@@ -38,6 +38,8 @@ var _active_war := false
 var _status: Label
 var _capital: Button
 var _figures: Label
+var _relations_summary: VBoxContainer
+var _relations_stamp: Array=[]
 var _summary: VBoxContainer
 var _names := {}
 var _by_tag := {}
@@ -102,6 +104,7 @@ func setup(host: Control, tag: String, docked := false) -> void:
 	_figures.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status = Ink.label(_summary,"",14,Ink.GOLD)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_relations_summary=VBoxContainer.new();_relations_summary.name="DiplomaticRelations";_summary.add_child(_relations_summary)
 	_hint = Ink.label(stack,"Select a nation below or click a province on the map.",14,Ink.MUTED)
 	_feedback = Ink.label(stack,"",14,Ink.GOLD)
 	_feedback.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -569,6 +572,7 @@ func refresh() -> void:
 		if not ours: select_clan(str(app.state.player_tag))
 		return
 	if not ours: data.espionage = Native.invoke("actors", {"target":target})
+	_relationships(data)
 	_picker_rows(data)
 	var at_war: bool = app.state.player_tag in data.enemies
 	if _active_war != at_war:
@@ -664,3 +668,25 @@ func _espionage() -> void:
 			if kind == "steal_technology": tip = "Requires 25 network; consumes 20. Recover research knowledge from a more advanced country. Can fail."
 			if kind == "assassinate_ruler": tip = "Requires 60 network; consumes 50. Failure costs 20 prestige, +12 Infamy in total and up to -100 diplomatic ties."
 			_choice(page, str(spec.get("name", kind)) + (" (%.1f / 100)" % float(intelligence.get("spy_network",0)) if kind=="build_spy_network" else ""), _act.bind("agent_task", {"type":kind, "target":target}), tip, ("No available " + app._agent_role_name("adventurer") + ".") if int(intelligence.get("summary",{}).get("adventurer",{}).get("available",0))<=0 else str(spec.get("reason", "")))
+
+func _relationships(data: Dictionary) -> void:
+	var stamp: Array=[target,data.get("ruler",""),data.get("ruler_name",""),data.get("allies",[]),data.get("subjects",[]),data.get("overlord",""),data.get("enemies",[])]
+	if stamp==_relations_stamp:return
+	_relations_stamp=stamp.duplicate(true)
+	for child in _relations_summary.get_children():_relations_summary.remove_child(child);child.queue_free()
+	var ruler: Button=app._button(_relations_summary,"Ruler: "+str(data.get("ruler_name","Unknown")),func():preload("res://ui/character_card.gd").open(app,str(data.get("ruler",""))))
+	ruler.name="DiplomacyRuler";ruler.alignment=HORIZONTAL_ALIGNMENT_LEFT
+	preload("res://ui/character_card.gd").bind_person(ruler,app,str(data.get("ruler","")))
+	for kind: String in ["allies","subjects","overlord","enemies"]:
+		var tags: Array=[]
+		if kind=="overlord":
+			if not str(data.get(kind,"")).is_empty():tags.append(str(data[kind]))
+		else:
+			for entry in data.get(kind,[]):tags.append(str(entry.get("tag","")) if entry is Dictionary else str(entry))
+		var row:=HFlowContainer.new();row.name=kind.capitalize();_relations_summary.add_child(row)
+		Ink.label(row,"At war:" if kind=="enemies" else kind.capitalize()+":",14,Ink.IVORY)
+		if tags.is_empty():Ink.label(row,"None",14,Ink.MUTED)
+		for tag: String in tags:
+			var flag: Button=app._button(row,"",func():select_clan(tag))
+			flag.icon=app.world_map.data.flag(tag);flag.expand_icon=true;flag.custom_minimum_size=Vector2(34,24);flag.add_theme_constant_override("icon_max_width",28)
+			flag.tooltip_text=_clan(tag)

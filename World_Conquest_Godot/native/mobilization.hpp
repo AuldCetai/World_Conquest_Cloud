@@ -19,7 +19,7 @@ inline json impress_plan(const json& w,const std::string& tag,const std::string&
  if(num(obj(w,"impress_area_until"),region,-1)>num(w,"day"))return reject("This Area has supplied peasants within the last five years.");
  int missing=0;
  for(const auto& [aid,a]:obj(obj(w,"military"),"armies").items()){
-  if(text(a,"owner")!=tag||!military_detail::live(a)||military_detail::routed(a)||military_detail::physical(a)!=id)continue;
+  if(text(a,"owner")!=tag||!military_detail::live(a)||military_detail::routed(a)||military_detail::physical(a)!=id||a.contains("movement")||(text(a,"status")!="stationed"&&text(a,"status")!="visiting"))continue;
   int need=0;for(const auto& r:military_detail::array(a,"regiments"))if(manpower::peasant(r)&&num(r,"men")>0)need+=std::max(0,manpower::regiment_capacity(r)-int(num(r,"men")));
   if(need){out["armies"].push_back(aid);missing+=need;}
  }
@@ -53,11 +53,17 @@ inline json raise(json& w,const std::string& tag,const std::string& id,bool impr
  if(!impress)return systems::result(false,block(w,tag,id,false));
  const auto plan=impress_plan(w,tag,id);if(!plan.value("ok",false))return systems::result(false,text(plan,"reason"));
  const int expiry=int(num(w,"day"))+1825,needed=int(num(plan,"missing"));
- // Largest remainders spread the exact number of recruits across the Area.
- struct Source{std::string id;int count;long long remainder;};std::vector<Source> allocation;
- int assigned=0;for(const auto& pid:plan["sources"]){const auto key=pid.get<std::string>();const long long mass=static_cast<long long>(needed)*int(num(w["provinces"][key],"rural"));const int count=int(mass/int(num(plan,"available")));allocation.push_back({key,count,mass%int(num(plan,"available"))});assigned+=count;}
- std::stable_sort(allocation.begin(),allocation.end(),[](const Source& a,const Source& b){return a.remainder>b.remainder;});
- for(int i=0;i<needed-assigned;++i)++allocation[i].count;
+ // Equal shares, capped by each province's available rural population.
+ // Redistribute exhausted shares and deterministic integer remainders exactly.
+ struct Source{std::string id;int count;int available;};std::vector<Source> allocation;
+ for(const auto& pid:plan["sources"]){const auto key=pid.get<std::string>();allocation.push_back({key,0,std::max(0,int(num(w["provinces"][key],"rural")))});}
+ int unassigned=needed;
+ while(unassigned>0){
+  int open=0;for(const auto& s:allocation)if(s.count<s.available)++open;
+  if(!open)return systems::result(false,"Area population changed; request impressment again.");
+  const int share=std::max(1,unassigned/open);
+  for(auto& s:allocation){const int take=std::min({share,s.available-s.count,unassigned});s.count+=take;unassigned-=take;if(!unassigned)break;}
+ }
  std::set<std::string> participants{tag},declarations;
  for(const auto& war:obj(obj(w,"military"),"wars"))if(war.value("active",false)&&(text(war,"a")==tag||text(war,"b")==tag)){participants.insert(text(war,"a"));participants.insert(text(war,"b"));if(!text(war,"declaration_id").empty())declarations.insert(text(war,"declaration_id"));}
  for(const auto& war:obj(obj(w,"military"),"wars"))if(war.value("active",false)&&declarations.count(text(war,"declaration_id"))){participants.insert(text(war,"a"));participants.insert(text(war,"b"));}

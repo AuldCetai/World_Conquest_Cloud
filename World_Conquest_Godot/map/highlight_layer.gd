@@ -5,6 +5,7 @@ const BorderLayer = preload("res://map/border_layer.gd")
 ## internal filled-part cuts from appearing as selection outlines.
 var data: MapData
 var border_layer: Node2D
+var restoration_ids: Array[String] = []
 var selected_id := ""
 var hovered_id := ""
 var _outlines: Array[MeshInstance2D] = []
@@ -21,6 +22,7 @@ func configure(value: MapData, borders: Node2D) -> void:
 	data = value
 	border_layer = borders
 	_mesh_cache.clear()
+	restoration_ids.clear()
 	for outline in _outlines:
 		remove_child(outline)
 		outline.queue_free()
@@ -66,6 +68,8 @@ func _draw() -> void:
 	if not _outlines.is_empty():
 		_display_outline(_outlines[0], hovered_id if hovered_id != selected_id else "")
 		_display_outline(_outlines[1], selected_id)
+	for id: String in restoration_ids:
+		if data.meshes.has(id):draw_mesh(data.meshes[id],null,Transform2D.IDENTITY,Color(0.35,0.9,0.7,0.45))
 	var ids: Array[String] = []
 	if hovered_id != selected_id:
 		ids.append(hovered_id)

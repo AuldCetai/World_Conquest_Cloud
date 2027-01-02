@@ -43,10 +43,12 @@ inline json purchase(json& w,const std::string& tag,const std::string& id,int re
     if(!q.at("can_upgrade").get<bool>())return military_detail::result(false,q.at("reason"));
     if(requested!=q.at("next_level"))return military_detail::result(false,"Road level changed. Reopen this road to review the next upgrade.");
     auto& country=w["countries"][tag];
-    country["treasury"]=state_finance::money(military_detail::real(country,"treasury")-q["cost"].get<double>());
+    const double paid=q["cost"].get<double>(),before=military_detail::real(country,"treasury");
+    if(paid<=0.||before<paid)return military_detail::result(false,"Invalid or unaffordable road quote.");
+    country["treasury"]=state_finance::money(before-paid);
     auto& p=w["provinces"][id];
     p["road_upgrade"]=requested;
-    return {{"ok",true},{"level",requested},{"cost",q["cost"]},
+    return {{"ok",true},{"level",requested},{"cost",paid},{"treasury_before",before},{"treasury_after",country["treasury"]},
         {"message",military_detail::str(p,"name",id)+" upgraded to "+q["tiers"][requested]["name"].get<std::string>()+"."}};
 }
 inline void plan(json& w,const std::string& tag,const std::vector<std::string>& owned){

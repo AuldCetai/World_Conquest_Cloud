@@ -153,7 +153,7 @@ inline json peace_financial_limits(const json& w,const json& rules,const std::st
     }return result;
 }
 
-inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"demand_maps",false},{"take_mandate",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
+inline json peace_empty_offer(const std::string& a,const std::string& b){json concessions=json::object();for(const auto& p:{a,b})concessions[p]={{"gold",0},{"goods",json::object()},{"provinces",json::array()},{"reparations",0},{"months",0},{"liberate",json::array()},{"return_cores",json::array()},{"tributary",false},{"vassalization",false},{"demand_maps",false},{"take_mandate",false},{"release_subjects",json::array()}};return {{"parties",json::array({a,b})},{"truce_days",730},{"concessions",concessions}};}
 inline json peace_subject_candidates(const json& w,const std::string& payer){
     using namespace peace_detail;json out=json::object();
     std::set<std::string> candidates;
@@ -191,14 +191,19 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
                 if(str(wi,"casus_belli")!="take_mandate"||!wi.value("active",false))return failed("Requires an active Take the Mandate of Heaven war.");
                 const auto ruler=str(object(object(object(w,"countries"),recipient),"household_people"),"ruler");
                 if(!object(object(w,"people"),"records").contains(ruler)||!people::alive(object(object(w,"people"),"records").at(ruler)))return failed("The demander needs a living ruler.");
-                if(terms.value("tributary",false)||sides[recipient].value("tributary",false))return failed("Mandate transfer cannot make either party a tributary in the same treaty.");
+                if(terms.value("tributary",false)||sides[recipient].value("tributary",false)||terms.value("vassalization",false)||sides[recipient].value("vassalization",false))return failed("Mandate transfer cannot make either party a tributary in the same treaty.");
                 costs[payer]["take_mandate"]=90.;value+=90.;
             }
             if(terms.contains("demand_maps")&&!terms["demand_maps"].is_boolean())return failed("Invalid Demand Maps term.");
             if(terms.value("demand_maps",false)){costs[payer]["demand_maps"]=10.;value+=10.;}
+            if(terms.contains("vassalization")&&!terms["vassalization"].is_boolean())return failed("Invalid vassalization term.");
+            if(terms.value("vassalization",false)){
+                if(subjects(w).contains(payer)||subjects(w).contains(recipient)||terms.value("tributary",false)||sides[recipient].value("tributary",false)||sides[recipient].value("vassalization",false))return failed("Vassalization requires independent parties and one subject arrangement.");
+                costs[payer]["vassalization"]=90.;value+=90.;
+            }
             if(terms.contains("tributary")&&!terms["tributary"].is_boolean())return failed("Invalid tributary term.");
             if(terms.value("tributary",false)){
-                if(subjects(w).contains(payer)||subjects(w).contains(recipient)||sides[recipient].value("tributary",false))return failed("Tributary treaties require independent parties and a single overlord.");
+                if(subjects(w).contains(payer)||subjects(w).contains(recipient)||sides[recipient].value("tributary",false)||sides[recipient].value("vassalization",false))return failed("Tributary treaties require independent parties and a single overlord.");
                 costs[payer]["tributary"]=90.;value+=90.;
             }
             bool unique_subjects=false;const auto released=strings(terms.value("release_subjects",json::array()),unique_subjects);
@@ -207,9 +212,12 @@ inline json peace_preview(const json& w,const json& offer,bool unconditional=fal
             for(const auto& subject:released){if(subject==recipient||!candidates.contains(subject))return failed("Only a current direct subject of the payer may be released.");const double cost=real(candidates[subject],"cost");costs[payer]["release_subjects"][subject]=cost;value+=cost;}
             values[payer]=money(value);
         }
-        const double demand=real(values,b)-real(values,a),score=war_score(w,a,b),budget=score+10.+real(countries[b],"war_exhaustion")*.4-real(countries[a],"war_exhaustion")*.15;json returns=json::array();if(list_returns)for(const auto& p:provinces.items())if((str(p.value(),"owner")==a||str(p.value(),"owner")==b)&&(controller(p.value())==a||controller(p.value())==b)&&controller(p.value())!=str(p.value(),"owner")&&!selected.count(p.key()))returns.push_back(p.key());
-        std::ostringstream explanation;if(force_accept)explanation<<"Testing override: AI accepts valid player terms. ";if(unconditional)explanation<<"Unconditional surrender: all valid demands are accepted. ";explanation<<std::fixed<<std::setprecision(1)<<"Net demand "<<demand<<"; AI budget "<<budget<<" (war score "<<std::showpos<<score<<std::noshowpos<<", exhaustion and peace tolerance).";
-        return {{"ok",true},{"accepted",unconditional||force_accept||demand<=budget},{"values",values},{"costs",costs},{"nation_plans",plans},{"net_demand",money(demand)},{"acceptance_budget",money(budget)},{"explanation",explanation.str()},{"returns",returns},{"unconditional",unconditional},{"force_accept",force_accept}};
+        const auto& negotiating_war=object(object(object(w,"military"),"wars"),pair(a,b));
+        const int war_days=std::max(0,day(w)-number(negotiating_war,"start_day",day(w)));
+        const double duration_desire=std::min(30.,war_days/30.*.5);
+        const double demand=real(values,b)-real(values,a),score=war_score(w,a,b),budget=score+10.+duration_desire+real(countries[b],"war_exhaustion")*.4-real(countries[a],"war_exhaustion")*.15;json returns=json::array();if(list_returns)for(const auto& p:provinces.items())if((str(p.value(),"owner")==a||str(p.value(),"owner")==b)&&(controller(p.value())==a||controller(p.value())==b)&&controller(p.value())!=str(p.value(),"owner")&&!selected.count(p.key()))returns.push_back(p.key());
+        std::ostringstream explanation;if(force_accept)explanation<<"Testing override: AI accepts valid player terms. ";if(unconditional)explanation<<"Unconditional surrender: all valid demands are accepted. ";explanation<<std::fixed<<std::setprecision(1)<<"Net demand "<<demand<<"; AI budget "<<budget<<" (war score "<<std::showpos<<score<<std::noshowpos<<", exhaustion, peace tolerance and "<<duration_desire<<" from "<<war_days<<" days of war).";
+        return {{"ok",true},{"accepted",unconditional||force_accept||demand<=budget},{"values",values},{"costs",costs},{"nation_plans",plans},{"net_demand",money(demand)},{"acceptance_budget",money(budget)},{"war_days",war_days},{"duration_desire",money(duration_desire)},{"explanation",explanation.str()},{"returns",returns},{"unconditional",unconditional},{"force_accept",force_accept}};
     }catch(const std::exception& e){return failed(std::string("Invalid peace offer: ")+e.what());}
 }
 
@@ -265,9 +273,9 @@ inline json peace_commit(json& w,const json& offer,int month_index,bool uncondit
                 staged["countries"][tag].erase("overlord");staged["countries"][tag].erase("subject_kind");
                 staged["military"]["relations"][pair(payer,tag)]["truce_until"]=day(staged)+730;
             }
-            if(terms.value("tributary",false)){
+            if(terms.value("tributary",false)||terms.value("vassalization",false)){
                 if(capital(staged,payer).empty()||capital(staged,recipient).empty())return failed("A tributary treaty cannot annex either party.");
-                auto established=nation_establish_subject_ready(staged,recipient,payer,"tributary",day(staged));
+                auto established=nation_establish_subject_ready(staged,recipient,payer,terms.value("vassalization",false)?"vassal":"tributary",day(staged));
                 if(!established.value("ok",false))return established;
                 staged["military"]["subjects"][payer]=staged["nation"]["subjects"][payer];
             }

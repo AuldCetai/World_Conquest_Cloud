@@ -356,6 +356,16 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         }
         b["held_field"]=victor;
     }
+    for(int side:overrun)for(const auto& key:present){
+        auto& army=armies.at(key);bool belongs=false;
+        for(const auto& tag:sides[side]["tags"])if(tag==str(army,"owner"))belongs=true;
+        if(!belongs)continue;
+        const int recovered=men(army)/10;army["manpower_returned"]=recovered;
+        w["countries"][str(army,"owner")]["manpower"]=number(w["countries"][str(army,"owner")],"manpower")+recovered;
+        // These men escape destruction; exclude them from battle casualty totals.
+        int left=recovered;
+        for(auto& [id,u]:units)if(u.army==&army){const int n=std::min(left,u.start_men);u.damage=u.start_men-n;left-=n;}
+    }
     for(auto& entry:units){
         const auto& u=entry.second;
         auto& r=*u.reg;
@@ -368,6 +378,7 @@ inline void resolve(json& w,json& b,const std::vector<std::string>& keys,const s
         losses[u.owner]=number(losses,u.owner)+loss;
         merge_losses(wars,record_casualties(w,u.owner,u.credit,loss,u.damage,true));
     }
+    for(int side:overrun)for(const auto& key:present){auto& army=armies.at(key);bool belongs=false;for(const auto& tag:sides[side]["tags"])if(tag==str(army,"owner"))belongs=true;if(belongs){for(auto& r:army["regiments"])r["men"]=0;army["disband_reason"]="overrun";if(object(object(w,"nation"),"assignments").contains(key))w["nation"]["assignments"].erase(key);update(army);}}
     for(int i=0;i<count;++i){
         auto& side=sides[i];
         deploy(side,roster[i],units);

@@ -16,6 +16,7 @@ var get_preview: Callable
 var _source_icon: Texture2D
 var _remembered := false
 var _resource_shortage := false
+var _at_cap := false
 var _availability_stamp: Array = []
 var _level_badge := ""
 var _days_badge := ""
@@ -29,19 +30,23 @@ func update_availability(view: Dictionary, category_visible: bool) -> void:
 	var queued := 0 if view.get("read_only",false) else int(view.get("queued",0))
 	var level := int(view.get("built", int(view.get("level",1))-1-queued))
 	var remaining := maxi(0, int(view.get("days_left",view.get("days",0))))
-	var stamp := [shown,blocked,short,level,queued,remaining if queued>0 else 0]
+	var capped:=int(view.get("max_level",0))>0 and level>=int(view.max_level)
+	var stamp := [shown,blocked,short,capped,level,queued,remaining if queued>0 else 0]
 	if stamp==_availability_stamp: return
 	_availability_stamp=stamp
 	visible=shown
 	disabled=blocked
 	_resource_shortage=short
+	_at_cap=capped
 	_level_badge=str(level) if level>0 else ""
 	_days_badge=str(remaining)+"d" if queued>0 else ""
 	accessibility_name=building+(" · %d built"%level if level>0 else "")+(" · %d construction days remaining"%remaining if queued else "")
 	queue_redraw()
 
 func _draw() -> void:
-	if _resource_shortage:
+	if _at_cap:
+		draw_style_box(preload("res://ui/imperial_controls.gd").plate("57a75255","71965a",0,4),Rect2(Vector2.ZERO,size))
+	elif _resource_shortage:
 		if _shortage_box == null:
 			_shortage_box = StyleBoxFlat.new()
 			_shortage_box.bg_color=Color(1,.26,.25,.20)
@@ -72,7 +77,7 @@ func set_japan_style(enabled: bool) -> void:
 		text = {"Pasture":"Pasture","Nitrary":"Nitrary","Agricultural Office":"Agric. Office","Commercial Office":"Commerce","Public Works Office":"Public Works","Artificial Island":"Trade Island","Luxury Weavery":"Silk Mill","Porcelain Kiln":"Porcelain","Wineyard":"Vineyard",
 			"Training Ground":"Training","Cannon Foundry":"Foundry","Military Academy":"Mil. Academy",
 			"Archery School":"Archery","Temple School":"Temple","Printing House":"Print Shop",
-			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber"}.get(building,building)
+			"Caravan Station":"Caravans","Trade Center":"Trade Hall","Lumber Camp":"Lumber","Irrigated Rice":"Irrigation","Agricultural School":"Farm School","Fishing Port":"Fishery","Carpenter Workshop":"Carpentry"}.get(building,building)
 		icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 		clip_text = true
@@ -89,6 +94,13 @@ func set_japan_style(enabled: bool) -> void:
 		remove_theme_font_size_override("font_size")
 		remove_theme_constant_override("h_separation")
 		add_theme_constant_override("icon_max_width",24)
+
+func _notification(what: int) -> void:
+	if what==NOTIFICATION_RESIZED and is_inside_tree() and not text.is_empty():
+		var pixels:=12
+		var font:=get_theme_font("font")
+		while pixels>8 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,pixels).x>maxf(20,size.x-10):pixels-=1
+		add_theme_font_size_override("font_size",pixels)
 
 
 func _make_custom_tooltip(_text: String) -> Object:

@@ -83,7 +83,7 @@ public:
            command!="snapshot" && command!="settlement_quote" && command!="estate_quests" && command!="siege_report" && command!="ping")sight_inputs_.clear();
         if(command!="inspect" && command!="snapshot" && command!="map_layer" && command!="ping")
             player_land_.reset();
-        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 301}, {"native", true},
+        if (command == "ping") return {{"ok", true}, {"source_version", 235}, {"port_revision", 302}, {"native", true},
             {"sim_lanes",sim_jobs::lanes()},{"physical_cores",sim_jobs::cpu.physical},{"logical_cpus",sim_jobs::cpu.logical}};
         const jp_effects::Scope jp_scope(economy_rules,japanese_research);
         if(command=="clan_origins"){

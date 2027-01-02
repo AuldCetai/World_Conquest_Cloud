@@ -431,3 +431,20 @@ v290 - Mandate court and Area impressment
   -10% production/five-year cooldown and directional third-party opinion losses.
 - Shared AI validation, source conservation and legacy temporary-levy compatibility.
 - Native revision290; save envelope/geography unchanged. See VALIDATION_V290.txt.
+
+
+v302 | 2 January 2027 | Orders, diplomacy and peace
+- Fetched and fast-forwarded Not-main through 8b808313 before changes.
+- Impressment refills stationary own Peasant formations only, drawing equal
+  shares across the Area, redistributing shares if a province runs out.
+- Refill and Impress are adjacent. Split detaches half the surviving regiments.
+  Ronin and mercenary formations cannot merge, including native/AI commands.
+- Trapped/overrun formations disband; 10% of current personnel return to manpower.
+- Completed capped buildings and roads receive green overlays; captions fit tiles.
+  Paid road purchases validate a positive quote and report before/after balances.
+- Diplomacy shows a clickable ruler and flags for allies, subjects, overlord, enemies.
+  Hovering restoration-contract flags highlights origin cores.
+- Peace adds independent-nation Vassalization (90 score), readable body fonts,
+  unsent per-opponent/war drafts, and +0.5 acceptance per 30 days of war (cap +30).
+- Colonization mechanics are unchanged from the fetched upstream settlers system.
+- Province geometry, IDs, campaigns and save envelope are unchanged.

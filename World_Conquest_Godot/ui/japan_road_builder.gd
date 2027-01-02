@@ -5,13 +5,14 @@ var app: Control
 var offer: Dictionary = {}
 var category_visible := true
 var _resource_shortage := false
+var _at_cap := false
 var _icon_token := ""
 
 func setup(host: Control) -> void:
 	app = host
 	name = "UpgradeRoad"
 	clip_text = true
-	text = "Upgrade Road"
+	text = "Road"
 	set_meta("japan_index", 100)
 	custom_minimum_size = Vector2(86,58)
 	size_flags_horizontal = SIZE_EXPAND_FILL
@@ -40,7 +41,8 @@ func sync() -> void:
 		icon = app._texture("res://Assets/ui/roads/"+token+".png")
 	disabled = not offer.get("can_upgrade",false)
 	var shortage: bool = disabled and str(offer.get("reason","")).begins_with("Insufficient gold")
-	if shortage != _resource_shortage:
+	if shortage != _resource_shortage or _at_cap != (current==2):
+		_at_cap=current==2
 		_resource_shortage = shortage
 		queue_redraw()
 	tooltip_text = "Current: %s\n%s\nRoads cannot be removed. Base roads become stone automatically at 6 development." % [entry.name,_effects(entry)]
@@ -56,7 +58,9 @@ func _effects(entry: Dictionary) -> String:
 	return "Upkeep %.2f gold/month\nMarch speed +%d%% | Supply %d%% | Trade +%d%%" % [entry.upkeep,entry.speed_percent,entry.supply_percent,entry.trade_percent]
 
 func _draw() -> void:
-	if _resource_shortage:
+	if _at_cap:
+		draw_style_box(preload("res://ui/imperial_controls.gd").plate("57a75255","71965a",0,4),Rect2(Vector2.ZERO,size))
+	elif _resource_shortage:
 		var box := StyleBoxFlat.new()
 		box.bg_color = Color(1,.26,.25,.20)
 		box.set_corner_radius_all(4)

@@ -1,0 +1,38 @@
+PROJECT SENGOKU v302 | 2 January 2027 | Not-main
+Parent fetched: 8b808313. Japan branch only.
+
+Focused evidence
+- tools/regression_road_logic.cpp: 34 checks, zero failures, exit 0.
+- tools/regression_orders_peace_v302.cpp: 24 checks, exit 0.
+  Equal shares and exhausted-source redistribution; moving armies excluded;
+  contract merge rejection; split personnel conservation; trapped-army return;
+  Vassalization eligibility, conflicts and commit; duration peace desire;
+  real Simulation road command, record/finance refresh and public treasury;
+  duplicate road order; shared resolver overrun with 20 returned / 180 lost.
+- tools/regression_orders_ui_v302.gd: 18 checks, zero failures, exit 0.
+  Adjacent actions; peaceful impressment disabled; split command; caption fit;
+  built-cap vs queued/shortage overlays; ruler and relationship rows; unsent
+  drafts, idempotent previews, readable font and screenshots.
+- Changed GDScript load probe passed. Native production rebuilt with C++20/O2.
+
+Environment: Windows x64, Godot 4.7.2 Compatibility, Intel Iris Xe.
+Disposable v302 profile; no player saves written. No full-game tick or GT510
+performance claim. No new geometry, locations, ownership or save envelope.
+Current save format: world-conquest-godot-1. No new campaign is required.
+
+Upstream checksum issue
+The fetched road survey requires byte-identical bridges.json. The existing
+local file differed only by CRLF; restored the exact HEAD blob. Its semantic
+bridge records are unchanged. Existing upstream -text attributes protect it.
+Do not rebake or waive source checksums to conceal this checkout difference.
+
+Diagnostics
+Godot reports an existing Windows root certificate store read error. This
+is not an application script failure. No script errors remained in final probes.
+
+Native captures inspected: v302_peace.png and v302_army.png.
+Colonization unchanged: settlers::required uses 120 + ceil(5*sqrt(native pop)),
+with pinned targets for active assignments; actual rural migration; controlled
+land adjacency or Harbor sea route; policies/Values/terrain/travel affect rate.
+First nation at its target gains ownership/core; local populations remain.
+Unsent drafts are session UI state and clear on a new campaign/load or settlement.

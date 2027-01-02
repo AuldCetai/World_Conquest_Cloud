@@ -309,3 +309,18 @@ v298 resources, staffing and shared interfaces
  not a new state group; display caption remains State. Japan building icon loader
  reuses existing food/gold/courthouse PNGs. AI considers one office annually if
  treasury >=400g, checking usual cost, workforce, capacity and project restrictions.
+
+
+v302 orders and peace
+- User discontinued token usage reports. Do not generate further token reports.
+- Impressment uses equal capped shares of actual Area rural residents. Stationary
+  means stationed/visiting, no movement object. Shared native quote gates UI/AI.
+- No merges involving ronin_company/mercenary_company regiments or army markers.
+- Failed retreats/overruns return floor(current men / 10); escaped men are not
+  battle casualties. Battle simulator uses the shared resolver and reports returns.
+- Peace draft metadata belongs to the current campaign generation, opponent and
+  declaration. It is UI memory, not a save-schema addition. Validity is rechecked.
+- Tributary and Vassalization are mutually exclusive; neither applies to subjects.
+- Upstream road survey checks require exact bytes. Existing bridges.json had a
+  local CRLF checkout; restored identical HEAD blob, with no geographic changes.
+- Never replace road survey checksums or rebuild geometry to bypass line endings.

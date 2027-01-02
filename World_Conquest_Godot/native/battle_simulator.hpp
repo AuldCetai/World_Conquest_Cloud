@@ -90,7 +90,7 @@ inline json run(const json& input) {
     const auto& battle=w["military"]["battles"][field];
     json summary=json::array();
     for(const auto& id:armies){const auto& army=w["military"]["armies"][id];summary.push_back({{"owner",str(army,"owner")},
-        {"initial",men(initial.at(id))},{"survivors",men(army)},{"losses",men(initial.at(id))-men(army)},
+        {"initial",men(initial.at(id))},{"survivors",men(army)},{"losses",men(initial.at(id))-men(army)-number(army,"manpower_returned")},{"returned_manpower",number(army,"manpower_returned")},
         {"routed",routed(army)},{"regiments",army["regiments"]}});}
     return {{"ok",true},{"model","japan_phases"},{"seed",input.value("seed",std::uint64_t(252))},
         {"battle_history",object(object(w["military"],"battle_history"),key)},{"days",w["day"]},{"status",battle["status"]},{"battle",battle},{"summary",summary},

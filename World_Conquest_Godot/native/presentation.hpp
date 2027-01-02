@@ -33,6 +33,7 @@ inline json diplomacy_view(const json& world,const std::string& viewer,const std
         if(contract.key()==tag)out["overlord"]=str(contract.value(),"overlord");
     }
     out["prestige"]=real(countries[tag],"prestige");out["infamy"]=real(countries[tag],"infamy");out["diplomatic_standing"]=systems::diplomatic_modifier(world,tag);
+    out["ruler"]=str(object(countries[tag],"household_people"),"ruler");out["ruler_name"]=str(object(object(object(world,"people"),"records"),str(out,"ruler")),"name","Unknown");
     out["capital"]=capital(world,tag);out["relation"]=relation(world,viewer,tag);
     if(tag==viewer||(viewer==str(world,"player_tag")&&object(world,"developer").value("reveal_information",false)))out["army_men"]=national_men(world,tag);
     return out;
